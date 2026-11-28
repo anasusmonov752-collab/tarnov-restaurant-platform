@@ -80,3 +80,53 @@ test('HR yordamchi: ovozli xabar — xotiraga aytilgan so\'zlar yoziladi, javobd
   assert.ok(conv.turns.some(x => x.r === 'u' && /kechki smenaga/.test(x.t)), 'xotirada aytilgan so\'z');
   ai.complete = prev; voiceAudio.toOgg = prevOgg;
 });
+
+test('HR yordamchi amallari: vakansiya qoralamasi -> tasdiqsiz yozilmaydi -> "Joylash" -> yaratiladi; o\'zgartirish va bekor qilish', async () => {
+  const Vacancy = require('../src/models/Vacancy');
+  await Vacancy.syncIndexes();
+  const client = await M.Client.findOne({ id: 'c1' });
+  const ma = require('../src/routes/miniapp');
+  const act = (() => { const l = ma.stack.find(x => x.route && x.route.path === '/hr/action'); return l.route.stack[l.route.stack.length - 1].handle; })();
+  const ai = require('../src/services/ai');
+  const prev = ai.complete;
+  let draftOut = null;
+  ai.complete = async (o) => /vakansiya bo'limisan/.test(o.system) ? draftOut
+    : base({ intent: 'vacancy', reply: 'Qoralamani tayyorladim.' });
+
+  draftOut = Object.assign(base({}), { op: 'create', target: '', reply: 'Mana qoralama.', title: null, role: 'ofitsiant',
+    shift: 'kechki', headcount: 2, salaryFrom: 5000000, salaryTo: 6000000, salaryPeriod: 'month', payout: 'tenday',
+    schedule: '6/1', venue: null, landmark: null, hook: null, conditions: null, status: null,
+    perks: ['ovqat', 'xato_kalit'], duties: ['Mehmonlarni kutib olish', 'Buyurtma qabul qilish'], requirements: ['Xushmuomalalik'] });
+  const r = await call(R.hr, { client, body: { text: 'Ofitsiant vakansiyasini och, kechki, 5-6 mln, 2 kishi' } });
+  assert.equal(r.j.action.op, 'create');
+  assert.ok(r.j.action.rows.some(x => /5 000 000|5 000 000/.test(x[1])), 'maosh qatori');
+  assert.deepEqual(r.j.action.fields.perks, ['ovqat'], 'noma\'lum afzallik tashlandi');
+  assert.equal(await Vacancy.countDocuments({ clientId: 'c1' }), 0, 'tasdiqsiz yozilmaydi');
+
+  const bad = await call(act, { client, body: { id: 'boshqa', ok: true } });
+  assert.equal(bad.code, 409);
+  const ok = await call(act, { client, body: { id: r.j.action.id, ok: true } });
+  assert.equal(ok.j.ok, true);
+  const v = await Vacancy.findOne({ clientId: 'c1' }).lean();
+  assert.equal(v.role, 'ofitsiant'); assert.equal(v.salaryTo, 6000000); assert.equal(v.headcount, 2);
+  assert.deepEqual(v.duties, ['Mehmonlarni kutib olish', 'Buyurtma qabul qilish']);
+  const again = await call(act, { client, body: { id: r.j.action.id, ok: true } });
+  assert.equal(again.code, 409, 'ikki marta bajarilmaydi');
+
+  // O'zgartirish: faqat aytilgan maydon; bekor qilinsa — o'zgarmaydi
+  draftOut = Object.assign(base({}), { op: 'update', target: v.id, reply: 'O\'zgarishni tayyorladim.', role: null, title: null, shift: null,
+    headcount: null, salaryFrom: 7000000, salaryTo: 7000000, salaryPeriod: null, payout: null, schedule: null, venue: null,
+    landmark: null, hook: null, conditions: null, status: null, perks: [], duties: [], requirements: [], minExp: null });
+  const u = await call(R.hr, { client, body: { text: 'Ofitsiant maoshini 7 mln qil' } });
+  assert.equal(u.j.action.op, 'update');
+  assert.equal(u.j.action.rows.length, 1);
+  assert.match(u.j.action.rows[0][2], /5 000 000|6 000 000/, 'eski qiymat ko\'rsatiladi');
+  await call(act, { client, body: { id: u.j.action.id, ok: false } });
+  assert.equal((await Vacancy.findOne({ id: v.id }).lean()).salaryTo, 6000000, 'bekor qilindi — o\'zgarmadi');
+
+  // Boshqa mijozning vakansiyasini target qilsa — qoralama yo'q
+  draftOut = Object.assign({}, draftOut, { target: 'begona-id' });
+  const x = await call(R.hr, { client, body: { text: 'begona vakansiyani o\'zgartir' } });
+  assert.equal(x.j.action, undefined);
+  ai.complete = prev;
+});

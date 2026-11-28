@@ -33,6 +33,7 @@ const candidateSearch = require('../services/candidateSearch');
 const relay = require('../services/botRelay');
 const { isValidRole } = require('../data/roles');
 const agent = require('../services/agent');
+const hrActions = require('../services/hrActions');
 const chat = require('../services/chat');
 const ChatThread = require('../models/ChatThread');
 const { publicBase } = require('../utils/publicBase');
@@ -369,6 +370,25 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
     return res.status(ai.isBusy(e) ? 503 : 500).json({ error: tl(req, ai.isBusy(e) ? 'sx.aiBusy' : 'hr.fail') });
   }
   const L = out.lang || req.lang;
+  // Vakansiya amali: qoralama + tasdiq kartasi (saqlanmaydi — /hr/action da mijoz tasdiqlaydi)
+  if (out.vacancyIntent) {
+    let d = { op: 'none' };
+    try { d = await hrActions.draft({ client: c, text: out.userText, history: out.history, lang: L }); }
+    catch (e) { console.error('[HR] qoralama:', e.message); }
+    if (d.op === 'none') {
+      return res.json({ reply: out.reply || I18N.t(L, 'hr.vacWhat'), transcript: out.transcript || '', lang: L, candidates: [] });
+    }
+    const id = relay.makeToken();
+    const prev = d.vacancy ? await Vacancy.findOne({ agencyId: c.agencyId, clientId: c.id, id: d.vacancy.id }).lean() : null;
+    await require('../models/Conversation').updateOne({ chatId: 'ma:' + c.id },
+      { $set: { pending: { id, op: d.op, vacancyId: prev ? prev.id : '', fields: d.fields, at: new Date() } } });
+    return res.json({
+      reply: d.reply || out.reply || I18N.t(L, d.op === 'create' ? 'hr.draftNew' : 'hr.draftEdit'),
+      transcript: out.transcript || '', lang: L, candidates: [],
+      action: { id, op: d.op, vacancyId: prev ? prev.id : '', title: (prev && prev.title) || d.fields.title || '',
+        rows: hrActions.rows(d.op, d.fields, prev, L), fields: d.fields }
+    });
+  }
   // Kartalar: seansning birinchi 5 tasi (to'liq ro'yxat — qidiruv sahifasi, openSx(key))
   let cands = [];
   if (out.searchKey) {
@@ -399,6 +419,34 @@ router.post('/hr/tts', clientGuard, asyncHandler(async (req, res) => {
     const mime = head === 'RIFF' ? 'audio/wav' : head === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
     res.json({ audio: { mime, data: buf.toString('base64') } });
   } catch (e) { console.error('[HR] ovozli javob:', e.message); res.json({ audio: null }); }
+}));
+
+// Tasdiq: kartadagi "Joylash"/"Saqlash" (ok) yoki "Bekor qilish". Faqat oxirgi qoralama, 30 daqiqa ichida.
+// Yozish — forma bilan BITTA yo'l (createVacancyFor / updateVacancyFor).
+router.post('/hr/action', clientGuard, asyncHandler(async (req, res) => {
+  const b = req.body || {}, c = req.client;
+  const Conversation = require('../models/Conversation');
+  const conv = await Conversation.findOne({ chatId: 'ma:' + c.id });
+  const p = conv && conv.pending;
+  if (!p || p.id !== String(b.id || '') || Date.now() - new Date(p.at).getTime() > 30 * 60e3) {
+    return res.status(409).json({ error: tl(req, 'hr.actOld') });
+  }
+  await Conversation.updateOne({ _id: conv._id }, { $set: { pending: null } });
+  if (!b.ok) {
+    conv.turns.push({ r: 'u', t: '[bekor qildi]' }, { r: 'b', t: tl(req, 'hr.actNo') });
+    await Conversation.updateOne({ _id: conv._id }, { $set: { turns: conv.turns.slice(-16) } });
+    return res.json({ ok: true, reply: tl(req, 'hr.actNo') });
+  }
+  try {
+    const v = p.op === 'create' ? await createVacancyFor(c, p.fields) : await updateVacancyFor(c, p.vacancyId, p.fields, publicBase(req));
+    const reply = tl(req, p.op === 'create' ? 'hr.actCreated' : (p.fields.status === 'closed' ? 'hr.actClosed' : 'hr.actSaved'), { t: vac.titleFor(v, req.lang) });
+    conv.turns.push({ r: 'u', t: '[tasdiqladi]' }, { r: 'b', t: reply });
+    await Conversation.updateOne({ _id: conv._id }, { $set: { turns: conv.turns.slice(-16) } });
+    res.json({ ok: true, reply, vacancy: { id: v.id, title: vac.titleFor(v, req.lang), status: v.status } });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    throw e;
+  }
 }));
 
 // Suhbatni boshidan boshlash (mezonlar unutiladi)
@@ -1008,27 +1056,29 @@ function autoTitleUz(data, prev = {}) {
   }
 }
 
-router.post('/vacancies', clientGuard, asyncHandler(async (req, res) => {
-  const data = vac.clean(req.body || {});
-  if (!data.title) return res.status(400).json({ error: 'Vakansiya nomini yozing' });
+// Vakansiya yaratish va o'zgartirish — forma (POST/PATCH /vacancies) ham, HR yordamchi (/hr/action) ham
+// SHU funksiyalardan o'tadi (2026-11-29): tekshiruv, sarlavha, agentlikka xabar, rus tarjimasi — bitta joyda.
+async function createVacancyFor(client, body) {
+  const data = vac.clean(body || {});
+  if (!data.title) { const e = new Error('Vakansiya nomini yozing'); e.status = 400; throw e; }
   autoTitleUz(data);
 
   const v = await Vacancy.create(Object.assign({
     id: uuidv4(),
-    agencyId: req.client.agencyId,
-    clientId: req.client.id,
-    location: data.location || req.client.location || ''
+    agencyId: client.agencyId,
+    clientId: client.id,
+    location: data.location || client.location || ''
   }, data));
 
   // Sizga xabar — yangi vakansiya ochilganini bilishingiz kerak
   try {
-    const agency = await Restaurant.findOne({ id: req.client.agencyId });
+    const agency = await Restaurant.findOne({ id: client.agencyId });
     // 'chat' deb atamaymiz — yuqorida chat SERVISI import qilingan,
     // bu yerda soyalab qo'yardi va keyin kimdir chat.post() yozsa yiqilardi.
     const adminChat = agency && agency.telegram && agency.telegram.adminChatId;
     if (adminChat) {
       await tg.sendMessage(tg.platformToken(), adminChat,
-        `📋 Yangi vakansiya — ${req.client.name}\n\n` +
+        `📋 Yangi vakansiya — ${client.name}\n\n` +
         `${v.title}\n` +
         (vac.salaryText(v) ? vac.salaryText(v) + '\n' : '') +
         (v.shift ? v.shift + ' smena\n' : '') +
@@ -1038,16 +1088,14 @@ router.post('/vacancies', clientGuard, asyncHandler(async (req, res) => {
   } catch (e) { console.error('[MA] vakansiya xabari ketmadi:', e.message); }
 
   vac.fillRu(v.toObject());                      // fonda — rus tilidagi nomzodlar uchun
-  res.json(vac.full(v, {}, req.lang));
-}));
+  return v;
+}
 
-router.patch('/vacancies/:id', clientGuard, asyncHandler(async (req, res) => {
-  const v = await Vacancy.findOne({
-    agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id
-  });
-  if (!v) return res.status(404).json({ error: 'Vakansiya topilmadi' });
+async function updateVacancyFor(client, id, body, appBase) {
+  const v = await Vacancy.findOne({ agencyId: client.agencyId, clientId: client.id, id });
+  if (!v) { const e = new Error('Vakansiya topilmadi'); e.status = 404; throw e; }
 
-  const data = vac.clean(req.body || {}, v.toObject());
+  const data = vac.clean(body || {}, v.toObject());
   autoTitleUz(data, v);
   // Mijoz sarlavhani o'zi o'zgartirsa — endi u qo'lda yozilgan vakansiya,
   // shablon keyingi taklifda sarlavhani qayta yasab, uni bosib ketmasin
@@ -1056,13 +1104,22 @@ router.patch('/vacancies/:id', clientGuard, asyncHandler(async (req, res) => {
   Object.assign(v, data);
   v.updatedAt = new Date();
   await v.save();
-  // Yopildi — qaror qilinmagan arizachilarga "o'rin yopildi" (appLife.closeForVacancy)
   // Arizachilarga "o'rin yopildi" — FONDA: har biriga Telegram xabari, katta vakansiyada so'rov
   // vaqti tugab, vakansiya yopilgan bo'lsa ham mijoz xato ko'rardi
-  if (!wasClosed && v.status === 'closed') appLife.closeForVacancy(req.client.agencyId, v.toObject(), { appBase: publicBase(req) })
+  if (!wasClosed && v.status === 'closed') appLife.closeForVacancy(client.agencyId, v.toObject(), { appBase })
     .catch(e => console.error('[MA] yopilish xabarlari:', e.message));
   else if (v.status !== 'closed') vac.fillRu(v.toObject());   // o'zgargan maydonning ruschasi clean() da o'chgan
-  res.json(vac.full(v, {}, req.lang));
+  return v;
+}
+
+router.post('/vacancies', clientGuard, asyncHandler(async (req, res) => {
+  try { res.json(vac.full(await createVacancyFor(req.client, req.body), {}, req.lang)); }
+  catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); throw e; }
+}));
+
+router.patch('/vacancies/:id', clientGuard, asyncHandler(async (req, res) => {
+  try { res.json(vac.full(await updateVacancyFor(req.client, req.params.id, req.body, publicBase(req)), {}, req.lang)); }
+  catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); throw e; }
 }));
 
 // Tasdiqlash — "bu o'rin hali ochiq". Nomzod kartada "2 kun oldin

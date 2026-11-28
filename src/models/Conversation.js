@@ -40,6 +40,9 @@ const ConversationSchema = new mongoose.Schema({
   // sahifa aynan shu yumshatish bilan olinishi kerak.
   page:        { type: Number,   default: 0 },
   relaxFields: { type: [String], default: [] },
+  // Mini App HR yordamchi: tasdiq kutayotgan amal (services/hrActions qoralamasi)
+  // { id, op: 'create'|'update', vacancyId, fields, at } — "Joylash"/"Saqlash" bosilganda bajariladi
+  pending: { type: mongoose.Schema.Types.Mixed, default: null },
   updatedAt: { type: Date, default: Date.now }
 });
 

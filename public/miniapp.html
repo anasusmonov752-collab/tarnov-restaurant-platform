@@ -1214,6 +1214,18 @@ body.vp-lock{overflow:hidden}
 .hx-m.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px}
 .hx-vm{display:inline-flex;align-items:center;gap:6px;font-weight:600}.hx-vm svg{width:16px;height:16px}
 .hx-c{align-self:stretch}
+.hx-a{align-self:stretch;background:var(--card);border-radius:16px;padding:12px 14px;border:1px solid var(--line)}
+.hx-ah small{display:block;font-size:12px;font-weight:600;color:var(--blue)}
+.hx-ah b{display:block;font-size:17px;font-weight:700;margin:2px 0 6px}
+.hx-ar{padding:7px 0;border-top:.5px solid var(--line)}
+.hx-ar span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.hx-ar b{display:block;font-size:14.5px;font-weight:600;white-space:pre-line;line-height:1.4;margin-top:1px}
+.hx-ar s{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.hx-ab{margin-top:10px}.hx-ab .btn{width:100%;padding:12px;font-size:15.5px}
+.hx-ab2{display:flex;gap:8px;margin-top:8px}
+.hx-ab2 button{flex:1;border:none;background:var(--th-fill);color:var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.hx-ab2 button:last-child{color:var(--danger)}
+.hx-ad{margin-top:8px;font-size:13.5px;font-weight:600;color:var(--muted)}.hx-ad.ok{color:var(--ok)}
 .hx-all{margin-top:0;align-self:stretch}
 .hx-dots{display:flex;gap:5px;padding:14px 16px}
 .hx-dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.4;animation:hxD 1s infinite}
@@ -2539,9 +2551,10 @@ const fmtMln = n => (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' 
 // o'zbekcha yozadi va o'quvchi tilida qaytaradi.
 const autoTitle = (r, s) => ROLES.includes(r) ? I18N.vacTitle(r, s, LANG) : '';
 
-function vacForm(v){
-  sheetEnter('form:' + (v ? v.id : 'new'), () => vacForm(v));
-  const d = v || {};
+function vacForm(v, preset){
+  sheetEnter('form:' + (v ? v.id : 'new'), () => vacForm(v, preset));
+  // preset — HR yordamchi qoralamasi ("Formada tahrirlash"): maydonlar oldindan to'ldiriladi
+  const d = Object.assign({}, v || {}, preset || {});
   const edit = !!v;
   const isOther = d.role && !ROLES.includes(d.role);
   const roleTiles = ROLES.map(k => `<button type="button" class="vfr ${d.role === k ? 'on' : ''}" data-ro="${k}">${roleIcon(k)}<span>${esc(t('role.' + k))}</span></button>`).join('')
@@ -3354,7 +3367,7 @@ function drawHr(){
   const H = HR; if (!H) return;
   let html = H.msgs.map(m => {
     if (m.who === 'me') return `<div class="hx-m me">${m.voice ? `<span class="hx-vm">${MIC_IC}${esc(t('hr.voiceMsg'))}</span>` : esc(m.text)}</div>`;
-    return `<div class="hx-m ai">${esc(m.text)}</div>`
+    return `<div class="hx-m ai">${esc(m.text)}</div>` + (m.action ? hrActHtml(m.action, H.msgs.indexOf(m)) : '')
       + (m.cands && m.cands.length ? `<div class="bx hx-c">${m.cands.map(c => hrCandHtml(c, m.key)).join('')}</div>
           ${m.pool > m.cands.length || m.total > m.cands.length ? `<button class="sx-more hx-all" data-hk="${esc(m.key)}">${esc(t('hr.all', { n: Math.max(m.pool || 0, m.total || 0) }))}</button>` : ''}` : '');
   }).join('');
@@ -3363,6 +3376,7 @@ function drawHr(){
   if (H.msgs.length <= 1 && !H.busy && (H.hints || []).length) html += `<div class="hx-h">${H.hints.map((x, i) => `<button data-hint="${i}">${esc(x)}</button>`).join('')}</div>`;
   $('hxBody').innerHTML = html;
   $('hxBody').querySelectorAll('[data-hint]').forEach(b => b.onclick = () => hrSend({ text: H.hints[+b.dataset.hint] }));
+  $('hxBody').querySelectorAll('[data-act]').forEach(b => b.onclick = () => hrAct(+b.dataset.mi, b.dataset.act, b));
   $('hxBody').querySelectorAll('[data-hk]').forEach(b => b.onclick = () => { haptic(); openSx({ key: b.dataset.hk }); });
   const body = $('hxBody'); body.scrollTop = body.scrollHeight;
 }
@@ -3404,7 +3418,7 @@ async function hrSend(body){
     const d = await api('/api/ma/hr', { method: 'POST', body: JSON.stringify(body) });
     // Ovozli xabar — pufakda aytilgan so'zlar (AI nimani tushunganini mijoz ko'rsin)
     if (mine.voice && d.transcript) { mine.voice = false; mine.text = d.transcript; }
-    HR.msgs.push({ who: 'ai', text: d.reply, cands: d.candidates || [], key: d.key, total: d.total, pool: d.pool });
+    HR.msgs.push({ who: 'ai', text: d.reply, cands: d.candidates || [], key: d.key, total: d.total, pool: d.pool, action: d.action || null });
     HR.busy = false; drawHr();
     if (HR.voice && hrVoiceOn() && d.reply) hrSpeak(d.reply, d.lang);
     return;
@@ -3413,6 +3427,50 @@ async function hrSend(body){
     HR.msgs.push({ who: 'ai', text: e.status ? (e.message || t('hr.fail')) : t('hr.net') });
   }
   HR.busy = false; drawHr();
+}
+// ── Amal kartasi (services/hrActions qoralamasi): nima yoziladi, eski qiymat (o'zgarishda), tasdiq tugmalari.
+// AI o'zi hech narsani saqlamaydi — faqat shu tugma bilan (POST /api/ma/hr/action, forma bilan bitta yo'l).
+function hrActHtml(a, mi){
+  const rows = (a.rows || []).map(([k, now, was]) => `<div class="hx-ar"><span>${esc(k)}</span>
+      <b>${esc(now || '—')}</b>${was && was !== now ? `<s>${esc(was)} · ${esc(t('hr.was'))}</s>` : ''}</div>`).join('');
+  const st = a.done === 'ok' ? `<div class="hx-ad ok">✓ ${esc(t('hr.done'))}</div>` : a.done === 'no' ? `<div class="hx-ad">${esc(t('hr.actNo'))}</div>`
+    : a.done === 'form' ? `<div class="hx-ad">${esc(t('hr.edit'))}</div>` : '';
+  return `<div class="hx-a">
+    <div class="hx-ah"><small>${esc(t(a.op === 'create' ? 'hr.cNew' : 'hr.cEdit'))}</small><b>${esc(a.title || '')}</b></div>
+    ${rows}
+    ${st || `<div class="hx-ab"><button class="btn" data-act="ok" data-mi="${mi}">${esc(t(a.op === 'create' ? 'hr.post' : 'hr.save'))}</button>
+      <div class="hx-ab2"><button data-act="form" data-mi="${mi}">${esc(t('hr.edit'))}</button><button data-act="no" data-mi="${mi}">${esc(t('hr.cancel'))}</button></div></div>`}
+  </div>`;
+}
+async function hrAct(mi, what, btn){
+  const m = HR && HR.msgs[mi]; if (!m || !m.action || m.action.done) return;
+  const a = m.action;
+  haptic();
+  if (what === 'form') {
+    // Formada davom ettirish: qoralama maydonlari bilan; saqlash — formaning o'zidan
+    let v = null;
+    if (a.op === 'update') {
+      try { if (!VACS.length) VACS = await api('/api/ma/vacancies'); } catch(e){}
+      v = VACS.find(x => x.id === a.vacancyId) || null;
+      if (!v) { showMsg(t('hr.actOld')); return; }
+    }
+    a.done = 'form'; drawHr();
+    api('/api/ma/hr/action', { method: 'POST', body: JSON.stringify({ id: a.id, ok: false }) }).catch(() => {});
+    vacForm(v, a.fields);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const d = await api('/api/ma/hr/action', { method: 'POST', body: JSON.stringify({ id: a.id, ok: what === 'ok' }) });
+    a.done = what === 'ok' ? 'ok' : 'no';
+    if (what === 'ok') {
+      HR.msgs.push({ who: 'ai', text: d.reply });
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
+      try { loadVacancies(); } catch(e){}
+      if (HR.voice && hrVoiceOn() && d.reply) hrSpeak(d.reply, LANG);
+    }
+  } catch(e){ showMsg(e.message); btn.disabled = false; return; }
+  drawHr();
 }
 // Ovozli javob — matndan keyin alohida so'rov; 40 s da kelmasa jim o'tkaziladi (matn baribir turibdi)
 async function hrSpeak(text, lang){

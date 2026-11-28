@@ -1766,3 +1766,16 @@ Anas skrinshoti: ikki marta "Load failed", AI har safar "Qanday xodim kerak?" de
   xotiraga aytilgan so'zlar; mijoz pufagida ham aytgan gapi ko'rinadi.
 - Ohang: `SYSTEM_MA` (persona 'ma') — tirik HR menejer: ehtiyojni aniqlaydi, maslahat beradi, agentlik ishini tushuntiradi,
   1–3 jumla, ro'yxat/emoji yo'q (ovozda o'qiladi). Xotira 16 qadam (bot 6). Mini App ovozi 'fast' modelda (tezlik).
+
+## HR yordamchi amallari — vakansiya yaratish, o'zgartirish, yozib berish (2026-11-29)
+Anas: "AI'ga buyruq bersa, Mini App ichida bajarsin — vakansiya ochish, o'zgartirish, to'liq yozish".
+- Agent (`SYSTEM_MA`): yangi intent `vacancy` ("vakansiya och", "maoshini o'zgartir", "yop", "vazifalarini yozib ber").
+  "Ofitsiant kerak" — hali ham qidiruv.
+- `services/hrActions.draft` — alohida AI so'rovi: mijozning o'z vakansiyalari ro'yxati bilan op (create/update), target
+  (faqat ro'yxatdagi id), faqat aytilgan maydonlar; create'da vazifa (4–6) va talab (3–5) AI yozadi (shablon: 3–9 so'z).
+  `vac.clean` bilan tekshiriladi, afzallik — faqat `PERK_KEYS`. SAQLAMAYDI: `Conversation.pending` ga qo'yiladi.
+- Chatda karta: maydonlar (o'zgarishda eski qiymat chizilgan), "Joylash"/"Saqlash", "Formada tahrirlash" (`vacForm(v, preset)`),
+  "Bekor qilish". `POST /hr/action` — faqat oxirgi qoralama, 30 daqiqa, bir marta. Yozish — `createVacancyFor` /
+  `updateVacancyFor` (POST/PATCH /vacancies bilan BITTA yo'l: agentlikka xabar, ruscha, yopilganda arizachilarga xabar).
+- Test `hrassistant.test.js` (tasdiqsiz yozilmaydi, takror yo'q, bekor — o'zgarmaydi, begona id — qoralama yo'q). 281/281.
+- Keyingi: suhbatga chaqirish va holatni so'rash amallari.

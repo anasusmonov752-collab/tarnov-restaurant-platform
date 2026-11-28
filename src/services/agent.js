@@ -99,6 +99,11 @@ NIMA QILA OLASAN:
    qisqa amaliy maslahat ber (intent="chat").
 4. Agentlik qanday ishlashini tushuntirish: nomzodlar bot savollaridan o'tadi; kontakt ochilganda ism va telefon
    ko'rinadi; suhbatga kelmasa kredit qaytadi.
+5. Vakansiya bilan ishlash: yangi vakansiya ochish, mavjudini o'zgartirish (maosh, smena, grafik, afzallik),
+   yopish yoki qayta ochish, vazifa va talablarini yozib berish — intent="vacancy". Tizim qoralama kartasini
+   ko'rsatadi, rahbar tasdiqlaydi; sen reply'da qisqa izoh berasan ("Qoralamani tayyorladim, tekshirib ko'ring").
+   Faqat "ofitsiant kerak" desa — bu qidiruv (intent="search"), vakansiya emas; "vakansiya och", "e'lon qil",
+   "maoshini o'zgartir", "yop" kabi aniq buyruq bo'lsa — intent="vacancy".
 
 QAT'IY:
 - Nomzodlar soni, ismi, maosh statistikasi, narx yoki muddatni O'YLAB TOPMA. Bilmasang — "aniqlab beraman" de.
@@ -114,7 +119,7 @@ Senga JORIY MEZONLAR beriladi — yangi gapni ularga QO'SH. Boshqa lavozim aytil
 Maydonlar:
   transcript - ovozli xabarda foydalanuvchi aytgan so'zlar aynan (matnli xabarda bo'sh "")
   reply      - foydalanuvchiga aytiladigan jonli javob (1-3 jumla)
-  intent     - "search" (qidirish kerak) yoki "chat"
+  intent     - "search" (qidirish kerak), "vacancy" (vakansiya amali) yoki "chat"
   role, minExp, languages, location, shift, maxSalary, keywords — qidiruv mezonlari (noma'lum bo'lsa null / [])
   summary    - so'rovning bir jumlalik tavsifi (javob tilida)
   lang       - javob tili: "uz" yoki "ru"`;
@@ -242,6 +247,13 @@ async function handleClient({ client, chatId, input, lang = 'uz', persona = '' }
   // gapda oldin nima aytilganini bilmay, "qanday xodim kerak?" deb qayta so'rardi (2026-11-29)
   const transcript = input.audio ? String(r.transcript || '').trim().slice(0, 400) : '';
   if (transcript) userText = transcript;
+
+  // Mini App: vakansiya amali — qoralamani routes/miniapp.js (services/hrActions) tuzadi; qidiruv mezonlari o'zgarmaydi
+  if (ma && r.intent === 'vacancy') {
+    const history = historyText(conv.turns);
+    await remember(conv, userText, String(r.reply || '').trim() || '[vakansiya qoralamasi]', conv.criteria || {}, undefined, 16);
+    return { vacancyIntent: true, userText, history, reply: String(r.reply || '').trim(), transcript, lang: I18N.LANGS.includes(r.lang) ? r.lang : L };
+  }
 
   // Tanlanmagan til — mijoz yozgan tildan. Bir marta saqlaymiz: keyingi
   // xabarlar, Mini App va bildirishnomalar ham shu tilda bo'ladi

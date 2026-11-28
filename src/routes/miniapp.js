@@ -317,6 +317,92 @@ router.post('/search/:key/more', clientGuard, asyncHandler(async (req, res) => {
   }
 }));
 
+// ══ HR YORDAMCHI (2026-11-29) ════════════════════════════════
+// Anas: "Mini App ichida AI HR bo'lsin — Siri/Alisa kabi, mijoz gapirib og'rig'ini aytadi, u odam topadi".
+// Miyasi — botdagi HR agenti (services/agent.handleClient: suhbat xotirasi, mezon, qidiruv, yumshatish).
+// Mini App suhbati botdagidan alohida xotirada ('ma:<mijoz>'). Raqamlar va nomzodlar — bazadan, AI o'ylab topmaydi.
+
+// Salomlashish — kunlik holat bazadan (AI'siz): javobsiz arizalar, ertangi suhbatlar, qo'ng'iroq kutayotganlar
+router.get('/hr/hello', clientGuard, asyncHandler(async (req, res) => {
+  const c = req.client, now = new Date();
+  const L = tlocalDay(now);
+  const [apps, ivs, sls] = await Promise.all([
+    Application.countDocuments(Object.assign({ agencyId: c.agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] } }, noTestApps(c))),
+    Interview.countDocuments({ agencyId: c.agencyId, clientId: c.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: now, $lt: L.dayAfter } }),
+    Shortlist.find({ agencyId: c.agencyId, clientId: c.id, 'items.state': 'revealed' }, 'items.state').lean()
+  ]);
+  const calls = sls.reduce((n, s) => n + (s.items || []).filter(i => i.state === 'revealed').length, 0);
+  const parts = [];
+  if (apps) parts.push(tl(req, 'hr.hApps', { n: apps }));
+  if (ivs) parts.push(tl(req, 'hr.hIv', { n: ivs }));
+  if (calls) parts.push(tl(req, 'hr.hCalls', { n: calls }));
+  res.json({
+    text: (parts.length ? tl(req, 'hr.hi', { s: parts.join(', ') }) : tl(req, 'hr.hiEmpty')),
+    voice: require('../services/tts').enabled(),
+    hints: [tl(req, 'hr.ex1'), tl(req, 'hr.ex2'), tl(req, 'hr.ex3')]
+  });
+}));
+// Toshkent bo'yicha bugun/ertaga chegarasi (ertangi kun oxirigacha)
+function tlocalDay(now) {
+  const t = new Date(now.getTime() + 5 * 3600e3); t.setUTCHours(0, 0, 0, 0);
+  return { dayAfter: new Date(t.getTime() + 2 * 864e5 - 5 * 3600e3) };
+}
+
+// Gaplashish: matn yoki ovoz -> agent -> javob + nomzod kartalari (+ ixtiyoriy ovozli javob)
+router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
+  const b = req.body || {}, c = req.client;
+  const text = String(b.text || '').trim().slice(0, 500);
+  let input;
+  if (typeof b.audio === 'string' && b.audio) {
+    if (b.audio.length > 7e6) return res.status(400).json({ error: tl(req, 'sx.voiceFail') });
+    let ogg;
+    try { ogg = await voiceAudio.toOgg(Buffer.from(b.audio, 'base64')); }
+    catch (e) { console.error('[HR] ovoz o\'girilmadi:', e.message); return res.status(400).json({ error: tl(req, 'sx.voiceFail') }); }
+    input = { audio: { mimeType: 'audio/ogg', data: ogg.toString('base64') } };
+  } else if (text) input = { text };
+  else return res.status(400).json({ error: tl(req, 'sx.needMore') });
+
+  let out;
+  try { out = await agent.handleClient({ client: c, chatId: 'ma:' + c.id, input, lang: req.lang }); }
+  catch (e) {
+    console.error('[HR] agent:', e.message);
+    return res.status(ai.isBusy(e) ? 503 : 500).json({ error: tl(req, ai.isBusy(e) ? 'sx.aiBusy' : 'hr.fail') });
+  }
+  const L = out.lang || req.lang;
+  // Kartalar: seansning birinchi 5 tasi (to'liq ro'yxat — qidiruv sahifasi, openSx(key))
+  let cands = [];
+  if (out.searchKey) {
+    const ses = await SearchSession.findOne({ key: out.searchKey, clientId: c.id }).lean();
+    const ids = ((ses && ses.candidateIds) || []).slice(0, 5);
+    const rows = await Candidate.find({ restaurantId: c.agencyId, id: { $in: ids } }, '-fileData -rawText -photo -tgInviteToken').lean();
+    const by = Object.fromEntries(rows.map(r => [r.id, r]));
+    cands = await sessionCards(c.agencyId, c, ids.map(id => by[id]).filter(Boolean), L);
+  }
+  const reply = out.searchKey
+    ? [out.reply, out.total ? I18N.t(L, 'ag.total', { n: out.total }) : I18N.t(L, 'hr.relaxed', { x: (out.relaxed || []).join(', ') || '—' })].filter(Boolean).join(' ')
+    : (out.reply || out.text || '');
+  // Ovozli javob — faqat so'ralsa va kalit bo'lsa; ovoz yiqilsa ham matn qaytadi
+  let audio = null;
+  if (b.speak && reply) {
+    const tts = require('../services/tts');
+    if (tts.enabled()) {
+      try {
+        const buf = await tts.synth(reply.slice(0, 400), L);
+        const head = buf.slice(0, 4).toString('latin1');
+        const mime = head === 'RIFF' ? 'audio/wav' : head === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
+        audio = { mime, data: buf.toString('base64') };
+      } catch (e) { console.error('[HR] ovozli javob:', e.message); }
+    }
+  }
+  res.json({ reply, lang: L, key: out.searchKey || '', total: out.total || 0, pool: out.pool || 0, candidates: cands, audio });
+}));
+
+// Suhbatni boshidan boshlash (mezonlar unutiladi)
+router.post('/hr/reset', clientGuard, asyncHandler(async (req, res) => {
+  await require('../models/Conversation').deleteOne({ chatId: 'ma:' + req.client.id });
+  res.json({ ok: true });
+}));
+
 // ── Nomzod fotosi ──
 // Alohida endpoint: faqat shu mijozning seansidagi nomzod uchun.
 router.get('/photo/:key/:id', asyncHandler(async (req, res) => {

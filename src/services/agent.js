@@ -244,7 +244,7 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
   if (!result.rows.length) {
     const msg = (reply ? reply + '\n\n' : '') + T('ag.notFound');
     await remember(conv, userText, msg, criteria);
-    return { text: msg, lang: L };
+    return { text: msg, lang: L, reply: msg };
   }
 
   const key = await saveSession(client, criteria, result.rows);
@@ -290,8 +290,10 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
   if (more) lines.push('', T('ag.moreLeft', { n: more }));
 
   await remember(conv, userText, lines.join('\n'), criteria, total);
-  // Tugmadagi son — haqiqatan ochiladigan nomzodlar soni
-  return { text: lines.join('\n'), searchKey: key, count: shown, more, lang: L };
+  // Tugmadagi son — haqiqatan ochiladigan nomzodlar soni.
+  // reply/total/pool/relaxed — Mini App HR yordamchisi uchun (u o'z kartalarini chizadi, Telegram matni emas)
+  return { text: lines.join('\n'), searchKey: key, count: shown, more, lang: L,
+    reply, total, pool, relaxed: total ? [] : (result.relaxFields || []).map(f => T('relax.' + f)) };
 }
 
 // Toraytirish varianti yozuvi — candidateSearch.facets kaliti bo'yicha

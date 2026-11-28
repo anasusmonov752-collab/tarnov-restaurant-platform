@@ -1744,3 +1744,16 @@ pastdan oynada; vakansiya arizalari kartasida "ma'lumot bitta joyga tiqilgan".
   stepper, tajriba va smena chiplari) · Maosh va sharoit (davr chiplari, "4 500 000" ko'rinishidagi maosh, bozor maslahati,
   to'lov chiplari, grafik 5/2·6/1·2/2·3/3, afzalliklar) · Tavsif (joy, mo'ljal, afzallik, vazifalar, talablar + nomzod
   ko'radigan karta). Tahrirda qadam nomini bosib o'tiladi, "Saqlash" har qadamda. Maydon id'lari va server so'rovi o'zgarmagan.
+
+## HR yordamchi — Mini App ichidagi AI HR, 1-bosqich (2026-11-29)
+Anas: mijoz o'zi ishlamasin — "Mini App ichida AI HR bo'lsin, Siri/Alisa kabi gaplashsa, og'rig'ini aytsa, odam topsin".
+- Miya — botdagi HR agenti (`agent.handleClient`), Mini App xotirasi alohida: `Conversation.chatId = 'ma:<mijoz id>'`.
+  Agent endi `reply/total/pool/relaxed` ham qaytaradi (Telegram matni o'zgarmagan).
+- `GET /api/ma/hr/hello` — salomlashish, holat bazadan (javobsiz arizalar, yaqin suhbatlar, qo'ng'iroq kutayotganlar) + 3 misol.
+  `POST /api/ma/hr` {text | audio(base64), speak} — ovoz `voiceAudio.toOgg` -> agent -> javob + 5 ta karta (`sessionCards`,
+  kontaktgacha anonim) + kalit (`openSx({key})` — to'liq ro'yxat). `speak` — `tts.synth` (Aisha/VoiceLab), yiqilsa matn qoladi.
+  `POST /api/ma/hr/reset`.
+- Mini App: `#hx` oynasi (sx'dan OLDIN — "Hammasini ko'rish" ustida ochiladi), "bosib gapirish" (30 s), karnay tugmasi
+  (localStorage `th.hrVoice`), iOS ovozi uchun bosishda Audio uyg'otiladi. Bugun/Nomzodlardagi "Kim kerak?" kartasi -> HR yordamchi.
+- Test `hrassistant.test.js` (AI soxta, qidiruv haqiqiy). Haqiqiy AI va ovozli javob — faqat jonlida sinaladi.
+- Keyingi: chat ichida "Suhbatga chaqir", "vakansiya yarat"; AI o'zi tavsiya bilan boshlashi.

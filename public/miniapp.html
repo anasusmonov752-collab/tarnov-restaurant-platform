@@ -1206,6 +1206,31 @@ body.vp-lock{overflow:hidden}
 .ivs button{padding:8px 0;font-size:14px}
 .ivq{margin:14px 0 7px;font-size:12.5px}
 .ivpv{font-size:13.5px;padding:9px 11px}
+/* HR yordamchi (2026-11-29): chat pufaklari, kartalar, pastda matn + mikrofon */
+.hx-entry .ic{background:var(--blue);color:#fff}
+.hx-b{padding:8px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.hx-m{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-line;word-break:break-word}
+.hx-m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:5px}
+.hx-m.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px}
+.hx-vm{display:inline-flex;align-items:center;gap:6px;font-weight:600}.hx-vm svg{width:16px;height:16px}
+.hx-c{align-self:stretch}
+.hx-all{margin-top:0;align-self:stretch}
+.hx-dots{display:flex;gap:5px;padding:14px 16px}
+.hx-dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.4;animation:hxD 1s infinite}
+.hx-dots i:nth-child(2){animation-delay:.15s}.hx-dots i:nth-child(3){animation-delay:.3s}
+@keyframes hxD{50%{opacity:1;transform:translateY(-3px)}}
+.hx-h{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:4px}
+.hx-h button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;font:inherit;font-size:14px;color:var(--blue);text-align:left;cursor:pointer}
+.hx-f{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:.5px solid var(--line)}
+.hx-in{display:flex;align-items:flex-end;gap:8px}
+.hx-in textarea{flex:1;min-width:0;border:none;background:var(--th-fill);border-radius:20px;padding:10px 14px;font:inherit;font-size:16px;line-height:1.35;color:var(--ink);resize:none;max-height:110px;outline:none}
+.hx-mic,.hx-go{flex:none;width:44px;height:44px;border-radius:50%;border:none;background:var(--blue);color:#fff;display:grid;place-items:center;cursor:pointer}
+.hx-mic svg,.hx-go svg{width:21px;height:21px}
+.hx-mic.on{background:var(--danger)}
+.hx-rec{display:flex;align-items:center;gap:10px}
+.hx-rec i{width:10px;height:10px;border-radius:50%;background:var(--danger);animation:hxP 1s infinite}
+.hx-rec b{flex:1;font-size:15px;font-weight:600}
+@keyframes hxP{50%{opacity:.3}}
 /* Vakansiya formasi — 3 qadam (2026-11-28) */
 .vfh{display:flex;gap:6px;margin:0 0 6px}
 .vfh button{flex:1;min-width:0;border:none;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer}
@@ -1360,6 +1385,18 @@ textarea.vfi{line-height:1.45;min-height:64px}
     </div>
     <div class="vp-b" id="vxBody"></div>
     <div class="vp-f hide" id="vxFoot"><button class="btn" id="vxMatch" data-t="vac.matches">Mos nomzodlarni ko'rish</button></div>
+  </div>
+
+  <!-- HR yordamchi (openHr, 2026-11-29): AI bilan gaplashish — ovoz yoki matn, javobda nomzod kartalari.
+       Qidiruv sahifasidan (sx) OLDIN turadi: "Hammasini ko'rish" sx'ni shu oyna ustida ochadi -->
+  <div class="vp" id="hx" aria-hidden="true">
+    <div class="vp-h">
+      <button class="vp-ib" id="hxBack" aria-label="Orqaga" data-ta="common.back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <b class="vp-ht" style="opacity:1" data-t="hr.title">HR yordamchi</b>
+      <button class="vp-ib" id="hxVoice" aria-label="Ovoz"></button>
+    </div>
+    <div class="vp-b hx-b" id="hxBody"></div>
+    <div class="hx-f" id="hxFoot"></div>
   </div>
 
   <!-- "Kim kerak?" — bazadan qidiruv (openSx): matn/chiplar, bozor, ro'yxat, tanlash -->
@@ -2115,7 +2152,7 @@ function syncBack(){
     if (TG && TG.BackButton && TG.isVersionAtLeast && TG.isVersionAtLeast('6.1')) {
       // Oyna yopilganda tugmani yashiramiz — lekin qidiruvda nomzod ochiq bo'lsa, u uniki
       const inDetail = !$('searchMode').classList.contains('hide') && cur >= 0;
-      const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on'));
+      const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on') || $('hx').classList.contains('on'));
       const inChat = !$('cv').classList.contains('hide');
       if ($('sheet').classList.contains('on') || inDetail || inVac || inChat) TG.BackButton.show(); else TG.BackButton.hide();
     }
@@ -2138,6 +2175,7 @@ function onTgBack(){
   if (!$('searchMode').classList.contains('hide') && cur >= 0) { renderList(); return; }
   if (!$('cabMode').classList.contains('hide') && $('cx').classList.contains('on')) { closeCand(); return; }
   if (!$('cabMode').classList.contains('hide') && $('sx').classList.contains('on')) { closeSx(); return; }
+  if (!$('cabMode').classList.contains('hide') && $('hx').classList.contains('on')) { closeHr(); return; }
   if (!$('cabMode').classList.contains('hide') && $('vx').classList.contains('on')) closeVacancy();
 }
 try { TG && TG.BackButton && TG.BackButton.onClick(onTgBack); } catch(e){}
@@ -2332,7 +2370,7 @@ async function showVacancy(id){
 function closeVacancy(){
   $('vx').classList.remove('on');
   VX_ID = null;
-  document.body.classList.remove('vp-lock');
+  if (!$('hx').classList.contains('on')) document.body.classList.remove('vp-lock');
   syncBack();
   if (!$('vVC').classList.contains('hide')) loadVacancies();      // o'zgarishlar ro'yxatda ko'rinsin
 }
@@ -3127,7 +3165,7 @@ function closeCand(){
   stopVoice();
   $('cx').classList.remove('on');
   CX_KEY = null;
-  if (!$('vx').classList.contains('on') && !$('sx').classList.contains('on')) document.body.classList.remove('vp-lock');
+  if (!$('vx').classList.contains('on') && !$('sx').classList.contains('on') && !$('hx').classList.contains('on')) document.body.classList.remove('vp-lock');
   syncBack();
 }
 $('cxBack').onclick = closeCand;
@@ -3256,9 +3294,163 @@ const SX_IC = {
 };
 const mlnNum = n => (Math.round(n / 1e5) / 10).toLocaleString(LOC());
 const mlnTxt = n => t('sx.mln', { n: mlnNum(n) });
-const sxEntryHtml = () => `<button class="sx-entry" data-sx="1"><span class="ic">${SX_IC.search}</span>
-  <span class="cr-m"><b>${esc(t('sx.entry'))}</b><small>${esc(t('sx.entrySub'))}</small></span></button>`;
-const wireSxEntry = root => root.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { haptic(); openSx(); });
+// Bosh ekrandagi kirish — endi HR yordamchi (gapirish). Qidiruv sahifasi uning javobidan ochiladi.
+const sxEntryHtml = () => `<button class="sx-entry hx-entry" data-sx="1"><span class="ic">${MIC_IC}</span>
+  <span class="cr-m"><b>${esc(t('hr.entry'))}</b><small>${esc(t('hr.entrySub'))}</small></span></button>`;
+const wireSxEntry = root => root.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { haptic(); openHr(); });
+
+// ══════════════════════════════════════════════════════════
+//  HR YORDAMCHI (2026-11-29) — Mini App ichidagi AI HR
+// ══════════════════════════════════════════════════════════
+// Mijoz gapiradi yoki yozadi -> POST /api/ma/hr (botdagi HR agenti: xotira, mezon, qidiruv) ->
+// javob matni + 5 tagacha nomzod kartasi + ixtiyoriy ovozli javob (tts). "Bosib gapirish": bosadi,
+// gapiradi, yana bosadi (30 s da o'zi to'xtaydi). Raqamlar bazadan — AI o'ylab topmaydi.
+let HR = null, HR_REC = null, HR_AUDIO = null;
+const HR_VOICE_KEY = 'th.hrVoice';
+const hrVoiceOn = () => { try { return localStorage.getItem(HR_VOICE_KEY) !== '0'; } catch(e){ return true; } };
+const SPK_IC = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/>${on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>' : '<path d="m22 9-6 6M16 9l6 6"/>'}</svg>`;
+
+async function openHr(){
+  if (!HR) HR = { msgs: [], busy: false, voice: false, hints: [] };
+  $('hx').classList.add('on'); document.body.classList.add('vp-lock'); syncBack();
+  drawHrVoice(); drawHr(); drawHrFoot();
+  if (!HR.msgs.length) {
+    try {
+      const d = await api('/api/ma/hr/hello');
+      HR.voice = !!d.voice; HR.hints = d.hints || [];
+      HR.msgs.push({ who: 'ai', text: d.text });
+    } catch(e){ HR.msgs.push({ who: 'ai', text: t('hr.hiEmpty') }); }
+    drawHrVoice(); drawHr();
+  }
+}
+function closeHr(){
+  if (HR_REC) hrRecStop(false);
+  try { HR_AUDIO && HR_AUDIO.pause(); } catch(e){}
+  $('hx').classList.remove('on');
+  if (!$('vx').classList.contains('on') && !$('cx').classList.contains('on') && !$('sx').classList.contains('on')) document.body.classList.remove('vp-lock');
+  syncBack();
+}
+$('hxBack').onclick = closeHr;
+function drawHrVoice(){
+  const b = $('hxVoice');
+  b.classList.toggle('hide', !(HR && HR.voice));
+  b.innerHTML = SPK_IC(hrVoiceOn());
+  b.onclick = () => { try { localStorage.setItem(HR_VOICE_KEY, hrVoiceOn() ? '0' : '1'); } catch(e){}
+    if (!hrVoiceOn()) try { HR_AUDIO && HR_AUDIO.pause(); } catch(e){}
+    haptic('sel'); drawHrVoice(); showMsg(t(hrVoiceOn() ? 'hr.voiceOn' : 'hr.voiceOff')); };
+}
+
+// Nomzod kartasi chatda: rasm, tajriba/yosh, tuman; bosilsa — to'liq ro'yxat (qidiruv sahifasi)
+function hrCandHtml(c, key){
+  const w = whoOf(c);
+  const ph = c.hasPhoto ? `/api/ma/photo/${encodeURIComponent(key)}/${encodeURIComponent(c.id)}?t=${encodeURIComponent(PT)}` : '';
+  const title = w.open ? w.title : [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : ''].filter(Boolean).join(', ');
+  const line = [w.open ? w.sub : (c.roleText || ''), placeShort(c.location)].filter(Boolean).join(', ');
+  return `<button class="cr" data-hk="${esc(key)}"><span class="cr-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span></span>
+    ${c.picked ? `<span class="st3 ok">${esc(t('sx.picked'))}</span>` : ''}</button>`;
+}
+function drawHr(){
+  const H = HR; if (!H) return;
+  let html = H.msgs.map(m => {
+    if (m.who === 'me') return `<div class="hx-m me">${m.voice ? `<span class="hx-vm">${MIC_IC}${esc(t('hr.voiceMsg'))}</span>` : esc(m.text)}</div>`;
+    return `<div class="hx-m ai">${esc(m.text)}</div>`
+      + (m.cands && m.cands.length ? `<div class="bx hx-c">${m.cands.map(c => hrCandHtml(c, m.key)).join('')}</div>
+          ${m.pool > m.cands.length || m.total > m.cands.length ? `<button class="sx-more hx-all" data-hk="${esc(m.key)}">${esc(t('hr.all', { n: Math.max(m.pool || 0, m.total || 0) }))}</button>` : ''}` : '');
+  }).join('');
+  if (H.busy) html += `<div class="hx-m ai hx-dots"><i></i><i></i><i></i></div>`;
+  // Birinchi ekranda — misollar (bosilsa yuboriladi)
+  if (H.msgs.length <= 1 && !H.busy && (H.hints || []).length) html += `<div class="hx-h">${H.hints.map((x, i) => `<button data-hint="${i}">${esc(x)}</button>`).join('')}</div>`;
+  $('hxBody').innerHTML = html;
+  $('hxBody').querySelectorAll('[data-hint]').forEach(b => b.onclick = () => hrSend({ text: H.hints[+b.dataset.hint] }));
+  $('hxBody').querySelectorAll('[data-hk]').forEach(b => b.onclick = () => { haptic(); openSx({ key: b.dataset.hk }); });
+  const body = $('hxBody'); body.scrollTop = body.scrollHeight;
+}
+function drawHrFoot(){
+  const f = $('hxFoot');
+  if (HR_REC) {
+    f.innerHTML = `<div class="hx-rec"><i></i><b id="hxRecT">${esc(t('hr.rec', { t: '0:00' }))}</b>
+      <button class="sx-rb" id="hxRecX">${esc(t('sx.recCancel'))}</button><button class="hx-mic on" id="hxRecOk" aria-label="${esc(t('hr.stop'))}">${SX_IC.go}</button></div>`;
+    $('hxRecX').onclick = () => hrRecStop(false); $('hxRecOk').onclick = () => hrRecStop(true);
+    return;
+  }
+  f.innerHTML = `<div class="hx-in"><textarea id="hxQ" rows="1" maxlength="500" placeholder="${esc(t('hr.ph'))}"></textarea>
+      <button class="hx-go hide" id="hxGo" aria-label="${esc(t('sx.title'))}">${SX_IC.go}</button>
+      <button class="hx-mic" id="hxMic" aria-label="${esc(t('hr.tap'))}">${MIC_IC}</button></div>`;
+  const q = $('hxQ');
+  const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(110, q.scrollHeight) + 'px';
+    const has = !!q.value.trim(); $('hxGo').classList.toggle('hide', !has); $('hxMic').classList.toggle('hide', has); };
+  q.oninput = fit;
+  const go = () => { const v = q.value.trim(); if (!v || HR.busy) return; q.value = ''; fit(); hrSend({ text: v }); };
+  q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } };
+  $('hxGo').onclick = go;
+  $('hxMic').onclick = hrRecStart;
+}
+// iOS: ovoz faqat foydalanuvchi bosganda boshlanishi mumkin — bosilganda bitta Audio "uyg'otiladi",
+// keyin javob o'sha element orqali o'ynaydi
+function hrUnlockAudio(){
+  if (HR_AUDIO) return;
+  HR_AUDIO = new Audio();
+  HR_AUDIO.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+  HR_AUDIO.play().catch(() => {});
+}
+async function hrSend(body){
+  if (!HR || HR.busy) return;
+  hrUnlockAudio();
+  HR.msgs.push(body.audio ? { who: 'me', voice: true } : { who: 'me', text: body.text });
+  HR.busy = true; drawHr();
+  const speak = HR.voice && hrVoiceOn();
+  try {
+    const d = await api('/api/ma/hr', { method: 'POST', body: JSON.stringify(Object.assign({ speak }, body)) });
+    HR.msgs.push({ who: 'ai', text: d.reply, cands: d.candidates || [], key: d.key, total: d.total, pool: d.pool });
+    if (d.audio && speak && HR_AUDIO) {
+      try { HR_AUDIO.src = 'data:' + d.audio.mime + ';base64,' + d.audio.data; HR_AUDIO.play().catch(() => {}); } catch(e){}
+    }
+  } catch(e){ HR.msgs.push({ who: 'ai', text: e.message || t('hr.fail') }); }
+  HR.busy = false; drawHr();
+}
+// Ovoz yozish — qidiruvdagi bilan bir xil format (server OGG ga o'giradi)
+async function hrRecStart(){
+  if (HR_REC || (HR && HR.busy)) return;
+  hrUnlockAudio();
+  try { HR_AUDIO && HR_AUDIO.pause(); } catch(e){}
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia || typeof MediaRecorder === 'undefined') { showMsg(t('sx.micNo')); return; }
+  let stream;
+  try { stream = await md.getUserMedia({ audio: true }); } catch(e){ showMsg(t('sx.micNo')); return; }
+  const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+    .find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+  catch(e){ stream.getTracks().forEach(x => x.stop()); showMsg(t('sx.micNo')); return; }
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  HR_REC = { rec, stream, t0: Date.now(), send: false };
+  rec.onstop = () => {
+    const R = HR_REC; HR_REC = null;
+    clearInterval(R.timer); R.stream.getTracks().forEach(x => x.stop());
+    drawHrFoot();
+    if (!R.send || !chunks.length) return;
+    const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+    const fr = new FileReader();
+    fr.onload = () => hrSend({ audio: String(fr.result).split(',')[1] || '', mime: blob.type });
+    fr.readAsDataURL(blob);
+  };
+  rec.start(250);
+  try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred('medium'); } catch(e){}
+  drawHrFoot();
+  HR_REC.timer = setInterval(() => {
+    if (!HR_REC) return;
+    const s = Math.floor((Date.now() - HR_REC.t0) / 1000);
+    if ($('hxRecT')) $('hxRecT').textContent = t('hr.rec', { t: mmss(s) });
+    if (s >= 30) hrRecStop(true);
+  }, 250);
+}
+function hrRecStop(send){
+  if (!HR_REC) return;
+  HR_REC.send = send && Date.now() - HR_REC.t0 > 700;
+  try { HR_REC.rec.stop(); } catch(e){ HR_REC = null; drawHrFoot(); }
+}
 
 async function openSx(o = {}){
   SX = { key: '', criteria: null, cands: [], total: 0, shown: 0, facets: [], relaxed: [], market: null,
@@ -3279,7 +3471,7 @@ async function openSx(o = {}){
 function closeSx(){
   if (SX_REC) sxRecStop(false);
   $('sx').classList.remove('on');
-  if (!$('vx').classList.contains('on') && !$('cx').classList.contains('on')) document.body.classList.remove('vp-lock');
+  if (!$('vx').classList.contains('on') && !$('cx').classList.contains('on') && !$('hx').classList.contains('on')) document.body.classList.remove('vp-lock');
   syncBack();
 }
 $('sxBack').onclick = closeSx;

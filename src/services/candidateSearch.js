@@ -148,7 +148,8 @@ function langPattern(lang) {
   return parts.map(escapeRegex).join('|');
 }
 
-const FIELDS = 'id fullName phone email role desiredPosition experienceYears experienceMonths languages location salaryExpectation fitScore fitReason summary status tgState';
+// hasPhoto, age, shift, publicCode — Mini App qidiruv kartasi uchun (2026-11-28: yo'qligidan rasm va yosh chiqmasdi)
+const FIELDS = 'id fullName phone email role desiredPosition experienceYears experienceMonths languages location salaryExpectation fitScore fitReason summary status tgState hasPhoto age shift publicCode startWhen availableFrom jobStatus source';
 
 // Shartlarni bosqichma-bosqich yumshatish tartibi.
 // Rol — asosiy niyat, u hech qachon tashlanmaydi. Qolganlari

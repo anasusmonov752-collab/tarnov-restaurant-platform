@@ -1722,3 +1722,15 @@ nomzod o'zi vaqt tanlaydi + eslatma, Fountain — vazifa ko'rinishidagi bosh ekr
   ≤14 kun, band ±30 daq va takror chiqariladi, 8 tagacha). Band soat o'chiq + "12:00 band: Sadulloyev bilan suhbat"
   (`/interview-prefs` -> `busy`). Nomzod oladigan xabar oynaning o'zida. iOS'dagi bo'sh datetime-local muammosi yo'q.
 Test: `interviews.test.js` (aniq soatlar), jami 277/277. Telegramda haqiqiy akkaunt bilan sinalmagan.
+
+## Mini App: qidiruv, rezyume, arizalar; ixcham o'lchamlar (2026-11-28, kechqurun)
+Anas: "hamma narsa katta — qariyalar telefonidek"; qidiruvda 30 tadan keyin davomi yo'q, rasm chiqmaydi; rezyume eskicha
+pastdan oynada; vakansiya arizalari kartasida "ma'lumot bitta joyga tiqilgan".
+- Ixcham: miniapp.html va profil.html oxirida "IXCHAM" bloki (sarlavha 26px, qidiruv bir qator, qator 38px avatar, menyu
+  21px). Chegara: ikkinchi matn 12.5–13px dan, input 16px (iPhone zoom). Nomzodlar ekraniga 4 o'rniga 7 nomzod.
+- Qidiruvda rasm/yosh chiqmasdi: `candidateSearch.FIELDS` da `hasPhoto age shift publicCode ...` yo'q edi (bot ham shu ro'yxat).
+- "Yana ko'rsatish": `POST /api/ma/search/:key/more` — `candidateSearch.page` seansdagi `relaxFields` bilan, yangi id'lar
+  seansga qo'shiladi (rasm va tanlov shu ro'yxatdan). "30 / 184 ko'rsatildi" + "Rasmlilar" filtri. Test `searchmore.test.js`.
+- Rezyume: `showResume` endi nomzod ro'yxatlarda bo'lsa to'liq nomzod sahifasini (`showCand`) ochadi; bo'lmasa eski oyna.
+  Kontakt ochilgach ma'lumot avval yuklanadi (ochiq kontakt bilan ochilsin).
+- Vakansiya "Arizalarni ko'rish" (`showApps`) — eski kartali oyna o'rniga Nomzodlar ro'yxati shu vakansiya filtri bilan.

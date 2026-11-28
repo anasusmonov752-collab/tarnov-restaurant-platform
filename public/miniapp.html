@@ -1133,6 +1133,13 @@ body.vp-lock{overflow:hidden}
 .sx-sum p{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.4}
 .sx-sum p.sx-mk{color:var(--ink-2);font-weight:600}
 .sx-sum p.sx-rx{color:var(--warn)}
+/* Qidiruv ro'yxati: "30 / 184" + Rasmlilar filtri, pastda "Yana ko'rsatish" (2026-11-28) */
+.sx-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 4px 7px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.sx-ph{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.sx-ph b{color:var(--muted);margin-left:2px}
+.sx-ph.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.sx-ph.on b{color:inherit;opacity:.7}
+.sx-more{display:block;width:100%;margin-top:10px;border:none;border-radius:14px;padding:13px;background:var(--card);color:var(--blue);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.sx-more:disabled{color:var(--muted)}
 .sx-ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--th-line-2);display:grid;place-items:center;color:transparent;cursor:pointer}
 .sx-ck svg{width:16px;height:16px}
 .sx-ck.on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -1199,6 +1206,31 @@ body.vp-lock{overflow:hidden}
 .ivs button{padding:8px 0;font-size:14px}
 .ivq{margin:14px 0 7px;font-size:12.5px}
 .ivpv{font-size:13.5px;padding:9px 11px}
+/* Qidiruv va nomzod sahifasi — o'sha ixcham o'lchamlar */
+.sx-box{border-radius:14px;padding:6px 6px 6px 12px}
+.sx-go{width:34px;height:34px}
+.sx-chips{gap:5px;margin-top:10px}
+.sx-chip{padding:5px 9px 5px 11px;font-size:13px}
+.sx-fc{padding:4px 10px;font-size:13px}
+.sx-sum{border-radius:14px;padding:12px 14px;margin-top:12px}
+.sx-sum h3{font-size:19px}
+.sx-sum p{font-size:13px;margin-top:2px}
+.cx-av{width:72px;height:72px;font-size:24px}
+.cx-av .role-ic{width:32px;height:32px}
+.cx-hd h1{font-size:21px;margin-top:8px}
+.cx-hd p{font-size:13px;margin-top:2px}
+.cx-gl{gap:6px;margin-top:10px}
+.cx-gl div{border-radius:12px;padding:9px 11px}
+.cx-gl span{font-size:11.5px}
+.cx-gl b{font-size:14px;margin-top:2px}
+.cx-match{gap:12px;padding:11px 14px}
+.cx-ring,.cx-ring svg{width:54px;height:54px}
+.cx-ring b{font-size:15px}
+.cx-why div{font-size:13.5px}
+.cx-job{padding:10px 14px}
+.cx-job b{font-size:15px}
+.cx-job p{font-size:13.5px}
+.cx-tx{padding:11px 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -2569,7 +2601,9 @@ async function openFromApp(b, refresh){
     try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
     loadMe(); if (VACS.length) loadVacancies();
     if ($('cx').classList.contains('on')) closeCand();    // nomzod sahifasidan ochilgan bo'lsa
-    loadCab(); loadShortlists();
+    // Yangi ma'lumot AVVAL yuklanadi: nomzod sahifasi ochiq kontakt (ism, telefon, qo'ng'iroq) bilan ochilsin
+    try { await loadPeople(); } catch(_){}
+    renderCab(); loadShortlists();
     showResume(r.candidateId || b.dataset.cand);          // darhol ism va telefon
   } catch(e){
     showMsg(e.message);
@@ -2681,8 +2715,16 @@ function wireApps(root, refresh){
 }
 
 // ── Bitta vakansiyaning arizalari (vakansiya kartasi/sahifasidan) ──
+// 2026-11-28: katta kartalar pastdan oynada ("ma'lumot bitta joyga tiqilgan") o'rniga — Nomzodlar ro'yxati,
+// shu vakansiya filtri bilan. Bitta ro'yxat hamma joyda; nomzod bosilsa — to'liq nomzod sahifasi (showCand).
 async function showApps(id){
-  sheetEnter('apps:' + id, () => showApps(id));
+  if ($('sheet').classList.contains('on')) closeSheet();
+  if ($('vx').classList.contains('on')) closeVacancy();
+  CD_VAC_ID = id; CD_SEG = 'new'; pickTab('tAP');
+}
+// Eski oyna — faqat zaxira (hozir chaqirilmaydi)
+async function showAppsSheet(id){
+  sheetEnter('apps:' + id, () => showAppsSheet(id));
   openSheet(t('apps.sheet'), `<div class="msg">${esc(t('common.loading'))}</div>`);
   let d;
   try { d = await api(`/api/ma/vacancies/${id}/applications`); }
@@ -2694,7 +2736,7 @@ async function showApps(id){
     return;
   }
   $('shB').innerHTML = d.items.slice().sort(appOrder).map(appCardHtml).join('');
-  wireApps($('shB'), () => showApps(id));
+  wireApps($('shB'), () => showAppsSheet(id));
   if (!$('vVC').classList.contains('hide')) loadVacancies();
 }
 
@@ -3104,7 +3146,7 @@ async function showCand(key){
 // takliflari (bazadagi son bilan) + bozor maoshi -> ro'yxat -> belgilab
 // "Tanlash" (POST /api/ma/shortlist, eski seans oqimi). Botdagi qidiruv
 // (?s=<kalit>) va vakansiyaning "Mos nomzodlar" tugmasi ham shu sahifani ochadi.
-let SX = null, SX_SEL = new Set(), SX_BUSY = false;
+let SX = null, SX_SEL = new Set(), SX_BUSY = false, SX_MORE = false, SX_PHOTO = false;
 const SX_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer'];
 const SX_IC = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -3146,7 +3188,8 @@ async function runSx(body){
   SX_BUSY = true; SX.loading = true; SX.err = ''; drawSx();
   try {
     const d = await api('/api/ma/search', { method: 'POST', body: JSON.stringify(Object.assign({ vacancyId: SX.vacancyId }, body)) });
-    Object.assign(SX, d, { cands: d.candidates || [], loaded: true });
+    Object.assign(SX, d, { cands: d.candidates || [], loaded: true, hasMore: true });
+    SX_PHOTO = false;
     if (d.transcript) SX.q = d.transcript;          // ovozdan nima tushunilgani — matn maydonida
     SX_SEL = new Set();
   } catch(e){ SX.err = e.message; }
@@ -3172,8 +3215,12 @@ const fcLabel = f => f.key.startsWith('loc_') ? f.key.slice(4) : t('sx.fc.' + f.
 function sxRowHtml(c){
   const w = whoOf(c);
   const ph = c.hasPhoto ? `/api/ma/photo/${encodeURIComponent(SX.key)}/${encodeURIComponent(c.id)}?t=${encodeURIComponent(PT)}` : '';
-  const title = w.open ? w.title : w.title + ' · ' + expTxt(c.experienceYears, c.experienceMonths);
-  const line = [c.age ? t('fact.age', { n: c.age }) : '', c.location].filter(Boolean).join(' · ');
+  // Nomzodlar ro'yxati bilan bir qoida: ajratadigan fakt (tajriba, yosh) sarlavhada; lavozim qidirilgan
+  // lavozimdan farq qilsagina 2-satrda (har qatorda "Xostess ·" takrorlanmaydi)
+  const title = w.open ? w.title : [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : ''].filter(Boolean).join(', ');
+  const crRole = SX.criteria && SX.criteria.role;
+  const line = [w.open || (crRole && c.role === crRole) ? '' : (c.roleText || c.roleLabel || ''), placeShort(c.location),
+    c.shift ? shiftL(c.shift) : ''].filter(Boolean).join(', ');
   const right = c.picked ? `<span class="st3 ok">${esc(t('sx.picked'))}</span>`
     : `<span class="sx-ck ${SX_SEL.has(c.id) ? 'on' : ''}" data-ck="${esc(c.id)}">${SX_IC.check}</span>`;
   return `<div class="cr" data-sxc="${esc(c.id)}">
@@ -3211,9 +3258,17 @@ function drawSx(){
         <h3>${esc(S.cands.length ? t('sx.found', { n: S.total || S.cands.length }) : t('sx.none'))}</h3>
         ${m ? `<p class="sx-mk">${esc(t('sx.market', { m: m.p25 && m.p75 && m.p25 !== m.p75 ? t('sx.mln', { n: mlnNum(m.p25) + '–' + mlnNum(m.p75) }) : mlnTxt(m.median) }))}</p>` : ''}
         ${rx.length && S.cands.length ? `<p class="sx-rx">${esc(t('sx.rx', { f: rx.join(', ') }))}</p>` : ''}
-        ${S.total > S.cands.length ? `<p>${esc(t('sx.shown', { n: S.cands.length }))}</p>` : ''}
-      </div>`
-      + (S.cands.length ? `<div class="bx" style="margin-top:12px">${S.cands.map(sxRowHtml).join('')}</div>` : '');
+      </div>`;
+    if (S.cands.length) {
+      // Rasmlilar filtri — mijoz odatda rasmi bor nomzodni birinchi ko'radi (ro'yxat ichida, serverga so'rov yo'q)
+      const nPh = S.cands.filter(c => c.hasPhoto).length;
+      const list = SX_PHOTO ? S.cands.filter(c => c.hasPhoto) : S.cands;
+      const total = S.total || S.cands.length;
+      html += `<div class="sx-bar"><span>${esc(t('sx.moreOf', { a: S.cands.length, b: total }))}</span>
+          ${nPh && nPh < S.cands.length ? `<button class="sx-ph ${SX_PHOTO ? 'on' : ''}" id="sxPh">${esc(t('sx.photoOnly'))} <b>${nPh}</b></button>` : ''}</div>
+        <div class="bx">${list.map(sxRowHtml).join('')}</div>
+        ${S.hasMore !== false && total > S.cands.length ? `<button class="sx-more" id="sxMore" ${SX_MORE ? 'disabled' : ''}>${esc(SX_MORE ? t('common.loading') : t('sx.more'))}</button>` : ''}`;
+    }
   }
   $('sxBody').innerHTML = html;
 
@@ -3231,6 +3286,8 @@ function drawSx(){
   $('sxBody').querySelectorAll('[data-fc]').forEach(b => b.onclick = () => {
     const f = S.facets[+b.dataset.fc]; haptic('sel'); runSx({ criteria: Object.assign({}, S.criteria, f.patch) });
   });
+  if ($('sxPh')) $('sxPh').onclick = () => { SX_PHOTO = !SX_PHOTO; haptic('sel'); drawSx(); };
+  if ($('sxMore')) $('sxMore').onclick = sxMore;
   $('sxBody').querySelectorAll('[data-sxc]').forEach(el => el.onclick = e => {
     const id = el.dataset.sxc;
     if (e.target.closest('[data-ck]')) { sxToggle(id); return; }
@@ -3285,6 +3342,21 @@ function sxRecStop(send){
   try { SX_REC.rec.stop(); } catch(e){ SX_REC = null; drawSx(); }
 }
 
+// "Yana ko'rsatish": keyingi 30 ta, aylantirish joyi saqlanadi
+async function sxMore(){
+  if (SX_MORE || !SX || !SX.key) return;
+  SX_MORE = true; drawSx();
+  const y = $('sxBody').scrollTop;
+  try {
+    const d = await api('/api/ma/search/' + encodeURIComponent(SX.key) + '/more', { method: 'POST', body: JSON.stringify({ skip: SX.cands.length }) });
+    const have = new Set(SX.cands.map(c => c.id));
+    SX.cands = SX.cands.concat((d.candidates || []).filter(c => !have.has(c.id)));
+    SX.hasMore = !!d.hasMore && (d.candidates || []).length > 0;
+    if (d.total) SX.total = Math.max(d.total, SX.cands.length);
+  } catch(e){ showMsg(e.message); }
+  SX_MORE = false; drawSx();
+  $('sxBody').scrollTop = y;
+}
 function sxToggle(id){
   if (SX_SEL.has(id)) SX_SEL.delete(id); else SX_SEL.add(id);
   haptic('sel');
@@ -4048,8 +4120,19 @@ const sanL = s => ['yes', 'no', 'expired'].includes(s) ? t('san.' + s) : '';
 // Anketadagi "qachondan ish boshlay oladi" (now | w1 | w2 | m1)
 const startL = s => ['now', 'w1', 'w2', 'm1'].includes(s) ? t('start.' + s) : '';
 
+// Rezyume — to'liq nomzod sahifasida (showCand: rasm, "Bir qarashda", ish tajribasi, pastda tugmalar).
+// 2026-11-28: eski pastdan chiqadigan oyna "eskicha" edi. Nomzod ro'yxatlarda bo'lmasa (chat, eski havola) — eski oyna.
 async function showResume(id){
-  sheetEnter('rz:' + id, () => showResume(id));
+  if (!$('cx').classList.contains('on')) {
+    try { if (!AP_ROWS.length && !SL_ROWS.length) await loadPeople(); } catch(e){}
+    const rows = candRows();
+    const r = rows.find(x => x.cid === id && x.k === 'sl') || rows.find(x => x.cid === id);
+    if (r) { if ($('sheet').classList.contains('on')) closeSheet(); showCand(r.key); return; }
+  }
+  return showResumeSheet(id);
+}
+async function showResumeSheet(id){
+  sheetEnter('rz:' + id, () => showResumeSheet(id));
   openSheet(t('rz.sheet'), '<div class="msg">' + esc(t('common.loading')) + '</div>');
   let r;
   try { r = await api('/api/ma/candidates/' + encodeURIComponent(id)); }

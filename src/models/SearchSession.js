@@ -18,6 +18,9 @@ const SearchSessionSchema = new mongoose.Schema({
   criteria:     { type: Object, default: {} },  // AI ajratgan kriteriyalar
   summary:      { type: String, default: '' },
   candidateIds: { type: [String], default: [] },
+  // Mini App "Yana ko'rsatish": keyingi sahifa AYNAN shu yumshatish bilan (candidateSearch.page)
+  relaxFields:  { type: [String], default: [] },
+  includeTest:  { type: Boolean, default: false },
 
   // Mini App'da vakansiyadan "Mos nomzodlar" bosilganda — tanlov shu
   // vakansiyaga bog'lanadi (bot qidiruvida bo'sh, vakansiya o'zi yasaladi)

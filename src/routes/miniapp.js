@@ -273,7 +273,8 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
   }
   const key = relay.makeToken();
   await SearchSession.create({ key, agencyId, clientId: req.client.id, vacancyId,
-    criteria: publicCriteria(crit), summary, candidateIds: found.rows.map(r => r.id) });
+    criteria: publicCriteria(crit), summary, candidateIds: found.rows.map(r => r.id),
+    relaxFields: found.relaxFields || [], includeTest: crit.includeTest });
 
   res.json({
     key, vacancyId, summary, transcript,
@@ -284,6 +285,21 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
     market: mk && mk.median ? { median: mk.median, p25: mk.p25, p75: mk.p75, n: mk.n } : null,
     candidates: await sessionCards(agencyId, req.client, found.rows, req.lang)
   });
+}));
+
+// ── "Yana ko'rsatish" — qidiruvning keyingi 30 tasi (2026-11-28: "184 ta topildi, 30 tasi ko'rsatildi" —
+// qolganini ko'rish yo'li yo'q edi). Yumshatish birinchi qidiruvdagidek (relaxFields), yangi nomzodlar
+// seansga qo'shiladi — rasm (/photo/:key/:id) va tanlov (/shortlist) shu ro'yxat bilan ishlaydi.
+router.post('/search/:key/more', clientGuard, asyncHandler(async (req, res) => {
+  const ses = await SearchSession.findOne({ key: req.params.key, clientId: req.client.id });
+  if (!ses) return res.status(404).json({ error: tl(req, 'sx.expired') });
+  const crit = Object.assign(cleanCriteria(ses.criteria), { includeTest: !!ses.includeTest });
+  const skip = Math.max(0, Math.min(parseInt((req.body || {}).skip, 10) || ses.candidateIds.length, 600));
+  const r = await candidateSearch.page(crit, ses.agencyId, { skip, limit: 30, relaxFields: ses.relaxFields || [] });
+  const have = new Set(ses.candidateIds);
+  const rows = r.rows.filter(x => !have.has(x.id));
+  if (rows.length) await SearchSession.updateOne({ _id: ses._id }, { $push: { candidateIds: { $each: rows.map(x => x.id) } } });
+  res.json({ candidates: await sessionCards(ses.agencyId, req.client, rows, req.lang), hasMore: r.hasMore, total: r.total });
 }));
 
 // ── Nomzod fotosi ──

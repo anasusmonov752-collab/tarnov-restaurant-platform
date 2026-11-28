@@ -293,13 +293,28 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
 router.post('/search/:key/more', clientGuard, asyncHandler(async (req, res) => {
   const ses = await SearchSession.findOne({ key: req.params.key, clientId: req.client.id });
   if (!ses) return res.status(404).json({ error: tl(req, 'sx.expired') });
-  const crit = Object.assign(cleanCriteria(ses.criteria), { includeTest: !!ses.includeTest });
-  const skip = Math.max(0, Math.min(parseInt((req.body || {}).skip, 10) || ses.candidateIds.length, 600));
-  const r = await candidateSearch.page(crit, ses.agencyId, { skip, limit: 30, relaxFields: ses.relaxFields || [] });
-  const have = new Set(ses.candidateIds);
-  const rows = r.rows.filter(x => !have.has(x.id));
-  if (rows.length) await SearchSession.updateOne({ _id: ses._id }, { $push: { candidateIds: { $each: rows.map(x => x.id) } } });
-  res.json({ candidates: await sessionCards(ses.agencyId, req.client, rows, req.lang), hasMore: r.hasMore, total: r.total });
+  // Jonlida birinchi variant (page + skip) "Server xatosi" berdi (2026-11-28) — endi qidiruvning o'zi
+  // (search), allaqachon ko'rsatilganlar chiqarib tashlanadi (excludeIds): bot va /search bilan bitta yo'l.
+  // Har qadam alohida — xato bo'lsa alertda qaysi qadam ekani ko'rinadi.
+  let step = 'crit';
+  try {
+    const shown = (ses.candidateIds || []).map(String);
+    const crit = Object.assign(cleanCriteria(ses.criteria || {}), { includeTest: !!ses.includeTest, excludeIds: shown, limit: 30 });
+    step = 'search';
+    const found = await candidateSearch.search(crit, ses.agencyId, { limit: 30 });
+    const have = new Set(shown);
+    const rows = (found.rows || []).filter(x => !have.has(x.id));
+    step = 'save';
+    if (rows.length) await SearchSession.updateOne({ _id: ses._id }, { $push: { candidateIds: { $each: rows.map(x => x.id) } } });
+    step = 'cards';
+    const cards = await sessionCards(ses.agencyId, req.client, rows, req.lang);
+    const total = Math.max(parseInt((req.body || {}).total, 10) || 0, shown.length + rows.length);
+    res.json({ candidates: cards, hasMore: rows.length >= 30 && shown.length + rows.length < Math.min(total, 500), total });
+  } catch (e) {
+    e.message = `[more:${step}] ${e.message}`;
+    require('../services/alert').report(`POST /api/ma/search/more (${step})`, e);
+    res.status(500).json({ error: tl(req, 'sx.moreFail'), code: step });
+  }
 }));
 
 // ── Nomzod fotosi ──

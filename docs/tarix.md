@@ -1734,3 +1734,13 @@ pastdan oynada; vakansiya arizalari kartasida "ma'lumot bitta joyga tiqilgan".
 - Rezyume: `showResume` endi nomzod ro'yxatlarda bo'lsa to'liq nomzod sahifasini (`showCand`) ochadi; bo'lmasa eski oyna.
   Kontakt ochilgach ma'lumot avval yuklanadi (ochiq kontakt bilan ochilsin).
 - Vakansiya "Arizalarni ko'rish" (`showApps`) — eski kartali oyna o'rniga Nomzodlar ro'yxati shu vakansiya filtri bilan.
+
+## "Yana ko'rsatish" xatosi va yangi vakansiya formasi (2026-11-28, tun)
+- Jonlida "Yana ko'rsatish" -> "Server xatosi" (lokal testda ishlagan; Render logiga kirish yo'q, sabab aniqlanmadi).
+  Endpoint `candidateSearch.page`+skip o'rniga `candidateSearch.search` + `excludeIds` (ko'rsatilganlar) — /search va bot bilan
+  bitta yo'l. Har qadam (`crit/search/save/cards`) alohida, xato bo'lsa alertda `[more:<qadam>]` ko'rinadi, mijozga
+  "Keyingi nomzodlar yuklanmadi" (`sx.moreFail`). Agar yana chiqsa — Anasdagi "⚠️ Server xatosi" alertidan qadamni oling.
+- Vakansiya formasi (`vacForm`) — 3 qadam: Kim kerak (lavozim plitkalari + "Boshqa", sarlavha avtomatik, nechta odam
+  stepper, tajriba va smena chiplari) · Maosh va sharoit (davr chiplari, "4 500 000" ko'rinishidagi maosh, bozor maslahati,
+  to'lov chiplari, grafik 5/2·6/1·2/2·3/3, afzalliklar) · Tavsif (joy, mo'ljal, afzallik, vazifalar, talablar + nomzod
+  ko'radigan karta). Tahrirda qadam nomini bosib o'tiladi, "Saqlash" har qadamda. Maydon id'lari va server so'rovi o'zgarmagan.

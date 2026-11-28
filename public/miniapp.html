@@ -1206,6 +1206,42 @@ body.vp-lock{overflow:hidden}
 .ivs button{padding:8px 0;font-size:14px}
 .ivq{margin:14px 0 7px;font-size:12.5px}
 .ivpv{font-size:13.5px;padding:9px 11px}
+/* Vakansiya formasi — 3 qadam (2026-11-28) */
+.vfh{display:flex;gap:6px;margin:0 0 6px}
+.vfh button{flex:1;min-width:0;border:none;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer}
+.vfh button i{display:block;height:4px;border-radius:2px;background:var(--th-fill);margin-bottom:6px}
+.vfh button.on{color:var(--ink)} .vfh button.on i,.vfh button.done i{background:var(--blue)}
+.vfh button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfq{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:16px 0 7px}
+.vfq small{font-weight:500;opacity:.8}
+.vfrs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.vfr{display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 4px 8px;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);cursor:pointer;line-height:1.2;text-align:center;min-width:0}
+.vfr .role-ic{width:22px;height:22px;color:var(--blue)}
+.vfr span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vfr.on{background:var(--blue);border-color:var(--blue);color:#fff}.vfr.on .role-ic{color:#fff}
+.vfi{display:block;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;color:var(--ink);outline:none;resize:vertical}
+.vfi:focus,.vfsal input:focus,.vfst input:focus{border-color:var(--blue)}
+textarea.vfi{line-height:1.45;min-height:64px}
+.vfc{display:flex;flex-wrap:wrap;gap:6px}
+.vfc button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.vfc button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.vfc-s{margin-top:7px}.vfc-s button{padding:5px 11px;font-size:13px;color:var(--blue)}
+.vfst{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.vfst button{width:44px;height:42px;border:none;background:none;font-size:22px;color:var(--blue);cursor:pointer}
+.vfst input{width:52px;height:42px;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);text-align:center;font:inherit;font-size:16px;font-weight:700;color:var(--ink);outline:none;background:none}
+.vfsal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.vfsal label{min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px}
+.vfsal span{font-size:13px;color:var(--muted);flex:none}
+.vfsal input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);padding:11px 0;outline:none;font-variant-numeric:tabular-nums}
+.vfpv{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);display:grid;gap:4px}
+.vfpv b{font-size:16px;font-weight:700}
+.vfpv span{font-size:13.5px;color:var(--muted);line-height:1.4}
+.vfpv span.s{font-size:15px;font-weight:700;color:var(--ok)}
+.vfpv span.h{color:var(--ink)}
+.vfpv span.p{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}.vfpv span.p i{font-style:normal;font-size:12px;font-weight:600;background:var(--th-fill);color:var(--ink);border-radius:99px;padding:3px 9px}
+.vff{position:sticky;bottom:-22px;display:flex;gap:8px;margin:18px -16px -22px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:.5px solid var(--line)}
+.vff .btn{flex:1;padding:13px;font-size:15.5px}
+.vff .btn.s{flex:0 0 34%;background:var(--th-fill);color:var(--ink);box-shadow:none}
 /* Qidiruv va nomzod sahifasi — o'sha ixcham o'lchamlar */
 .sx-box{border-radius:14px;padding:6px 6px 6px 12px}
 .sx-go{width:34px;height:34px}
@@ -2468,99 +2504,164 @@ const autoTitle = (r, s) => ROLES.includes(r) ? I18N.vacTitle(r, s, LANG) : '';
 function vacForm(v){
   sheetEnter('form:' + (v ? v.id : 'new'), () => vacForm(v));
   const d = v || {};
-  const sec = k => `<div style="font-size:12px;color:var(--muted);text-transform:uppercase;
-      letter-spacing:.5px;font-weight:600;margin:16px 0 0">${esc(t(k))}</div>`;
-  const roleOpts = `<option value="">${esc(t('form.choose'))}</option>` + ROLES.map(k =>
-    `<option value="${k}" ${d.role === k ? 'selected' : ''}>${esc(t('role.' + k))}</option>`).join('');
-  openSheet(t(v ? 'form.edit' : 'form.new'), `
-    <div class="fl"><label>${esc(t('form.role'))}</label>
-      <select id="fRo">${roleOpts}</select></div>
-    <div class="fl"><label>${esc(t('form.title'))}</label>
-      <input id="fTi" value="${esc(d.title)}" placeholder="${esc(t('form.titlePh'))}"></div>
+  const edit = !!v;
+  const isOther = d.role && !ROLES.includes(d.role);
+  const roleTiles = ROLES.map(k => `<button type="button" class="vfr ${d.role === k ? 'on' : ''}" data-ro="${k}">${roleIcon(k)}<span>${esc(t('role.' + k))}</span></button>`).join('')
+    + `<button type="button" class="vfr ${isOther ? 'on' : ''}" data-ro="boshqa">${roleIcon('_')}<span>${esc(t('vf.other'))}</span></button>`;
+  const chips = (id, list, cur) => `<div class="vfc" data-for="${id}">${list.map(([val, lbl]) =>
+    `<button type="button" class="${String(cur ?? '') === String(val) ? 'on' : ''}" data-v="${esc(val)}">${esc(lbl)}</button>`).join('')}</div>`;
+  const exp = d.minExp ? Math.min(3, +d.minExp) : 0;
+  const steps = ['vf.s1', 'vf.s2', 'vf.s3'];
 
-    ${sec('form.req')}
-    <div class="two">
-      <div class="fl"><label>${esc(t('form.exp'))}</label><input id="fEx" inputmode="numeric" value="${d.minExp ?? ''}"></div>
-      <div class="fl"><label>${esc(t('form.hc'))}</label><input id="fHc" inputmode="numeric" value="${d.headcount || 1}"></div>
-    </div>
-    <div class="fl"><label>${esc(t('form.shift'))}</label>
-      <select id="fSh">
-        <option value=""           ${!d.shift ? 'selected' : ''}>${esc(t('form.any'))}</option>
-        <option value="kunduzgi"   ${d.shift === 'kunduzgi' ? 'selected' : ''}>${esc(t('shift.kunduzgi'))}</option>
-        <option value="kechki"     ${d.shift === 'kechki' ? 'selected' : ''}>${esc(t('shift.kechki'))}</option>
-        <option value="ikkalasi"   ${d.shift === 'ikkalasi' ? 'selected' : ''}>${esc(t('form.both'))}</option>
-      </select></div>
+  openSheet(t(edit ? 'form.edit' : 'form.new'), `
+    <div class="vfh">${steps.map((k, i) => `<button type="button" data-st="${i}"><i></i><span>${esc(t(k))}</span></button>`).join('')}</div>
 
-    ${sec('form.offer')}
-    <div class="two">
-      <div class="fl"><label>${esc(t('form.sf'))}</label><input id="fSf" inputmode="numeric" value="${d.salaryFrom ?? ''}" placeholder="4000000"></div>
-      <div class="fl"><label>${esc(t('form.st'))}</label><input id="fSt" inputmode="numeric" value="${d.salaryTo ?? ''}" placeholder="5000000"></div>
-    </div>
-    <div class="mk-hint" id="fMk"></div>
-    <div class="two">
-      <div class="fl"><label>${esc(t('form.sp'))}</label>
-        <select id="fSp">${[['month', 'form.spM'], ['day', 'form.spD'], ['shift', 'form.spS']].map(([k, l]) =>
-          `<option value="${k}" ${(d.salaryPeriod || 'month') === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></div>
-      <div class="fl"><label>${esc(t('form.po'))}</label>
-        <select id="fPo"><option value="">${esc(t('form.poAny'))}</option>${['daily', 'weekly', 'tenday', 'twice', 'monthly'].map(k =>
-          `<option value="${k}" ${d.payout === k ? 'selected' : ''}>${esc(t('pay.' + k))}</option>`).join('')}</select></div>
-    </div>
-    <div class="fl"><label>${esc(t('form.sc'))}</label><input id="fSc" value="${esc(d.schedule)}" placeholder="6/1, 16:00-24:00"></div>
-    <div class="fl"><label>${esc(t('form.perks'))}</label>
-      <div class="pks">${I18N.PERK_KEYS.map(k =>
-        `<button type="button" class="pk ${(d.perks || []).includes(k) ? 'on' : ''}" data-pk="${k}">${esc(t('perk.' + k))}</button>`).join('')}</div></div>
+    <section class="vfs" data-s="0">
+      <div class="vfq">${esc(t('form.role'))}</div>
+      <input type="hidden" id="fRo" value="${esc(d.role || '')}">
+      <div class="vfrs">${roleTiles}</div>
+      <div class="vfl" id="fTiW"><label class="vfq" for="fTi">${esc(t('vf.titleT'))}</label>
+        <input class="vfi" id="fTi" value="${esc(d.title)}" placeholder="${esc(t('form.titlePh'))}" maxlength="120"></div>
+      <div class="vfq">${esc(t('vf.hc'))}</div>
+      <div class="vfst"><button type="button" data-hc="-1" aria-label="-">−</button><input id="fHc" inputmode="numeric" value="${d.headcount || 1}"><button type="button" data-hc="1" aria-label="+">+</button></div>
+      <div class="vfq">${esc(t('form.exp'))}</div>
+      <input type="hidden" id="fEx" value="${exp || ''}">
+      ${chips('fEx', [['', t('vf.exp0')], [1, t('vf.expN', { n: 1 })], [2, t('vf.expN', { n: 2 })], [3, t('vf.expN', { n: 3 })]], exp || '')}
+      <div class="vfq">${esc(t('form.shift'))}</div>
+      <input type="hidden" id="fSh" value="${esc(d.shift || '')}">
+      ${chips('fSh', [['kunduzgi', t('shift.kunduzgi')], ['kechki', t('shift.kechki')], ['ikkalasi', t('form.both')], ['', t('form.any')]], d.shift || '')}
+    </section>
 
-    ${sec('form.desc')}
-    <div class="hint" style="margin-top:6px">${esc(t('form.descHint'))}</div>
-    <div class="fl"><label>${esc(t('form.venue'))}</label><input id="fVn" maxlength="80" value="${esc(d.venue)}" placeholder="${esc(t('form.venuePh'))}"></div>
-    <div class="fl"><label>${esc(t('form.lm'))}</label><input id="fLm" maxlength="80" value="${esc(d.landmark)}" placeholder="${esc(t('form.lmPh'))}"></div>
-    <div class="fl"><label>${esc(t('form.hook'))}</label><input id="fHk" maxlength="160" value="${esc(d.hook)}" placeholder="${esc(t('form.hookPh'))}"></div>
-    <div class="fl"><label>${esc(t('form.du'))}</label>
-      <textarea id="fDu">${esc((d.duties || []).join('\n'))}</textarea>
-      <div class="hint">${esc(t('form.linesHint'))}</div></div>
-    <div class="fl"><label>${esc(t('form.rq'))}</label>
-      <textarea id="fRq">${esc((d.requirements || []).join('\n'))}</textarea>
-      <div class="hint">${esc(t('form.linesHint'))}</div></div>
-    <div class="fl"><label>${esc(t('form.co'))}</label>
-      <textarea id="fCo" placeholder="${esc(t('form.coPh2'))}">${esc(d.conditions)}</textarea>
-      <div class="hint">${esc(t('form.coHint'))}</div></div>
+    <section class="vfs" data-s="1">
+      <div class="vfq">${esc(t('form.sp'))}</div>
+      <input type="hidden" id="fSp" value="${esc(d.salaryPeriod || 'month')}">
+      ${chips('fSp', [['month', t('form.spM')], ['day', t('form.spD')], ['shift', t('form.spS')]], d.salaryPeriod || 'month')}
+      <div class="vfq">${esc(t('vf.salT'))}</div>
+      <div class="vfsal">
+        <label><span>${esc(t('vf.from'))}</span><input id="fSf" inputmode="numeric" value="${d.salaryFrom ? fmtSum(d.salaryFrom) : ''}" placeholder="${esc(t('vf.salPh'))}"></label>
+        <label><span>${esc(t('vf.to'))}</span><input id="fSt" inputmode="numeric" value="${d.salaryTo ? fmtSum(d.salaryTo) : ''}" placeholder="—"></label>
+      </div>
+      <div class="mk-hint" id="fMk"></div>
+      <div class="vfq">${esc(t('form.po'))}</div>
+      <input type="hidden" id="fPo" value="${esc(d.payout || '')}">
+      ${chips('fPo', [['', t('form.poAny')], ...['daily', 'weekly', 'tenday', 'twice', 'monthly'].map(k => [k, t('pay.' + k).replace(/ to'lanadi$/i, '').replace(/^Выплата\s+/i, '')])], d.payout || '')}
+      <label class="vfq" for="fSc">${esc(t('vf.sc'))}</label>
+      <input class="vfi" id="fSc" value="${esc(d.schedule)}" placeholder="${esc(t('vf.scPh'))}">
+      <div class="vfc vfc-s">${['5/2', '6/1', '2/2', '3/3'].map(x => `<button type="button" data-sc="${x}">${x}</button>`).join('')}</div>
+      <div class="vfq">${esc(t('form.perks'))}</div>
+      <div class="vfc vfc-m">${I18N.PERK_KEYS.map(k =>
+        `<button type="button" class="pk ${(d.perks || []).includes(k) ? 'on' : ''}" data-pk="${k}">${esc(t('perk.' + k))}</button>`).join('')}</div>
+    </section>
 
-    <button class="btn" id="fSave" style="width:100%;margin-top:16px">${esc(t('common.save'))}</button>`);
-  document.querySelectorAll('.pk').forEach(b => { b.onclick = () => b.classList.toggle('on'); });
+    <section class="vfs" data-s="2">
+      <div class="hint" style="margin:0 0 4px">${esc(t('vf.descOpt'))} ${esc(t('form.descHint'))}</div>
+      <label class="vfq" for="fVn">${esc(t('form.venue'))}</label><input class="vfi" id="fVn" maxlength="80" value="${esc(d.venue)}" placeholder="${esc(t('form.venuePh'))}">
+      <label class="vfq" for="fLm">${esc(t('form.lm'))}</label><input class="vfi" id="fLm" maxlength="80" value="${esc(d.landmark)}" placeholder="${esc(t('form.lmPh'))}">
+      <label class="vfq" for="fHk">${esc(t('form.hook'))}</label><input class="vfi" id="fHk" maxlength="160" value="${esc(d.hook)}" placeholder="${esc(t('form.hookPh'))}">
+      <label class="vfq" for="fDu">${esc(t('form.du'))} <small>${esc(t('form.linesHint'))}</small></label><textarea class="vfi" id="fDu" rows="3">${esc((d.duties || []).join('\n'))}</textarea>
+      <label class="vfq" for="fRq">${esc(t('form.rq'))} <small>${esc(t('form.linesHint'))}</small></label><textarea class="vfi" id="fRq" rows="3">${esc((d.requirements || []).join('\n'))}</textarea>
+      <label class="vfq" for="fCo">${esc(t('form.co'))}</label><textarea class="vfi" id="fCo" rows="2" placeholder="${esc(t('form.coPh2'))}">${esc(d.conditions)}</textarea>
+      <div class="vfq">${esc(t('vf.pv'))}</div>
+      <div class="vfpv" id="fPv"></div>
+    </section>
 
-  // Sarlavha lavozim va smenadan o'zi yoziladi — mijoz o'zi yozguncha
+    <div class="vff"><button class="btn s" id="fBack">${esc(t('vf.back'))}</button><button class="btn" id="fSave">${esc(t('vf.next'))}</button></div>`);
+
+  const root = $('shB');
+  let step = 0;
+  const num = el => parseInt(String(el.value || '').replace(/\D/g, ''), 10) || 0;
+  // Sarlavha lavozim va smenadan o'zi yoziladi — mijoz o'zi yozguncha ("Boshqa" — qo'lda)
   let autoT = !d.title || d.title === autoTitle(d.role, d.shift);
-  const syncT = () => { if (autoT) $('fTi').value = autoTitle($('fRo').value, $('fSh').value); };
-  $('fTi').oninput = () => { autoT = false; };
-  // Maosh maslahati (services/market): lavozim yoki maosh o'zgarganda
+  const syncT = () => {
+    const r = $('fRo').value;
+    $('fTiW').classList.toggle('hide', !r);
+    $('fTi').placeholder = r === 'boshqa' ? t('vf.otherT') : t('form.titlePh');
+    if (autoT) $('fTi').value = r === 'boshqa' ? '' : autoTitle(r, $('fSh').value);
+  };
+  $('fTi').oninput = () => { autoT = false; pv(); };
+  // Maosh: yozganda "4 000 000" ko'rinishi; maslahat (services/market)
   let mkT = null;
   const mk = () => { clearTimeout(mkT); mkT = setTimeout(() => marketHint($('fMk'), $('fRo').value,
-    parseInt(($('fSt').value || $('fSf').value || '').replace(/\D/g, ''), 10) || 0, $('fSp').value), 350); };
-  $('fRo').onchange = () => { syncT(); mk(); };
-  $('fSh').onchange = syncT;
-  $('fSf').oninput = mk; $('fSt').oninput = mk; $('fSp').onchange = mk;
-  mk();
+    num($('fSt')) || num($('fSf')), $('fSp').value), 350); };
+  ['fSf', 'fSt'].forEach(id => $(id).oninput = e => { const n = num(e.target); e.target.value = n ? fmtSum(n) : ''; mk(); pv(); });
+  // Nomzod ko'radigan karta: sarlavha, maosh, joy, afzalliklar
+  function pv(){
+    const f = num($('fSf')), to = num($('fSt')), per = { month: t('form.spM'), day: t('form.spD'), shift: t('form.spS') }[$('fSp').value];
+    const sal = f || to ? `${f && to && f !== to ? fmtSum(f) + ' – ' + fmtSum(to) : fmtSum(to || f)} ${LANG === 'ru' ? 'сум' : "so'm"} / ${per.toLowerCase()}` : t('vf.salNo');
+    const perks = [...root.querySelectorAll('.pk.on')].map(x => x.textContent).slice(0, 3);
+    $('fPv').innerHTML = `<b>${esc($('fTi').value.trim() || autoTitle($('fRo').value, $('fSh').value) || t('vf.otherT'))}</b>
+      <span class="s">${esc(sal)}</span>
+      ${[$('fVn').value.trim(), $('fLm').value.trim()].filter(Boolean).length ? `<span>${esc([$('fVn').value.trim(), $('fLm').value.trim()].filter(Boolean).join(', '))}</span>` : ''}
+      ${$('fHk').value.trim() ? `<span class="h">${esc($('fHk').value.trim())}</span>` : ''}
+      ${perks.length ? `<span class="p">${perks.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}`;
+  }
+  ['fVn', 'fLm', 'fHk'].forEach(id => $(id).addEventListener('input', pv));
+
+  root.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => {
+    root.querySelectorAll('[data-ro]').forEach(x => x.classList.toggle('on', x === b));
+    $('fRo').value = b.dataset.ro; haptic('sel'); syncT(); mk(); pv();
+    if (b.dataset.ro === 'boshqa') setTimeout(() => $('fTi').focus(), 50);
+  });
+  root.querySelectorAll('.vfc[data-for]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $(g.dataset.for).value = b.dataset.v; haptic('sel');
+    if (g.dataset.for === 'fSh') syncT();
+    if (g.dataset.for === 'fSp') mk();
+    pv();
+  }));
+  root.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { $('fHc').value = Math.max(1, Math.min(50, num($('fHc')) + +b.dataset.hc)); haptic('sel'); });
+  root.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+    const cur = $('fSc').value.replace(/^\s*\d\/\d\s*,?\s*/, '');
+    $('fSc').value = b.dataset.sc + (cur ? ', ' + cur : ''); haptic('sel');
+  });
+  root.querySelectorAll('.pk').forEach(b => b.onclick = () => { b.classList.toggle('on'); haptic('sel'); pv(); });
+
+  const valid = s => {
+    if (s === 0 && !$('fRo').value) { showMsg(t('form.roleReq')); return false; }
+    if (s === 0 && $('fRo').value === 'boshqa' && !$('fTi').value.trim()) { showMsg(t('vf.titleReq')); $('fTi').focus(); return false; }
+    return true;
+  };
+  function go(s){
+    step = s;
+    root.querySelectorAll('.vfs').forEach(x => x.classList.toggle('hide', +x.dataset.s !== s));
+    root.querySelectorAll('[data-st]').forEach(x => { x.classList.toggle('on', +x.dataset.st === s); x.classList.toggle('done', +x.dataset.st < s); });
+    $('fBack').classList.toggle('hide', s === 0);
+    $('fSave').textContent = edit ? t('vf.save') : s < 2 ? t('vf.next') : t('vf.create');
+    if (s === 2) pv();
+    root.scrollTop = 0; const sb = root.closest('.sh'); if (sb) sb.scrollTop = 0;
+  }
+  root.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+    const s = +b.dataset.st;
+    if (s > step && !edit) { for (let i = step; i < s; i++) if (!valid(i)) return; }
+    else if (s > step && !valid(0)) return;
+    go(s);
+  });
+  $('fBack').onclick = () => go(Math.max(0, step - 1));
+  syncT(); mk(); go(0);
 
   $('fSave').onclick = async () => {
+    if (!valid(0)) { go(0); return; }
+    if (!edit && step < 2) { if (valid(step)) go(step + 1); return; }
     const role = $('fRo').value;
-    if (!role) return showMsg(t('form.roleReq'));
     const title = $('fTi').value.trim() || autoTitle(role, $('fSh').value);
     const body = {
-      role, title, minExp: $('fEx').value, headcount: $('fHc').value, shift: $('fSh').value,
-      salaryFrom: $('fSf').value, salaryTo: $('fSt').value,
+      role, title, minExp: $('fEx').value, headcount: String(num($('fHc')) || 1), shift: $('fSh').value,
+      salaryFrom: String(num($('fSf')) || ''), salaryTo: String(num($('fSt')) || ''),
       schedule: $('fSc').value.trim(), conditions: $('fCo').value.trim(),
       salaryPeriod: $('fSp').value, payout: $('fPo').value,
-      perks: [...document.querySelectorAll('.pk.on')].map(x => x.dataset.pk),
+      perks: [...root.querySelectorAll('.pk.on')].map(x => x.dataset.pk),
       venue: $('fVn').value.trim(), landmark: $('fLm').value.trim(), hook: $('fHk').value.trim(),
       duties: $('fDu').value, requirements: $('fRq').value
     };
+    const label = $('fSave').textContent;
     $('fSave').disabled = true; $('fSave').textContent = t('common.saving');
     try {
       if (v) await api('/api/ma/vacancies/' + v.id, { method:'PATCH', body: JSON.stringify(body) });
       else   await api('/api/ma/vacancies', { method:'POST', body: JSON.stringify(body) });
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
       closeSheet(); loadVacancies();
       if (v && VX_ID === v.id && $('vx').classList.contains('on')) showVacancy(v.id);   // sahifada yangi sarlavha/maosh
-    } catch(e){ showMsg(e.message); $('fSave').disabled = false; $('fSave').textContent = t('common.retry'); }
+    } catch(e){ showMsg(e.message); $('fSave').disabled = false; $('fSave').textContent = label; }
   };
 }
 $('bNewV').onclick = () => vacForm(null);
@@ -3348,7 +3449,7 @@ async function sxMore(){
   SX_MORE = true; drawSx();
   const y = $('sxBody').scrollTop;
   try {
-    const d = await api('/api/ma/search/' + encodeURIComponent(SX.key) + '/more', { method: 'POST', body: JSON.stringify({ skip: SX.cands.length }) });
+    const d = await api('/api/ma/search/' + encodeURIComponent(SX.key) + '/more', { method: 'POST', body: JSON.stringify({ skip: SX.cands.length, total: SX.total || 0 }) });
     const have = new Set(SX.cands.map(c => c.id));
     SX.cands = SX.cands.concat((d.candidates || []).filter(c => !have.has(c.id)));
     SX.hasMore = !!d.hasMore && (d.candidates || []).length > 0;

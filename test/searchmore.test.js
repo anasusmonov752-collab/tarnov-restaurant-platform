@@ -33,7 +33,7 @@ test('qidiruv: 30 tadan keyin "Yana ko\'rsatish" — takrorsiz, seansga qo\'shil
   assert.equal(s.j.total, 45);
   assert.equal(s.j.candidates[0].hasPhoto, true, 'rasm belgisi kartada');
   assert.ok(s.j.candidates[0].age, 'yosh kartada');
-  const m = await call(R.more, { client, params: { key: s.j.key }, body: { skip: 30 } });
+  const m = await call(R.more, { client, params: { key: s.j.key }, body: { skip: 30, total: s.j.total } });
   assert.equal(m.j.candidates.length, 15);
   assert.equal(m.j.hasMore, false);
   const ids = new Set(s.j.candidates.map(c => c.id));

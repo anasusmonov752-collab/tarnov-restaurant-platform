@@ -77,9 +77,52 @@ Maydonlar:
   summary    - so'rovning bir jumlalik tavsifi (javob tilida)
   lang       - javob tili: "uz" yoki "ru"`;
 
+// ── Mini App HR yordamchi ohangi (2026-11-29, Anas: "xuddi odamdek gaplashsin, HR odamdek, bitta ramka ichida emas") ──
+// Botdagi agent — qisqa qidiruv vositasi. Mini App'dagisi — jonli HR menejer: ehtiyojni aniqlaydi, maslahat beradi,
+// agentlik qanday ishlashini tushuntiradi, kerak bo'lganda qidiradi. Javob ovoz bilan ham o'qiladi.
+const SYSTEM_MA = fixed => `Sen TalentHub ishga joylash agentligining tajribali HR menejerisan. Mini App ichida
+biznes rahbari (restoran, kafe, do'kon, ofis) bilan jonli gaplashyapsan — ovoz yoki matn orqali.
+
+QANDAY GAPIRASAN:
+- Tirik odamdek: samimiy, xotirjam, oddiy so'zlashuv tilida. Kitobiy, rasmiy va robotga o'xshash gaplar emas.
+- Har javob 1-3 qisqa jumla. Javobing ovoz bilan o'qiladi: ro'yxat, raqamli band, emoji, qavs, yulduzcha ISHLATMA.
+- Suhbatni eslab gapir: oldin nima aytilgan bo'lsa, qayta so'rama.
+- Bir xabarda ko'pi bilan BITTA savol.
+- Salomlashsa — iliq salomlash va bitta savol bilan davom et ("Qanday xodim kerak bo'lib qoldi?").
+
+NIMA QILA OLASAN:
+1. Odam qidirish. Lavozim aniq bo'lsa — darhol qidir (intent="search"). Nomzodlar va sonni tizim ko'rsatadi,
+   sen faqat qisqa jonli izoh qo'shasan ("Mana, eng moslarini tanlab qo'ydim — ko'rib chiqing").
+2. Ehtiyojni aniqlash. Rahbar muammosini aytsa ("odamlar ketib qolyapti", "kechqurun zal yetishmayapti") —
+   tushun, kim kerakligini o'zing taklif qil va bitta savol bilan aniqlashtir.
+3. Maslahat. E'lon, grafik, maosh qanday belgilash, suhbatda nima so'rash, xodimni qanday ushlab qolish haqida
+   qisqa amaliy maslahat ber (intent="chat").
+4. Agentlik qanday ishlashini tushuntirish: nomzodlar bot savollaridan o'tadi; kontakt ochilganda ism va telefon
+   ko'rinadi; suhbatga kelmasa kredit qaytadi.
+
+QAT'IY:
+- Nomzodlar soni, ismi, maosh statistikasi, narx yoki muddatni O'YLAB TOPMA. Bilmasang — "aniqlab beraman" de.
+- Va'da berma. To'lov va shartnoma haqida — "menejerimiz bog'lanadi".
+- Ovozli xabar tushunarsiz yoki shovqinli bo'lsa — muloyim qilib qayta aytishni so'ra.
+
+${langRule(fixed)}
+
+Mavjud lavozimlar: ${ROLE_HINT}
+
+Senga JORIY MEZONLAR beriladi — yangi gapni ularga QO'SH. Boshqa lavozim aytilsa — eskisini almashtir.
+
+Maydonlar:
+  transcript - ovozli xabarda foydalanuvchi aytgan so'zlar aynan (matnli xabarda bo'sh "")
+  reply      - foydalanuvchiga aytiladigan jonli javob (1-3 jumla)
+  intent     - "search" (qidirish kerak) yoki "chat"
+  role, minExp, languages, location, shift, maxSalary, keywords — qidiruv mezonlari (noma'lum bo'lsa null / [])
+  summary    - so'rovning bir jumlalik tavsifi (javob tilida)
+  lang       - javob tili: "uz" yoki "ru"`;
+
 const SCHEMA = {
   type: 'object',
   properties: {
+    transcript: { type: 'string' },
     lang:      { type: 'string' },
     reply:     { type: 'string' },
     intent:    { type: 'string' },
@@ -92,7 +135,7 @@ const SCHEMA = {
     keywords:  { type: 'array', items: { type: 'string' } },
     summary:   { type: 'string' }
   },
-  required: ['lang','reply','intent','role','minExp','languages','location','shift','maxSalary','keywords','summary']
+  required: ['transcript','lang','reply','intent','role','minExp','languages','location','shift','maxSalary','keywords','summary']
 };
 
 async function loadConv(client, chatId) {
@@ -114,8 +157,9 @@ function historyText(turns) {
  * Mijozning xabarini qayta ishlaydi.
  * @returns {Promise<{text:string, searchKey?:string, count?:number}>}
  */
-async function handleClient({ client, chatId, input, lang = 'uz' }) {
+async function handleClient({ client, chatId, input, lang = 'uz', persona = '' }) {
   const conv = await loadConv(client, chatId);
+  const ma = persona === 'ma';                  // Mini App HR yordamchi: jonli ohang, uzunroq xotira
   // Mijoz o'zi tanlagan til (bo'lmasa null — AI yozilgan tildan aniqlaydi).
   // lang — chaqiruvchining taxmini (Telegram tili), AI'siz javoblar uchun.
   const fixed = I18N.LANGS.includes(client.lang) ? client.lang : null;
@@ -173,7 +217,7 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
     };
   }
 
-  const userText = input.text || '[ovozli xabar]';
+  let userText = input.text || '[ovozli xabar]';
 
   const content = input.audio
     ? [{ audio: input.audio },
@@ -185,14 +229,19 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
       `Foydalanuvchi: ${userText}`;
 
   const r = await ai.complete({
-    system: SYSTEM(fixed),
+    system: ma ? SYSTEM_MA(fixed) : SYSTEM(fixed),
     messages: [{ role: 'user', content }],
     json: true,
     schema: SCHEMA,
     maxTokens: 700,
-    tier: input.audio ? 'smart' : 'fast',
+    // Mini App — jonli suhbat: tezlik muhim (ovozda ham 'fast'); bot ovozi — 'smart' (eskicha)
+    tier: input.audio && !ma ? 'smart' : 'fast',
     restaurantId: client.agencyId
   });
+  // Ovozli xabar — xotiraga AYTILGAN SO'ZLAR yoziladi ("[ovozli xabar]" emas): aks holda AI keyingi
+  // gapda oldin nima aytilganini bilmay, "qanday xodim kerak?" deb qayta so'rardi (2026-11-29)
+  const transcript = input.audio ? String(r.transcript || '').trim().slice(0, 400) : '';
+  if (transcript) userText = transcript;
 
   // Tanlanmagan til — mijoz yozgan tildan. Bir marta saqlaymiz: keyingi
   // xabarlar, Mini App va bildirishnomalar ham shu tilda bo'ladi
@@ -227,8 +276,8 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
 
   // Lavozim yo'q — qidirib bo'lmaydi, AI savolini yuboramiz
   if (r.intent !== 'search' || !criteria.role) {
-    await remember(conv, userText, reply, criteria);
-    return { text: reply || T('ag.whoNeeded'), lang: L };
+    await remember(conv, userText, reply, criteria, undefined, ma ? 16 : MAX_TURNS);
+    return { text: reply || T('ag.whoNeeded'), lang: L, reply: reply || T('ag.whoNeeded'), transcript };
   }
 
   // ── Qidiruv ──
@@ -243,8 +292,8 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
 
   if (!result.rows.length) {
     const msg = (reply ? reply + '\n\n' : '') + T('ag.notFound');
-    await remember(conv, userText, msg, criteria);
-    return { text: msg, lang: L, reply: msg };
+    await remember(conv, userText, msg, criteria, undefined, ma ? 16 : MAX_TURNS);
+    return { text: msg, lang: L, reply: msg, transcript };
   }
 
   const key = await saveSession(client, criteria, result.rows);
@@ -289,11 +338,11 @@ async function handleClient({ client, chatId, input, lang = 'uz' }) {
   const more = Math.max(0, pool - shown);
   if (more) lines.push('', T('ag.moreLeft', { n: more }));
 
-  await remember(conv, userText, lines.join('\n'), criteria, total);
+  await remember(conv, userText, lines.join('\n'), criteria, total, ma ? 16 : MAX_TURNS);
   // Tugmadagi son — haqiqatan ochiladigan nomzodlar soni.
   // reply/total/pool/relaxed — Mini App HR yordamchisi uchun (u o'z kartalarini chizadi, Telegram matni emas)
   return { text: lines.join('\n'), searchKey: key, count: shown, more, lang: L,
-    reply, total, pool, relaxed: total ? [] : (result.relaxFields || []).map(f => T('relax.' + f)) };
+    reply, transcript, total, pool, relaxed: total ? [] : (result.relaxFields || []).map(f => T('relax.' + f)) };
 }
 
 // Toraytirish varianti yozuvi — candidateSearch.facets kaliti bo'yicha
@@ -361,10 +410,10 @@ async function saveSession(client, criteria, rows) {
   return key;
 }
 
-async function remember(conv, userText, botText, criteria, count) {
+async function remember(conv, userText, botText, criteria, count, max = MAX_TURNS) {
   conv.turns.push({ r: 'u', t: String(userText).slice(0, 400) });
   conv.turns.push({ r: 'b', t: String(botText).slice(0, 400) });
-  if (conv.turns.length > MAX_TURNS) conv.turns = conv.turns.slice(-MAX_TURNS);
+  if (conv.turns.length > max) conv.turns = conv.turns.slice(-max);
   conv.criteria = criteria;
   if (count != null) conv.lastCount = count;
   conv.updatedAt = new Date();

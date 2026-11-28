@@ -3397,17 +3397,35 @@ function hrUnlockAudio(){
 async function hrSend(body){
   if (!HR || HR.busy) return;
   hrUnlockAudio();
-  HR.msgs.push(body.audio ? { who: 'me', voice: true } : { who: 'me', text: body.text });
+  const mine = body.audio ? { who: 'me', voice: true } : { who: 'me', text: body.text };
+  HR.msgs.push(mine);
   HR.busy = true; drawHr();
-  const speak = HR.voice && hrVoiceOn();
   try {
-    const d = await api('/api/ma/hr', { method: 'POST', body: JSON.stringify(Object.assign({ speak }, body)) });
+    const d = await api('/api/ma/hr', { method: 'POST', body: JSON.stringify(body) });
+    // Ovozli xabar — pufakda aytilgan so'zlar (AI nimani tushunganini mijoz ko'rsin)
+    if (mine.voice && d.transcript) { mine.voice = false; mine.text = d.transcript; }
     HR.msgs.push({ who: 'ai', text: d.reply, cands: d.candidates || [], key: d.key, total: d.total, pool: d.pool });
-    if (d.audio && speak && HR_AUDIO) {
-      try { HR_AUDIO.src = 'data:' + d.audio.mime + ';base64,' + d.audio.data; HR_AUDIO.play().catch(() => {}); } catch(e){}
-    }
-  } catch(e){ HR.msgs.push({ who: 'ai', text: e.message || t('hr.fail') }); }
+    HR.busy = false; drawHr();
+    if (HR.voice && hrVoiceOn() && d.reply) hrSpeak(d.reply, d.lang);
+    return;
+  } catch(e){
+    // Tarmoq uzilishi ("Load failed", "Failed to fetch") — xom matn emas, tushunarli gap
+    HR.msgs.push({ who: 'ai', text: e.status ? (e.message || t('hr.fail')) : t('hr.net') });
+  }
   HR.busy = false; drawHr();
+}
+// Ovozli javob — matndan keyin alohida so'rov; 40 s da kelmasa jim o'tkaziladi (matn baribir turibdi)
+async function hrSpeak(text, lang){
+  if (!HR_AUDIO) return;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tm = setTimeout(() => { try { ctl && ctl.abort(); } catch(e){} }, 40000);
+  try {
+    const d = await api('/api/ma/hr/tts', { method: 'POST', body: JSON.stringify({ text, lang }), signal: ctl ? ctl.signal : undefined });
+    if (d.audio && hrVoiceOn() && $('hx').classList.contains('on')) {
+      HR_AUDIO.src = 'data:' + d.audio.mime + ';base64,' + d.audio.data; HR_AUDIO.play().catch(() => {});
+    }
+  } catch(e){}
+  clearTimeout(tm);
 }
 // Ovoz yozish — qidiruvdagi bilan bir xil format (server OGG ga o'giradi)
 async function hrRecStart(){

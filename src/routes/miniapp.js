@@ -363,7 +363,7 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
   else return res.status(400).json({ error: tl(req, 'sx.needMore') });
 
   let out;
-  try { out = await agent.handleClient({ client: c, chatId: 'ma:' + c.id, input, lang: req.lang }); }
+  try { out = await agent.handleClient({ client: c, chatId: 'ma:' + c.id, input, lang: req.lang, persona: 'ma' }); }
   catch (e) {
     console.error('[HR] agent:', e.message);
     return res.status(ai.isBusy(e) ? 503 : 500).json({ error: tl(req, ai.isBusy(e) ? 'sx.aiBusy' : 'hr.fail') });
@@ -381,20 +381,24 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
   const reply = out.searchKey
     ? [out.reply, out.total ? I18N.t(L, 'ag.total', { n: out.total }) : I18N.t(L, 'hr.relaxed', { x: (out.relaxed || []).join(', ') || '—' })].filter(Boolean).join(' ')
     : (out.reply || out.text || '');
-  // Ovozli javob — faqat so'ralsa va kalit bo'lsa; ovoz yiqilsa ham matn qaytadi
-  let audio = null;
-  if (b.speak && reply) {
-    const tts = require('../services/tts');
-    if (tts.enabled()) {
-      try {
-        const buf = await tts.synth(reply.slice(0, 400), L);
-        const head = buf.slice(0, 4).toString('latin1');
-        const mime = head === 'RIFF' ? 'audio/wav' : head === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
-        audio = { mime, data: buf.toString('base64') };
-      } catch (e) { console.error('[HR] ovozli javob:', e.message); }
-    }
-  }
-  res.json({ reply, lang: L, key: out.searchKey || '', total: out.total || 0, pool: out.pool || 0, candidates: cands, audio });
+  // Ovozli javob BU YERDA tayyorlanmaydi (2026-11-29: ovoz xizmati navbatda 25 s gacha kutadi, matn + ovoz
+  // birga kelganda iPhone so'rovni uzib "Load failed" berardi) — matn darhol, ovoz alohida /hr/tts so'rovida
+  res.json({ reply, transcript: out.transcript || '', lang: L, key: out.searchKey || '', total: out.total || 0,
+    pool: out.pool || 0, candidates: cands });
+}));
+
+// Ovozli javob — matn chiqqandan KEYIN alohida; yiqilsa yoki kechiksa matn baribir turibdi
+router.post('/hr/tts', clientGuard, asyncHandler(async (req, res) => {
+  const tts = require('../services/tts');
+  const text = String((req.body || {}).text || '').trim().slice(0, 400);
+  const lang = (req.body || {}).lang === 'ru' ? 'ru' : 'uz';
+  if (!text || !tts.enabled()) return res.json({ audio: null });
+  try {
+    const buf = await tts.synth(text, lang);
+    const head = buf.slice(0, 4).toString('latin1');
+    const mime = head === 'RIFF' ? 'audio/wav' : head === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
+    res.json({ audio: { mime, data: buf.toString('base64') } });
+  } catch (e) { console.error('[HR] ovozli javob:', e.message); res.json({ audio: null }); }
 }));
 
 // Suhbatni boshidan boshlash (mezonlar unutiladi)

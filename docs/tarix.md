@@ -1757,3 +1757,12 @@ Anas: mijoz o'zi ishlamasin — "Mini App ichida AI HR bo'lsin, Siri/Alisa kabi 
   (localStorage `th.hrVoice`), iOS ovozi uchun bosishda Audio uyg'otiladi. Bugun/Nomzodlardagi "Kim kerak?" kartasi -> HR yordamchi.
 - Test `hrassistant.test.js` (AI soxta, qidiruv haqiqiy). Haqiqiy AI va ovozli javob — faqat jonlida sinaladi.
 - Keyingi: chat ichida "Suhbatga chaqir", "vakansiya yarat"; AI o'zi tavsiya bilan boshlashi.
+
+## HR yordamchi — tuzatish va jonli ohang (2026-11-29)
+Anas skrinshoti: ikki marta "Load failed", AI har safar "Qanday xodim kerak?" deb qayta so'raydi; "odamdek gaplashsin".
+- "Load failed": javob matn + TTS birga qaytardi; VoiceLab navbatda 25 s gacha kutadi -> iPhone so'rovni uzardi.
+  Endi matn darhol (`POST /hr`), ovoz alohida (`POST /hr/tts`, mijozda 40 s chegarasi, yiqilsa jim). Tarmoq xatosi -> `hr.net`.
+- Xotira: ovozli xabarda tarixga "[ovozli xabar]" yozilardi -> AI oldingi gapni bilmasdi. Agent sxemasida `transcript`,
+  xotiraga aytilgan so'zlar; mijoz pufagida ham aytgan gapi ko'rinadi.
+- Ohang: `SYSTEM_MA` (persona 'ma') — tirik HR menejer: ehtiyojni aniqlaydi, maslahat beradi, agentlik ishini tushuntiradi,
+  1–3 jumla, ro'yxat/emoji yo'q (ovozda o'qiladi). Xotira 16 qadam (bot 6). Mini App ovozi 'fast' modelda (tezlik).

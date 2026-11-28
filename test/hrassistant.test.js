@@ -50,7 +50,7 @@ test('HR yordamchi: salom (bazadan), savol, qidiruv -> kartalar, xotira alohida,
   assert.ok(s.j.key);
   assert.ok(s.j.candidates[0].age && s.j.candidates[0].experienceYears != null);
   assert.equal(s.j.candidates[0].contact, null, 'kontaktgacha anonim');
-  assert.equal(s.j.audio, null, 'ovoz so\'ralmagan');
+  assert.equal(s.j.audio, undefined, 'ovoz alohida /hr/tts so\'rovida — matn kutib qolmaydi');
 
   const conv = await M.Conversation.findOne({ chatId: 'ma:c1' }).lean();
   assert.equal(conv.criteria.role, 'ofitsiant', 'Mini App xotirasi alohida');
@@ -61,4 +61,22 @@ test('HR yordamchi: salom (bazadan), savol, qidiruv -> kartalar, xotira alohida,
 
   const empty = await call(R.hr, { client, body: {} });
   assert.equal(empty.code, 400);
+});
+
+test('HR yordamchi: ovozli xabar — xotiraga aytilgan so\'zlar yoziladi, javobda transcript; jonli ohang (persona)', async () => {
+  const client = await M.Client.findOne({ id: 'c1' });
+  let seenSystem = '';
+  const ai = require('../src/services/ai');
+  const prev = ai.complete;
+  ai.complete = async (o) => { seenSystem = o.system; return aiReply; };
+  const voiceAudio = require('../src/services/voiceAudio');
+  const prevOgg = voiceAudio.toOgg;
+  voiceAudio.toOgg = async () => Buffer.from('ogg');
+  aiReply = base({ transcript: 'Salom, kechki smenaga odam kerak', reply: 'Salom! Qaysi lavozimga — ofitsiantmi?' });
+  const r = await call(R.hr, { client, body: { audio: Buffer.from('x').toString('base64') } });
+  assert.equal(r.j.transcript, 'Salom, kechki smenaga odam kerak');
+  assert.match(seenSystem, /tirik odamdek/i, 'Mini App ohangi');
+  const conv = await M.Conversation.findOne({ chatId: 'ma:c1' }).lean();
+  assert.ok(conv.turns.some(x => x.r === 'u' && /kechki smenaga/.test(x.t)), 'xotirada aytilgan so\'z');
+  ai.complete = prev; voiceAudio.toOgg = prevOgg;
 });

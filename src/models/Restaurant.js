@@ -403,6 +403,9 @@ const RestaurantSchema = new mongoose.Schema({
   // 'agency' — TalentHub rekruting agentligi (middleware/agency.js): login
   // TalentHub paneliga olib boradi, rekruting API'lari faqat unga ochiq
   kind: { type: String, enum: ['restaurant', 'agency'], default: 'restaurant' },
+  // Tashqi vakansiyalar (services/extVacancies): tayyor qoralama o'zi platformaga qo'shilsinmi
+  // (kontakti bor, AI rad etmagan, dublikat emas). Anas, 2026-11-29: "tayyor bo'lganlarni avtomat joylayversin"
+  extAuto: { type: Boolean, default: false },
   location: { type: String, default: '', trim: true },
   active: { type: Boolean, default: true },
   plan: { type: String, default: 'basic', enum: ['basic', 'pro', 'enterprise'] },

@@ -5,6 +5,8 @@ const express = require('express');
 const { asyncHandler } = require('../middleware/errorHandler');
 const guard = require('../middleware/agency').agencyAuth;
 const ExtVacancy = require('../models/ExtVacancy');
+const Restaurant = require('../models/Restaurant');
+const Vacancy = require('../models/Vacancy');
 const ext = require('../services/extVacancies');
 const vac = require('../services/vacancy');
 const { publicBase } = require('../utils/publicBase');
@@ -29,12 +31,24 @@ router.get('/', guard, asyncHandler(async (req, res) => {
     ExtVacancy.aggregate([{ $match: { agencyId } }, { $group: { _id: '$status', n: { $sum: 1 } } }])
   ]);
   const J = ext.JOB;
+  const ag = await Restaurant.findOne({ id: agencyId }, 'extAuto').lean();
   res.json({
+    auto: !!(ag && ag.extAuto), autoMax: ext.AUTO_MAX,
+    openExt: await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open' }),
     items: rows.map(view),
     counts: Object.fromEntries(counts.map(c => [c._id, c.n])),
     pendingDraft: await ExtVacancy.countDocuments({ agencyId, status: 'new', draft: null }),
-    job: { running: J.running, startedAt: J.startedAt, finishedAt: J.finishedAt, found: J.found, added: J.added, drafted: J.drafted, log: J.log.slice(-5) }
+    job: { running: J.running, startedAt: J.startedAt, finishedAt: J.finishedAt, found: J.found, added: J.added, drafted: J.drafted, imported: J.imported || 0, log: J.log.slice(-5) }
   });
+}));
+
+// Avtomatik joylash: { on } — yoqilganda tayyor turganlar ham darhol qo'shiladi
+router.post('/auto', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const on = !!(req.body && req.body.on);
+  await Restaurant.updateOne({ id: agencyId }, { $set: { extAuto: on } });
+  const imported = on ? await ext.autoImport(agencyId) : 0;
+  res.json({ auto: on, imported });
 }));
 
 // Yig'ishni boshlash (fonda). Javob darhol — holat GET / da
@@ -55,7 +69,7 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
       { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
   }
   ext.JOB.running = true;
-  ext.draftPending(agencyId, 120).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
+  ext.draftAll(agencyId).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
   res.json({ started: true });
 }));
 

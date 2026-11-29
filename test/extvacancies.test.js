@@ -4,6 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 
+process.env.EXT_AUTO_MAX = '6';    // chegara testi uchun (avtomatik joylash)
 let rs, M = {}, ext, R = {}, pages = {}, aiCalls = [];
 const A = 'agEXT';
 
@@ -180,15 +181,52 @@ test('Telegram kanallar: kontaktsiz va Toshkentdan tashqari olinmaydi; boshqa ka
   assert.ok(v.ext.postedAt, 'Telegram posti sanasi — 30 kunlik muddat uchun');
 });
 
+test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dublikat va rad etilgan — kutadi; yangi qoralama o\'zi qo\'shiladi', async () => {
+  const Restaurant = require('../src/models/Restaurant');
+  await Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'ext@test.uz', adminPassword: 'secret1' });
+  const mk = (id, o) => M.ExtVacancy.create(Object.assign({ id, agencyId: A, source: 'tg', sourceId: 'ch/' + id, url: 'https://t.me/ch/' + id, status: 'new', role: 'kassir',
+    raw: { title: 'Kassir', text: 'Kassir kerak', datePosted: new Date() },
+    draft: { title: 'Kassir', role: 'kassir' }, employer: { name: 'Do\'kon ' + id, phone: '+99890111' + id } }, o));
+  await mk('2201');
+  await mk('2202', { employer: { name: 'Kontaktsiz', phone: '' } });
+  await mk('2203', { dupOf: 'ext:x' });
+  await mk('2204', { status: 'rejected', aiNote: 'Jins bo\'yicha talab' });
+  const auto = (() => { const r = require('../src/routes/ext'); const l = r.stack.find(x => x.route && x.route.path === '/auto'); return l.route.stack[l.route.stack.length - 1].handle; })();
+  const on = await call(auto, { body: { on: true } });
+  assert.equal(on.j.auto, true);
+  assert.equal(on.j.imported, 1, 'faqat xavfsiz qoralama');
+  const st = id => M.ExtVacancy.findOne({ id }).lean().then(x => x.status);
+  assert.equal(await st('2201'), 'imported');
+  assert.equal(await st('2202'), 'new'); assert.equal(await st('2203'), 'new'); assert.equal(await st('2204'), 'rejected');
+  assert.equal((await call(R.list, { query: { status: 'new' } })).j.auto, true);
+
+  // Yangi qoralama tayyor bo'lishi bilan o'zi qo'shiladi
+  await mk('2205', { draft: null, employer: null, raw: { title: 'Ofitsiant kerak', text: 'Ofitsiant kerak, Toshkent. +998 93 777 66 55', datePosted: new Date(), phone: '+998937776655' } });
+  await ext.draftPending(A, 10);
+  assert.equal(await st('2205'), 'imported');
+
+  // Chegara (6): bitta joy qoldi — kassir va ofitsiant tayyor; ofitsiant muhimroq (Anas: xostess/ofitsiant majburiy)
+  assert.equal(await M.Vacancy.countDocuments({ agencyId: A, source: 'ext', status: 'open' }), 5);
+  await call(auto, { body: { on: false } });
+  await mk('2207');
+  await mk('2206', { role: 'ofitsiant', draft: { title: 'Ofitsiant', role: 'ofitsiant' } });
+  const on2 = await call(auto, { body: { on: true } });
+  assert.equal(on2.j.imported, 1);
+  assert.equal(await st('2206'), 'imported');
+  assert.equal(await st('2207'), 'new', 'chegara to\'ldi — kutadi');
+  await call(auto, { body: { on: false } });
+});
+
 test('manba tekshiruvi: yopilgan — bizda ham yopiladi va kutish ro\'yxatida "gone"; ochiq — confirmedAt yangilanadi', async () => {
   const old = new Date(Date.now() - 10 * 864e5);
   await M.Vacancy.updateMany({ agencyId: A, source: 'ext' }, { $set: { confirmedAt: old, 'ext.checkedAt': old } });
   delete pages['https://cloz.uz/vacancies/hostes-133453'];          // 404 — manbada o'chirilgan
   pages['https://t.me/jobsgo/101'] = '<div class="tgme_widget_message_text">Ofitsiant kerak</div>';   // post hali bor
   ext._t.resetRefresh();
-  const r = await ext.refreshTick(new Date(), { force: true });
-  assert.equal(r.checked, 3); assert.equal(r.closed, 1);
-  assert.equal((await M.Vacancy.findOne({ agencyId: A, 'ext.source': 'tg' }).lean()).status, 'open');
+  const r = await ext.refreshTick(new Date(), { force: true, limit: 50 });
+  // (avtomatik testidagi soxta t.me/ch/... postlari ham 404 — ular ham yopiladi)
+  assert.ok(r.checked >= 3); assert.ok(r.closed >= 1);
+  assert.equal((await M.Vacancy.findOne({ agencyId: A, 'ext.url': 'https://t.me/jobsgo/101' }).lean()).status, 'open');
   const h = await M.Vacancy.findOne({ agencyId: A, 'ext.source': 'cloz' }).lean();
   assert.equal(h.status, 'closed');
   assert.equal((await M.ExtVacancy.findOne({ agencyId: A, vacancyId: h.id }).lean()).status, 'gone');

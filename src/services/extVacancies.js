@@ -370,11 +370,11 @@ const hasContact = e => !!(e && (cleanPhone(e.phone) || /^@\w{4,}$/.test(String(
 const norm = s => String(s || '').toLowerCase().replace(/[«»"'`’‘()]/g, '').replace(/\b(mchj|ooo|llc|xk|ип|ooo)\b/g, '').replace(/\s+/g, ' ').trim();
 
 // ── Yig'ish ishi (fonda; holat xotirada) ──
-const JOB = { running: false, startedAt: null, finishedAt: null, found: 0, added: 0, drafted: 0, log: [] };
+const JOB = { running: false, startedAt: null, finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] };
 
-async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'], draftLimit = 60 } = {}) {
+async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'] } = {}) {
   if (JOB.running) return { already: true };
-  Object.assign(JOB, { running: true, startedAt: new Date(), finishedAt: null, found: 0, added: 0, drafted: 0, log: [] });
+  Object.assign(JOB, { running: true, startedAt: new Date(), finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] });
   const log = s => { JOB.log.push(s); if (JOB.log.length > 30) JOB.log.shift(); };
   try {
     const have = await ExtVacancy.find({ agencyId }, 'source sourceId').lean();
@@ -394,7 +394,7 @@ async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'], draftLim
     if (sources.includes('tg')) await collectTg(seen, push, log).catch(e => log('tg: ' + e.message));
     if (sources.includes('tozaish')) await collectToza(seen, push, log).catch(e => log('tozaish: ' + e.message));
     if (sources.includes('cloz')) await collectCloz(seen, push, log).catch(e => log('cloz: ' + e.message));
-    await draftPending(agencyId, draftLimit, log);
+    await draftAll(agencyId, log);
   } finally {
     JOB.running = false; JOB.finishedAt = new Date();
   }
@@ -403,17 +403,16 @@ async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'], draftLim
 
 /** Qoralamasi yo'qlarni AI bilan shablonga o'tkazadi + dublikat belgisi */
 async function draftPending(agencyId, limit = 60, log = () => {}) {
-  // Kontakti ochiq manbalar (Telegram, telefonli tozaish) navbatda birinchi — AI kvotasi ularga sarflansin
-  const q = { agencyId, status: 'new', draft: null };
-  const first = await ExtVacancy.find(Object.assign({ $or: [{ source: 'tg' }, { 'raw.phone': { $nin: ['', null] } }] }, q))
-    .sort({ 'raw.datePosted': -1 }).limit(limit);
-  const rest = first.length < limit ? await ExtVacancy.find(Object.assign({ _id: { $nin: first.map(x => x._id) } }, q))
-    .sort({ 'raw.datePosted': -1 }).limit(limit - first.length) : [];
-  const rows = first.concat(rest);
+  // Navbat — muhimlik bo'yicha (priority): xostess/ofitsiant birinchi, keyin kontakti ochiqlari, keyin yangilari
+  const light = await ExtVacancy.find({ agencyId, status: 'new', draft: null }, '_id role source raw.phone raw.datePosted').lean();
+  light.sort((a, b) => priority(a) - priority(b));
+  const pick = light.slice(0, limit).map(x => String(x._id));
+  const docs = await ExtVacancy.find({ _id: { $in: pick } });
+  const rows = pick.map(id => docs.find(d => String(d._id) === id)).filter(Boolean);
   // Gemini bepul tarifining daqiqalik limiti bot va Mini App HR yordamchisi bilan UMUMIY: ommaviy tayyorlash
   // har qoralamadan keyin tanaffus qiladi (jonli so'rovlarga joy qolsin). 429 — daqiqalik: kutib, davom etadi;
   // ketma-ket 3 marta bo'lsa — kunlik kvota, to'xtaydi ("Davom ettirish" tugmasi keyin).
-  let busy = 0;
+  let busy = 0, auto, done = 0, stopped = false;
   for (let i = 0; i < rows.length; i++) {
     const x = rows[i];
     try {
@@ -423,13 +422,18 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
       x.dupOf = await dupFor(agencyId, x);
       x.error = ''; x.updatedAt = new Date();
       await x.save();
-      JOB.drafted++;
+      JOB.drafted++; done++;
       busy = 0;
+      if (auto === undefined) auto = await autoOn(agencyId);
+      if (auto && autoReady(x) && await roomLeft(agencyId) > 0) {
+        const r = await importOne(agencyId, x.id, { apply: true }).catch(e => ({ ok: false, error: e.message }));
+        if (r.ok) JOB.imported = (JOB.imported || 0) + 1;
+      }
       await sleep(draftGap);
     } catch (e) {
       const msg = String(e.message || e).slice(0, 200);
       if (/429|quota|kvota|RESOURCE_EXHAUSTED/i.test(msg)) {
-        if (++busy >= 3) { x.error = msg; await x.save().catch(() => {}); log('AI kvotasi tugadi — keyinroq davom ettiring'); break; }
+        if (++busy >= 3) { x.error = msg; await x.save().catch(() => {}); log('AI kvotasi tugadi — keyinroq davom ettiring'); stopped = true; break; }
         await sleep(draftGap ? 65000 : 0);
         i--;                                   // shu e'lonni qayta urinamiz
         continue;
@@ -438,8 +442,62 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
       log('AI: ' + msg);
     }
   }
+  return { done, stopped };
+}
+
+/** Navbat tugaguncha partiyalab (60 tadan, ko'pi bilan 10 partiya); kvota tugasa yoki partiya bo'sh o'tsa — to'xtaydi */
+async function draftAll(agencyId, log = () => {}) {
+  for (let b = 0; b < 10; b++) {
+    const r = await draftPending(agencyId, 60, log);
+    if (r.stopped || !r.done) break;
+  }
 }
 let draftGap = 7000;
+
+// ── Avtomatik joylash (Restaurant.extAuto) ──
+// Faqat xavfsiz qoralama: yangi, AI rad etmagan, ish beruvchi kontakti bor, dublikat emas, sarlavhasi bor.
+// Qolganlari (kontakt kerak, rad etilgan, dublikat) — panelda agentlik qarorini kutadi.
+const autoOn = async agencyId => !!(await require('../models/Restaurant').findOne({ id: agencyId }, 'extAuto').lean() || {}).extAuto;
+const autoReady = x => x.status === 'new' && x.draft && x.draft.title && !x.dupOf && hasContact(x.employer);
+
+// Anas (2026-11-29): "267 ta juda ko'p — nomzodlarimiz bu darajada emas. 50 tacha muhim vakansiya, xostess va ofitsiant
+// majburiy, qolganini o'zing tanla". Chegara — platformada bir vaqtda OCHIQ tashqi vakansiyalar soni; yopilsa o'rni to'ladi.
+const AUTO_MAX = +(process.env.EXT_AUTO_MAX || 50);
+const ROLE_RANK = { xostess: 0, ofitsiant: 0, barmen: 1, oshpaz: 1, kassir: 2, operator: 3, menejer: 3, boshqa: 5 };
+/** Kichik son — muhimroq: lavozim, keyin ish beruvchi kontakti ochiq, keyin yangiligi */
+function priority(x) {
+  const r = (ROLE_RANK[(x.draft && x.draft.role) || x.role] ?? 4) * 1e13;
+  const c = (hasContact(x.employer) || x.source === 'tg' || (x.raw && x.raw.phone)) ? 0 : 5e12;
+  const age = Date.now() - new Date((x.raw && x.raw.datePosted) || x.fetchedAt || 0).getTime();
+  return r + c + Math.min(Math.max(age, 0), 4e12);
+}
+const roomLeft = async agencyId => AUTO_MAX - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open' });
+/** Har kuni ertalab (Toshkent 06–09) avtomatik agentliklar uchun yangi e'lonlarni yig'adi — kuniga bir marta */
+let lastAuto = 0;
+async function autoTick(now = new Date()) {
+  const h = (now.getUTCHours() + 5) % 24;
+  if (JOB.running || h < 6 || h >= 9 || now.getTime() - lastAuto < 20 * 3600e3) return { skipped: true };
+  lastAuto = now.getTime();
+  const ags = await require('../models/Restaurant').find({ kind: 'agency', active: true, extAuto: true }, 'id').lean();
+  for (const ag of ags) {
+    await collect(ag.id).catch(e => console.error('[EXT] avto yig\'ish:', e.message));
+    await autoImport(ag.id).catch(e => console.error('[EXT] avto qo\'shish:', e.message));   // yopilganlar o'rniga
+  }
+  return { agencies: ags.length };
+}
+
+/** Yoqilganda (va manbada yopilganlar o'rniga) — tayyor turganlardan eng muhimlarini chegaragacha qo'shadi */
+async function autoImport(agencyId) {
+  const rows = (await ExtVacancy.find({ agencyId, status: 'new', draft: { $ne: null }, dupOf: { $in: ['', null] } }))
+    .filter(autoReady).sort((a, b) => priority(a) - priority(b));
+  let n = 0, room = await roomLeft(agencyId);
+  for (const x of rows) {
+    if (room <= 0) break;
+    const r = await importOne(agencyId, x.id, { apply: true }).catch(() => ({ ok: false }));
+    if (r.ok) { n++; room--; }
+  }
+  return n;
+}
 
 /** Shu ish beruvchi + lavozim bo'yicha ochiq vakansiya (bizda) yoki boshqa manbadagi nusxa */
 // Bir e'lon bir nechta kanalga tashlanadi — telefon raqami bo'yicha ham tutiladi
@@ -542,6 +600,6 @@ async function refreshTick(now = new Date(), { force = false, limit = 15 } = {})
 }
 
 module.exports = {
-  collect, draftPending, importOne, refreshTick, cleanPhone, hasContact, JOB, FRESH_DAYS,
+  collect, draftPending, draftAll, importOne, autoImport, autoTick, refreshTick, AUTO_MAX, cleanPhone, hasContact, JOB, FRESH_DAYS,
   _t: { collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; draftGap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
 };

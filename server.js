@@ -222,7 +222,9 @@ async function startServer() {
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
     // Tashqi vakansiya manbada hali ochiqmi (3 soatda 15 ta). Kutilmaydi: tarmoq so'rovlari boshqa qadamlarni to'smasin
-    ['EXT', () => { require('./src/services/extVacancies').refreshTick().catch(e => console.error('[EXT] tick:', e.message)); }]
+    ['EXT', () => { require('./src/services/extVacancies').refreshTick().catch(e => console.error('[EXT] tick:', e.message)); }],
+    // Avtomatik joylash yoqilgan agentlik: har kuni ertalab yangi e'lonlar yig'iladi va tayyorlari o'zi qo'shiladi
+    ['EXTA', () => { require('./src/services/extVacancies').autoTick().catch(e => console.error('[EXTA] tick:', e.message)); }]
   ];
   const alertSvc = require('./src/services/alert');
   let ivBusy = 0;

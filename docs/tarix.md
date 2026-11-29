@@ -1822,3 +1822,13 @@ Kanalga joylayver. Ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda t
 - **Kanal:** qo'shilganlar `jobPost` orqali kanalga navbat bilan chiqadi (kunduzi, 3 tadan) — kanal ulangan bo'lsa.
 - `roles.js`: "sotuv/savdo menejeri", "import bo'yicha" — restoran menejeri emas (88 "menejer"ning ko'pi savdo edi).
 - Test `extvacancies.test.js` (4). 289/289. Jonli yig'ish va AI sifati — serverda (lokalda AI kaliti yo'q).
+- **Avtomatik joylash** (2026-11-29, Anas: "tayyor bo'lganlarni avtomat joylayversin", keyin "267 ta juda ko'p — 50 tacha
+  muhim, xostess va ofitsiant majburiy, qolganini o'zing tanla"): `Restaurant.extAuto` (panel tugmasi "Avtomatik joylash N / 50").
+  Faqat xavfsiz qoralama (kontakti bor, AI rad etmagan, dublikat emas) va platformada bir vaqtda OCHIQ tashqi vakansiya
+  `EXT_AUTO_MAX` (50) tagacha. Ustuvorlik (`priority`): xostess/ofitsiant -> barmen/oshpaz -> kassir -> operator/menejer ->
+  boshqa; ichida kontakti ochiq va yangi birinchi. AI navbati ham shu tartibda. Har kuni ertalab (06–09) yangilar yig'iladi
+  va yopilganlar o'rniga keyingisi qo'shiladi (`autoTick`). Kontaktsiz xostess/ofitsiant (cloz) — kontakt kiritilgach qo'shiladi.
+- **AI kvotasi:** ommaviy tayyorlash bot/Mini App bilan Gemini daqiqalik limitini bo'lishadi — har qoralamadan keyin 7 s
+  tanaffus, 429 da 65 s kutib davom etadi (ketma-ket 3 ta — to'xtaydi). Jonli: 5 ta qoralamadan keyin 429 bo'lgan, bir
+  daqiqada tiklangan. AI xatolari tuzatildi: haftalik maoshni oylikka ko'paytirgan, fiksa+bonusni qo'shgan, "sotuv
+  menejeri"ni restoran menejeri qilgan, "tuman yo'q" deb rad etgan.

@@ -21,6 +21,13 @@ button,input,textarea,select{font-family:inherit}
 .tb-title{font-size:16.5px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));line-height:1}
 .tb-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px}
 .tb-sp{flex:1}
+.auto{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer;user-select:none}
+.auto input{position:absolute;opacity:0;width:0;height:0}
+.auto .sw{width:38px;height:22px;border-radius:11px;background:#CBD5E1;position:relative;transition:background .15s;flex:none}
+.auto .sw:after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+.auto input:checked + .sw{background:var(--ok)}
+.auto input:checked + .sw:after{transform:translateX(16px)}
+.auto input:focus-visible + .sw{outline:2px solid var(--gold);outline-offset:2px}
 .main{flex:1;overflow-y:auto;padding:20px 24px 110px}
 .wrap{max-width:880px;margin:0 auto}
 .job{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.45}
@@ -98,6 +105,8 @@ button,input,textarea,select{font-family:inherit}
 <div class="topbar">
   <div><div class="tb-title">Tashqi vakansiyalar</div><div class="tb-sub">Manbalardan — siz tanlaganingiz chiqadi</div></div>
   <div class="tb-sp"></div>
+  <label class="auto" title="Kontakti bor, AI rad etmagan, dublikat bo'lmagan qoralama o'zi platformaga qo'shiladi; har kuni ertalab yangilari yig'iladi">
+    <input type="checkbox" id="auto"><span class="sw"></span><span>Avtomatik joylash <span id="autoN" style="color:var(--muted);font-weight:500"></span></span></label>
   <button class="btn btn-p" id="bCollect">Yangilarini yig'ish</button>
 </div>
 
@@ -156,8 +165,11 @@ async function load(){
 function renderJob(){
   const j = DATA.job || {};
   $('bCollect').disabled = !!j.running;
+  $('auto').checked = !!DATA.auto;
+  $('autoN').textContent = DATA.autoMax ? `${DATA.openExt || 0} / ${DATA.autoMax}` : '';
+  $('auto').closest('label').title = `Kontakti bor, AI rad etmagan, dublikat bo'lmagan qoralamalardan eng muhimlari (xostess va ofitsiant birinchi) o'zi qo'shiladi — platformada bir vaqtda ${DATA.autoMax || 50} tagacha. Har kuni ertalab yangilari yig'iladi.`;
   if (j.running) {
-    $('job').innerHTML = `<div class="job"><div class="spin"></div><div class="tx"><b>Yig'ilmoqda…</b> Manbalardan ${j.found || 0} ta e'lon ko'rildi, ${j.added || 0} tasi yangi, ${j.drafted || 0} tasi shablonga o'tkazildi. Bir necha daqiqa oladi — sahifani yopsangiz ham davom etadi.</div></div>`;
+    $('job').innerHTML = `<div class="job"><div class="spin"></div><div class="tx"><b>Ishlanmoqda…</b> ${j.found ? `Manbalardan ${j.found} ta e'lon ko'rildi, ${j.added || 0} tasi yangi. ` : ''}${j.drafted || 0} tasi shablonga o'tkazildi${DATA.auto ? `, ${j.imported || 0} tasi avtomatik qo'shildi` : ''}. Sahifani yopsangiz ham davom etadi.</div></div>`;
   } else if (DATA.pendingDraft) {
     $('job').innerHTML = `<div class="job"><div class="tx"><b>${DATA.pendingDraft} ta e'lon</b> hali shablonga o'tkazilmagan (AI navbati yoki kvota).</div><button class="btn" id="bDraft">Davom ettirish</button></div>`;
     $('bDraft').onclick = async () => { await api('/api/ext/draft', { method: 'POST', body: '{}' }).catch(e => toastMsg(e.message)); load(); };
@@ -346,6 +358,15 @@ $('bCollect').onclick = async () => {
   catch(e){ toastMsg(e.message); }
 };
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').classList.remove('on'); };
+$('auto').onchange = async e => {
+  const on = e.target.checked;
+  try {
+    const r = await api('/api/ext/auto', { method: 'POST', body: JSON.stringify({ on }) });
+    DATA.auto = r.auto;
+    toastMsg(on ? `Avtomatik joylash yoqildi${r.imported ? ` — ${r.imported} ta vakansiya qo'shildi` : ''}` : 'Avtomatik joylash o\'chirildi');
+    load();
+  } catch(err){ e.target.checked = !on; toastMsg(err.message); }
+};
 
 load();
 </script>

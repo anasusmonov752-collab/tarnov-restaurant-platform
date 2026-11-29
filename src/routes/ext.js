@@ -77,7 +77,7 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
     const q = reset === 'ids' ? { agencyId, id: { $in: ids }, status: { $in: ['new', 'rejected'] } }
       : reset === 'rejected' ? { agencyId, status: 'rejected' }
       : { agencyId, $or: [{ status: 'rejected' }, { status: 'new', edited: { $ne: true } }] };
-    await ExtVacancy.updateMany(q, { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
+    await ExtVacancy.updateMany(q, { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', tries: 0, updatedAt: new Date() } });
   }
   ext.JOB.running = true;
   ext.draftAll(agencyId).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });

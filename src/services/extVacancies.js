@@ -342,7 +342,7 @@ MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
 - Telegram kanal posti bo'lsa va ish beruvchi telefoni ham, Telegram'i ham yo'q bo'lsa — ok=false, reason="Ish beruvchi kontakti yo'q".
 QAT'IY: maosh, grafik, afzallikni O'YLAB TOPMA.`;
 
-async function draft(x, agencyId) {
+async function draft(x, agencyId, { tier = 'smart' } = {}) {
   const r = x.raw || {};
   const facts = [
     `Sarlavha: ${r.title}`, r.org ? `Ish beruvchi: ${r.org}` : '', r.district ? `Tuman: ${r.district}` : '',
@@ -350,7 +350,7 @@ async function draft(x, agencyId) {
     r.phone ? `Telefon: ${r.phone}` : '', x.source === 'tg' ? `Manba: Telegram kanal posti (${x.category})` : ''
   ].filter(Boolean).join('\n');
   const out = await ai.complete({ system: SYSTEM, messages: [{ role: 'user', content: `${facts}\n\nE'LON MATNI:\n${String(r.text || '').slice(0, 4000)}` }],
-    json: true, schema: DRAFT_SCHEMA, maxTokens: 1400, tier: 'smart', restaurantId: agencyId });
+    json: true, schema: DRAFT_SCHEMA, maxTokens: 1400, tier, restaurantId: agencyId });
   if (!out || typeof out !== 'object') throw new Error('AI javobi bo\'sh');
   const b = {};
   const put = (k, v) => { if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) b[k] = v; };
@@ -359,6 +359,12 @@ async function draft(x, agencyId) {
   put('duties', (out.duties || []).map(s => String(s).trim()).filter(Boolean).slice(0, 6));
   put('requirements', (out.requirements || []).map(s => String(s).trim()).filter(Boolean).slice(0, 6));
   b.role = isValidRole(out.role) ? out.role : (isValidRole(x.role) ? x.role : 'boshqa');
+  // Bo'sh javob (2026-11-29 jonli: EFENDI e'lonida maosh/grafik aniq yozilgan, AI faqat sarlavha qaytargan) — saqlanmaydi,
+  // qayta uriniladi. Rad etilgan (ok=false) e'londa bo'sh maydon tabiiy — tekshirilmaydi.
+  if (out.ok !== false && String(r.text || '').length > 150 &&
+      !b.salaryFrom && !b.salaryTo && !b.schedule && !(b.duties || []).length) {
+    throw Object.assign(new Error('AI javobi bo\'sh (maosh, grafik, vazifa yo\'q) — qayta uriniladi'), { code: 'AI_EMPTY' });
+  }
   if (!b.title) b.title = r.title;
   b.location = String(r.district || out.district || '').replace(/\s*(tumani|район)$/i, '').replace(/^toshkent(\s+shahri)?$/i, '').trim();
   const tgUser = (/@[A-Za-z][\w]{3,31}/.exec(String(out.telegram || '')) || [''])[0];
@@ -425,7 +431,7 @@ async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'] } = {}) {
 async function draftPending(agencyId, limit = 60, log = () => {}) {
   // Navbat — muhimlik bo'yicha (priority): xostess/ofitsiant birinchi, keyin kontakti ochiqlari, keyin yangilari
   // draft yo'q yoki sarlavhasiz (kontakt AI'dan oldin kiritilgan) — navbatda
-  const light = await ExtVacancy.find({ agencyId, status: 'new', $or: [{ draft: null }, { 'draft.title': { $in: [null, ''] } }] },
+  const light = await ExtVacancy.find({ agencyId, status: 'new', tries: { $lt: 3 }, $or: [{ draft: null }, { 'draft.title': { $in: [null, ''] } }] },
     '_id role source employer raw.phone raw.datePosted').lean();
   light.sort((a, b) => priority(a) - priority(b));
   const pick = light.slice(0, limit).map(x => String(x._id));
@@ -441,7 +447,8 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
     const x = await ExtVacancy.findById(rows[i]._id);
     if (!x || x.status !== 'new' || (x.draft && x.draft.title)) continue;
     try {
-      const d = await draft(x.toObject(), agencyId);
+      // Qayta urinishda boshqa model (bo'sh javob bir modelning holati bo'lishi mumkin)
+      const d = await draft(x.toObject(), agencyId, { tier: (x.tries || 0) % 2 ? 'fast' : 'smart' });
       // AI javobini kutish orasida (5–15 s) kiritilgan kontakt ham saqlansin
       const fresh = await ExtVacancy.findById(x._id, 'employer status').lean();
       if (!fresh || fresh.status !== 'new') continue;
@@ -470,7 +477,8 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
         i--;                                   // shu e'lonni qayta urinamiz
         continue;
       }
-      x.error = msg; await x.save().catch(() => {});
+      // Faqat xato va urinish soni yoziladi (butun hujjat emas — shu orada kiritilgan kontakt o'chmasin)
+      await ExtVacancy.updateOne({ _id: x._id }, { $set: { error: msg, updatedAt: new Date() }, $inc: { tries: 1 } }).catch(() => {});
       log('AI: ' + msg);
     }
   }

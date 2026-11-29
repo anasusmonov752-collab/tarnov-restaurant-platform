@@ -258,6 +258,23 @@ test('to\'liqlik: maosh/grafik/vazifasiz avtomatik chiqmaydi; chala ochiqlari ap
   assert.equal((await M.ExtVacancy.findOne({ id: 'inc2' }).lean()).status, 'new', 'kutish ro\'yxatiga qaytdi');
 });
 
+test('AI bo\'sh javob (maosh, grafik, vazifasiz) — qoralama saqlanmaydi, urinish soni oshadi, 3 tadan keyin navbatdan chiqadi', async () => {
+  await M.ExtVacancy.create({ id: 'emp1', agencyId: A, source: 'cloz', sourceId: 'emp1', url: 'https://cloz.uz/vacancies/emp1', status: 'new', role: 'xostess',
+    raw: { title: 'Hostes', org: 'Bo\'sh Kafe', text: 'Maosh 250 000 – 400 000 so\'m (kunlik). Grafik 6/1, 10:00–23:00. Obed va forma beriladi. '.repeat(3), datePosted: new Date() } });
+  const ai = require('../src/services/ai');
+  const prev = ai.complete;
+  const tiers = [];
+  ai.complete = async (o) => { tiers.push(o.tier); return { ok: true, reason: '', role: 'xostess', title: 'Xostess', perks: [], duties: [], requirements: [] }; };
+  for (let i = 0; i < 4; i++) await ext.draftPending(A, 50);
+  ai.complete = prev;
+  const x = await M.ExtVacancy.findOne({ id: 'emp1' }).lean();
+  assert.equal(x.draft, null, 'bo\'sh qoralama saqlanmadi');
+  assert.equal(x.tries, 3);
+  assert.match(x.error, /bo'sh/);
+  assert.deepEqual(tiers.slice(0, 3), ['smart', 'fast', 'smart'], 'qayta urinishda boshqa model');
+  assert.equal(tiers.length, 3, '3 tadan keyin navbatdan chiqdi');
+});
+
 test('lavozim ulushi: operator 10 tadan oshmaydi, ofitsiant cheklovsiz', async () => {
   const s = require('../src/services/extVacancies');
   // Chegara testida 6 ta (EXT_AUTO_MAX) — ulushni alohida tekshiramiz: 11 ta operator tayyor, joy yetarli bo'lsa ham 10 tadan oshmaydi

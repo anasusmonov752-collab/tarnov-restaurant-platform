@@ -1904,3 +1904,8 @@ tasdiqlangan xostess vakansiyasi top."
   maosh va grafigi to'liq, jins cheklovisiz: EFENDI, TETTO Lounge, SHOSH ART, Kohna Chig'atoy, Beshbarmoq house,
   Sezam Garden. Kontakt cloz'da yopiq — ochiq manbadan qidirildi.
 - `roles.js`: "хостел/hostel" xostess emas (tg'dagi "администратор в новый хостел" xostess bo'lib tushgan edi).
+- **AI bo'sh javob (jonli, 14:15):** clozprof yig'ish 17 xostess e'loni qo'shdi; EFENDI va boshqalarda AI faqat sarlavha
+  qaytardi (manbada maosh 250–400 ming/kun, 6/1, 10:00–23:00 aniq yozilgan). Endi `draft()` bunday javobni saqlamaydi
+  (`AI_EMPTY`), `tries` oshadi, qayta urinishda boshqa model (smart/fast navbat bilan), 3 tadan keyin navbatdan chiqadi.
+  Xatoda faqat `error`/`tries` yoziladi (butun hujjat emas). 9 restoran telefoni ochiq manbadan (2GIS, Yandex, goldenpages,
+  Ribambelle — saytidagi HR raqami) kiritildi.

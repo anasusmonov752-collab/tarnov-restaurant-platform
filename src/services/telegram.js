@@ -236,7 +236,7 @@ function resetChatMenuButton(token, chatId) {
   return call(token, 'setChatMenuButton', { chat_id: chatId, menu_button: { type: 'default' } });
 }
 
-function setWebhook(token, url, secret) {
+function setWebhook(token, url, secret, { drop = true } = {}) {
   return call(token, 'setWebhook', {
     url,
     secret_token: secret,
@@ -245,8 +245,9 @@ function setWebhook(token, url, secret) {
     // botdagi HAMMA inline tugma jim turardi — bosilardi-yu, server
     // bexabar qolardi. web_app tugmalari ishlagani chalg'itgan: ular
     // Telegram tomonida ochiladi, serverga bormaydi.
-    allowed_updates: ['message', 'callback_query'],
-    drop_pending_updates: true
+    // inline_query — tugmali e'lonni istalgan chatga yuborish (services/announce)
+    allowed_updates: ['message', 'callback_query', 'inline_query'],
+    drop_pending_updates: drop
   });
 }
 
@@ -269,11 +270,12 @@ async function ensureWebhook(baseUrl) {
     const allowed = info.allowed_updates || [];
     // Telegram bo'sh ro'yxatni "hammasi (chat_member'dan tashqari)" deb
     // tushunadi — shuning uchun bo'sh bo'lsa ham to'g'ri hisoblanadi.
-    const hasCb = !allowed.length || allowed.includes('callback_query');
+    const hasCb = !allowed.length || (allowed.includes('callback_query') && allowed.includes('inline_query'));
 
     if (info.url === url && hasCb) return { ok: true, action: 'none' };
 
-    await setWebhook(platformToken(), url, platformSecret());
+    // Manzil o'sha, faqat ro'yxat yangilanadi — navbatdagi xabarlar tashlanmasin
+    await setWebhook(platformToken(), url, platformSecret(), { drop: info.url !== url });
     return { ok: true, action: info.url === url ? 'updated' : 'registered' };
   } catch (e) {
     return { ok: false, action: 'error', error: e.message };

@@ -96,6 +96,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Test rejimi | `testMode.js` (sinov yozuvlari `isTest` — qidiruv, sanoq, reveal himoyalangan) |
 | Analitika hodisalari | `track.js` (`Event`, xato yutiladi) |
 | Kanalga post | `jobPost.js` · chala anketa eslatmasi — `reminders.js` |
+| Tugmali e'lon (admin botga yuboradi, "📝 Anketa", inline) | `announce.js` |
 | Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq ro'yxati va natijasi — `callQueue.js` (panel `/qongiroq.html`) |
 | Agentlik arizani rad etadi | `applications.agencyReject` (Arizalar ham, Qo'ng'iroqlar "Mos emas" ham) |
 | "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |

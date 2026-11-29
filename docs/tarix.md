@@ -1779,3 +1779,18 @@ Anas: "AI'ga buyruq bersa, Mini App ichida bajarsin — vakansiya ochish, o'zgar
   `updateVacancyFor` (POST/PATCH /vacancies bilan BITTA yo'l: agentlikka xabar, ruscha, yopilganda arizachilarga xabar).
 - Test `hrassistant.test.js` (tasdiqsiz yozilmaydi, takror yo'q, bekor — o'zgarmaydi, begona id — qoralama yo'q). 281/281.
 - Keyingi: suhbatga chaqirish va holatni so'rash amallari.
+
+## Tugmali e'lon — "📝 Anketa" tugmasi bilan post (2026-11-29)
+Anas: "Telegramga e'lon berganimda pastda Anketa degan tugma bo'lsin, bossa botga kirsin."
+Telegram qoidasi: post ostidagi tugma faqat BOT yuborgan xabarda bo'ladi — odam yozgan postga qo'shib bo'lmaydi.
+- `services/announce.js` + `models/Announcement.js`. Agentlik admini (test rejimida emas) botga yuboradi: rasm/video/GIF
+  izohi bilan, forward qilingan post, yoki `/elon` dan keyin matn. Oddiy matn — avvalgidek nomzod qidiruvi.
+- Bot `copyMessage` bilan o'sha xabarni ostida "📝 Anketa" tugmasi bilan qaytaradi (formatlash saqlanadi). Tugma:
+  `a_<kod>_tg` (umumiy anketa) yoki vakansiya tanlansa `v_<id>_tg` — ariza shu vakansiyaga.
+- Boshqaruv xabari: ochiq vakansiyalar (5 ta) tanlovi, "Kanalga joylash" (`jobChannel`, manba `vakuz`, bir marta —
+  atomik band), "Boshqa chatga yuborish" — inline rejim (`switch_inline_query`, `answerInlineQuery`: faqat admin o'z
+  e'lonlarini ko'radi; "via @bot" bilan, forward yozuvisiz). Inline BotFather `/setinline` bilan yoqilmagan bo'lsa
+  (`getMe.supports_inline_queries`) — "forward qiling, tugmasi bilan boradi" deyiladi.
+- Webhook `allowed_updates` ga `inline_query` qo'shildi; ro'yxat yangilanganda navbat TASHLANMAYDI (`drop` faqat manzil
+  o'zgarsa). Albomga Telegram tugma qo'ymaydi — faqat 1-rasm, ogohlantirish bilan.
+- Test `announce.test.js` (haqiqiy webhook yo'li). 284/284. Telegramda HALI SINALMAGAN.

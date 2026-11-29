@@ -110,6 +110,12 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     const update = req.body || {};
     if (update.update_id != null && alreadySeen(update.update_id)) return;
 
+    // ── Inline rejim: admin e'lonini istalgan chatga "Anketa" tugmasi bilan (services/announce) ──
+    if (update.inline_query) {
+      await require('../services/announce').onInline(update.inline_query);
+      return;
+    }
+
     // ── Inline tugma bosildi (kontakt ochish / rad etish) ──
     if (update.callback_query) {
       await handleCallback(update.callback_query, publicBase(req));
@@ -146,6 +152,8 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       const vi = require('../services/voiceIntake');
       if (!isClient && !isAdmin && await vi.onMessage({ msg, chatId, appBase: publicBase(req) })) return;
     }
+    // Tugmali e'lon: admin rasm/video/forward yoki /elon dan keyingi matn yuborsa (services/announce)
+    if (!text.startsWith('/start') && await require('../services/announce').onMessage({ msg, chatId })) return;
     if (!text && !voice) return;
     const token = tg.platformToken();
 
@@ -1040,6 +1048,13 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // Mijoz hali topilmagan joyda — Telegram tili
   const cqLang = I18N.fromTelegram(cq.from && cq.from.language_code);
+
+  // ── Tugmali e'lon boshqaruvi (services/announce) ──
+  if (data.startsWith('el:')) {
+    st.answered = true;
+    await require('../services/announce').onCallback(cq);
+    return;
+  }
 
   // ── "Sizga mos ish" xabarlarini o'chirish (services/jobPost) ──
   if (data === 'ja:off') {

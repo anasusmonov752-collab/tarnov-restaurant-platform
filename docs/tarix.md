@@ -1833,3 +1833,11 @@ Kanalga joylayver. Ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda t
   tanaffus, 429 da 65 s kutib davom etadi (ketma-ket 3 ta — to'xtaydi). Jonli: 5 ta qoralamadan keyin 429 bo'lgan, bir
   daqiqada tiklangan. AI xatolari tuzatildi: haftalik maoshni oylikka ko'paytirgan, fiksa+bonusni qo'shgan, "sotuv
   menejeri"ni restoran menejeri qilgan, "tuman yo'q" deb rad etgan.
+- **Jonli natija (2026-11-29, 10:23–12:30):** yig'ish — 283 e'lon (Telegram 72, tozaish 31, cloz ~180). Avtomatik joylash
+  yoqildi (Anas buyrug'i), 50 talik chegara. Xostess/ofitsiant e'lonlarining hammasi kontaktsiz edi (cloz/tozaish) — 24
+  restorandan 12 tasining ochiq telefoni topildi (goldenpages, Yandex, ish beruvchining @toza_ish posti) va kiritildi.
+  **Nuqson:** parallel AI tayyorlash partiya boshida o'qilgan eski nusxani saqlab, kiritilgan telefonlarni o'chirdi va
+  eski qoida bilan rad etdi (74 rad) — `eddf5b1`: har e'lon oldidan va AI javobidan keyin bazadan yangi holat o'qiladi.
+  AI kontakt qoidasini sayt e'lonlariga ham qo'llagan va "bir nechta lavozim" deb sarlavhasi aniq e'lonlarni rad etgan —
+  tuzatildi (`2cdeb36`). 12:30 da platformada 22 ta tashqi vakansiya (operator 10, ofitsiant 5, oshpaz 3, menejer 3,
+  kassir 1), nomzod ko'radigan ochiq ish 12 -> 34; tayyorlash davom etmoqda. Kanalga chiqish — kanal ulanmagan.

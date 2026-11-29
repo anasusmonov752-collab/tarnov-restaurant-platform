@@ -95,4 +95,33 @@ function score(c = {}, v = {}, scr = {}) {
   return { score: Math.max(0, Math.min(100, Math.round(s))), parts };
 }
 
-module.exports = { score, parseMoney, W };
+// ── "SIZGA MOS" — nomzod kabinetidagi belgi (2026-11-29, Anas: "mos logikasini mustahkam, professional qil") ──
+// Ilgari: lavozim teng va tajriba yetsa — "mos". Endi shu ball bilan, qat'iy shartlar:
+//   1. Lavozim — asosiy lavozim YOKI ish tarixidagi lavozimlardan biri (ofitsiant bo'lib ishlagan oshpaz).
+//   2. Ball >= MATCH_MIN (lavozim, tajriba, maosh, tuman, smena).
+//   3. Jiddiy ziddiyat yo'q: tajriba talabning yarmidan kam, smena boshqa, maosh talabi taklifdan 25%+ yuqori.
+// why — nomzodga ko'rsatiladigan 2 ta ijobiy sabab (kartada: "Tumaningizda · Smenangizga mos").
+const MATCH_MIN = 60;
+const WHY_ORDER = ['sameArea', 'shift', 'exp', 'salary', 'role'];
+function rolesOf(c) {
+  const main = c.role && c.role !== 'boshqa' ? c.role : guessRole(c.desiredPosition || '');
+  const hist = (c.workHistory || []).map(w => guessRole(w.position || '')).filter(Boolean);
+  return { main, all: new Set([main, ...hist].filter(Boolean)) };
+}
+function forCandidate(c = {}, v = {}) {
+  const { main, all } = rolesOf(c);
+  const roleOk = !!v.role && all.has(v.role);
+  // Ish tarixidagi lavozim — asosiy lavozimdek baholanadi (ball "role" bo'lagi)
+  const r = score(roleOk && main !== v.role ? Object.assign({}, c, { role: v.role }) : c, v);
+  const bad = new Set(r.parts.filter(p => p.ok === false).map(p => p.k));
+  const offer = (!v.salaryPeriod || v.salaryPeriod === 'month') && v.salaryCurrency !== 'usd' ? (v.salaryTo || v.salaryFrom || 0) : 0;
+  const want = parseMoney(c.salaryExpectation);
+  const hard = (v.minExp && years(c) < v.minExp / 2) || bad.has('shiftNo') || !!(offer && want && want > offer * 1.25);
+  const match = roleOk && r.score >= MATCH_MIN && !hard;
+  // 'hist' — lavozim ish tarixidan ("Ilgari shu lavozimda ishlagansiz"); 'role' sababi bunda takrorlanmaydi
+  const why = match ? [...(main !== v.role ? ['hist'] : []),
+    ...WHY_ORDER.filter(k => (k !== 'role' || main === v.role) && r.parts.some(p => p.k === k && p.ok))].slice(0, 2) : [];
+  return { score: r.score, match, why };
+}
+
+module.exports = { score, forCandidate, parseMoney, W, MATCH_MIN };

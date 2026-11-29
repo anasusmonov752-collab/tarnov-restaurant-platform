@@ -61,6 +61,14 @@ function missing(v) {
   ].filter(Boolean);
 }
 
+// ── Asosiy mijoz (2026-11-29): faol va sinov bo'lmagan mijoz — hozir Tarnov. Uning vakansiyalari nomzodga birinchi
+// (kabinetda alohida blok, botda ro'yxat boshida): ariza shu yerga yig'ilsin. Tashqi manbalardan olinganlar —
+// "Kutilmoqda" mijozlar, ulardan keyin.
+const isPrimary = cl => !!(cl && cl.status === 'active' && !cl.isTest);
+async function primaryIds(agencyId) {
+  return require('../models/Client').distinct('id', { agencyId, status: 'active', isTest: { $ne: true } });
+}
+
 function isStale(v) {
   if (!v.confirmedAt) return true;
   return (Date.now() - new Date(v.confirmedAt).getTime()) > STALE_DAYS * 864e5;
@@ -346,6 +354,6 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, guessRole,
+module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

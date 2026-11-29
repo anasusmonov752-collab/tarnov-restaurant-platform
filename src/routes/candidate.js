@@ -384,7 +384,7 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
   // Hudud uchun mijoz ma'lumoti; NOM faqat kontakt ochilgan mijozda (vacFor)
   const cids = [...new Set(rows.map(r => r.clientId))];
   const [clients, openSet] = await Promise.all([
-    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName').lean(),
+    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName isTest').lean(),
     openClientIds(c)
   ]);
   const byId = Object.fromEntries(clients.map(x => [x.id, x]));
@@ -405,17 +405,24 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
     { $group: { _id: '$vacancyId', n: { $sum: 1 } } }
   ]);
   const pop = Object.fromEntries(popRows.map(x => [x._id, x.n]));
-  const out = rows.map(v => Object.assign(vacFor(v, byId[v.clientId], openSet, req.lang), {
-    employerOk: !!(rating[v.clientId] && rating[v.clientId].ok),
-    applied: !!appMap[v.id],
-    appState: appMap[v.id] || '',
-    popular: pop[v.id] || 0,
-    // "Sizga mos" belgisi: lavozim bir xil va tajriba yetadi
-    match: v.role === c.role && (!v.minExp || (c.experienceYears || 0) >= v.minExp)
-  }));
+  const ms = require('../services/matchScore');
+  const cand = c.toObject ? c.toObject() : c;
+  const out = rows.map(v => {
+    const m = ms.forCandidate(cand, v);         // "Sizga mos" — yagona qoida (services/matchScore.forCandidate)
+    return Object.assign(vacFor(v, byId[v.clientId], openSet, req.lang), {
+      employerOk: !!(rating[v.clientId] && rating[v.clientId].ok),
+      applied: !!appMap[v.id],
+      appState: appMap[v.id] || '',
+      popular: pop[v.id] || 0,
+      match: m.match, matchWhy: m.why, matchScore: m.score,
+      // Asosiy mijoz (faol, sinov emas — hozir Tarnov): Anas, 2026-11-29 "Tarnov vakansiyalarini ajratib qo'y,
+      // ko'proq ariza yig'aylik — u yagona haqiqiy mijoz". Ro'yxat tepasida alohida blok.
+      primary: vac.isPrimary(byId[v.clientId])
+    });
+  });
 
-  // Mos kelganlari yuqorida, keyin eng ko'p ariza berilgani (Anas, 2026-11-17: xostess tepada), keyin yangisi
-  out.sort((a, b) => (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
+  // Asosiy mijoz birinchi, keyin mos kelganlari, keyin eng ko'p ariza berilgani (xostess tepada), keyin yangisi
+  out.sort((a, b) => (b.primary - a.primary) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
   res.json(out);
 }));
 
@@ -466,7 +473,7 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
 
   const cids = [...new Set(vs.map(v => v.clientId))];
   const [clients, openSet] = await Promise.all([
-    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName').lean(),
+    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName isTest').lean(),
     openClientIds(c)
   ]);
   const clById = Object.fromEntries(clients.map(x => [x.id, x]));

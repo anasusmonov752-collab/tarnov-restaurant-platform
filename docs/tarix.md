@@ -1859,3 +1859,16 @@ Nomzodning vakansiyalar bo'limi chalkash — tartiblab, filtrlash oson bo'lsin."
 - **Jonli (b233ea0):** cleanup apply:false — 20 ta chala tashqi vakansiya (maosh 17, grafik 7, vazifa 2); Anas tasdig'i bilan
   apply:true — 20 yopildi, o'rniga 4 ta to'liq qo'shildi. Ochiq: 36, to'liq 33; qolgan 3 tasi Tarnovniki (grafik yo'q —
   Anas aytadi). Nomzod kabinetidagi filtrlar fayli jonli (`jfSheet`, i18n v31) — Telegramda HALI SINALMAGAN.
+
+## "Sizga mos" — moslik bali bilan; Tarnov vakansiyalari alohida (2026-11-29)
+Anas: "Mos logikasini mustahkam, professional qil. Tarnov vakansiyalarini ajratib qo'y — ko'proq ariza yig'aylik, u
+hozir yagona haqiqiy mijoz."
+- **Qoida YAGONA** `matchScore.forCandidate(c, v)` (kabinet `/api/cand/vacancies`): ilgari "lavozim teng va tajriba
+  yetsa". Endi: lavozim — asosiy YOKI ish tarixidagi (`workHistory.position` -> `guessRole`); ball (`score`: lavozim,
+  tajriba, maosh, tuman, smena) >= 60; jiddiy ziddiyat yo'q (tajriba talabning yarmidan kam, smena boshqa, oylik maosh
+  talabi taklifdan 25%+ yuqori; kunlik maosh solishtirilmaydi). `why` — 2 ta sabab, kartada yashil qator:
+  "Tumaningizda · Smenangizga mos", "Ilgari shu ishda ishlagansiz" (`cm.*`, uz/ru).
+- **Asosiy mijoz** `vac.isPrimary(client)` = faol va sinov emas (hozir Tarnov). Kabinet: ro'yxat boshida, "Avval mos"
+  tartibida "Tasdiqlangan ish o'rinlari" / "Boshqa ish o'rinlari" sarlavhalari. Bot (`firstTouch.openJobs`): asosiy
+  mijoz ishlari birinchi — tashqi vakansiyalar har kuni `confirmedAt` yangilangani uchun Tarnovni pastga surardi.
+- Test `candmatch.test.js`. Lokalda 375 px kenglikda ko'rildi. Telegramda HALI SINALMAGAN.

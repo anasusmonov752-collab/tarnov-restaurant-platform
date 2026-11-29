@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=31"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=32"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <style>
@@ -716,6 +716,12 @@ body.vp-lock{overflow:hidden}
 .jc2-tm span{overflow:hidden;text-overflow:ellipsis}
 .opt .n{color:var(--muted);font-size:14px;margin-right:8px}
 .jh .jc2-tm{color:rgba(255,255,255,.72)}
+.jc2-why{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--ok,#1E9E57);white-space:nowrap;overflow:hidden}
+.jc2-why svg{width:13px;height:13px;flex:none}
+.jc2-why span{overflow:hidden;text-overflow:ellipsis}
+.jh .jc2-why{color:#7CE3A6}
+.jsec{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase;margin:14px 4px 8px}
+.jsec:first-child{margin-top:2px}
 </style>
 </head>
 <body>
@@ -1763,10 +1769,13 @@ function drawJobs(){
       const noExp = (v.perkLabels || []).includes(t('perk.tajribasiz'));
       const chips = [v.applied ? '' : v.payoutText, ...pk.chips.filter(p => p !== t('perk.tajribasiz'))].filter(Boolean).slice(0, 2);
       const tag = v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '');
+      // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
+      const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(k => t('cm.' + k)).join(' · ') : '';
       if (k === 0) return `<div class="jh tap" data-vi="${i}">
         ${tag ? `<div class="jh-eye">${esc(tag)}</div>` : ''}
         <div class="jh-ti">${esc(main)}</div>
         <div class="jh-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
+        ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
         <div class="jh-sl">${salShort(v) || esc(t('cb.noSal'))}</div>
         ${jobTime(v) ? `<div class="jc2-tm" style="margin-top:6px">${JF_IC.clock}<span>${esc(jobTime(v))}</span></div>` : ''}
         <div class="jh-ch">${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.applied ? `<span class="ok">${VP_IC.check}${esc(t('cb.applied'))}</span>` : ''}${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
@@ -1777,6 +1786,7 @@ function drawJobs(){
         <div class="jc2-b">
           <div class="jc2-ti">${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
           <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
+          ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
           <div class="jc2-sl ${v.salaryText ? '' : 'no'}">${salShort(v) || esc(t('cb.noSal'))}</div>
           ${jobTime(v) ? `<div class="jc2-tm">${JF_IC.clock}<span>${esc(jobTime(v))}</span></div>` : ''}
           ${v.applied ? `<div class="jc2-ch"><span class="ok">${VP_IC.check}${esc(t('cb.applied'))}</span></div>`
@@ -1785,7 +1795,15 @@ function drawJobs(){
         <div class="jc2-ar">${VP_IC.back}</div>
       </div>`;
     };
-    $('jobList').innerHTML = list.map(card).join('');
+    // Asosiy mijoz (Tarnov) ishlari — alohida blok tepada; "Avval mos" tartibida va ikkala guruh bo'lsa sarlavha bilan
+    const grouped = JF.sort === 'fit' && list.some(([v]) => v.primary) && list.some(([v]) => !v.primary);
+    let html = '', k = 0;
+    if (grouped) html += `<div class="jsec">${esc(t('cb.secMain'))}</div>`;
+    list.forEach(([v, i], n) => {
+      if (grouped && !v.primary && (n === 0 || list[n - 1][0].primary)) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
+      html += card([v, i], k++);
+    });
+    $('jobList').innerHTML = html;
     document.querySelectorAll('[data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
     return;
   }

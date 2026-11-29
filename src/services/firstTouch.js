@@ -72,10 +72,16 @@ async function openJobs(agencyId, role, limit = 5) {
   // 'boshqa' — ro'yxatdan tashqari HAR QANDAY ish (Vacancy.role default 'boshqa', bo'sh yoki eski kalit ham)
   if (role === OTHER) q.role = { $nin: ROLE_KEYS };
   else if (role) q.role = role;
-  const [n, rows] = await Promise.all([
+  // Asosiy mijoz (Tarnov) ishlari birinchi — tashqi vakansiyalar har kuni tekshirilib confirmedAt'i yangilanadi
+  // va oddiy "eng yangi" tartibida uni pastga surib qo'yardi (vac.isPrimary)
+  const [n, all, prim] = await Promise.all([
     Vacancy.countDocuments(q),
-    Vacancy.find(q).sort({ confirmedAt: -1 }).limit(limit).lean()
+    Vacancy.find(q).sort({ confirmedAt: -1 }).limit(Math.max(limit * 6, 30)).lean(),
+    vac.primaryIds(agencyId)
   ]);
+  const P = new Set(prim);
+  const rows = all.map((v, i) => [v, i]).sort((a, b) => (P.has(b[0].clientId) - P.has(a[0].clientId)) || (a[1] - b[1]))
+    .slice(0, limit).map(x => x[0]);
   return { n, rows };
 }
 

@@ -409,7 +409,12 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
   const rest = first.length < limit ? await ExtVacancy.find(Object.assign({ _id: { $nin: first.map(x => x._id) } }, q))
     .sort({ 'raw.datePosted': -1 }).limit(limit - first.length) : [];
   const rows = first.concat(rest);
-  for (const x of rows) {
+  // Gemini bepul tarifining daqiqalik limiti bot va Mini App HR yordamchisi bilan UMUMIY: ommaviy tayyorlash
+  // har qoralamadan keyin tanaffus qiladi (jonli so'rovlarga joy qolsin). 429 — daqiqalik: kutib, davom etadi;
+  // ketma-ket 3 marta bo'lsa — kunlik kvota, to'xtaydi ("Davom ettirish" tugmasi keyin).
+  let busy = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const x = rows[i];
     try {
       const d = await draft(x.toObject(), agencyId);
       x.draft = d.draft; x.employer = d.employer; x.role = d.draft.role || x.role;
@@ -418,13 +423,22 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
       x.error = ''; x.updatedAt = new Date();
       await x.save();
       JOB.drafted++;
+      busy = 0;
+      await sleep(draftGap);
     } catch (e) {
-      x.error = String(e.message || e).slice(0, 200); await x.save().catch(() => {});
-      log('AI: ' + x.error);
-      if (/429|quota|kvota/i.test(x.error)) break;
+      const msg = String(e.message || e).slice(0, 200);
+      if (/429|quota|kvota|RESOURCE_EXHAUSTED/i.test(msg)) {
+        if (++busy >= 3) { x.error = msg; await x.save().catch(() => {}); log('AI kvotasi tugadi — keyinroq davom ettiring'); break; }
+        await sleep(draftGap ? 65000 : 0);
+        i--;                                   // shu e'lonni qayta urinamiz
+        continue;
+      }
+      x.error = msg; await x.save().catch(() => {});
+      log('AI: ' + msg);
     }
   }
 }
+let draftGap = 7000;
 
 /** Shu ish beruvchi + lavozim bo'yicha ochiq vakansiya (bizda) yoki boshqa manbadagi nusxa */
 // Bir e'lon bir nechta kanalga tashlanadi — telefon raqami bo'yicha ham tutiladi
@@ -528,5 +542,5 @@ async function refreshTick(now = new Date(), { force = false, limit = 15 } = {})
 
 module.exports = {
   collect, draftPending, importOne, refreshTick, cleanPhone, hasContact, JOB, FRESH_DAYS,
-  _t: { collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
+  _t: { collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; draftGap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
 };

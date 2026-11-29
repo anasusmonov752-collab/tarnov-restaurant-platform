@@ -1914,3 +1914,10 @@ tasdiqlangan xostess vakansiyasi top."
   javobni tekshirgan. Endi kontakt bo'yicha qarorni AI emas, server qiladi: prompt'dan qoida olindi ("kontakt yo'qligi —
   rad sababi emas, maydonlarni baribir to'ldir"), Telegram postida kontakt bo'lmasa — server rad etadi; bo'sh javob
   himoyasi yakuniy `ok` ga qaraydi.
+- **Jonli natija (20:10):** AI kvotasi yana tugadi (429) — 5 ta xostess qo'lda, faqat manba matnidagi faktlar bilan
+  to'ldirildi (panel PATCH, avtomatik joylash): EFENDI (250–400 ming/kun, 6/1 10:00–23:00), TETTO Lounge (300–350 ming/kun,
+  15:00–03:00, 3 kun stajirovka 200 ming), Sezam Garden (200–400 ming/kun, "to'liq stavka, grafik suhbatda"), SHOSH ART
+  (250–300 ming/smena, 6/1, har hafta), Kohna Chig'atoy (250–280 ming/smena, 10:00–22:00). Manbada maosh davri yozilmagan
+  joyda — "smena" va shartlarda "maosh davri murojaatda aniqlashtiriladi". Beshbarmoq: AI "haftalik 250 mingdan"ni kunlik
+  deb yozgan — maosh olib tashlandi, jalb qatorida haftalik. Ochiq xostess: 1 -> 7. Hech biri agentlik qo'ng'irog'i bilan
+  tasdiqlanmagan (`verifiedAt` yo'q).

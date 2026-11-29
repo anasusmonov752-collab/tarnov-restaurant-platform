@@ -256,6 +256,17 @@ router.get('/analytics/user/:tg', guard, asyncHandler(async (req, res) => {
   });
 }));
 
+// ── "Lavozimingiz bo'yicha yangi ishlar" xabari (services/jobPost.digest) ──
+// apply:false — nechta nomzodga, qaysi lavozimlarga va xabar namunasi; apply:true — fonda yuboradi (Anas tasdig'i bilan).
+// GET — yuborish holati (yuborildi / yetmadi).
+router.post('/job-digest', guard, asyncHandler(async (req, res) => {
+  const b = req.body || {};
+  const { publicBase } = require('../utils/publicBase');
+  res.json(await require('../services/jobPost').digest(req.user.restaurantId,
+    { days: b.days, apply: b.apply === true, appBase: process.env.APP_URL || publicBase(req) }));
+}));
+router.get('/job-digest', guard, (req, res) => res.json(require('../services/jobPost').DIGEST));
+
 // ── Lavozimlarni ajratish (2026-11-29, Anas: "administratorlar va savdo vakillari menejerga kirib ketgan") ──
 // data/roles.js ga 'administrator' va 'sotuvchi' qo'shildi. Bu endpoint mavjud nomzod va vakansiyalarni qayta
 // belgilaydi: faqat menejer/boshqa/operator bo'lganlar va guessRole yangi ikki lavozimdan birini topsa.

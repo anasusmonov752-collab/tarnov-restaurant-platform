@@ -1921,3 +1921,16 @@ tasdiqlangan xostess vakansiyasi top."
   joyda — "smena" va shartlarda "maosh davri murojaatda aniqlashtiriladi". Beshbarmoq: AI "haftalik 250 mingdan"ni kunlik
   deb yozgan — maosh olib tashlandi, jalb qatorida haftalik. Ochiq xostess: 1 -> 7. Hech biri agentlik qo'ng'irog'i bilan
   tasdiqlanmagan (`verifiedAt` yo'q).
+
+## Nomzodlarga "lavozimingiz bo'yicha yangi ishlar" xabari; nomzodlar ro'yxati 500 xatosi (2026-11-29)
+Anas: "Botda nechta aktiv foydalanuvchi bor? Vakansiyalar qo'shildi — har biriga o'z lavozimiga qarab xabar, ko'rish tugmasi".
+- **Topilgan nuqson:** `GET /api/recruitment` (panel "hh.uz bazasi", "Anketadan") 100 dan ortiq yozuvda 500 berardi —
+  nomzod hujjati ichida rezyume fayli va rasm (o'rtacha ~300 KB, 894 nomzod = 266 MB), MongoDB sort bosqichi proyeksiyadan
+  oldin to'liq hujjatni xotirada ushlaydi: 101 x 300 KB > 32 MB. Endi tartib va sahifalash serverda (yengil maydonlar ->
+  id'lar -> faqat sahifa hujjatlari). Test `reclist.test.js`. Uzoq muddatli yechim — fayl/rasmni alohida kolleksiyaga (ochiq ish).
+- **`jobPost.digest`** (`POST /api/agency/job-digest` apply:false/true, `GET` — holat): oxirgi 3 kunda qo'shilgan ochiq
+  ishlar nomzod lavozimi bo'yicha, bitta xabar: "💼 Xostess lavozimi bo'yicha yangi ishlar qo'shildi — 4 ta" + 3 tasi
+  (eng mosi birinchi, matchScore) + "…va yana N ta"; tugmalar "Ish o'rinlarini ko'rish" (kabinet `profil.html#r=<lavozim>`
+  — lavozim ro'yxati ochiladi) va "🔕 Bunday xabarlar kerak emas". Kimga YO'Q: botni bloklagan/to'xtatgan, xabar o'chirgan,
+  ish qidirmayotgan, sinov, 20 soat ichida xabar olgan (alertCandidates bilan umumiy `jobAlertAt`), ariza bergan ishi
+  ro'yxatdan chiqariladi. 403 (bloklagan) — `tgState: blocked`. Yuborish fonda, 60 ms oraliq. Test `digest.test.js`.

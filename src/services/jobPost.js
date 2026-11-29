@@ -217,6 +217,78 @@ async function alertsOff(chatId) {
   return r.modifiedCount > 0 || r.matchedCount > 0;
 }
 
+// ── "Lavozimingiz bo'yicha yangi ishlar" — bitta xabar har nomzodga (2026-11-29, Anas) ──
+// alertCandidates — bitta vakansiya kanalga chiqqanda; bu esa yig'ma: oxirgi `days` kunda qo'shilgan ishlar nomzodning
+// lavozimi bo'yicha (eng mosi birinchi, 3 tasi matnda), tugma — kabinetdagi lavozim ro'yxati (profil.html#r=<lavozim>).
+// Qoidalar alertCandidates bilan bir xil: bot bloklagan/to'xtatgan, "kerak emas" degan, ish qidirmayotgan, sinov — yo'q;
+// 20 soatda bittadan ko'p emas (jobAlertAt); ariza bergan ishi ro'yxatga kirmaydi. apply:false — faqat son va namuna.
+const DIGEST = { running: false, sent: 0, failed: 0, total: 0, finishedAt: null };
+async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60 } = {}) {
+  const base = String(appBase || '').replace(/\/+$/, '');
+  const fresh = new Date(now.getTime() - vac.STALE_DAYS * 864e5);
+  const since = new Date(now.getTime() - Math.max(1, Math.min(+days || 3, 14)) * 864e5);
+  const vacs = await Vacancy.find({ agencyId, status: 'open', listed: { $ne: false }, isTest: { $ne: true },
+    confirmedAt: { $gte: fresh }, createdAt: { $gte: since } }).lean();
+  const byRole = {};
+  vacs.forEach(v => { if (v.role && v.role !== 'boshqa') (byRole[v.role] = byRole[v.role] || []).push(v); });
+  const cands = await Candidate.find({
+    restaurantId: agencyId, tgChatId: { $nin: ['', null] }, tgState: { $nin: ['blocked', 'stopped'] },
+    jobAlertsOff: { $ne: true }, jobStatus: { $ne: 'not_looking' }, isTest: { $ne: true },
+    $or: [{ jobAlertAt: null }, { jobAlertAt: { $lt: new Date(now.getTime() - ALERT_GAP) } }]
+  }, 'id role desiredPosition experienceYears experienceMonths salaryExpectation shift location tgChatId lang tgLang').lean();
+  const apps = await Application.find({ agencyId, vacancyId: { $in: vacs.map(v => v.id) } }, 'candidateId vacancyId').lean();
+  const appSet = new Set(apps.map(a => a.candidateId + ':' + a.vacancyId));
+  const clients = Object.fromEntries((await Client.find({ agencyId, id: { $in: [...new Set(vacs.map(v => v.clientId))] } },
+    'id name location status showName').lean()).map(c => [c.id, c]));
+
+  const plan = [];
+  for (const c of cands) {
+    const role = c.role && c.role !== 'boshqa' ? c.role : guessRole(c.desiredPosition || '');
+    const jobs = (byRole[role] || []).filter(v => !appSet.has(c.id + ':' + v.id))
+      .map(v => ({ v, s: matchScore.score(c, v).score })).sort((a, b) => b.s - a.s).map(x => x.v);
+    if (!jobs.length) continue;
+    const L = I18N.resolve(c.lang, c.tgLang);
+    const lines = jobs.slice(0, 3).map(v => {
+      const fc = vac.forCandidate(v, clients[v.clientId], L);
+      return '• ' + [fc.title, fc.where].filter(Boolean).join(' · ') + (fc.salaryText ? ' — ' + fc.salaryText : '');
+    });
+    if (jobs.length > 3) lines.push(T(L, 'jp.dgMore', { n: jobs.length - 3 }));
+    const text = T(L, 'jp.dg', { role: T(L, 'role.' + role), n: jobs.length, x: lines.join('\n') });
+    const kb = [];
+    if (base) kb.push([{ text: T(L, 'jp.dgOpen'), web_app: { url: `${base}/profil.html#r=${role}` } }]);
+    kb.push([{ text: T(L, 'jp.aOff'), callback_data: 'ja:off' }]);
+    plan.push({ c, role, n: jobs.length, text, kb });
+  }
+  const summary = {
+    newJobs: vacs.length, eligible: cands.length, recipients: plan.length,
+    byRole: plan.reduce((m, p) => { m[p.role] = m[p.role] || { candidates: 0, jobs: (byRole[p.role] || []).length }; m[p.role].candidates++; return m; }, {}),
+    samples: plan.slice(0, 3).map(p => ({ role: p.role, text: p.text, button: p.kb[0][0].text }))
+  };
+  if (!apply) return Object.assign({ apply: false }, summary);
+  if (DIGEST.running) return Object.assign({ apply: true, already: true }, summary);
+
+  Object.assign(DIGEST, { running: true, sent: 0, failed: 0, total: plan.length, finishedAt: null });
+  (async () => {
+    try {
+      for (const p of plan) {
+        // Atomik: shu orada boshqa xabar ketgan bo'lsa — o'tkazamiz
+        const ok = await Candidate.updateOne({ _id: p.c._id, $or: [{ jobAlertAt: null }, { jobAlertAt: { $lt: new Date(Date.now() - ALERT_GAP) } }] },
+          { $set: { jobAlertAt: new Date() } });
+        if (!ok.modifiedCount) continue;
+        const sent = await tg.sendMessage(tg.platformToken(), p.c.tgChatId, p.text, { reply_markup: { inline_keyboard: p.kb } })
+          .catch(async e => {
+            // Botni bloklagan — keyingi safar urinmaymiz
+            if (e.code === 403) await Candidate.updateOne({ _id: p.c._id }, { $set: { tgState: 'blocked' } }).catch(() => {});
+            return null;
+          });
+        if (sent) DIGEST.sent++; else DIGEST.failed++;
+        if (gapMs) await new Promise(r => setTimeout(r, gapMs));     // Telegram: ~30 xabar/soniya chegarasi
+      }
+    } finally { DIGEST.running = false; DIGEST.finishedAt = new Date(); }
+  })();
+  return Object.assign({ apply: true, started: true }, summary);
+}
+
 /** Rejali: yangi e'lonlarni joylash va yopilganlarni belgilash */
 async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = {}) {
   const out = { posted: 0, closed: 0, alerted: 0 };
@@ -246,4 +318,4 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
   return out;
 }
 
-module.exports = { post, markClosed, alertCandidates, alertsOff, tick, checkChannel, normChannel, postText, channelOf };
+module.exports = { post, markClosed, alertCandidates, alertsOff, digest, DIGEST, tick, checkChannel, normChannel, postText, channelOf };

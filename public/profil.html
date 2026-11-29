@@ -1557,6 +1557,8 @@ $('vpBack').onclick = closeJob;
 $('vpBody').addEventListener('scroll', () => $('vp').classList.toggle('scrolled', $('vpBody').scrollTop > 90), { passive: true });
 // Havola bilan to'g'ridan-to'g'ri vakansiya: profil.html#v=<id> (bot xabarlari uchun)
 let OPEN_VAC = (location.hash.match(/^#v=([0-9a-f-]{36})$/) || [])[1] || null;
+// Lavozim ro'yxati: profil.html#r=<lavozim> ("yangi ishlar" xabari — jobPost.digest)
+let OPEN_ROLE = (location.hash.match(/^#r=([a-z]{3,20})$/) || [])[1] || null;
 
 // ── ARIZA OYNASI ──
 // Ilgari bitta bosish bilan ketardi, xato bo'lsa alert() — Telegram ichida
@@ -1812,6 +1814,7 @@ async function loadJobs(){
     drawJobFilter();
     drawJobs();
     if (OPEN_VAC) { const j = JOBS.find(x => x.id === OPEN_VAC); OPEN_VAC = null; if (j) showJob(j); }
+    else if (OPEN_ROLE) { const r = OPEN_ROLE; OPEN_ROLE = null; if (JOBS.some(v => roleKey(v) === r)) jobsOpen({ role: r }); }
   }catch(e){ $('jobList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 }
 
@@ -2311,7 +2314,7 @@ $('cvIn').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
 if (location.hash === '#chat') setTimeout(() => { if ($('tM')) pickTab('tM'); }, 0);
 // Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
 if (location.hash === '#apps') setTimeout(() => { if ($('tA')) pickTab('tA'); }, 0);
-if (location.hash === '#jobs' || /^#v=/.test(location.hash)) setTimeout(() => { if ($('tJ')) pickTab('tJ'); }, 0);
+if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) setTimeout(() => { if ($('tJ')) pickTab('tJ'); }, 0);
 // ── Tablar ──
 const TABS = [['tP','app'], ['tJ','vJ'], ['tA','vA'], ['tM','vM']];
 function pickTab(id){

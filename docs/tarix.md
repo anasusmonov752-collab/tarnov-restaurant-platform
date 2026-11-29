@@ -1934,3 +1934,7 @@ Anas: "Botda nechta aktiv foydalanuvchi bor? Vakansiyalar qo'shildi — har biri
   — lavozim ro'yxati ochiladi) va "🔕 Bunday xabarlar kerak emas". Kimga YO'Q: botni bloklagan/to'xtatgan, xabar o'chirgan,
   ish qidirmayotgan, sinov, 20 soat ichida xabar olgan (alertCandidates bilan umumiy `jobAlertAt`), ariza bergan ishi
   ro'yxatdan chiqariladi. 403 (bloklagan) — `tgState: blocked`. Yuborish fonda, 60 ms oraliq. Test `digest.test.js`.
+- **Jonli (d5357df):** `GET /api/recruitment?limit=1000` — 200, 885 nomzod (ilgari 500). Botga ulangan: 134 (linked 130,
+  bloklagan 4); faol 130, ish qidirmayotgan 2, ish qidirayotgan va xabarga ochiq 128 (ofitsiant 52, xostess 26,
+  operator 17, menejer 11, boshqa 10, oshpaz 7, kassir 4, barmen 1); 7 kunda ulangan 84, 30 kunda 110.
+  job-digest apply:false — 37 yangi ish, 107 nomzodga xabar (ofitsiant 52, xostess 26, operator 17, oshpaz 7, kassir 5).

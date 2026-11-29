@@ -425,7 +425,7 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
       JOB.drafted++; done++;
       busy = 0;
       if (auto === undefined) auto = await autoOn(agencyId);
-      if (auto && autoReady(x) && await roomLeft(agencyId) > 0) {
+      if (auto && await canAuto(agencyId, x)) {
         const r = await importOne(agencyId, x.id, { apply: true }).catch(e => ({ ok: false, error: e.message }));
         if (r.ok) JOB.imported = (JOB.imported || 0) + 1;
       }
@@ -472,6 +472,15 @@ function priority(x) {
   return r + c + Math.min(Math.max(age, 0), 4e12);
 }
 const roomLeft = async agencyId => AUTO_MAX - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open' });
+// Lavozim ulushi: birinchi yig'ishda tayyor 29 tadan 25 tasi call-operator chiqdi — 50 ning yarmini egallamasin.
+// Xostess/ofitsiant — cheklovsiz (Anas: majburiy).
+const ROLE_CAP = { oshpaz: 12, operator: 10, kassir: 8, menejer: 8, barmen: 6, boshqa: 5 };
+async function roleRoom(agencyId, role) {
+  const cap = ROLE_CAP[role];
+  if (cap == null) return Infinity;
+  return cap - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open', role });
+}
+const canAuto = async (agencyId, x) => autoReady(x) && await roomLeft(agencyId) > 0 && await roleRoom(agencyId, x.draft.role || x.role) > 0;
 /** Har kuni ertalab (Toshkent 06–09) avtomatik agentliklar uchun yangi e'lonlarni yig'adi — kuniga bir marta */
 let lastAuto = 0;
 async function autoTick(now = new Date()) {
@@ -490,11 +499,12 @@ async function autoTick(now = new Date()) {
 async function autoImport(agencyId) {
   const rows = (await ExtVacancy.find({ agencyId, status: 'new', draft: { $ne: null }, dupOf: { $in: ['', null] } }))
     .filter(autoReady).sort((a, b) => priority(a) - priority(b));
-  let n = 0, room = await roomLeft(agencyId);
+  let n = 0;
   for (const x of rows) {
-    if (room <= 0) break;
+    if (await roomLeft(agencyId) <= 0) break;
+    if (!(await canAuto(agencyId, x))) continue;
     const r = await importOne(agencyId, x.id, { apply: true }).catch(() => ({ ok: false }));
-    if (r.ok) { n++; room--; }
+    if (r.ok) n++;
   }
   return n;
 }
@@ -601,5 +611,5 @@ async function refreshTick(now = new Date(), { force = false, limit = 15 } = {})
 
 module.exports = {
   collect, draftPending, draftAll, importOne, autoImport, autoTick, refreshTick, AUTO_MAX, cleanPhone, hasContact, JOB, FRESH_DAYS,
-  _t: { collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; draftGap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
+  _t: { roleRoom, priority, collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; draftGap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
 };

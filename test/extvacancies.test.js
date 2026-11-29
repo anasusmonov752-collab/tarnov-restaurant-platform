@@ -217,6 +217,16 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   await call(auto, { body: { on: false } });
 });
 
+test('lavozim ulushi: operator 10 tadan oshmaydi, ofitsiant cheklovsiz', async () => {
+  const s = require('../src/services/extVacancies');
+  // Chegara testida 6 ta (EXT_AUTO_MAX) — ulushni alohida tekshiramiz: 11 ta operator tayyor, joy yetarli bo'lsa ham 10 tadan oshmaydi
+  const before = await M.Vacancy.countDocuments({ agencyId: 'agCAP', source: 'ext', status: 'open', role: 'operator' });
+  assert.equal(before, 0);
+  for (let i = 0; i < 10; i++) await M.Vacancy.create({ id: 'op' + i, agencyId: 'agCAP', clientId: 'c', title: 'Operator', role: 'operator', source: 'ext', status: 'open' });
+  assert.equal(await s._t.roleRoom('agCAP', 'operator'), 0);
+  assert.equal(await s._t.roleRoom('agCAP', 'ofitsiant'), Infinity);
+});
+
 test('manba tekshiruvi: yopilgan — bizda ham yopiladi va kutish ro\'yxatida "gone"; ochiq — confirmedAt yangilanadi', async () => {
   const old = new Date(Date.now() - 10 * 864e5);
   await M.Vacancy.updateMany({ agencyId: A, source: 'ext' }, { $set: { confirmedAt: old, 'ext.checkedAt': old } });

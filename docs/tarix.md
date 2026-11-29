@@ -1826,7 +1826,8 @@ Kanalga joylayver. Ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda t
   muhim, xostess va ofitsiant majburiy, qolganini o'zing tanla"): `Restaurant.extAuto` (panel tugmasi "Avtomatik joylash N / 50").
   Faqat xavfsiz qoralama (kontakti bor, AI rad etmagan, dublikat emas) va platformada bir vaqtda OCHIQ tashqi vakansiya
   `EXT_AUTO_MAX` (50) tagacha. Ustuvorlik (`priority`): xostess/ofitsiant -> barmen/oshpaz -> kassir -> operator/menejer ->
-  boshqa; ichida kontakti ochiq va yangi birinchi. AI navbati ham shu tartibda. Har kuni ertalab (06–09) yangilar yig'iladi
+  boshqa; ichida kontakti ochiq va yangi birinchi. Lavozim ulushi (ROLE_CAP): oshpaz 12, operator 10, kassir/menejer 8,
+  barmen 6, boshqa 5; xostess/ofitsiant cheklovsiz (birinchi yig'ishda tayyor 29 tadan 25 tasi operator edi). AI navbati ham shu tartibda. Har kuni ertalab (06–09) yangilar yig'iladi
   va yopilganlar o'rniga keyingisi qo'shiladi (`autoTick`). Kontaktsiz xostess/ofitsiant (cloz) — kontakt kiritilgach qo'shiladi.
 - **AI kvotasi:** ommaviy tayyorlash bot/Mini App bilan Gemini daqiqalik limitini bo'lishadi — har qoralamadan keyin 7 s
   tanaffus, 429 da 65 s kutib davom etadi (ketma-ket 3 ta — to'xtaydi). Jonli: 5 ta qoralamadan keyin 429 bo'lgan, bir

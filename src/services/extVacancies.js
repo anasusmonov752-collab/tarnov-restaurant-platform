@@ -296,7 +296,8 @@ ok=false (reason — qisqa sabab o'zbekcha) agar:
 - ish joyi Toshkent shahridan tashqarida;
 - jins bo'yicha cheklov bor ("faqat qizlar", "yigitlar kerak") — reason: "Jins bo'yicha talab";
 - bu ish e'loni emas yoki bir nechta butunlay boshqa lavozim aralash va asosiysi aniq emas.
-Aks holda ok=true, reason="".
+Aks holda ok=true, reason="". Tuman yoki manzil ko'rsatilmagani, maosh yo'qligi — rad etish sababi EMAS.
+hook — e'londagi ANIQ fakt (to'lov tartibi, ovqat, joylashuv afzalligi); "barqaror maosh", "qulay sharoit" kabi umumiy gap — yozma (null).
 
 MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
 - role: ${ROLE_HINT}; mos kelmasa "boshqa". "menejer" — FAQAT restoran/kafe/zal/filial boshqaruvchisi yoki administrator;

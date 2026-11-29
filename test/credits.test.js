@@ -71,7 +71,7 @@ test('boshqa mijoz uchun — kredit yechiladi', async () => {
 
 test('kredit yetmasa — holat qaytadi, balans va jurnal o\'zgarmaydi', async () => {
   await Client.updateOne({ id: 'cl1' }, { $set: { credits: 0 } });
-  await assert.rejects(sl.reveal({ agencyId: A, shortlistId: 's1', candidateId: 'k1' }), /yetarli emas/);
+  await assert.rejects(sl.reveal({ agencyId: A, shortlistId: 's1', candidateId: 'k1' }), /nomzod qolmadi/);
   assert.equal(await state('s1'), 'candidate_ok');
   assert.equal(await bal('cl1'), 0);
   assert.equal(await CreditLedger.countDocuments({}), 0);

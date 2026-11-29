@@ -1327,7 +1327,7 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
     const el = applyReveal.eligibility(a, cand);
     if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
     if ((req.client.credits || 0) < 1) {
-      return res.status(400).json({ error: 'Kredit yetarli emas', noCredits: true });
+      return res.status(400).json({ error: 'Balansda nomzod qolmadi', noCredits: true });
     }
   }
 

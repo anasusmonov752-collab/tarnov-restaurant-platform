@@ -63,7 +63,7 @@ async function moveIn({ agencyId, clientId, delta, reason, shortlistId = '', can
 
   if (!updated) {
     const exists = await Client.findOne({ agencyId, id: clientId }).session(session);
-    throw new Error(exists ? 'Kredit yetarli emas' : 'Mijoz topilmadi');
+    throw new Error(exists ? 'Balansda nomzod qolmadi' : 'Mijoz topilmadi');
   }
 
   // Bir element uchun ikkinchi 'reveal' yozuvi — jurnalda unikal indeks

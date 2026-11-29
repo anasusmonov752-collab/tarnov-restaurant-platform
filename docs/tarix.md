@@ -1938,3 +1938,5 @@ Anas: "Botda nechta aktiv foydalanuvchi bor? Vakansiyalar qo'shildi — har biri
   bloklagan 4); faol 130, ish qidirmayotgan 2, ish qidirayotgan va xabarga ochiq 128 (ofitsiant 52, xostess 26,
   operator 17, menejer 11, boshqa 10, oshpaz 7, kassir 4, barmen 1); 7 kunda ulangan 84, 30 kunda 110.
   job-digest apply:false — 37 yangi ish, 107 nomzodga xabar (ofitsiant 52, xostess 26, operator 17, oshpaz 7, kassir 5).
+- **Yuborildi (Anas tasdig'i bilan, 2026-11-29 20:24):** 107 dan 106 tasiga yetdi, 1 tasi yetmadi (ehtimol botni
+  bloklagan — 403 bo'lsa `tgState: blocked`). Arizalar soni va "Ish o'rinlarini ko'rish" bosilishi — analitikada kuzatiladi.

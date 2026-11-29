@@ -14,7 +14,10 @@ const ROLES = [
   { key: 'oshpaz',    label: 'Oshpaz',    emoji: '👨‍🍳' },
   { key: 'kassir',    label: 'Kassir',    emoji: '🧾' },
   { key: 'menejer',   label: 'Menejer',   emoji: '📋' },
+  // 2026-11-29 (Anas): administrator va savdo vakillari menejerga aralashib ketgan edi — alohida lavozim
+  { key: 'administrator', label: 'Administrator', emoji: '🛎' },
   { key: 'operator',  label: 'Call-markaz operatori', emoji: '📞' },
+  { key: 'sotuvchi',  label: 'Sotuvchi, savdo vakili', emoji: '🛍' },
 ];
 
 const ROLE_KEYS = ROLES.map(r => r.key);
@@ -34,8 +37,8 @@ function isValidRole(k) { return ROLE_KEYS.includes(k); }
 // bo'lsa ("менеджер ресторана, старший официант") — BIRINCHI aytilgani:
 // odam odatda asosiy lavozimini oldin yozadi.
 //
-// "Administrator" restoranda — zal menejeri; bot qidiruvi ham uni menejer
-// deb tushunadi (Anas qarori kutilmoqda — o'zgarsa shu yerda).
+// "Administrator" — alohida lavozim (Anas qarori, 2026-11-29): ilgari menejer deb tanilardi va lavozim
+// kartalarida restoran menejeri, ofis administratori va resepshn bitta bo'limga tushardi.
 const ROLE_STEMS = [
   ['ofitsiant', /ofits|офиц|оффиц|waiter|waitress/i],
   ['barmen',    /barm|бармен|bartend|barista|бариста/i],
@@ -44,11 +47,14 @@ const ROLE_STEMS = [
   // shakli (-chi, -щик): "Shashlik house'da ofitsiant" — restoran nomi, oshpaz emas
   ['oshpaz',    /oshpaz|ошпаз|povar|повар|cook|chef|shef|shashlikchi|шашлычник|mangalchi|мангальщик|kabobchi|кебабщик/i],
   ['kassir',    /kass|касс|cashier/i],
-  ['menejer',   /menej|менедж|manager|управляющ|direktor|директор|супервайз|supervayz|administr|админ/i],
+  ['menejer',   /menej|менедж|manager|управляющ|direktor|директор|супервайз|supervayz/i],
+  ['administrator', /administr|админ|resepshn|reception|ресепшн|ресепшен/i],
   // Faqat call-markaz: "Старший оператор установки по очистке газа" —
   // zavod operatori, bizning "operator" emas. Yolg'iz "operator" so'zi
   // (bot so'rovi: "operator kerak") ham tanilsin.
-  ['operator',  /call|колл|кол-?центр|контакт-?центр|^\s*(operator|оператор)\s*$/i]
+  ['operator',  /call|колл|кол-?центр|контакт-?центр|^\s*(operator|оператор)\s*$/i],
+  // Savdo: sotuvchi, savdo vakili/agenti, sotuv menejeri (telefon orqali bo'lsa — operator, guessRole oxirida)
+  ['sotuvchi',  /sotuvchi|продав|savdo vakil|savdo agent|торгов\S* (представ|агент)|sales rep|merchandis|мерчендайз|sotuv menej|savdo menej|менеджер по продаж|sales manager/i]
 ];
 // Savdo/SMM/mijozlar menejeri restoran menejeri emas — restoran konteksti
 // bo'lmasa "menejer" hisoblanmaydi (mijoz menejer qidirsa ular chiqmasin)
@@ -60,12 +66,15 @@ const REST_CONTEXT = /ресторан|restoran|кафе|kafe|зал\b|zal\b|у�
 function guessRole(text) {
   const t = String(text || '');
   const salesOnly = NOT_REST_MANAGER.test(t) && !REST_CONTEXT.test(t);
-  let best = null, at = Infinity;
+  let best = null, at = Infinity, call = false;
   for (const [key, re] of ROLE_STEMS) {
     if (key === 'menejer' && salesOnly) continue;
     const m = re.exec(t);
+    if (key === 'operator' && m) call = true;
     if (m && m.index < at && isValidRole(key)) { best = key; at = m.index; }
   }
+  // "Savdo menejeri (Call-center)" — telefon orqali sotuv: call-markaz operatori
+  if (best === 'sotuvchi' && call) best = 'operator';
   return best || '';
 }
 function roleLabel(k)   { return (ROLES.find(r => r.key === k) || {}).label || k || 'Ofitsiant'; }

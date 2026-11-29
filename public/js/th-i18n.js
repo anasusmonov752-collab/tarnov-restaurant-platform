@@ -581,6 +581,8 @@
       'role.kassir': 'Kassir',
       'role.menejer': 'Menejer',
       'role.operator': 'Call-markaz operatori',
+      'role.administrator': 'Administrator',
+      'role.sotuvchi': 'Sotuvchi, savdo vakili',
       'role.other': 'Xodim',
 
       // ── SERVER: mijozga ko'rinadigan tanlov holati ──
@@ -725,6 +727,9 @@
       'cb.secMain': 'Tasdiqlangan ish o\'rinlari', 'cb.secOther': 'Boshqa ish o\'rinlari',
       'cm.sameArea': 'Tumaningizda', 'cm.shift': 'Smenangizga mos', 'cm.exp': 'Tajribangiz yetadi',
       'cm.salary': 'Maosh kutganingizdek', 'cm.role': 'Lavozimingiz', 'cm.hist': 'Ilgari shu ishda ishlagansiz',
+      'cb.roles': 'Lavozimlar', 'cb.otherRoles': 'Boshqa lavozimlar', 'cb.yourRole': 'Sizning lavozimingiz',
+      'cb.allJobs': 'Barcha ish o\'rinlari', 'cb.seeAllN': 'Hammasini ko\'rish · {n}', 'cb.fitShort': '{n} ta mos',
+      'cb.thou': 'ming', 'cb.som': 'so\'m', 'cb.perDay': '/ kun',
       'cb.expJob': '{n} yildan tajriba', 'cb.shiftOf': '{s} smena', 'cb.need': 'Talab: {x}', 'cb.more': 'Batafsil ›',
       'cb.noApps': 'Hali ariza bermagansiz.\n\n"Ish o\'rinlari" bo\'limidan mos ishni tanlang.',
       'cb.vDeleted': 'Ish o\'rni o\'chirilgan', 'cb.nextStep': 'Keyingi qadam haqida xabar beramiz',
@@ -1923,6 +1928,8 @@
       'role.kassir': 'Кассир',
       'role.menejer': 'Менеджер',
       'role.operator': 'Колл-оператор',
+      'role.administrator': 'Администратор',
+      'role.sotuvchi': 'Продавец, торговый представитель',
       'role.other': 'Сотрудник',
 
       'cs.selected': 'На рассмотрении',
@@ -2064,6 +2071,9 @@
       'cb.secMain': 'Подтверждённые вакансии', 'cb.secOther': 'Другие вакансии',
       'cm.sameArea': 'В вашем районе', 'cm.shift': 'Подходит смена', 'cm.exp': 'Хватает опыта',
       'cm.salary': 'Зарплата как вы ждёте', 'cm.role': 'Ваша должность', 'cm.hist': 'Вы работали на этой должности',
+      'cb.roles': 'Должности', 'cb.otherRoles': 'Другие должности', 'cb.yourRole': 'Ваша должность',
+      'cb.allJobs': 'Все вакансии', 'cb.seeAllN': 'Смотреть все · {n}', 'cb.fitShort': 'подходит: {n}',
+      'cb.thou': 'тыс.', 'cb.som': 'сум', 'cb.perDay': '/ день',
       'cb.expJob': ['опыт от {n} года', 'опыт от {n} лет', 'опыт от {n} лет'], 'cb.shiftOf': '{s} смена',
       'cb.need': 'Требования: {x}', 'cb.more': 'Подробнее ›',
       'cb.noApps': 'Вы ещё не откликались.\n\nВыберите подходящую работу в разделе «Вакансии».',
@@ -2848,7 +2858,7 @@
   // ro'yxatlarni ko'rsatadi, server (survey.checkAnswer) shu bo'yicha tekshiradi.
   // DUR_MONTHS — oraliqning PASTKI chegarasi: jami tajriba oshirib
   // ko'rsatilmasin ("1–3 yil" ishlagan odam filtrda kamida 1 yil).
-  const WORK_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer', 'operator', 'boshqa'];
+  const WORK_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer', 'administrator', 'operator', 'sotuvchi', 'boshqa'];
   const WORK_DURS = ['lt6', 'm6_12', 'y1_3', 'y3_5', 'y5'];
   const DUR_MONTHS = { lt6: 0, m6_12: 6, y1_3: 12, y3_5: 36, y5: 60 };
 

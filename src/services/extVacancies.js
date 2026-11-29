@@ -302,8 +302,9 @@ Aks holda ok=true, reason="". Tuman yoki manzil ko'rsatilmagani, maosh yo'qligi 
 hook — e'londagi ANIQ fakt (to'lov tartibi, ovqat, joylashuv afzalligi); "barqaror maosh", "qulay sharoit" kabi umumiy gap — yozma (null).
 
 MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
-- role: ${ROLE_HINT}; mos kelmasa "boshqa". "menejer" — FAQAT restoran/kafe/zal/filial boshqaruvchisi yoki administrator;
-  sotuv/savdo menejeri telefon orqali ishlasa — "operator", aks holda — "boshqa".
+- role: ${ROLE_HINT}; mos kelmasa "boshqa". "menejer" — FAQAT restoran/kafe/do'kon/filial boshqaruvchisi;
+  "administrator" — administrator, resepshn; sotuv/savdo menejeri telefon orqali ishlasa — "operator", aks holda
+  (sotuvchi, savdo vakili, savdo agenti) — "sotuvchi".
 - title: nomzod ko'radigan sarlavha, o'zbekcha, 2-6 so'z, kompaniya NOMISIZ: "Ofitsiant", "Oshpaz (turk va yevropa oshxonasi)",
   "Kassir, kechki smena", "Pitsa ustasi", "Call-markaz operatori". Katta harflar bilan YOZMA.
 - shift: "kunduzgi" | "kechki" | "ikkalasi" | null.
@@ -503,7 +504,7 @@ async function cleanup(agencyId, { apply = false } = {}) {
 // Anas (2026-11-29): "267 ta juda ko'p — nomzodlarimiz bu darajada emas. 50 tacha muhim vakansiya, xostess va ofitsiant
 // majburiy, qolganini o'zing tanla". Chegara — platformada bir vaqtda OCHIQ tashqi vakansiyalar soni; yopilsa o'rni to'ladi.
 const AUTO_MAX = +(process.env.EXT_AUTO_MAX || 50);
-const ROLE_RANK = { xostess: 0, ofitsiant: 0, barmen: 1, oshpaz: 1, kassir: 2, operator: 3, menejer: 3, boshqa: 5 };
+const ROLE_RANK = { xostess: 0, ofitsiant: 0, barmen: 1, oshpaz: 1, kassir: 2, administrator: 2, operator: 3, menejer: 3, sotuvchi: 4, boshqa: 5 };
 /** Kichik son — muhimroq: lavozim, keyin ish beruvchi kontakti ochiq, keyin yangiligi */
 function priority(x) {
   const r = (ROLE_RANK[(x.draft && x.draft.role) || x.role] ?? 4) * 1e13;
@@ -514,7 +515,7 @@ function priority(x) {
 const roomLeft = async agencyId => AUTO_MAX - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open' });
 // Lavozim ulushi: birinchi yig'ishda tayyor 29 tadan 25 tasi call-operator chiqdi — 50 ning yarmini egallamasin.
 // Xostess/ofitsiant — cheklovsiz (Anas: majburiy).
-const ROLE_CAP = { oshpaz: 12, operator: 10, kassir: 8, menejer: 8, barmen: 6, boshqa: 5 };
+const ROLE_CAP = { oshpaz: 12, operator: 10, kassir: 8, menejer: 6, administrator: 6, barmen: 6, sotuvchi: 4, boshqa: 5 };
 async function roleRoom(agencyId, role) {
   const cap = ROLE_CAP[role];
   if (cap == null) return Infinity;

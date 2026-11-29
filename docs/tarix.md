@@ -1872,3 +1872,20 @@ hozir yagona haqiqiy mijoz."
   tartibida "Tasdiqlangan ish o'rinlari" / "Boshqa ish o'rinlari" sarlavhalari. Bot (`firstTouch.openJobs`): asosiy
   mijoz ishlari birinchi — tashqi vakansiyalar har kuni `confirmedAt` yangilangani uchun Tarnovni pastga surardi.
 - Test `candmatch.test.js`. Lokalda 375 px kenglikda ko'rildi. Telegramda HALI SINALMAGAN.
+
+## Ish bo'limi ichma-ich: lavozim kartalari; Administrator va Sotuvchi alohida lavozim (2026-11-29)
+Anas: "Vakansiyalarga kirganda lavozim kartalari tursin — ofitsiantni bossa hamma ofitsiant vakansiyalari, ichma-ich".
+Keyin: "savdo vakillari ham, administratorlar ham menejerga kirib ketgan — alohida bo'lishi kerak".
+- **Nomzod kabineti (profil.html):** 1-qavat — qidiruv, "Sizga mos" bloki (3 tagacha, bosmasdan ko'rinadi; mos yo'q
+  bo'lsa — tasdiqlanganlar), lavozim kartalari 2 ustunli to'r (ikonka, nechta ish, maosh oralig'i, "N ta mos"; nomzodning
+  o'z lavozimi birinchi va ko'k chiziqli), "Hammasini ko'rish". 2-qavat — "‹ Lavozimlar", nomi, soni, Tuman/Smena/
+  Saralash, ro'yxat (asosiy mijoz tepada). 3-qavat — vakansiya sahifasi. Telegram "Orqaga" har qavatda bir qadam
+  (`syncBack`/`onBack`). Lavozim chiplari olib tashlandi (kartalar o'rnini egalladi); eski `JC2=false` karta kodi o'chirildi.
+  Rad etilgan variant: 3 qavatdan chuqur — Telegram ichida yo'qolib qolinadi; "Sizga mos"ni ichkariga yashirish — ariza kamayadi.
+- **Lavozimlar (data/roles.js, YAGONA):** + `administrator` (administr|админ|resepshn), + `sotuvchi` (sotuvchi, продав,
+  savdo vakili/agenti, sotuv/savdo menejeri); menejer — faqat boshqaruvchi. Telefon orqali sotuv ("Call-center") —
+  operator. Bot, anketa, qidiruv, AI ro'yxatlari ROLES'dan o'zi oladi; qo'lda yozilganlar yangilandi (miniapp, vakansiyalar,
+  arizalar, qo'ng'iroqlar, rekruting, tashqi, rezyume, anketa/profil emoji). Tashqi vakansiyalar ulushi: administrator 6,
+  menejer 6, sotuvchi 4.
+- **Mavjud ma'lumot:** `POST /api/agency/roles-split` (apply:false — ro'yxat; apply:true — menejer/boshqa/operator dan
+  administrator/sotuvchi ga, faqat guessRole topsa). Testlar `rolesplit.test.js`.

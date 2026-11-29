@@ -11,7 +11,7 @@
 (function () {
   if (window.thResume) return;                         // ikki marta ulansa — bitta tinglovchi
   const ROLES = { ofitsiant: 'Ofitsiant', barmen: 'Barmen', xostess: 'Xostess', oshpaz: 'Oshpaz', kassir: 'Kassir',
-    menejer: 'Menejer', operator: 'Call-markaz operatori' };
+    menejer: 'Menejer', administrator: 'Administrator', operator: 'Call-markaz operatori', sotuvchi: 'Sotuvchi, savdo vakili' };
   const SRC = { hh: 'hh.uz', anketa: 'Anketa', upload: 'Yuklangan', manual: "Qo'lda" };
   const DUR = { m0_6: '6 oygacha', m6_12: '6 oy – 1 yil', y1_3: '1–3 yil', y3_5: '3–5 yil', y5p: '5+ yil' };
   // Anketa javoblarida takrorlanmaydigan savollar (yuqorida alohida ko'rsatiladi)

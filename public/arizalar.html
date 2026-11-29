@@ -92,7 +92,7 @@ button{font-family:inherit}
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2400); };
-const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', operator:'Call-markaz operatori' };
+const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', administrator:'Administrator', operator:'Call-markaz operatori', sotuvchi:'Sotuvchi, savdo vakili' };
 const SRC = { hh:'hh.uz', anketa:'Anketa', manual:"Qo'lda", telegram:'Telegram', referral:'Tavsiya', other:'Boshqa' };
 const TABS = [['new','Yangi'], ['work','Jarayonda'], ['done','Yakunlangan'], ['all','Hammasi']];
 

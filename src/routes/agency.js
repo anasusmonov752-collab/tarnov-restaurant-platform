@@ -256,4 +256,31 @@ router.get('/analytics/user/:tg', guard, asyncHandler(async (req, res) => {
   });
 }));
 
+// ── Lavozimlarni ajratish (2026-11-29, Anas: "administratorlar va savdo vakillari menejerga kirib ketgan") ──
+// data/roles.js ga 'administrator' va 'sotuvchi' qo'shildi. Bu endpoint mavjud nomzod va vakansiyalarni qayta
+// belgilaydi: faqat menejer/boshqa/operator bo'lganlar va guessRole yangi ikki lavozimdan birini topsa.
+// apply:false — nima o'zgarishini ko'rsatadi; apply:true — yozadi (Anas tasdig'i bilan).
+router.post('/roles-split', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const apply = !!(req.body && req.body.apply === true);
+  const { guessRole } = require('../data/roles');
+  const FROM = ['menejer', 'boshqa', 'operator', '', null], TO = ['administrator', 'sotuvchi'];
+  const cands = await Candidate.find({ restaurantId: agencyId, role: { $in: FROM } }, 'id fullName role desiredPosition workHistory').lean();
+  const cCh = [];
+  for (const c of cands) {
+    const to = guessRole(c.desiredPosition || '') || guessRole(((c.workHistory || [])[0] || {}).position || '');
+    if (TO.includes(to) && to !== c.role) cCh.push({ id: c.id, from: c.role, to, text: c.desiredPosition });
+  }
+  const vacs = await Vacancy.find({ agencyId, role: { $in: FROM } }, 'id title role status').lean();
+  const vCh = vacs.map(v => ({ id: v.id, from: v.role, to: guessRole(v.title), title: v.title, status: v.status }))
+    .filter(x => TO.includes(x.to) && x.to !== x.from);
+  if (apply) {
+    if (cCh.length) await Candidate.bulkWrite(cCh.map(x => ({ updateOne: { filter: { restaurantId: agencyId, id: x.id, role: x.from }, update: { $set: { role: x.to } } } })));
+    if (vCh.length) await Vacancy.bulkWrite(vCh.map(x => ({ updateOne: { filter: { agencyId, id: x.id, role: x.from }, update: { $set: { role: x.to } } } })));
+  }
+  const count = arr => arr.reduce((m, x) => (m[`${x.from || '-'}→${x.to}`] = (m[`${x.from || '-'}→${x.to}`] || 0) + 1, m), {});
+  res.json({ apply, candidates: { n: cCh.length, byChange: count(cCh), sample: cCh.slice(0, 15) },
+    vacancies: { n: vCh.length, open: vCh.filter(x => x.status === 'open').length, byChange: count(vCh), list: vCh.slice(0, 40) } });
+}));
+
 module.exports = router;

@@ -2424,7 +2424,7 @@ function vacMenu(id, vObj){
 // Lavozim — server bilan bir xil ro'yxat (src/data/roles.js), o'zgarsa
 // ikkala joyda. Ilgari forma lavozim so'ramasdi: vakansiya 'boshqa'
 // bo'lib qolardi va bot qidiruvi uni tanimay yoniga dublikat ochardi.
-const ROLES = ['ofitsiant', 'barmen', 'xostess', 'oshpaz', 'kassir', 'menejer', 'operator'];   // yozuvi — t('role.<kalit>')
+const ROLES = ['ofitsiant', 'barmen', 'xostess', 'oshpaz', 'kassir', 'menejer', 'administrator', 'operator', 'sotuvchi'];   // yozuvi — t('role.<kalit>')
 // ── Smena bozori (server: services/shifts, beta) ──
 // Ro'yxat -> "Yangi smena" forma. Band qilganlar ism+telefon bilan; smena
 // o'tgach "Keldi / Kelmadi" (bot ham so'raydi — qaysi birini bossa ham bir xil).
@@ -3299,7 +3299,7 @@ async function showCand(key){
 // "Tanlash" (POST /api/ma/shortlist, eski seans oqimi). Botdagi qidiruv
 // (?s=<kalit>) va vakansiyaning "Mos nomzodlar" tugmasi ham shu sahifani ochadi.
 let SX = null, SX_SEL = new Set(), SX_BUSY = false, SX_MORE = false, SX_PHOTO = false;
-const SX_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer'];
+const SX_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer', 'administrator'];
 const SX_IC = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',

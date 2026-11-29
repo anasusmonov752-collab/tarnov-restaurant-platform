@@ -128,7 +128,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3600); };
 const T = k => (window.THI18N ? THI18N.t('uz', k) : k);
-const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', operator:'Call-markaz operatori', boshqa:'Boshqa lavozim' };
+const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', administrator:'Administrator', operator:'Call-markaz operatori', sotuvchi:'Sotuvchi, savdo vakili', boshqa:'Boshqa lavozim' };
 const SRC = { cloz: 'cloz.uz', tozaish: 'tozaish.uz', tg: 'Telegram' };
 const srcLabel = x => x.source === 'tg' ? '@' + x.category : (SRC[x.source] || x.source);
 const TABS = [['new', 'Yangi'], ['rejected', 'AI rad etgan'], ['imported', 'Qo\'shilgan'], ['skipped', 'O\'tkazilgan'], ['gone', 'Manbada yopilgan']];

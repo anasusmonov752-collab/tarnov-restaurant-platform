@@ -564,7 +564,7 @@ const WICON = {
   check: WSVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   chev: WSVG('<path d="M9.5 6l6 6-6 6"/>')
 };
-const ROLE_EMOJI = { ofitsiant: '🍽', xostess: '💁', oshpaz: '👨‍🍳', barmen: '🍸', kassir: '🧾', menejer: '📋', operator: '📞', boshqa: '✏️' };
+const ROLE_EMOJI = { ofitsiant: '🍽', xostess: '💁', oshpaz: '👨‍🍳', barmen: '🍸', kassir: '🧾', menejer: '📋', administrator: '🛎', operator: '📞', sotuvchi: '🛍', boshqa: '✏️' };
 function newJob(){ return { place: '', role: '', other: '', dur: '' }; }
 const roleLabel = w => w.role === 'boshqa' ? (w.other || t('ank.w.otherRow')) : t('role.' + w.role);
 const nextLabel = () => idx === Q.length - 1 ? t('ank.submit') : t('ank.next');

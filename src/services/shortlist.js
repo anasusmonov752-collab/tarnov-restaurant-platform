@@ -168,7 +168,9 @@ async function guardTestReveal(agencyId, shortlistId, candidateId) {
   }
 }
 
-async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApplication = false }) {
+// quiet — mijoz va nomzodga alohida "kontakt ochildi" xabari ketmaydi: agentlik suhbatni o'zi
+// belgilayapti (interviews.agencySchedule), kontakt va vaqt BITTA xabarda boradi
+async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApplication = false, quiet = false }) {
   const now = new Date();
   await guardTestReveal(agencyId, shortlistId, candidateId);
 
@@ -242,7 +244,7 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
 
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();
   const client = await Client.findOne({ agencyId, id: claimed.clientId }).lean();
-  await notifyClient({ agencyId, clientId: claimed.clientId, cand, balance, viaApplication });
+  if (!quiet) await notifyClient({ agencyId, clientId: claimed.clientId, cand, balance, viaApplication });
 
   // Suhbat ochish va nomzodga xabar — ikkalasi yiqilsa ham jim o'tadi:
   // kredit yechilgan, kontakt mijozda. Bular ustiga qo'shimcha qatlam.
@@ -253,10 +255,11 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
     });
   } catch (e) { console.error('[SL] suhbat ochilmadi:', e.message); }
 
-  await notifyCandidate({ cand, clientName: client && client.name, appBase, viaApplication });
+  if (!quiet) await notifyCandidate({ cand, clientName: client && client.name, appBase, viaApplication });
   await syncKanban(agencyId, candidateId, 'revealed');
-  // Kredit kam qoldi — tarif taklifi (davrda bir marta)
-  await require('./billing').lowBalance({ agencyId, clientId: claimed.clientId, balance, appBase })
+  // Kredit kam qoldi — tarif taklifi (davrda bir marta). Agentlik yo'lida (quiet) yo'q: bepul 3 tadan
+  // birinchisidayoq "tarifni yangilang" mijozni qo'rqitadi; balans tugasa panel aytadi, tarifni HR gaplashadi
+  if (!quiet) await require('./billing').lowBalance({ agencyId, clientId: claimed.clientId, balance, appBase })
     .catch(e => console.error('[SL] kam balans:', e.message));
 
   return { already: false, shortlist: claimed, balance, candidate: cand, prevState };

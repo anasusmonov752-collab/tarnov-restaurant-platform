@@ -90,7 +90,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Ovozli rezyume | `voiceIntake.js` · anketa tugashi — `anketaDone.js` |
 | Bot birinchi ekrani, SMS havola ekrani | `firstTouch.js` (`candidatePick`, `candidateInvite`, `jobBlocks`) |
 | hh nomzodlariga SMS navbati | `outreach.js` |
-| Suhbat kelishish | `interviews.js` · ariza tekshiruvi — `prescreen.js` · moslik bali — `matchScore.js` |
+| Suhbat kelishish (agentlik belgilaydi — `agencySchedule`) | `interviews.js` · ariza tekshiruvi — `prescreen.js` · moslik bali — `matchScore.js` |
 | Ishga olingandan keyin, kafolat | `placements.js` · ishonchlilik — `reliability.js` |
 | Tarif, to'lov | `data/plans.js`, `billing.activate` (yagona yoqish), `cardPay.js`, payme/click/uzum |
 | Test rejimi | `testMode.js` (sinov yozuvlari `isTest` — qidiruv, sanoq, reveal himoyalangan) |

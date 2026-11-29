@@ -96,6 +96,17 @@ button,input,textarea,select{font-family:inherit}
 .dlg p{font-size:14px;line-height:1.5;color:#334155;margin-bottom:8px}
 .dlg ul{margin:6px 0 10px 18px;font-size:13.5px;line-height:1.5;color:#334155}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.pk{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.pk h4{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px}
+.pr{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.pr:last-child{border-bottom:0}
+.pr-m{flex:1;min-width:0}
+.pr-n{font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pr-s{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.pr-s a{color:var(--ink)}
+.pr-a{display:flex;gap:6px;flex-shrink:0}
+.ed input[type=datetime-local]{font-size:16px}
+@media(max-width:760px){ .pr{flex-wrap:wrap} .pr-a{width:100%} }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
 @media(max-width:760px){ .main{padding:14px 16px 110px} .cols{grid-template-columns:minmax(0,1fr)} .ed .r2{grid-template-columns:minmax(0,1fr)} .topbar{flex-wrap:wrap} }
 </style>
@@ -141,7 +152,7 @@ const HINT = {
 };
 
 let DATA = { items: [], counts: {}, job: {} }, TAB = 'leads', SEL = new Set(), POLL = null, CF = 'has', LEADS = [];
-HINT.leads = 'Arizasi bor tashqi ish beruvchilar. «Taklif matni»ni bosing va o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 3 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas»; tanlaganini HR kelishadi.';
+HINT.leads = 'Arizasi bor tashqi ish beruvchilar. «Taklif matni»ni bosing va o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 3 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas». Mijoz tanlagan nomzodga qo\'ng\'iroq qiling va «Suhbat vaqti»ni kiriting — kontakt ochiladi, vaqt nomzodga ham, mijozga ham boradi.';
 
 // ── Potensial mijozlar ──
 function renderLeads(){
@@ -155,14 +166,103 @@ function renderLeads(){
       <div class="vh"><div style="flex:1;min-width:0">
         <div class="vt">${esc(r.name)}</div>
         <div class="vm">${esc((r.vacancies || []).join(' · ') || '—')}</div>
-        <div class="vs" style="color:var(--ink)">${r.apps} ta ariza${r.waiting ? ` · <span style="color:var(--warn)">${r.waiting} tasi qaror kutmoqda</span>` : ''}${r.picked ? ` · ${r.picked} tasi suhbatga chaqirilgan` : ''}</div>
+        <div class="vs" style="color:var(--ink)">${r.apps} ta ariza${r.waiting ? ` · <span style="color:var(--warn)">${r.waiting} tasi mijoz qarorini kutmoqda</span>` : ''}${r.todo ? ` · <b style="color:var(--warn)">${r.todo} tasiga qo'ng'iroq qiling</b>` : ''}${r.linked ? ` · balans ${r.credits}` : ''}</div>
       </div></div>
       <div class="emp">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>` : '<span>Telefon yo\'q</span>'}
         ${r.telegram ? `<a href="https://t.me/${esc(r.telegram.slice(1))}" target="_blank" rel="noopener">${esc(r.telegram)}</a>` : ''}${st}</div>
-      <div class="acts"><button class="btn btn-p" data-inv="${esc(r.id)}">Taklif matni</button></div>
+      ${(r.picks || []).length ? `<div class="pk"><h4>Suhbatga chaqirilganlar</h4>${r.picks.map(p => pickRow(r, p)).join('')}</div>` : ''}
+      <div class="acts"><button class="btn ${r.todo ? '' : 'btn-p'}" data-inv="${esc(r.id)}">Taklif matni</button></div>
     </div>`;
   }).join('');
   document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invite(b.dataset.inv));
+  document.querySelectorAll('[data-sch]').forEach(b => b.onclick = () => schedule(b.dataset.cl, b.dataset.sch));
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decline(b.dataset.cl, b.dataset.dec));
+}
+
+// Mijoz tanlagan nomzod: HR qo'ng'iroq qiladi -> "Suhbat vaqti" (kontakt ochiladi, ikki tomonga xabar) yoki "Rozi emas"
+const PICK_TODO = ['selected', 'contacting', 'candidate_ok'];
+const CAND_NO = { salary: 'Maosh past', far: 'Joy uzoq', found_job: 'Boshqa ish topdi', schedule: 'Smena mos emas',
+  no_answer: 'Javob bermadi', not_interested: 'Qiziqmadi', other: 'Boshqa sabab' };
+const pkKey = p => p.shortlistId + '|' + p.candidateId;
+const findPick = (cl, k) => { const r = LEADS.find(x => x.id === cl); return { r, p: r && (r.picks || []).find(p => pkKey(p) === k) }; };
+function whenTx(d){
+  const x = new Date(new Date(d).getTime() + 5 * 36e5);
+  const M = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+  return `${x.getUTCDate()}-${M[x.getUTCMonth()]}, ${String(x.getUTCHours()).padStart(2,'0')}:${String(x.getUTCMinutes()).padStart(2,'0')}`;
+}
+function pickState(p){
+  const iv = p.interview;
+  if (PICK_TODO.includes(p.state)) return '<span class="tag wt">Qo\'ng\'iroq qiling</span>';
+  if (p.state === 'interview' && p.interviewAt) {
+    const s = iv && iv.status === 'confirmed' ? 'tasdiqlandi' : iv && iv.status === 'scheduled' ? 'nomzod tasdig\'i kutilmoqda' : '';
+    return `<span class="tag ok">Suhbat: ${esc(whenTx(p.interviewAt))}${s ? ' · ' + s : ''}</span>`;
+  }
+  const L = { revealed: ['', 'Kontakt ochilgan · vaqt yo\'q'], hired: ['ok', 'Ishga olindi'], not_fit: ['no', 'Mos kelmadi'],
+    candidate_no: ['no', 'Rozi bo\'lmadi' + (CAND_NO[p.reason] ? ' · ' + CAND_NO[p.reason].toLowerCase() : '')], refunded: ['', 'Qaytarilgan'] }[p.state] || ['', p.state];
+  return `<span class="tag ${L[0]}">${esc(L[1])}</span>`;
+}
+function pickRow(r, p){
+  const who = [ROLES[p.role] || '', p.exp ? p.exp + ' yil tajriba' : 'tajribasiz', p.age ? p.age + ' yosh' : '', p.location].filter(Boolean).join(', ');
+  const k = esc(pkKey(p)), cl = esc(r.id);
+  const can = PICK_TODO.includes(p.state) || ['revealed', 'interview'].includes(p.state);
+  return `<div class="pr">
+    <div class="pr-m"><div class="pr-n">${esc(p.name || p.code || 'Nomzod')} ${pickState(p)}</div>
+      <div class="pr-s">${esc(who)}${p.vacancy ? ' · ' + esc(p.vacancy) : ''}</div>
+      <div class="pr-s">${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(fmtPhone(p.phone))}</a>` : 'telefon yo\'q'} · ${p.bot ? 'botda bor' : 'botda yo\'q'}</div></div>
+    ${can ? `<div class="pr-a"><button class="btn ${PICK_TODO.includes(p.state) ? 'btn-p' : ''}" data-cl="${cl}" data-sch="${k}">${p.state === 'interview' ? 'Vaqtni o\'zgartirish' : 'Suhbat vaqti'}</button>
+      ${PICK_TODO.includes(p.state) ? `<button class="btn btn-q" data-cl="${cl}" data-dec="${k}">Rozi emas</button>` : ''}</div>` : ''}
+  </div>`;
+}
+function schedule(cl, k){
+  const { r, p } = findPick(cl, k);
+  if (!p) return;
+  const opened = !PICK_TODO.includes(p.state);
+  // Taklif: ertaga 11:00 (Toshkent)
+  const t = new Date(Date.now() + 5 * 36e5 + 864e5);
+  const def = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2,'0')}-${String(t.getUTCDate()).padStart(2,'0')}T11:00`;
+  $('dlgBox').innerHTML = `<h3>Suhbat vaqti — ${esc(p.name || p.code)}</h3>
+    <div class="ed on" style="margin-top:4px">
+      <div><label>Sana va soat (Toshkent)</label><input type="datetime-local" id="sAt" value="${def}"></div>
+      <div><label>Manzil (bo'sh bo'lsa — mijoz sozlamasidagi)</label><input id="sAd" maxlength="200" placeholder="Masalan: Yunusobod, 4-kvartal, «${esc(r.name)}»"></div>
+    </div>
+    <ul>
+      ${opened ? '' : `<li>Kontakt mijozga ochiladi: balansdan 1 nomzod (hozir ${r.credits}).</li>`}
+      <li>${p.bot ? 'Nomzodga botda vaqt va manzil boradi, «Boraman» bilan tasdiqlaydi; oldindan eslatiladi.' : 'Nomzod botda yo\'q — vaqtni telefonda aytganingiz tasdiq hisoblanadi.'}</li>
+      <li>${r.linked ? 'Mijozga Telegramda: ism, telefon, vaqt va manzil.' : '<b>Mijoz botni hali ochmagan</b> — unga xabar bormaydi, vaqtni o\'zingiz ayting.'}</li>
+    </ul>
+    <div class="row"><button class="btn btn-q" id="sX">Bekor</button><button class="btn btn-p" id="sOk">Belgilash</button></div>`;
+  $('sX').onclick = () => $('dlg').classList.remove('on');
+  $('sOk').onclick = async () => {
+    const v = $('sAt').value;
+    if (!v) { toastMsg('Sana va soatni tanlang'); return; }
+    $('sOk').disabled = true;
+    try {
+      const d = await api('/api/ext/leads/' + encodeURIComponent(cl) + '/schedule', { method: 'POST',
+        body: JSON.stringify({ shortlistId: p.shortlistId, candidateId: p.candidateId, at: v + ':00+05:00', address: $('sAd').value.trim() }) });
+      $('dlg').classList.remove('on');
+      toastMsg('Suhbat belgilandi' + (d.interview && d.interview.clientNotified ? ' · mijozga yuborildi' : ''));
+      load();
+    } catch(e){ $('sOk').disabled = false; toastMsg(e.message); }
+  };
+  $('dlg').classList.add('on');
+}
+function decline(cl, k){
+  const { r, p } = findPick(cl, k);
+  if (!p) return;
+  $('dlgBox').innerHTML = `<h3>${esc(p.name || p.code)} rozi emas</h3>
+    <div class="ed on"><div><label>Sabab</label><select id="dR">${Object.entries(CAND_NO).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:10px">Mijozdan nomzod yechilmaydi.${r.linked ? ' Unga «boshqa nomzodni tanlashingiz mumkin» deb qisqa xabar boradi.' : ''}</p>
+    <div class="row"><button class="btn btn-q" id="dX">Bekor</button><button class="btn btn-p" id="dOk">Saqlash</button></div>`;
+  $('dX').onclick = () => $('dlg').classList.remove('on');
+  $('dOk').onclick = async () => {
+    $('dOk').disabled = true;
+    try {
+      await api('/api/ext/leads/' + encodeURIComponent(cl) + '/decline', { method: 'POST',
+        body: JSON.stringify({ shortlistId: p.shortlistId, candidateId: p.candidateId, reason: $('dR').value }) });
+      $('dlg').classList.remove('on'); toastMsg('Saqlandi'); load();
+    } catch(e){ $('dOk').disabled = false; toastMsg(e.message); }
+  };
+  $('dlg').classList.add('on');
 }
 async function invite(id){
   let d;

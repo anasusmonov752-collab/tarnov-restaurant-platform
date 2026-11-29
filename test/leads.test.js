@@ -10,7 +10,7 @@ before(async () => {
   const { MongoMemoryReplSet } = require('mongodb-memory-server');
   rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await mongoose.connect(rs.getUri());
-  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'CreditLedger']) { M[n] = require('../src/models/' + n); await M[n].syncIndexes(); }
+  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'CreditLedger', 'Shortlist', 'Interview']) { M[n] = require('../src/models/' + n); await M[n].syncIndexes(); }
   const tg = require('../src/services/telegram');
   tg.platformToken = () => 'x'; tg.platformSecret = () => 's'; tg.isPlatformReady = () => true;
   tg.platformUsername = async () => 'TalentHubUzBot';
@@ -20,6 +20,7 @@ before(async () => {
   const ext = require('../src/routes/ext');
   const h = (m, p) => { const l = ext.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
   R.leads = h('get', '/leads'); R.invite = h('post', '/leads/:clientId/invite');
+  R.sched = h('post', '/leads/:clientId/schedule'); R.decline = h('post', '/leads/:clientId/decline');
   const t = require('../src/routes/telegram');
   const lw = t.stack.find(x => x.route && x.route.path === '/webhook/:secret');
   hook = lw.route.stack[lw.route.stack.length - 1].handle;
@@ -34,11 +35,13 @@ before(async () => {
   await M.Vacancy.create({ id: VID, agencyId: A, clientId: 'cl1', title: 'Xostess', role: 'xostess', status: 'open' });
   await M.Candidate.create([
     { id: 'k1', restaurantId: A, fullName: 'Dilnoza Karimova', phone: '+998901112233', role: 'xostess', experienceYears: 2, age: 23, location: 'Yunusobod' },
-    { id: 'k2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', age: 21, location: 'Chilonzor' }
+    { id: 'k2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', age: 21, location: 'Chilonzor' },
+    { id: 'k3', restaurantId: A, fullName: 'Sevara', phone: '+998901112255', role: 'xostess', age: 22, publicCode: 'TH-0003' }
   ]);
   await M.Application.create([
     { id: 'a1', agencyId: A, clientId: 'cl1', candidateId: 'k1', vacancyId: VID, state: 'new' },
-    { id: 'a2', agencyId: A, clientId: 'cl1', candidateId: 'k2', vacancyId: VID, state: 'new' }
+    { id: 'a2', agencyId: A, clientId: 'cl1', candidateId: 'k2', vacancyId: VID, state: 'new' },
+    { id: 'a3', agencyId: A, clientId: 'cl1', candidateId: 'k3', vacancyId: VID, state: 'new' }
   ]);
 });
 after(async () => { await mongoose.disconnect(); if (rs) await rs.stop(); });
@@ -52,10 +55,10 @@ const call = (fn, req) => new Promise((resolve, reject) => {
 test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; taklif matnida ism va telefon yo\'q', async () => {
   const l = await call(R.leads, {});
   assert.deepEqual(l.j.items.map(x => x.name), ['EFENDI'], 'Tarnov (asosiy mijoz) ro\'yxatda yo\'q');
-  assert.equal(l.j.items[0].waiting, 2);
+  assert.equal(l.j.items[0].waiting, 3);
   const inv = await call(R.invite, { params: { clientId: 'cl1' } });
   assert.match(inv.j.link, /^https:\/\/t\.me\/TalentHubUzBot\?start=client_/);
-  assert.match(inv.j.text.uz, /«Xostess» e'loningiz bo'yicha bizga 2 ta nomzod/);
+  assert.match(inv.j.text.uz, /«Xostess» e'loningiz bo'yicha bizga 3 ta nomzod/);
   assert.match(inv.j.text.uz, /Xostess, 2 yil tajriba, 23 yosh, Yunusobod/);
   assert.doesNotMatch(inv.j.text.uz, /Dilnoza|998901112233/, 'kontaktgacha ism va telefon yo\'q');
   assert.match(inv.j.text.ru, /Первые 3 кандидата — бесплатно/);
@@ -76,7 +79,7 @@ test('havola bosildi: faol, 3 ta bepul nomzod, "Nomzodlarni ko\'rish" shu vakans
   assert.equal(after1.credits, 3, '3 ta bepul nomzod');
   assert.equal(after1.tgChatId, '555');
   const m = sent.find(x => x.chat === '555');
-  assert.match(m.text, /2 ta nomzod ariza qoldirdi/);
+  assert.match(m.text, /3 ta nomzod ariza qoldirdi/);
   assert.match(m.opts.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/miniapp\\.html\\?apps=' + VID + '$'));
   assert.ok(sent.some(x => x.chat === '900' && /Potensial mijoz havolani ochdi/.test(x.text)));
 });
@@ -89,4 +92,86 @@ test('Mini App: agentlik boshqaradigan mijoz kontaktni o\'zi ochmaydi; "Suhbatga
   const p = await call(R.act, { client, params: { id: 'a1', action: 'pick' } });
   assert.equal(p.j.ok, true);
   assert.equal((await M.Application.findOne({ id: 'a1' }).lean()).state, 'shortlisted');
+});
+
+// 2-bosqich: HR nomzod bilan gaplashib, panelda vaqtni kiritadi — kontakt ochiladi, ikki tomonga xabar
+const pickOf = async cid => {
+  const l = await call(R.leads, {});
+  return l.j.items[0].picks.find(p => p.candidateId === cid);
+};
+const DAY2 = () => new Date(Date.now() + 2 * 864e5).toISOString();
+
+test('panel: mijoz tanlagan nomzod "qo\'ng\'iroq qiling" holatida; noto\'g\'ri vaqt nomzodni yechmaydi', async () => {
+  const p = await pickOf('k1');
+  assert.equal(p.state, 'selected');
+  assert.equal(p.name, 'Dilnoza Karimova', 'agentlik to\'liq ismni ko\'radi');
+  assert.equal(p.bot, false);
+  const l = await call(R.leads, {});
+  assert.equal(l.j.items[0].todo, 1);
+  const bad = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k1', at: new Date(Date.now() + 5 * 60e3).toISOString() } });
+  assert.equal(bad.code, 400);
+  assert.match(bad.j.error, /30 daqiqadan/);
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 3, 'kredit yechilmadi');
+  assert.equal((await pickOf('k1')).state, 'selected');
+});
+
+test('botda yo\'q nomzod: vaqt belgilanadi (tasdiqlangan), -1 nomzod, mijozga BITTA xabar — ism, telefon, vaqt', async () => {
+  const p = await pickOf('k1');
+  sent = [];
+  const r = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k1', at: DAY2(), address: 'Yunusobod, 4-kvartal' } });
+  assert.equal(r.j.ok, true, JSON.stringify(r.j));
+  assert.equal(r.j.interview.status, 'confirmed');
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 2);
+  const after = await pickOf('k1');
+  assert.equal(after.state, 'interview');
+  assert.ok(after.interviewAt);
+  const toClient = sent.filter(x => x.chat === '555');
+  assert.equal(toClient.length, 1, JSON.stringify(toClient.map(x => x.text)));
+  assert.match(toClient[0].text, /Suhbat belgilandi/);
+  assert.match(toClient[0].text, /Dilnoza Karimova/);
+  assert.match(toClient[0].text, /998901112233/);
+  assert.match(toClient[0].text, /Yunusobod, 4-kvartal/);
+  assert.match(toClient[0].text, /Balans: 2 ta nomzod/);
+});
+
+test('botdagi nomzod: botda vaqt va "Boraman" tugmasi, "kontaktingizni oldi" xabari ketmaydi; vaqtni o\'zgartirish qayta yechmaydi', async () => {
+  await M.Candidate.updateOne({ id: 'k2' }, { $set: { tgChatId: '777', tgState: 'active' } });
+  const client = await M.Client.findOne({ id: 'cl1' });
+  await call(R.act, { client, params: { id: 'a2', action: 'pick' } });
+  const p = await pickOf('k2');
+  assert.equal(p.bot, true);
+  sent = [];
+  const r = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k2', at: DAY2() } });
+  assert.equal(r.j.ok, true, JSON.stringify(r.j));
+  assert.equal(r.j.interview.status, 'scheduled');
+  const toCand = sent.filter(x => x.chat === '777');
+  assert.equal(toCand.length, 1);
+  assert.match(JSON.stringify(toCand[0].opts.reply_markup), /iv:y:/);
+  assert.doesNotMatch(toCand[0].text, /kontaktingizni oldi/);
+  assert.equal(sent.filter(x => x.chat === '555').length, 1);
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 1);
+  // Vaqtni o'zgartirish: eski suhbat bekor, yangi vaqt, nomzod qayta yechilmaydi
+  const r2 = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k2', at: new Date(Date.now() + 3 * 864e5).toISOString() } });
+  assert.equal(r2.j.ok, true);
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 1);
+  assert.equal(await M.Interview.countDocuments({ candidateId: 'k2', status: { $ne: 'cancelled' } }), 1);
+});
+
+test('"Rozi emas": nomzod yechilmaydi, mijozga ismsiz qisqa xabar', async () => {
+  const client = await M.Client.findOne({ id: 'cl1' });
+  await call(R.act, { client, params: { id: 'a3', action: 'pick' } });
+  const p = await pickOf('k3');
+  sent = [];
+  const r = await call(R.decline, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k3', reason: 'found_job' } });
+  assert.equal(r.j.ok, true);
+  assert.equal(r.j.clientNotified, true);
+  const after = await pickOf('k3');
+  assert.equal(after.state, 'candidate_no');
+  assert.equal(after.reason, 'found_job');
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 1);
+  const m = sent.find(x => x.chat === '555');
+  assert.match(m.text, /Nomzod \(Xostess · TH-0003\) bu ishga rozi bo'lmadi/);
+  assert.doesNotMatch(m.text, /Sevara|998901112255/);
+  const again = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k3', at: DAY2() } });
+  assert.equal(again.code, 400, 'rad etilgan nomzodga suhbat belgilanmaydi');
 });

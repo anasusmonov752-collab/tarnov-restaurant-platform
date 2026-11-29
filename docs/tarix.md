@@ -1959,4 +1959,15 @@ Kredit deb odamni qo'rqitmaylik."
   Nusxalash / Telegram'da ulashish / SMS.
 - **Havola** (`/start client_<token>`, managed): faol, `billing.startTrial` (3 ta, 7 kun), xabar + "Nomzodlarni ko'rish"
   (Mini App `?apps=<vakansiya>`), agentlikka "🎯 Potensial mijoz havolani ochdi". Test `leads.test.js`.
-- **2-bosqich (qurilmagan):** HR panelda suhbat vaqtini belgilaydi -> `interviews.offer` (mode fixed) -> ikkala tomonga xabar.
+- **2-bosqich QURILDI (2026-11-29):** `interviews.agencySchedule` — HR nomzodga qo'ng'iroq qilib, panelda vaqtni kiritadi.
+  Tartib: vaqt tekshiruvi (30 daqiqadan keyin, 30 kun ichida) kontakt ochilishidan OLDIN -> kontakt ochiladi
+  (`shortlist.reveal({quiet:true})`: alohida "kontakt ochildi" xabarlari va "tarifni yangilang" (`lowBalance`) YO'Q —
+  bepul 3 tadan birinchisidayoq tarif taklifi mijozni qo'rqitardi; balans tugasa panel xato ko'rsatadi, tarifni HR gaplashadi)
+  -> nomzod botda bo'lsa `offer(mode:'fixed')` (✅/❌, eslatmalar, keldimi?, kelmasa qaytarish — mavjud zanjir), botda
+  bo'lmasa darhol `confirmed` (telefonda kelishilgan) -> mijozga BITTA xabar `ivx.cAgHead/cAgBody`: ism, lavozim, telefon,
+  vaqt, manzil, balans. Vaqtni o'zgartirish qayta yechmaydi (eski suhbat bekor).
+  "Rozi emas" (`POST /api/ext/leads/:id/decline`, sabab `CAND_REASONS`): `candidate_no`, yechilmaydi, mijozga ismsiz
+  `ivx.cAgNo` ("boshqa nomzodni tanlashingiz mumkin").
+  Panel: har potensial mijoz kartasida "Suhbatga chaqirilganlar" (holat, telefon, botda bor/yo'q, "Suhbat vaqti" /
+  "Vaqtni o'zgartirish" / "Rozi emas"), "N tasiga qo'ng'iroq qiling" bo'yicha tepada. Test `leads.test.js` (7).
+  **Telegramda HALI SINALMAGAN.**

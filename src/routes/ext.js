@@ -91,6 +91,9 @@ const Application = require('../models/Application');
 const Candidate = require('../models/Candidate');
 const Client = require('../models/Client');
 const I18N = require('../../public/js/th-i18n');
+const Shortlist = require('../models/Shortlist');
+const interviews = require('../services/interviews');
+const shortlistSvc = require('../services/shortlist');
 router.get('/leads', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const clients = (await Client.find({ agencyId, status: { $ne: 'blocked' }, isTest: { $ne: true } },
@@ -98,18 +101,80 @@ router.get('/leads', guard, asyncHandler(async (req, res) => {
   const ids = clients.map(c => c.id);
   const apps = await Application.find({ agencyId, clientId: { $in: ids }, isTest: { $ne: true } }, 'clientId vacancyId state').lean();
   const vacs = await Vacancy.find({ agencyId, clientId: { $in: ids } }, 'id clientId title status').lean();
+  // Mijoz "Suhbatga chaqirish" bosgan nomzodlar — HR bilan gaplashadi va vaqtni shu yerda kiritadi
+  const sls = await Shortlist.find({ agencyId, clientId: { $in: ids } }, 'id clientId vacancyId summary items').lean();
+  const pairs = sls.flatMap(s => (s.items || []).map(i => [s, i]));
+  const kc = await Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(pairs.map(p => p[1].candidateId))] } },
+    'id fullName phone role desiredPosition experienceYears age location publicCode tgChatId tgState').lean();
+  const ivs = {};
+  for (const c of clients) Object.assign(ivs, await interviews.latestFor(agencyId, c.id, pairs.filter(p => p[0].clientId === c.id).map(p => [p[0].id, p[1].candidateId])));
+  const picksOf = cid => pairs.filter(p => p[0].clientId === cid).map(([s, i]) => {
+    const k = kc.find(x => x.id === i.candidateId) || {};
+    return { shortlistId: s.id, candidateId: i.candidateId, state: i.state, reason: i.reason || '', interviewAt: i.interviewAt || null,
+      vacancy: (vacs.find(v => v.id === s.vacancyId) || {}).title || s.summary || '',
+      name: k.fullName || '', phone: k.phone || '', role: k.role || '', code: k.publicCode || '',
+      exp: k.experienceYears || 0, age: k.age || null, location: k.location || '',
+      bot: interviews.reachable(k), interview: ivs[s.id + ':' + i.candidateId] || null };
+  }).sort((x, y) => LEAD_ORDER.indexOf(x.state) - LEAD_ORDER.indexOf(y.state));
   const rows = clients.map(c => {
     const a = apps.filter(x => x.clientId === c.id);
     const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
+    const picks = picksOf(c.id);
     return {
       id: c.id, name: c.name, phone: c.phone || '', telegram: tgm ? tgm[1] : '',
-      linked: !!c.tgChatId, invitedAt: c.invitedAt,
+      linked: !!c.tgChatId, invitedAt: c.invitedAt, credits: c.credits || 0,
       apps: a.length, waiting: a.filter(x => !['shortlisted', 'rejected'].includes(x.state)).length,
       picked: a.filter(x => x.state === 'shortlisted').length,
+      todo: picks.filter(p => LEAD_TODO.includes(p.state)).length, picks,
       vacancies: vacs.filter(v => v.clientId === c.id && v.status === 'open').map(v => v.title)
     };
-  }).filter(r => r.apps > 0).sort((x, y) => (y.waiting - x.waiting) || (y.apps - x.apps));
+  }).filter(r => r.apps > 0 || r.picks.length)
+    .sort((x, y) => (y.todo - x.todo) || (y.waiting - x.waiting) || (y.apps - x.apps));
   res.json({ items: rows });
+}));
+
+// Tanlangan nomzod holatlari tartibi: avval HR qilishi kerak bo'lganlar
+const LEAD_TODO = ['selected', 'contacting', 'candidate_ok'];
+const LEAD_ORDER = [...LEAD_TODO, 'revealed', 'interview', 'hired', 'not_fit', 'candidate_no', 'refunded'];
+
+// HR nomzod bilan gaplashib vaqtni kelishdi: kontakt ochiladi (-1 nomzod), nomzodga botda tasdiq
+// (Telegramda bo'lsa), mijozga bitta xabar — kim, telefon, qachon, qayerda. Qoida — interviews.agencySchedule
+router.post('/leads/:clientId/schedule', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const b = req.body || {};
+  const sl = await Shortlist.findOne({ agencyId, id: String(b.shortlistId || ''), clientId: req.params.clientId }, 'id').lean();
+  if (!sl) return res.status(404).json({ error: 'Tanlov topilmadi' });
+  try {
+    const iv = await interviews.agencySchedule({ agencyId, shortlistId: sl.id, candidateId: String(b.candidateId || ''),
+      at: b.at, address: String(b.address || ''), appBase: publicBase(req) });
+    res.json({ ok: true, interview: iv });
+  } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+}));
+
+// Nomzod bu ishga rozi bo'lmadi (HR qo'ng'iroq qildi): nomzod yechilmaydi, mijozga qisqa xabar
+router.post('/leads/:clientId/decline', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const b = req.body || {};
+  const sl = await Shortlist.findOne({ agencyId, id: String(b.shortlistId || ''), clientId: req.params.clientId }, 'id').lean();
+  if (!sl) return res.status(404).json({ error: 'Tanlov topilmadi' });
+  const candidateId = String(b.candidateId || '');
+  const reason = require('../data/pipeline').CAND_REASON_KEYS.includes(b.reason) ? b.reason : 'other';
+  try {
+    await shortlistSvc.setItemState({ agencyId, shortlistId: sl.id, candidateId, state: 'candidate_no', reason });
+  } catch (e) { return res.status(400).json({ error: e.message }); }
+  const c = await Client.findOne({ agencyId, id: req.params.clientId }).lean();
+  let clientNotified = false;
+  if (c && c.tgChatId) {
+    const k = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'role publicCode').lean();
+    const L = I18N.resolve(c.lang, c.tgLang);
+    const who = [k && k.role ? I18N.t(L, 'role.' + k.role) : '', k && k.publicCode ? k.publicCode : ''].filter(Boolean).join(' · ');
+    const tg = require('../services/telegram');
+    const base = publicBase(req);
+    await tg.sendMessage(tg.platformToken(), c.tgChatId, I18N.t(L, 'ivx.cAgNo', { n: who ? ' (' + who + ')' : '' }),
+      base ? { reply_markup: { inline_keyboard: [[{ text: I18N.t(L, 'ivx.cOpen'), web_app: { url: base + '/miniapp.html' } }]] } } : {})
+      .then(() => { clientNotified = true; }, e => console.error('[EXT] rad xabari:', e.message));
+  }
+  res.json({ ok: true, clientNotified });
 }));
 
 router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {

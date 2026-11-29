@@ -252,6 +252,65 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   return view(iv);
 }
 
+/**
+ * Agentlik suhbatni o'zi belgilaydi (2026-11-29, potensial mijozlar): mijoz faqat "Suhbatga chaqirish"
+ * ni bosadi, HR nomzod bilan gaplashib vaqtni kelishadi va panelda kiritadi. Tartib:
+ *   1. vaqt tekshiriladi — kontakt ochilishidan OLDIN (noto'g'ri vaqt nomzodni bekorga yechmasin)
+ *   2. kontakt ochilmagan bo'lsa ochiladi (-1 nomzod) — alohida "kontakt ochildi" xabarlarisiz
+ *   3. nomzod Telegramda — "aniq vaqt" taklifi (✅/❌, eslatmalar, keldimi?);
+ *      Telegramda yo'q — darhol 'confirmed' (HR telefonda kelishdi)
+ *   4. mijozga BITTA xabar: kim, telefon, qachon, qayerda
+ */
+async function agencySchedule({ agencyId, shortlistId, candidateId, at, address = '', appBase = '', now = new Date() }) {
+  const d = at ? new Date(at) : null;
+  if (!d || isNaN(d.getTime())) throw new Error('Suhbat sanasi noto\'g\'ri');
+  if (d.getTime() < now.getTime() + 30 * MIN) throw new Error('Suhbat vaqti kamida 30 daqiqadan keyin bo\'lsin');
+  if (d.getTime() > now.getTime() + 30 * 864e5) throw new Error('Suhbat vaqti 30 kun ichida bo\'lsin');
+  const { sl, it } = await itemOf(agencyId, shortlistId, candidateId);
+  if (!sl || !it) throw new Error('Tanlov yoki nomzod topilmadi');
+  const client = await Client.findOne({ agencyId, id: sl.clientId }).lean();
+  if (!client) throw new Error('Mijoz topilmadi');
+
+  const pipeline = require('../data/pipeline');
+  let balance = client.credits || 0;
+  if (pipeline.REVEALABLE_STATES.includes(it.state)) {
+    const r = await require('./shortlist').reveal({ agencyId, shortlistId, candidateId, appBase, quiet: true });
+    if (!r.already) balance = r.balance;
+  } else if (!['revealed', 'interview'].includes(it.state)) {
+    throw new Error('Bu nomzod bo\'yicha qaror qabul qilingan');
+  }
+
+  const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId },
+    'id fullName publicCode phone role desiredPosition tgChatId tgState lang tgLang').lean();
+  const addr = String(address || prefsOf(client).address || '').trim().slice(0, 200);
+  let iv;
+  if (reachable(cand)) {
+    iv = await offer({ agencyId, clientId: client.id, shortlistId, candidateId, mode: 'fixed', at: d, address: addr, now });
+  } else {
+    await Interview.updateMany({ agencyId, shortlistId, candidateId, status: { $in: ACTIVE } },
+      { $set: { status: 'cancelled', updatedAt: now } });
+    const doc = (await Interview.create({ id: newId(), agencyId, clientId: client.id, candidateId, shortlistId,
+      vacancyId: sl.vacancyId || '', mode: 'fixed', address: addr, status: 'confirmed', at: d,
+      offeredAt: now, scheduledAt: now, confirmedAt: now, createdAt: now, updatedAt: now })).toObject();
+    await markItem(doc, d);
+    iv = view(doc);
+  }
+
+  // Mijozga — kontakt va vaqt bitta xabarda
+  if (client.tgChatId) {
+    const Lc = langCl(client);
+    const { isValidRole } = require('../data/roles');
+    const pos = cand && isValidRole(cand.role) ? T(Lc, 'role.' + cand.role) : ((cand && cand.desiredPosition) || '');
+    const lines = [T(Lc, 'ivx.cAgHead'), '', (cand && cand.fullName) || T(Lc, 'nc.noName')];
+    if (pos) lines.push(pos);
+    lines.push(`📞 ${(cand && cand.phone) || T(Lc, 'nc.noPhone')}`, `🕐 ${whenOf(d, Lc)}`);
+    if (addr) lines.push(`📍 ${addr}`);
+    lines.push('', T(Lc, 'ivx.cAgBody'), T(Lc, 'nc.balance', { n: balance }));
+    await send(client.tgChatId, lines.join('\n'), kb(cabBtn(Lc, appBase)));
+  }
+  return Object.assign({}, iv, { viaBot: reachable(cand), clientNotified: !!client.tgChatId, balance });
+}
+
 /** Mijoz bekor qiladi */
 async function cancel({ agencyId, clientId, id, now = new Date() }) {
   const iv = await Interview.findOneAndUpdate({ agencyId, clientId, id, status: { $in: ACTIVE } },
@@ -604,5 +663,5 @@ async function latestFor(agencyId, clientId, pairs) {
   return out;
 }
 
-module.exports = { offer, cancel, handleCallback, clientSays, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { offer, agencySchedule, cancel, handleCallback, clientSays, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, ACTIVE };

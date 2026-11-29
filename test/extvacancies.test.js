@@ -275,6 +275,22 @@ test('AI bo\'sh javob (maosh, grafik, vazifasiz) — qoralama saqlanmaydi, urini
   assert.equal(tiers.length, 3, '3 tadan keyin navbatdan chiqdi');
 });
 
+test('kontakt qarori serverda: AI sayt e\'lonini "kontakt yo\'q" deb rad etsa ham to\'ldiriladi; Telegram postida kontakt yo\'q — server rad etadi', async () => {
+  const draft = ext._t.draft;
+  const ai = require('../src/services/ai');
+  const prev = ai.complete;
+  ai.complete = async () => ({ ok: false, reason: 'Ish beruvchi kontakti yo\'q', role: 'xostess', title: 'Xostess', salaryFrom: 250000, salaryTo: 400000,
+    salaryPeriod: 'day', schedule: '6/1, 10:00–23:00', perks: [], duties: ['Mehmonlarni kutib olish'], requirements: [] });
+  const site = await draft({ source: 'cloz', role: 'xostess', raw: { title: 'Hostes', org: 'EFENDI', text: 'x'.repeat(200) } }, A);
+  assert.equal(site.ok, true, 'sayt e\'loni — rad etilmaydi');
+  assert.equal(site.draft.salaryFrom, 250000);
+  ai.complete = async () => ({ ok: true, reason: '', role: 'ofitsiant', title: 'Ofitsiant', salaryFrom: 4000000, schedule: '6/1', perks: [], duties: ['x'], requirements: [], phone: null, telegram: null });
+  const tg = await draft({ source: 'tg', category: 'ch', role: 'ofitsiant', raw: { title: 'Ofitsiant', text: 'y'.repeat(200) } }, A);
+  assert.equal(tg.ok, false);
+  assert.match(tg.reason, /kontakt/);
+  ai.complete = prev;
+});
+
 test('lavozim ulushi: operator 10 tadan oshmaydi, ofitsiant cheklovsiz', async () => {
   const s = require('../src/services/extVacancies');
   // Chegara testida 6 ta (EXT_AUTO_MAX) — ulushni alohida tekshiramiz: 11 ta operator tayyor, joy yetarli bo'lsa ham 10 tadan oshmaydi

@@ -1909,3 +1909,8 @@ tasdiqlangan xostess vakansiyasi top."
   (`AI_EMPTY`), `tries` oshadi, qayta urinishda boshqa model (smart/fast navbat bilan), 3 tadan keyin navbatdan chiqadi.
   Xatoda faqat `error`/`tries` yoziladi (butun hujjat emas). 9 restoran telefoni ochiq manbadan (2GIS, Yandex, goldenpages,
   Ribambelle — saytidagi HR raqami) kiritildi.
+- **Haqiqiy sabab (14:40):** AI sayt (cloz) e'lonlarini ham "ish beruvchi kontakti yo'q" deb rad etib, maydonlarni
+  to'ldirmagan; kod bu rad etishni bekor qilib (`contactOnly`), bo'sh qoralamani saqlagan — himoya esa faqat rad etilmagan
+  javobni tekshirgan. Endi kontakt bo'yicha qarorni AI emas, server qiladi: prompt'dan qoida olindi ("kontakt yo'qligi —
+  rad sababi emas, maydonlarni baribir to'ldir"), Telegram postida kontakt bo'lmasa — server rad etadi; bo'sh javob
+  himoyasi yakuniy `ok` ga qaraydi.

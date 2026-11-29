@@ -339,7 +339,7 @@ MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
 - district: Toshkent tumani o'zbekcha ("Chilonzor", "Yunusobod", "Mirzo Ulug'bek") yoki null.
 - phone: ISH BERUVCHINING telefoni "+998XXXXXXXXX" ko'rinishida; telegram: ish beruvchining Telegram'i "@username".
   Kanalning reklama admini ("e'lon berish uchun", "reklama", "@..._admin", kanal havolasi) — ish beruvchi EMAS, yozma.
-- Telegram kanal posti bo'lsa va ish beruvchi telefoni ham, Telegram'i ham yo'q bo'lsa — ok=false, reason="Ish beruvchi kontakti yo'q".
+  Kontakt yo'qligi — rad etish sababi EMAS (uni tizim o'zi tekshiradi); maydonlarni baribir to'ldir.
 QAT'IY: maosh, grafik, afzallikni O'YLAB TOPMA.`;
 
 async function draft(x, agencyId, { tier = 'smart' } = {}) {
@@ -359,28 +359,26 @@ async function draft(x, agencyId, { tier = 'smart' } = {}) {
   put('duties', (out.duties || []).map(s => String(s).trim()).filter(Boolean).slice(0, 6));
   put('requirements', (out.requirements || []).map(s => String(s).trim()).filter(Boolean).slice(0, 6));
   b.role = isValidRole(out.role) ? out.role : (isValidRole(x.role) ? x.role : 'boshqa');
-  // Bo'sh javob (2026-11-29 jonli: EFENDI e'lonida maosh/grafik aniq yozilgan, AI faqat sarlavha qaytargan) — saqlanmaydi,
-  // qayta uriniladi. Rad etilgan (ok=false) e'londa bo'sh maydon tabiiy — tekshirilmaydi.
-  if (out.ok !== false && String(r.text || '').length > 150 &&
-      !b.salaryFrom && !b.salaryTo && !b.schedule && !(b.duties || []).length) {
-    throw Object.assign(new Error('AI javobi bo\'sh (maosh, grafik, vazifa yo\'q) — qayta uriniladi'), { code: 'AI_EMPTY' });
-  }
   if (!b.title) b.title = r.title;
   b.location = String(r.district || out.district || '').replace(/\s*(tumani|район)$/i, '').replace(/^toshkent(\s+shahri)?$/i, '').trim();
   const tgUser = (/@[A-Za-z][\w]{3,31}/.exec(String(out.telegram || '')) || [''])[0];
   // Agentlik qo'lda kiritgan kontakt (cloz telefonni yashiradi) — AI javobi ustidan yozilmaydi
   const prev = x.employer || {};
-  const reason = String(out.reason || '').trim();
-  // "Kontakt yo'q" — faqat Telegram posti uchun rad sababi; sayt e'lonida kontakt qo'shishda talab qilinadi (AI buni
-  // birinchi yig'ishda cloz e'lonlariga ham qo'llab, 14 tasini rad etgan edi)
-  const contactOnly = /kontakt/i.test(reason) && x.source !== 'tg';
-  return {
-    ok: out.ok !== false || contactOnly, reason: contactOnly ? '' : reason,
-    draft: vac.clean(b),
-    employer: { name: String(prev.name || r.org || out.employerName || '').trim(),
-      phone: cleanPhone(prev.phone) || cleanPhone(out.phone || r.phone), telegram: prev.telegram || tgUser,
-      about: out.employerAbout || prev.about || '', address: out.address || prev.address || '' }
-  };
+  const employer = { name: String(prev.name || r.org || out.employerName || '').trim(),
+    phone: cleanPhone(prev.phone) || cleanPhone(out.phone || r.phone), telegram: prev.telegram || tgUser,
+    about: out.employerAbout || prev.about || '', address: out.address || prev.address || '' };
+  // Kontakt bo'yicha qarorni AI emas, server qiladi (2026-11-29: AI sayt e'lonlarini "kontakt yo'q" deb rad etib,
+  // maydonlarni to'ldirmagan, kod esa rad etishni bekor qilib bo'sh qoralamani saqlagan). AI "kontakt" deb rad etsa —
+  // e'tiborsiz; Telegram postida kontakt bo'lmasa — server rad etadi.
+  let reason = String(out.reason || '').trim();
+  let ok = out.ok !== false || /kontakt/i.test(reason);
+  if (/kontakt/i.test(reason)) reason = '';
+  if (ok && x.source === 'tg' && !hasContact(employer)) { ok = false; reason = 'Ish beruvchi kontakti yo\'q'; }
+  // Bo'sh javob (EFENDI: manbada maosh/grafik aniq, AI faqat sarlavha qaytargan) — saqlanmaydi, qayta uriniladi
+  if (ok && String(r.text || '').length > 150 && !b.salaryFrom && !b.salaryTo && !b.schedule && !(b.duties || []).length) {
+    throw Object.assign(new Error('AI javobi bo\'sh (maosh, grafik, vazifa yo\'q) — qayta uriniladi'), { code: 'AI_EMPTY' });
+  }
+  return { ok, reason, draft: vac.clean(b), employer };
 }
 
 /** "+998 (90) 123-45-67", "90 123 45 67" -> "+998901234567"; yaroqsiz -> "" */

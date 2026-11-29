@@ -96,6 +96,16 @@ const VacancySchema = new mongoose.Schema({
   // search = bot qidiruvidan tanlov qilinganda o'zi yaratilgan
   // (services/vacancyAuto.js). search'da sarlavha shablondan yasaladi.
   source: { type: String, default: 'manual' },
+  // source = 'ext' — tashqi manbadan (services/extVacancies): manba havolasi, oxirgi tekshiruv.
+  // Har kuni manba qayta ko'riladi: yopilgan bo'lsa bizda ham yopiladi, ochiq bo'lsa confirmedAt yangilanadi.
+  ext: {
+    source:       { type: String, default: '' },   // cloz | tozaish
+    url:          { type: String, default: '' },
+    sourceId:     { type: String, default: '' },
+    validThrough: { type: Date, default: null },
+    postedAt:     { type: Date, default: null },   // manbada joylangan sana (Telegram posti — 30 kundan keyin yopiladi)
+    checkedAt:    { type: Date, default: null }
+  },
 
   // Nomzodlarning ochiq ro'yxatida ko'rinadimi. Avtomatik vakansiya
   // yopiq tug'iladi — mijoz e'lon qilmoqchi bo'lmagan, faqat qidirgan.

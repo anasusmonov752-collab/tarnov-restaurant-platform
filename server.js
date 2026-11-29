@@ -146,6 +146,7 @@ app.use('/api/hh', require('./src/routes/hh'));                  // hh.uz rasmiy
 app.use('/api/agency', require('./src/routes/agency'));          // Bugun sahifasi, menyu sanoqlari
 app.use('/api/shortlists', require('./src/routes/shortlists'));
 app.use('/api/vacancies', require('./src/routes/vacancies'));
+app.use('/api/ext', require('./src/routes/ext'));              // tashqi vakansiyalar: yig'ish, kutish ro'yxati, qo'shish
 app.use('/api/tg', require('./src/routes/telegram'));
 app.use('/api/clients', require('./src/routes/clients'));
 app.use('/api/chats', require('./src/routes/chats'));
@@ -219,7 +220,9 @@ async function startServer() {
     ['SH', () => require('./src/services/shifts').tick()],       // smena bozori
     ['SLA', () => require('./src/services/slaAlert').tick()],    // "HR 24 soatda qo'ng'iroq qiladi"
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
-    ['WR', () => require('./src/services/weekly').tick()]        // haftalik hisobot, dushanba ertalab
+    ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
+    // Tashqi vakansiya manbada hali ochiqmi (3 soatda 15 ta). Kutilmaydi: tarmoq so'rovlari boshqa qadamlarni to'smasin
+    ['EXT', () => { require('./src/services/extVacancies').refreshTick().catch(e => console.error('[EXT] tick:', e.message)); }]
   ];
   const alertSvc = require('./src/services/alert');
   let ivBusy = 0;

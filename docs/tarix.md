@@ -1794,3 +1794,31 @@ Telegram qoidasi: post ostidagi tugma faqat BOT yuborgan xabarda bo'ladi — oda
 - Webhook `allowed_updates` ga `inline_query` qo'shildi; ro'yxat yangilanganda navbat TASHLANMAYDI (`drop` faqat manzil
   o'zgarsa). Albomga Telegram tugma qo'ymaydi — faqat 1-rasm, ogohlantirish bilan.
 - Test `announce.test.js` (haqiqiy webhook yo'li). 284/284. Telegramda HALI SINALMAGAN.
+
+## Tashqi vakansiyalar — manbalardan yig'ish, shablon, kontakt bilan qo'shish (2026-11-29)
+Anas: "Nomzodlar ko'payib ketdi, vakansiyalar yetarli emas — manbalardan yig', shablon bo'yicha to'liq kirit, yuzaki emas.
+Kanalga joylayver. Ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda turishi kerak."
+- **Model — 2026-10-22 dagi (Anas tasdiqlagan):** tashqi ish beruvchi "Kutilmoqda" (pending) mijoz, nomi nomzodga
+  ko'rinmaydi; ariza kelsa agentlik nomzodga, keyin ish beruvchiga "birinchi 3 nomzod bepul" bilan chiqadi.
+- **Manbalar (o'lchangan 2026-11-29, bazasiz/AI'siz):** cloz.uz (Toshkent: restoran, savdo/call, ma'muriy, HR) —
+  199 ta yangi, ish beruvchi nomi bor, telefoni kirish tugmasi ortida (AYLANIB O'TILMAYDI); tozaish.uz — 45 ta,
+  29 tasida telefon (@toza_ish postidan); Telegram kanallar (@jobsgo, @ishtopuz_rasmiy, @manavakansiya_uz,
+  @rabota_uz, @joblinkuz, @ishchi_bormi_ishbor) — 71 ta, 33 noyob telefon. Ikkala sayt schema.org JobPosting beradi
+  (validThrough — muddat), robots.txt ruxsat etadi. @headhunter_uz, @clozjobs — kontaktsiz, olinmadi.
+- **Filtr:** ish beruvchi noma'lum ("Anonim") — yo'q; lavozim `guessRole` bo'yicha bizdagi 7 ta (restoran bo'limida
+  "boshqa" ham); 21 kundan eski / muddati o'tgan — yo'q; Telegramda kontakt va Toshkent so'zi bo'lmasa — yo'q.
+- **AI shablon** (`extVacancies.draft`, tier smart): sarlavha, lavozim, maosh/davr/to'lov, grafik, joy (nomsiz),
+  jalb qatori, afzallik (faqat PERK_KEYS), vazifa/talab, ish beruvchi nomi/telefoni/Telegram'i (kanal admini emas).
+  Maosh/grafik/afzallik o'ylab topilmaydi. Firibgarlik belgisi, Toshkentdan tashqari, jins cheklovi, kontaktsiz
+  Telegram posti — "AI rad etgan" (sababi bilan, agentlik baribir qo'sha oladi). Ruscha — `vac.fillRu`.
+- **Kutish ro'yxati** (`ExtVacancy`) -> panel `/tashqi.html` (menyuda "Tashqi vakansiyalar"): karta bizning shablonda,
+  tahrir, "Kontakti bor / Kontakt kerak" filtri, kontaktsizga telefon/Telegram kiritish. "Qo'shish" — avval apply:false
+  (qaysi yangi mijozlar yaratiladi), keyin apply:true. **Kontaktsiz qo'shilmaydi** (Anas sharti).
+- **Dublikat:** ish beruvchi nomi yoki telefon (oxirgi 9 raqam) + lavozim — bizdagi ochiq vakansiya yoki boshqa
+  kanaldagi nusxa ("bir e'lon bir nechta kanalda").
+- **Eskirmaslik** (`refreshTick`, 3 soatda 15 ta): sayt — 404/validThrough/"yopildi" bo'lsa yopiladi (arizachilarga
+  `appLife.closeForVacancy`), ochiq bo'lsa `confirmedAt` yangilanadi; Telegram posti — o'chirilsa yoki 30 kundan oshsa yopiladi.
+  22.10 importi 14 kunda eskirib, nomzodga ko'rinmay qolgan edi — endi bunday bo'lmaydi.
+- **Kanal:** qo'shilganlar `jobPost` orqali kanalga navbat bilan chiqadi (kunduzi, 3 tadan) — kanal ulangan bo'lsa.
+- `roles.js`: "sotuv/savdo menejeri", "import bo'yicha" — restoran menejeri emas (88 "menejer"ning ko'pi savdo edi).
+- Test `extvacancies.test.js` (4). 289/289. Jonli yig'ish va AI sifati — serverda (lokalda AI kaliti yo'q).

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TalentHub — Tashqi vakansiyalar</title>
+<!-- Tashqi manbalardan yig'ilgan vakansiyalar: ko'rib, tanlab, platformaga qo'shish (services/extVacancies) -->
+<link rel="icon" href="/img/talenthub-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/th.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=2">
+<script src="/js/th-shell.js?v=6" defer></script>
+<script src="/js/th-i18n.js?v=27"></script>
+
+<style>
+:root{ --bg:#EEF3FB; --ink:#16233A; --gold:#2563EB; --card:#FFFFFF; --line:#E1E8F2; --muted:#64748B; --danger:#C25B4C; --ok:#2E9E5B; --warn:#B4802E; --soft:#F3F7FD; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea,select{font-family:inherit}
+.topbar{flex:none;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:14px}
+.tb-title{font-size:16.5px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));line-height:1}
+.tb-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px}
+.tb-sp{flex:1}
+.main{flex:1;overflow-y:auto;padding:20px 24px 110px}
+.wrap{max-width:880px;margin:0 auto}
+.job{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.45}
+.job .tx{flex:1;color:var(--muted)}
+.job .tx b{color:var(--ink);font-weight:600}
+.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.seg{display:flex;background:var(--th-fill,#E9EEF5);border-radius:10px;padding:2px;gap:2px;margin-bottom:10px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 10px;font-size:13.5px;cursor:pointer;color:var(--ink);font-weight:500;white-space:nowrap}
+.seg button .n{color:var(--muted);margin-left:5px;font-weight:400}
+.seg button.on{background:var(--th-surface,#fff);box-shadow:0 3px 8px rgba(0,0,0,.12);font-weight:600}
+.hint{font-size:13px;color:var(--muted);margin:0 2px 12px;line-height:1.45}
+.bar{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:13px;color:var(--muted)}
+.bar label{display:flex;align-items:center;gap:7px;cursor:pointer}
+
+.vc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.vc.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.vh{display:flex;gap:12px;align-items:flex-start}
+.ck{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--gold);cursor:pointer}
+.vt{font-size:16px;font-weight:600;line-height:1.3}
+.vs{font-size:14px;font-weight:600;color:var(--ok);margin-top:3px}
+.vs.none{color:var(--muted);font-weight:500}
+.vm{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}
+.emp{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:10px;padding:8px 11px;background:var(--soft);border-radius:9px;align-items:center}
+.emp b{color:var(--ink);font-weight:600}
+.emp a{color:var(--gold);text-decoration:none}
+.emp a:hover{text-decoration:underline}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:#F1F5FA;color:var(--muted)}
+.tag.ok{background:rgba(46,158,91,.12);color:#1E7A46}
+.tag.wt{background:rgba(217,142,43,.14);color:#9A5B0C}
+.tag.no{background:rgba(194,91,76,.12);color:var(--danger)}
+.hook{font-size:13.5px;margin-top:10px;line-height:1.45}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.col h4{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.col ul{list-style:none}
+.col li{font-size:13.5px;line-height:1.45;padding-left:14px;position:relative;margin-bottom:3px}
+.col li:before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.55}
+.cond{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
+.warn{font-size:12.5px;margin-top:10px;padding:7px 10px;border-radius:8px;background:rgba(217,142,43,.12);color:#8A5310}
+.warn.no{background:rgba(194,91,76,.1);color:#9B3D31}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--soft)}
+.btn-p{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn-p:hover{background:#1D4ED8}
+.btn-q{border-color:transparent;background:none;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:default}
+.src{display:none;margin-top:10px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;background:#FAFBFD;border:1px solid var(--line);border-radius:9px;padding:10px 12px;max-height:280px;overflow:auto;color:#334155}
+.src.on{display:block}
+.ed{display:none;margin-top:12px;gap:10px}
+.ed.on{display:grid}
+.ed label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+.ed input,.ed textarea,.ed select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;color:var(--ink);background:#fff}
+.ed textarea{min-height:96px;resize:vertical;line-height:1.45}
+.ed .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:14px;background:var(--card);border-radius:12px;border:1px solid var(--line);line-height:1.5}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.foot.on{display:flex}
+.foot .in{pointer-events:auto;display:flex;align-items:center;gap:14px;background:#16233A;color:#fff;border-radius:14px;padding:10px 12px 10px 18px;box-shadow:0 10px 30px rgba(22,35,58,.25);font-size:14px;max-width:100%}
+.foot .in .btn-p{background:#fff;border-color:#fff;color:#16233A}
+.dlg{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.42);display:none;align-items:center;justify-content:center;padding:16px}
+.dlg.on{display:flex}
+.dlg .box{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg h3{font-size:17px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));margin-bottom:10px}
+.dlg p{font-size:14px;line-height:1.5;color:#334155;margin-bottom:8px}
+.dlg ul{margin:6px 0 10px 18px;font-size:13.5px;line-height:1.5;color:#334155}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
+@media(max-width:760px){ .main{padding:14px 16px 110px} .cols{grid-template-columns:minmax(0,1fr)} .ed .r2{grid-template-columns:minmax(0,1fr)} .topbar{flex-wrap:wrap} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div><div class="tb-title">Tashqi vakansiyalar</div><div class="tb-sub">Manbalardan — siz tanlaganingiz chiqadi</div></div>
+  <div class="tb-sp"></div>
+  <button class="btn btn-p" id="bCollect">Yangilarini yig'ish</button>
+</div>
+
+<div class="main"><div class="wrap">
+  <div id="job"></div>
+  <div class="seg" id="seg"></div>
+  <div class="hint" id="hint"></div>
+  <div class="bar" id="bar"></div>
+  <div id="list"><div class="empty">Yuklanmoqda…</div></div>
+</div></div>
+
+<div class="foot" id="foot"><div class="in"><span id="fTx"></span><button class="btn btn-q" id="fClr" style="color:#CBD5E1">Bekor</button><button class="btn btn-p" id="fAdd">Qo'shish</button></div></div>
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/js/utils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3600); };
+const T = k => (window.THI18N ? THI18N.t('uz', k) : k);
+const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', operator:'Call-markaz operatori', boshqa:'Boshqa lavozim' };
+const SRC = { cloz: 'cloz.uz', tozaish: 'tozaish.uz', tg: 'Telegram' };
+const srcLabel = x => x.source === 'tg' ? '@' + x.category : (SRC[x.source] || x.source);
+const TABS = [['new', 'Yangi'], ['rejected', 'AI rad etgan'], ['imported', 'Qo\'shilgan'], ['skipped', 'O\'tkazilgan'], ['gone', 'Manbada yopilgan']];
+const HINT = {
+  new: 'Manbadan olingan e\'lon bizning shablonga o\'tkazilgan. Tekshiring, tanlab «Qo\'shish» bosing — ish beruvchi kontakti bilan «Kutilmoqda» mijoz bo\'ladi, vakansiya nomzodlarga va kanalga chiqadi (ish beruvchi nomisiz). Kontakti yo\'q e\'lon qo\'shilmaydi: cloz.uz telefonni yashiradi — topib, kartaga kiriting.',
+  rejected: 'AI shubhali deb topgan: firibgarlik belgisi, Toshkentdan tashqari yoki jins bo\'yicha cheklov. Sababini o\'qib, xohlasangiz baribir qo\'shishingiz mumkin.',
+  imported: 'Platformaga qo\'shilgan. Har kuni manba tekshiriladi: u yerda yopilsa — bizda ham yopiladi, arizachilarga xabar boradi.',
+  skipped: 'Siz o\'tkazib yuborganlar. Qaytarish mumkin.',
+  gone: 'Manbada yopilgan yoki muddati tugagan — bizda ham yopildi.'
+};
+
+let DATA = { items: [], counts: {}, job: {} }, TAB = 'new', SEL = new Set(), POLL = null, CF = 'has';
+const CFS = [['has', 'Kontakti bor'], ['need', 'Kontakt kerak'], ['all', 'Hammasi']];
+
+function fmtPhone(p){
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.length === 9) d = '998' + d;
+  return d.length === 12 ? `+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}` : String(p || '');
+}
+function ago(d){
+  if (!d) return '';
+  const n = Math.floor((Date.now() - new Date(d).getTime()) / 864e5);
+  return n <= 0 ? 'bugun joylangan' : n === 1 ? 'kecha joylangan' : `${n} kun oldin joylangan`;
+}
+
+async function load(){
+  try { DATA = await api('/api/ext?status=' + TAB); }
+  catch(e){ $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  render();
+  clearTimeout(POLL);
+  if (DATA.job && DATA.job.running) POLL = setTimeout(load, 4000);
+}
+
+function renderJob(){
+  const j = DATA.job || {};
+  $('bCollect').disabled = !!j.running;
+  if (j.running) {
+    $('job').innerHTML = `<div class="job"><div class="spin"></div><div class="tx"><b>Yig'ilmoqda…</b> Manbalardan ${j.found || 0} ta e'lon ko'rildi, ${j.added || 0} tasi yangi, ${j.drafted || 0} tasi shablonga o'tkazildi. Bir necha daqiqa oladi — sahifani yopsangiz ham davom etadi.</div></div>`;
+  } else if (DATA.pendingDraft) {
+    $('job').innerHTML = `<div class="job"><div class="tx"><b>${DATA.pendingDraft} ta e'lon</b> hali shablonga o'tkazilmagan (AI navbati yoki kvota).</div><button class="btn" id="bDraft">Davom ettirish</button></div>`;
+    $('bDraft').onclick = async () => { await api('/api/ext/draft', { method: 'POST', body: '{}' }).catch(e => toastMsg(e.message)); load(); };
+  } else if (j.finishedAt) {
+    $('job').innerHTML = `<div class="job"><div class="tx">Oxirgi yig'ish: ${new Date(j.finishedAt).toLocaleString('uz-UZ')} — ${j.added || 0} ta yangi e'lon.</div></div>`;
+  } else $('job').innerHTML = '';
+}
+
+function render(){
+  renderJob();
+  const c = DATA.counts || {};
+  $('seg').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${TAB === k ? 'on' : ''}">${l}<span class="n">${c[k] || 0}</span></button>`).join('');
+  $('seg').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; SEL.clear(); load(); });
+  $('hint').textContent = HINT[TAB];
+  const all = (DATA.items || []).filter(x => TAB !== 'new' || x.draft);
+  const canSel = TAB === 'new' || TAB === 'rejected';
+  const nHas = all.filter(x => x.hasContact).length;
+  const rows = !canSel || CF === 'all' ? all : all.filter(x => CF === 'has' ? x.hasContact : !x.hasContact);
+  const selectable = rows.filter(x => x.hasContact);
+  $('bar').innerHTML = canSel ? `${selectable.length ? `<label><input type="checkbox" class="ck" id="all" ${selectable.every(x => SEL.has(x.id)) ? 'checked' : ''}> Hammasini tanlash</label>` : ''}
+    <span style="flex:1"></span>${CFS.map(([k, l]) => `<button class="btn ${CF === k ? 'btn-p' : ''}" data-cf="${k}" style="padding:5px 10px;font-size:12.5px">${l} <span style="opacity:.6">${k === 'has' ? nHas : k === 'need' ? all.length - nHas : all.length}</span></button>`).join('')}` : '';
+  if ($('all')) $('all').onchange = e => { selectable.forEach(x => e.target.checked ? SEL.add(x.id) : SEL.delete(x.id)); render(); };
+  document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { CF = b.dataset.cf; render(); });
+  if (!rows.length) {
+    $('list').innerHTML = `<div class="empty">${TAB === 'new' ? (DATA.job && DATA.job.running ? 'Yig\'ilmoqda — birinchi e\'lonlar tez orada chiqadi.' : 'Yangi e\'lon yo\'q. «Yangilarini yig\'ish» ni bosing.') : 'Bu bo\'lim bo\'sh.'}</div>`;
+  } else {
+    $('list').innerHTML = rows.map(x => card(x, canSel)).join('');
+    wire();
+  }
+  foot();
+}
+
+function card(x, canSel){
+  const d = x.draft || {}, e = x.employer || {}, r = x.raw || {};
+  const where = [d.venue || '', d.location || r.district || ''].filter(Boolean);
+  const meta = [ROLES[d.role] || ROLES.boshqa, where.join(' · '), ago(r.datePosted)].filter(Boolean).join(' · ');
+  const tags = [];
+  if (d.shift) tags.push(T(d.shift === 'ikkalasi' ? 'form.both' : 'shift.' + d.shift) + ' smena');
+  if (d.schedule) tags.push(esc(d.schedule));
+  if (d.payout) tags.push(T('pay.' + d.payout));
+  if (d.headcount > 1) tags.push(d.headcount + ' kishi');
+  if (d.minExp) tags.push(d.minExp + ' yil tajriba');
+  const perks = (d.perks || []).map(k => `<span class="tag ok">${esc(T('perk.' + k))}</span>`).join('');
+  const list = (h, a) => (a && a.length) ? `<div class="col"><h4>${h}</h4><ul>${a.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : '';
+  const phone = e.phone || r.phone;
+  const sel = SEL.has(x.id);
+  const acts = [];
+  const dis = x.hasContact ? '' : 'disabled title="Avval ish beruvchi kontaktini kiriting"';
+  if (TAB === 'new') acts.push(`<button class="btn btn-p" data-add="${x.id}" ${dis}>Qo'shish</button>`, `<button class="btn" data-ed="${x.id}">Tahrirlash</button>`, `<button class="btn btn-q" data-skip="${x.id}">O'tkazib yuborish</button>`);
+  if (TAB === 'rejected') acts.push(`<button class="btn" data-add="${x.id}" ${dis}>Baribir qo'shish</button>`, `<button class="btn btn-q" data-skip="${x.id}">O'tkazib yuborish</button>`);
+  if (TAB === 'skipped') acts.push(`<button class="btn" data-back="${x.id}">Qaytarish</button>`);
+  if (TAB === 'imported' && x.vacancyId) acts.push(`<a class="btn" href="/vakansiyalar.html#${esc(x.vacancyId)}">Vakansiyani ochish</a>`);
+  acts.push(`<button class="btn btn-q" data-src="${x.id}">Manba matni</button>`);
+  return `<div class="vc ${sel ? 'sel' : ''}" id="c-${x.id}">
+    <div class="vh">
+      ${canSel ? `<input type="checkbox" class="ck" data-ck="${x.id}" ${sel ? 'checked' : ''} ${x.hasContact ? '' : 'disabled'}>` : ''}
+      <div style="flex:1;min-width:0">
+        <div class="vt">${esc(d.title || r.title)}</div>
+        <div class="vs ${x.salary ? '' : 'none'}">${esc(x.salary || 'Maosh e\'londa ko\'rsatilmagan')}</div>
+        <div class="vm">${esc(meta)}</div>
+      </div>
+    </div>
+    <div class="emp"><span>Ish beruvchi: <b>${esc(e.name || r.org || '—')}</b></span>${e.about ? `<span>${esc(e.about)}</span>` : ''}
+      ${phone ? `<a href="tel:${esc(phone)}">${esc(fmtPhone(phone))}</a>` : ''}
+      ${e.telegram ? `<a href="https://t.me/${esc(e.telegram.slice(1))}" target="_blank" rel="noopener">${esc(e.telegram)}</a>` : ''}
+      <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(srcLabel(x))} ↗</a></div>
+    ${canSel && !x.hasContact ? `<div class="warn" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span style="flex-basis:100%">Ish beruvchi kontakti yo'q — manbada «bog'lanish» tugmasi yoki nomi bo'yicha toping:</span>
+      <input data-cph="${x.id}" placeholder="+998 90 123 45 67" inputmode="tel" style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px">
+      <input data-ctg="${x.id}" placeholder="@telegram" style="flex:1;min-width:120px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px">
+      <button class="btn" data-csv="${x.id}" style="padding:7px 12px">Saqlash</button></div>` : ''}
+    ${d.hook ? `<div class="hook">${esc(d.hook)}</div>` : ''}
+    ${tags.length || perks ? `<div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}${perks}</div>` : ''}
+    ${(d.duties || []).length || (d.requirements || []).length ? `<div class="cols">${list('Vazifalar', d.duties)}${list('Talablar', d.requirements)}</div>` : ''}
+    ${d.conditions ? `<div class="cond">${esc(d.conditions)}</div>` : ''}
+    ${x.aiNote ? `<div class="warn no">AI: ${esc(x.aiNote)}</div>` : ''}
+    ${x.dupOf ? `<div class="warn">Shu ish beruvchida bu lavozim allaqachon bor${x.dupOf.startsWith('ext:') ? ' (boshqa manbada ham shu e\'lon)' : ' — platformada ochiq vakansiya'}.</div>` : ''}
+    ${x.error ? `<div class="warn no">${esc(x.error)}</div>` : ''}
+    <div class="ed" id="ed-${x.id}"></div>
+    <div class="acts">${acts.join('')}</div>
+    <div class="src" id="src-${x.id}">${esc(r.text || '')}</div>
+  </div>`;
+}
+
+function edForm(x){
+  const d = x.draft || {};
+  const per = [['month', 'oyiga'], ['day', 'kuniga'], ['shift', 'smenaga']].map(([k, l]) => `<option value="${k}" ${d.salaryPeriod === k ? 'selected' : ''}>${l}</option>`).join('');
+  return `<div><label>Sarlavha (nomzod shuni ko'radi)</label><input data-f="title" value="${esc(d.title || '')}"></div>
+    <div class="r2"><div><label>Maosh, dan</label><input data-f="salaryFrom" inputmode="numeric" value="${d.salaryFrom || ''}"></div>
+      <div><label>gacha</label><input data-f="salaryTo" inputmode="numeric" value="${d.salaryTo || ''}"></div>
+      <div><label>davr</label><select data-f="salaryPeriod">${per}</select></div></div>
+    <div class="r2"><div><label>Grafik</label><input data-f="schedule" value="${esc(d.schedule || '')}"></div>
+      <div><label>Joy tavsifi (nomsiz)</label><input data-f="venue" value="${esc(d.venue || '')}"></div>
+      <div><label>Tuman</label><input data-f="location" value="${esc(d.location || '')}"></div></div>
+    <div><label>Jalb qatori</label><input data-f="hook" value="${esc(d.hook || '')}"></div>
+    <div class="r2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><label>Vazifalar (har qatorda bittadan)</label><textarea data-f="duties">${esc((d.duties || []).join('\n'))}</textarea></div>
+      <div><label>Talablar (har qatorda bittadan)</label><textarea data-f="requirements">${esc((d.requirements || []).join('\n'))}</textarea></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-q" data-edc="${x.id}">Bekor</button><button class="btn btn-p" data-eds="${x.id}">Saqlash</button></div>`;
+}
+
+const byId = id => (DATA.items || []).find(x => x.id === id);
+function wire(){
+  document.querySelectorAll('[data-ck]').forEach(b => b.onchange = () => { b.checked ? SEL.add(b.dataset.ck) : SEL.delete(b.dataset.ck); $('c-' + b.dataset.ck).classList.toggle('sel', b.checked); foot(); });
+  document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => $('src-' + b.dataset.src).classList.toggle('on'));
+  document.querySelectorAll('[data-csv]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.csv;
+    const body = { phone: document.querySelector(`[data-cph="${id}"]`).value, telegram: document.querySelector(`[data-ctg="${id}"]`).value };
+    if (!body.phone.trim() && !body.telegram.trim()) { toastMsg('Telefon yoki Telegram kiriting'); return; }
+    try {
+      const nx = await api('/api/ext/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) });
+      if (!nx.hasContact) { toastMsg('Raqam noto\'g\'ri: +998 XX XXX XX XX'); return; }
+      DATA.items = DATA.items.map(x => x.id === id ? nx : x);
+      toastMsg('Kontakt saqlandi — endi qo\'shish mumkin'); render();
+    } catch(e){ toastMsg(e.message); }
+  });
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => ask([b.dataset.add]));
+  document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => setStatus(b.dataset.skip, 'skipped'));
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => setStatus(b.dataset.back, 'new'));
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => {
+    const box = $('ed-' + b.dataset.ed);
+    if (box.classList.contains('on')) { box.classList.remove('on'); return; }
+    box.innerHTML = edForm(byId(b.dataset.ed)); box.classList.add('on');
+    box.querySelector('[data-edc]').onclick = () => box.classList.remove('on');
+    box.querySelector('[data-eds]').onclick = () => saveEd(b.dataset.ed, box);
+  });
+}
+
+async function saveEd(id, box){
+  const body = {};
+  box.querySelectorAll('[data-f]').forEach(i => {
+    const f = i.dataset.f, v = i.value.trim();
+    if (f === 'salaryFrom' || f === 'salaryTo') body[f] = v ? parseInt(v.replace(/\D/g, ''), 10) : null;
+    else if (f === 'duties' || f === 'requirements') body[f] = v.split('\n').map(s => s.trim()).filter(Boolean);
+    else body[f] = v;
+  });
+  try {
+    const nx = await api('/api/ext/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) });
+    DATA.items = DATA.items.map(x => x.id === id ? nx : x);
+    toastMsg('Saqlandi'); render();
+  } catch(e){ toastMsg(e.message); }
+}
+
+async function setStatus(id, status){
+  try { await api(`/api/ext/${encodeURIComponent(id)}/status`, { method: 'POST', body: JSON.stringify({ status }) }); SEL.delete(id); load(); }
+  catch(e){ toastMsg(e.message); }
+}
+
+function foot(){
+  const n = SEL.size;
+  $('foot').classList.toggle('on', n > 0);
+  $('fTx').textContent = `${n} ta vakansiya tanlandi`;
+}
+$('fClr').onclick = () => { SEL.clear(); render(); };
+$('fAdd').onclick = () => ask([...SEL]);
+
+// Avval apply:false — nima yaratilishini ko'rsatamiz, keyin tasdiq
+async function ask(ids){
+  let pre;
+  try { pre = await api('/api/ext/import', { method: 'POST', body: JSON.stringify({ ids, apply: false }) }); }
+  catch(e){ toastMsg(e.message); return; }
+  const ok = pre.results.filter(r => r.ok), bad = pre.results.filter(r => !r.ok);
+  const newCl = [...new Set(ok.filter(r => !r.client.existing).map(r => r.client.name))];
+  const oldCl = [...new Set(ok.filter(r => r.client.existing).map(r => r.client.name))];
+  $('dlgBox').innerHTML = `<h3>${ok.length} ta vakansiya qo'shilsinmi?</h3>
+    <p>Nomzodlarga darhol ko'rinadi va kanalga navbat bilan chiqadi — ish beruvchi nomisiz. Ariza kelsa: nomzodga qo'ng'iroq, keyin ish beruvchiga «birinchi 3 nomzod bepul».</p>
+    ${newCl.length ? `<p>Yangi «Kutilmoqda» mijoz (${newCl.length}):</p><ul>${newCl.slice(0, 8).map(n => `<li>${esc(n)}</li>`).join('')}${newCl.length > 8 ? `<li>yana ${newCl.length - 8} ta</li>` : ''}</ul>` : ''}
+    ${oldCl.length ? `<p>Mavjud mijozga qo'shiladi: ${oldCl.map(esc).join(', ')}</p>` : ''}
+    ${bad.length ? `<p style="color:var(--danger)">${bad.length} tasi qo'shilmaydi: ${esc(bad[0].error)}</p>` : ''}
+    <div class="row"><button class="btn" id="dNo">Bekor</button><button class="btn btn-p" id="dYes" ${ok.length ? '' : 'disabled'}>Qo'shish</button></div>`;
+  $('dlg').classList.add('on');
+  $('dNo').onclick = () => $('dlg').classList.remove('on');
+  $('dYes').onclick = async () => {
+    $('dYes').disabled = true;
+    try {
+      const r = await api('/api/ext/import', { method: 'POST', body: JSON.stringify({ ids: ok.map(x => x.id), apply: true }) });
+      $('dlg').classList.remove('on');
+      ids.forEach(i => SEL.delete(i));
+      toastMsg(`${r.created} ta vakansiya qo'shildi — nomzodlarga ko'rinmoqda`);
+      load();
+    } catch(e){ toastMsg(e.message); $('dYes').disabled = false; }
+  };
+}
+
+$('bCollect').onclick = async () => {
+  try { await api('/api/ext/collect', { method: 'POST', body: '{}' }); toastMsg('Yig\'ish boshlandi'); setTimeout(load, 1500); }
+  catch(e){ toastMsg(e.message); }
+};
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').classList.remove('on'); };
+
+load();
+</script>
+</body>
+</html>

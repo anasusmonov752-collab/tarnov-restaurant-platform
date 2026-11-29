@@ -52,7 +52,9 @@ const ROLE_STEMS = [
 ];
 // Savdo/SMM/mijozlar menejeri restoran menejeri emas — restoran konteksti
 // bo'lmasa "menejer" hisoblanmaydi (mijoz menejer qidirsa ular chiqmasin)
-const NOT_REST_MANAGER = /продаж|sales|по работе с клиент|клиентск|smm|смм|маркет|marketing/i;
+// O'zbekcha "sotuv/savdo menejeri", "import bo'yicha" ham (2026-11-29: tashqi vakansiyalarda 88 "menejer"ning
+// ko'pi savdo menejeri chiqdi). "Savdo menejeri (Call-center)" — shunda operator bo'lib tanilsin.
+const NOT_REST_MANAGER = /продаж|sales|по работе с клиент|клиентск|smm|смм|маркет|marketing|sotuv|savdo|сотув|import|eksport|экспорт|импорт/i;
 const REST_CONTEXT = /ресторан|restoran|кафе|kafe|зал\b|zal\b|управляющ|директор|direktor|супервайз|supervayz|администр|administr|отел|hotel/i;
 
 function guessRole(text) {

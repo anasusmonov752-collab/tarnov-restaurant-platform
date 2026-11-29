@@ -1,0 +1,101 @@
+// ── Tashqi vakansiyalar (panel tashqi.html) — services/extVacancies ──
+// Yig'ish nomzodga hech narsa ko'rsatmaydi (kutish ro'yxati). Haqiqiy vakansiya faqat agentlik tanlab,
+// "Qo'shish" (apply:true) bosganda yaratiladi; apply:false — nima yaratilishini ko'rsatadi.
+const express = require('express');
+const { asyncHandler } = require('../middleware/errorHandler');
+const guard = require('../middleware/agency').agencyAuth;
+const ExtVacancy = require('../models/ExtVacancy');
+const ext = require('../services/extVacancies');
+const vac = require('../services/vacancy');
+const { publicBase } = require('../utils/publicBase');
+
+const router = express.Router();
+
+const view = x => ({
+  id: x.id, source: x.source, url: x.url, category: x.category, status: x.status, role: x.role,
+  raw: { title: x.raw.title, org: x.raw.org, district: x.raw.district, phone: x.raw.phone,
+    datePosted: x.raw.datePosted, validThrough: x.raw.validThrough, text: String(x.raw.text || '').slice(0, 2500) },
+  draft: x.draft, employer: x.employer, aiNote: x.aiNote, dupOf: x.dupOf, error: x.error,
+  vacancyId: x.vacancyId, clientId: x.clientId, fetchedAt: x.fetchedAt, hasContact: ext.hasContact(x.employer),
+  salary: x.draft ? vac.salaryText(x.draft, 'uz') : ''
+});
+
+// Ro'yxat + yig'ish holati. ?status=new|rejected|imported|skipped|gone
+router.get('/', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const status = ['new', 'rejected', 'imported', 'skipped', 'gone'].includes(req.query.status) ? req.query.status : 'new';
+  const [rows, counts] = await Promise.all([
+    ExtVacancy.find({ agencyId, status }).sort({ 'raw.datePosted': -1, fetchedAt: -1 }).limit(200).lean(),
+    ExtVacancy.aggregate([{ $match: { agencyId } }, { $group: { _id: '$status', n: { $sum: 1 } } }])
+  ]);
+  const J = ext.JOB;
+  res.json({
+    items: rows.map(view),
+    counts: Object.fromEntries(counts.map(c => [c._id, c.n])),
+    pendingDraft: await ExtVacancy.countDocuments({ agencyId, status: 'new', draft: null }),
+    job: { running: J.running, startedAt: J.startedAt, finishedAt: J.finishedAt, found: J.found, added: J.added, drafted: J.drafted, log: J.log.slice(-5) }
+  });
+}));
+
+// Yig'ishni boshlash (fonda). Javob darhol — holat GET / da
+router.post('/collect', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  if (ext.JOB.running) return res.json({ started: false, running: true });
+  ext.collect(agencyId).catch(e => console.error('[EXT] yig\'ish:', e.message));
+  res.json({ started: true });
+}));
+
+// Qoralamasi tayyor bo'lmaganlarni qayta AI'dan o'tkazish (kvota tugagan bo'lsa)
+router.post('/draft', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  if (ext.JOB.running) return res.json({ started: false, running: true });
+  ext.JOB.running = true;
+  ext.draftPending(agencyId, 40).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
+  res.json({ started: true });
+}));
+
+// Qo'shish: { ids:[...], apply } — apply:false nima yaratilishini ko'rsatadi
+router.post('/import', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(String).slice(0, 60);
+  if (!ids.length) return res.status(400).json({ error: 'Vakansiya tanlanmagan' });
+  const apply = req.body.apply === true;
+  const out = [];
+  for (const id of ids) out.push(await ext.importOne(agencyId, id, { apply, appBase: publicBase(req) }));
+  res.json({ apply, results: out, created: out.filter(r => r.ok && !r.dry).length });
+}));
+
+// Qoralamani qo'lda tuzatish (qo'shishdan oldin): sarlavha, maosh, vazifalar...
+router.patch('/:id', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const x = await ExtVacancy.findOne({ agencyId, id: req.params.id });
+  if (!x) return res.status(404).json({ error: 'Topilmadi' });
+  if (x.status === 'imported') return res.status(409).json({ error: 'Qo\'shilgan — vakansiyani Vakansiyalar bo\'limida tahrirlang' });
+  const b = Object.assign({}, req.body || {});
+  // Ish beruvchi kontakti (cloz uni yashiradi — agentlik topib kiritadi) va nomi
+  if (b.phone !== undefined || b.telegram !== undefined || b.employerName !== undefined) {
+    const e = Object.assign({}, x.employer || {});
+    if (b.phone !== undefined) e.phone = ext.cleanPhone(b.phone);
+    if (b.telegram !== undefined) { const m = /@?([A-Za-z][\w]{3,31})/.exec(String(b.telegram || '')); e.telegram = m ? '@' + m[1] : ''; }
+    if (b.employerName !== undefined) e.name = String(b.employerName || '').trim().slice(0, 120);
+    x.employer = e; x.markModified('employer');
+  }
+  delete b.phone; delete b.telegram; delete b.employerName;
+  x.draft = Object.assign({}, x.draft || {}, vac.clean(b, x.draft || {}));
+  x.markModified('draft'); x.updatedAt = new Date();
+  await x.save();
+  res.json(view(x.toObject()));
+}));
+
+// Rad etish / qaytarish: { status: 'skipped' | 'new' }
+router.post('/:id/status', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const st = req.body && req.body.status;
+  if (!['skipped', 'new'].includes(st)) return res.status(400).json({ error: 'Holat noto\'g\'ri' });
+  const x = await ExtVacancy.findOneAndUpdate({ agencyId, id: req.params.id, status: { $in: ['new', 'skipped', 'rejected'] } },
+    { $set: { status: st, updatedAt: new Date() } }, { returnDocument: 'after' }).lean();
+  if (!x) return res.status(404).json({ error: 'Topilmadi yoki allaqachon qo\'shilgan' });
+  res.json(view(x));
+}));
+
+module.exports = router;

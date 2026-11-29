@@ -1856,3 +1856,6 @@ Nomzodning vakansiyalar bo'limi chalkash — tartiblab, filtrlash oson bo'lsin."
   (taxminiy oylik — faqat tartib uchun). Natija soni + "Tozalash". Kartada vaqt qatori (grafik yoki smena).
   `forCandidate` endi `district`, `salaryFrom/To/Period/Currency` beradi. Lokalda 375 px kenglikda bosib ko'rildi.
 - Tuzoq qaytdi: `tmOf` nomi profil.html'da band edi (chat vaqti) — sahifa oq ekran bo'ldi; `jobTime` ga o'zgartirildi.
+- **Jonli (b233ea0):** cleanup apply:false — 20 ta chala tashqi vakansiya (maosh 17, grafik 7, vazifa 2); Anas tasdig'i bilan
+  apply:true — 20 yopildi, o'rniga 4 ta to'liq qo'shildi. Ochiq: 36, to'liq 33; qolgan 3 tasi Tarnovniki (grafik yo'q —
+  Anas aytadi). Nomzod kabinetidagi filtrlar fayli jonli (`jfSheet`, i18n v31) — Telegramda HALI SINALMAGAN.

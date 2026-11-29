@@ -64,9 +64,12 @@ function missing(v) {
 // ── Asosiy mijoz (2026-11-29): faol va sinov bo'lmagan mijoz — hozir Tarnov. Uning vakansiyalari nomzodga birinchi
 // (kabinetda alohida blok, botda ro'yxat boshida): ariza shu yerga yig'ilsin. Tashqi manbalardan olinganlar —
 // "Kutilmoqda" mijozlar, ulardan keyin.
-const isPrimary = cl => !!(cl && cl.status === 'active' && !cl.isTest);
+const isPrimary = cl => !!(cl && cl.status === 'active' && !cl.isTest && !isManaged(cl));
+// Agentlik boshqaradigan (tashqi manbadan kelgan) ish beruvchi — havola bosib faol bo'lsa ham "asosiy mijoz" emas
+function isManaged(cl) { return !!(cl && (cl.managed || /^Tashqi manba/.test(String(cl.note || '')))); }
 async function primaryIds(agencyId) {
-  return require('../models/Client').distinct('id', { agencyId, status: 'active', isTest: { $ne: true } });
+  const rows = await require('../models/Client').find({ agencyId, status: 'active', isTest: { $ne: true } }, 'id managed note').lean();
+  return rows.filter(c => !isManaged(c)).map(c => c.id);
 }
 
 function isStale(v) {
@@ -354,6 +357,6 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, primaryIds, guessRole,
+module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, isManaged, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

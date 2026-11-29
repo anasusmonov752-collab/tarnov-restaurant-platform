@@ -84,6 +84,63 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
   res.json({ started: true });
 }));
 
+// ── Potensial mijozlar (2026-11-29, Anas): arizasi bor tashqi ish beruvchilar — taklif matni + havola ──
+// Bot ish beruvchiga birinchi yoza olmaydi (Telegram qoidasi) — matnni agentlik o'z Telegrami/SMS orqali yuboradi.
+// Havola bosilsa: mijoz faol, 3 ta bepul nomzod, Mini App shu vakansiya arizalarida (routes/telegram client_).
+const Application = require('../models/Application');
+const Candidate = require('../models/Candidate');
+const Client = require('../models/Client');
+const I18N = require('../../public/js/th-i18n');
+router.get('/leads', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const clients = (await Client.find({ agencyId, status: { $ne: 'blocked' }, isTest: { $ne: true } },
+    'id name phone note status managed tgChatId invitedAt').lean()).filter(c => vac.isManaged(c));
+  const ids = clients.map(c => c.id);
+  const apps = await Application.find({ agencyId, clientId: { $in: ids }, isTest: { $ne: true } }, 'clientId vacancyId state').lean();
+  const vacs = await Vacancy.find({ agencyId, clientId: { $in: ids } }, 'id clientId title status').lean();
+  const rows = clients.map(c => {
+    const a = apps.filter(x => x.clientId === c.id);
+    const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
+    return {
+      id: c.id, name: c.name, phone: c.phone || '', telegram: tgm ? tgm[1] : '',
+      linked: !!c.tgChatId, invitedAt: c.invitedAt,
+      apps: a.length, waiting: a.filter(x => !['shortlisted', 'rejected'].includes(x.state)).length,
+      picked: a.filter(x => x.state === 'shortlisted').length,
+      vacancies: vacs.filter(v => v.clientId === c.id && v.status === 'open').map(v => v.title)
+    };
+  }).filter(r => r.apps > 0).sort((x, y) => (y.waiting - x.waiting) || (y.apps - x.apps));
+  res.json({ items: rows });
+}));
+
+router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const c = await Client.findOne({ agencyId, id: req.params.clientId });
+  if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
+  const tg = require('../services/telegram');
+  if (!tg.isPlatformReady()) return res.status(400).json({ error: 'Bot sozlanmagan' });
+  if (!c.tgLinkToken) c.tgLinkToken = require('../services/botRelay').makeToken();
+  c.invitedAt = new Date();
+  await c.save();
+  const link = tg.deepLink(await tg.platformUsername(), 'client_' + c.tgLinkToken);
+  const apps = await Application.find({ agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] }, isTest: { $ne: true } },
+    'candidateId vacancyId').sort({ createdAt: -1 }).limit(20).lean();
+  const cands = await Candidate.find({ restaurantId: agencyId, id: { $in: apps.map(a => a.candidateId) } },
+    'id role desiredPosition experienceYears age location').lean();
+  const v = apps[0] && await Vacancy.findOne({ agencyId, id: apps[0].vacancyId }, 'title role shift ru').lean();
+  // Nomzod qatori — ism va telefonsiz (kontakt Mini App'da, agentlik orqali)
+  const line = (lang, k) => '• ' + [I18N.t(lang, 'role.' + (k.role || 'other')),
+    k.experienceYears ? I18N.t(lang, 'inv.exp', { n: k.experienceYears }) : I18N.t(lang, 'inv.noExp'),
+    k.age ? I18N.t(lang, 'inv.age', { n: k.age }) : '', I18N.place ? I18N.place(k.location || '', lang) : (k.location || '')]
+    .filter(Boolean).join(', ');
+  const text = lang => I18N.t(lang, 'inv.msg', {
+    v: v ? vac.titleFor(v, lang) : '', n: apps.length,
+    x: cands.slice(0, 5).map(k => line(lang, k)).join('\n') + (cands.length > 5 ? '\n' + I18N.t(lang, 'inv.more', { n: cands.length - 5 }) : ''),
+    link
+  });
+  const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
+  res.json({ link, phone: c.phone || '', telegram: tgm ? tgm[1] : '', text: { uz: text('uz'), ru: text('ru') } });
+}));
+
 // Chala tashqi vakansiyalar (maosh/grafik/vazifa yo'q): apply:false — ro'yxat, apply:true — yopish + to'liqlari bilan to'ldirish
 router.post('/cleanup', guard, asyncHandler(async (req, res) => {
   res.json(await ext.cleanup(req.user.restaurantId, { apply: !!(req.body && req.body.apply === true) }));

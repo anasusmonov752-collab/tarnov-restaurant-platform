@@ -195,6 +195,29 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         await setMenu(token, chatId, lang, publicBase(req)).catch(e =>
           console.error('[TG] menyu tugmasi qo\'yilmadi:', e.message));
 
+        // Potensial mijoz (tashqi manbadan, agentlik boshqaradi) — taklif havolasi bosildi:
+        // 3 ta bepul nomzod avtomatik + "Nomzodlarni ko'rish" (Mini App shu vakansiya arizalarida ochiladi).
+        // Keyin faqat qaror qiladi: "Suhbatga chaqirish / Kerak emas" — qolganini HR qiladi.
+        if (vac.isManaged(cl)) {
+          await require('../services/billing').startTrial(cl).catch(() => {});       // allaqachon olgan bo'lsa — jim
+          const Application = require('../models/Application');
+          const apps = await Application.find({ agencyId: cl.agencyId, clientId: cl.id, state: { $nin: ['shortlisted', 'rejected'] } }, 'vacancyId').lean();
+          const cnt = apps.reduce((m, a) => (m[a.vacancyId] = (m[a.vacancyId] || 0) + 1, m), {});
+          const vid = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+          const v = vid && await Vacancy.findOne({ agencyId: cl.agencyId, id: vid }, 'title role shift ru').lean();
+          const fresh = await Client.findOne({ _id: cl._id }, 'credits').lean();
+          const text = T(lang, v ? 'inv.hello' : 'inv.helloNoApps', { n: apps.length, v: v ? vac.titleFor(v, lang) : '', bal: (fresh && fresh.credits) || 0 });
+          const base = publicBase(req);
+          await tg.sendMessage(token, chatId, text, { reply_markup: { inline_keyboard: [[{ text: T(lang, 'inv.open'),
+            web_app: { url: `${base}/miniapp.html${vid ? '?apps=' + encodeURIComponent(vid) : ''}` } }]] } });
+          const agm = await Restaurant.findOne({ id: cl.agencyId }, 'telegram').lean();
+          if (agm && agm.telegram && agm.telegram.adminChatId) {
+            await tg.sendMessage(token, agm.telegram.adminChatId,
+              `🎯 Potensial mijoz havolani ochdi: ${cl.name}\nArizalar: ${apps.length} · 3 ta bepul nomzod yoqildi`).catch(() => {});
+          }
+          return;
+        }
+
         // Ostida til tugmalari: Telegram tili taxmin, xolos — o'zbek tilli
         // menejerning Telegrami ko'pincha ruscha. Bosilsa shu xabar
         // tanlangan tilda qayta yoziladi.

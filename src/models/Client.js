@@ -61,6 +61,11 @@ const ClientSchema = new mongoose.Schema({
   // pending — botga yozsa ham HECH NARSA ko'rsatilmaydi.
   // Botga istalgan odam kira oladi; tasdiqlamasak raqobatchi bazani ko'radi.
   status: { type: String, default: 'pending' }, // pending | active | blocked
+  // Agentlik boshqaradi (2026-11-29, Anas: "mijoz o'zi harakat qilmasin, faqat qaror qiladi"): tashqi manbadan kelgan
+  // ish beruvchi. Mini App'da arizaga faqat "Suhbatga chaqirish / Kerak emas"; kontaktni HR kelishib beradi.
+  // Eski yozuvlar uchun — services/vacancy.isManaged (note "Tashqi manba" bo'yicha ham taniydi).
+  managed:   { type: Boolean, default: false },
+  invitedAt: { type: Date, default: null },     // potensial mijozga taklif havolasi tayyorlangan payt
 
   // Kontakt krediti. Haqiqiy manba — CreditLedger; bu tezlik uchun nusxa.
   credits: { type: Number, default: 0 },

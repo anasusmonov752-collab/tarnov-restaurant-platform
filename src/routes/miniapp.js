@@ -644,6 +644,8 @@ router.get('/me', clientGuard, asyncHandler(async (req, res) => {
   res.json({
     name: req.client.name,
     credits: req.client.credits,
+    // Agentlik boshqaradi: arizada faqat "Suhbatga chaqirish / Kerak emas" (kontaktni HR kelishadi)
+    managed: vac.isManaged(req.client),
     plan: billing.planView(req.client),
     lang: req.lang,
     stats: {
@@ -1312,6 +1314,8 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   // open   — kontaktni mijoz O'ZI ochadi (yangi ariza, -1 kredit, applyReveal)
   // reject — rad etish
   if (!['pick', 'open', 'reject'].includes(act)) return res.status(400).json({ error: 'Amal noto\'g\'ri' });
+  // Agentlik boshqaradigan mijoz kontaktni o'zi ochmaydi — "Suhbatga chaqirish" = tanlash (HR kelishadi)
+  if (act === 'open' && vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
 
   const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id });
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });

@@ -1940,3 +1940,23 @@ Anas: "Botda nechta aktiv foydalanuvchi bor? Vakansiyalar qo'shildi — har biri
   job-digest apply:false — 37 yangi ish, 107 nomzodga xabar (ofitsiant 52, xostess 26, operator 17, oshpaz 7, kassir 5).
 - **Yuborildi (Anas tasdig'i bilan, 2026-11-29 20:24):** 107 dan 106 tasiga yetdi, 1 tasi yetmadi (ehtimol botni
   bloklagan — 403 bo'lsa `tgState: blocked`). Arizalar soni va "Ish o'rinlarini ko'rish" bosilishi — analitikada kuzatiladi.
+
+## Potensial mijozlar: taklif havolasi, mijoz faqat qaror qiladi; "kredit" -> "nomzod" (2026-11-29)
+Anas: "Potensial mijozga qisqa xabar: arizachilar va agentlik haqida, «Nomzodlarni ko'rish» tugmasi -> bot, panel. Birinchi
+kirgani uchun 3 ta. Mijoz o'zi harakat qilmasin, faqat qaror qiladi — HR gaplashib, suhbat vaqtini o'zi belgilaydi.
+Kredit deb odamni qo'rqitmaylik."
+- **Rad etilgan/tuzatilgan:** bot ish beruvchiga birinchi yoza olmaydi (Telegram qoidasi) — taklif matnini agentlik o'z
+  Telegrami/SMS'idan yuboradi, panel tayyorlaydi. "3 kun ishlagan nomzod uchun to'lov" tarixda qaror sifatida yo'q;
+  kontakt (endi "nomzod") modeli qoldi — natija uchun to'lovni nazorat qilib bo'lmaydi.
+- **Kredit -> nomzod** (mijozga ko'rinadigan 75 matn, uz/ru: balans, tariflar, bot, xatolar; ichki jurnal va agentlik
+  xabarlari — o'zgarmadi). Xato matni `Balansda nomzod qolmadi`.
+- **`Client.managed`** (+ `vac.isManaged` — eski yozuvlar "Tashqi manba" izohi bo'yicha): tashqi manbadan kelgan ish beruvchi.
+  Mini App arizada faqat "Suhbatga chaqirish" (= mavjud `pick`: agentlikka kontakt va "Rozi — ochish / Yo'q") va "Kerak emas";
+  `open` serverda rad etiladi. Asosiy mijoz (`isPrimary`) hisobiga kirmaydi.
+- **Panel `/tashqi.html` "Potensial mijozlar"** (`GET /api/ext/leads`, `POST /api/ext/leads/:id/invite`): arizasi bor
+  ish beruvchilar (kutayotgan arizalar bo'yicha), holat (yuborilmagan / tayyorlangan / havolani ochdi), taklif matni uz/ru
+  (nomzodlar ism-telefonsiz: lavozim, tajriba, yosh, tuman; agentlik haqida 1 jumla; "dastlabki 3 ta bepul"; havola),
+  Nusxalash / Telegram'da ulashish / SMS.
+- **Havola** (`/start client_<token>`, managed): faol, `billing.startTrial` (3 ta, 7 kun), xabar + "Nomzodlarni ko'rish"
+  (Mini App `?apps=<vakansiya>`), agentlikka "🎯 Potensial mijoz havolani ochdi". Test `leads.test.js`.
+- **2-bosqich (qurilmagan):** HR panelda suhbat vaqtini belgilaydi -> `interviews.offer` (mode fixed) -> ikkala tomonga xabar.

@@ -131,7 +131,7 @@ const T = k => (window.THI18N ? THI18N.t('uz', k) : k);
 const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', administrator:'Administrator', operator:'Call-markaz operatori', sotuvchi:'Sotuvchi, savdo vakili', boshqa:'Boshqa lavozim' };
 const SRC = { cloz: 'cloz.uz', tozaish: 'tozaish.uz', tg: 'Telegram' };
 const srcLabel = x => x.source === 'tg' ? '@' + x.category : (SRC[x.source] || x.source);
-const TABS = [['new', 'Yangi'], ['rejected', 'AI rad etgan'], ['imported', 'Qo\'shilgan'], ['skipped', 'O\'tkazilgan'], ['gone', 'Manbada yopilgan']];
+const TABS = [['leads', 'Potensial mijozlar'], ['new', 'Yangi'], ['rejected', 'AI rad etgan'], ['imported', 'Qo\'shilgan'], ['skipped', 'O\'tkazilgan'], ['gone', 'Manbada yopilgan']];
 const HINT = {
   new: 'Manbadan olingan e\'lon bizning shablonga o\'tkazilgan. Tekshiring, tanlab «Qo\'shish» bosing — ish beruvchi kontakti bilan «Kutilmoqda» mijoz bo\'ladi, vakansiya nomzodlarga va kanalga chiqadi (ish beruvchi nomisiz). Kontakti yo\'q e\'lon qo\'shilmaydi: cloz.uz telefonni yashiradi — topib, kartaga kiriting.',
   rejected: 'AI shubhali deb topgan: firibgarlik belgisi, Toshkentdan tashqari yoki jins bo\'yicha cheklov. Sababini o\'qib, xohlasangiz baribir qo\'shishingiz mumkin.',
@@ -140,7 +140,58 @@ const HINT = {
   gone: 'Manbada yopilgan yoki muddati tugagan — bizda ham yopildi.'
 };
 
-let DATA = { items: [], counts: {}, job: {} }, TAB = 'new', SEL = new Set(), POLL = null, CF = 'has';
+let DATA = { items: [], counts: {}, job: {} }, TAB = 'leads', SEL = new Set(), POLL = null, CF = 'has', LEADS = [];
+HINT.leads = 'Arizasi bor tashqi ish beruvchilar. «Taklif matni»ni bosing va o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 3 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas»; tanlaganini HR kelishadi.';
+
+// ── Potensial mijozlar ──
+function renderLeads(){
+  $('bar').innerHTML = ''; SEL.clear(); foot();
+  if (!LEADS.length) { $('list').innerHTML = '<div class="empty">Hozircha tashqi ish beruvchilarga ariza yo\'q.</div>'; return; }
+  const ago = d => { const n = Math.floor((Date.now() - new Date(d)) / 864e5); return n <= 0 ? 'bugun' : n + ' kun oldin'; };
+  $('list').innerHTML = LEADS.map(r => {
+    const st = r.linked ? '<span class="tag ok">Havolani ochdi</span>'
+      : r.invitedAt ? `<span class="tag wt">Taklif tayyorlangan · ${ago(r.invitedAt)}</span>` : '<span class="tag">Taklif yuborilmagan</span>';
+    return `<div class="vc">
+      <div class="vh"><div style="flex:1;min-width:0">
+        <div class="vt">${esc(r.name)}</div>
+        <div class="vm">${esc((r.vacancies || []).join(' · ') || '—')}</div>
+        <div class="vs" style="color:var(--ink)">${r.apps} ta ariza${r.waiting ? ` · <span style="color:var(--warn)">${r.waiting} tasi qaror kutmoqda</span>` : ''}${r.picked ? ` · ${r.picked} tasi suhbatga chaqirilgan` : ''}</div>
+      </div></div>
+      <div class="emp">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>` : '<span>Telefon yo\'q</span>'}
+        ${r.telegram ? `<a href="https://t.me/${esc(r.telegram.slice(1))}" target="_blank" rel="noopener">${esc(r.telegram)}</a>` : ''}${st}</div>
+      <div class="acts"><button class="btn btn-p" data-inv="${esc(r.id)}">Taklif matni</button></div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invite(b.dataset.inv));
+}
+async function invite(id){
+  let d;
+  try { d = await api('/api/ext/leads/' + encodeURIComponent(id) + '/invite', { method: 'POST', body: '{}' }); }
+  catch(e){ toastMsg(e.message); return; }
+  let lang = 'uz';
+  const draw = () => {
+    const text = d.text[lang];
+    const share = 'https://t.me/share/url?url=' + encodeURIComponent(d.link) + '&text=' + encodeURIComponent(text.replace(d.link, '').trim());
+    $('dlgBox').innerHTML = `<h3>Taklif matni</h3>
+      <div class="seg" style="margin-bottom:10px"><button class="${lang === 'uz' ? 'on' : ''}" data-l="uz">O'zbekcha</button><button class="${lang === 'ru' ? 'on' : ''}" data-l="ru">Ruscha</button></div>
+      <textarea id="invT" readonly style="width:100%;min-height:230px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.45;color:var(--ink)">${esc(text)}</textarea>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Nusxalab, ish beruvchiga o'z Telegramingizdan (raqamini kontaktga saqlab) yoki SMS orqali yuboring.</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" id="invC">Nusxalash</button>
+        ${d.telegram ? `<a class="btn" href="https://t.me/${esc(d.telegram.slice(1))}" target="_blank" rel="noopener">${esc(d.telegram)} chatini ochish</a>` : ''}
+        <a class="btn" href="${esc(share)}" target="_blank" rel="noopener">Telegram'da ulashish</a>
+        ${d.phone ? `<a class="btn" href="sms:${esc(d.phone)}?body=${encodeURIComponent(text)}">SMS</a>` : ''}
+        <button class="btn btn-p" id="invX">Yopish</button></div>`;
+    $('dlgBox').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; draw(); });
+    $('invC').onclick = async () => {
+      try { await navigator.clipboard.writeText(text); toastMsg('Nusxalandi'); }
+      catch(_) { $('invT').select(); document.execCommand('copy'); toastMsg('Nusxalandi'); }
+    };
+    $('invX').onclick = () => { $('dlg').classList.remove('on'); load(); };
+  };
+  draw();
+  $('dlg').classList.add('on');
+}
 const CFS = [['has', 'Kontakti bor'], ['need', 'Kontakt kerak'], ['all', 'Hammasi']];
 
 function fmtPhone(p){
@@ -155,9 +206,12 @@ function ago(d){
 }
 
 async function load(){
-  try { DATA = await api('/api/ext?status=' + TAB); }
+  try {
+    const [d, l] = await Promise.all([api('/api/ext?status=' + (TAB === 'leads' ? 'new' : TAB)), api('/api/ext/leads').catch(() => ({ items: [] }))]);
+    DATA = d; LEADS = l.items || []; DATA.counts = Object.assign({}, DATA.counts, { leads: LEADS.length });
+  }
   catch(e){ $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  render();
+  if (TAB === 'leads') { render(); renderLeads(); } else render();
   clearTimeout(POLL);
   if (DATA.job && DATA.job.running) POLL = setTimeout(load, 4000);
 }

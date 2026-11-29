@@ -228,7 +228,7 @@ router.post('/:id/reveal/:candidateId', guard, asyncHandler(async (req, res) => 
     res.json({ ok: true, already: false, balance: r.balance, counts: counts(r.shortlist.items) });
   } catch (e) {
     // Kredit yetmasligi — mijozning muammosi, server xatosi emas
-    const code = /[Kk]redit yetarli emas/.test(e.message) ? 402 : 400;
+    const code = /nomzod qolmadi/.test(e.message) ? 402 : 400;
     res.status(code).json({ error: e.message });
   }
 }));

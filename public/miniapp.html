@@ -1710,12 +1710,15 @@ async function submit(){
 // ══════════════════════════════════════════════════════════
 // Joriy balans — arizadan kontakt ochishda tasdiq matni va oldindan tekshiruv uchun
 let CREDITS = null;
+// Agentlik boshqaradigan ish beruvchi (tashqi manbadan): arizada faqat "Suhbatga chaqirish / Kerak emas"
+let MANAGED = false;
 async function loadMe(){
   try{
     const m = await api('/api/ma/me');
     useLang(m.lang);                     // haqiqiy tanlov — serverda (Client.lang)
     $('cName').textContent = m.name || t('cab.client');
     CREDITS = m.credits;                 // "Kontaktni ochish" tasdig'ida balans
+    MANAGED = !!m.managed;
     ME_PLAN = m.plan || null;            // Bugun: balans qatori
     const s = m.stats || {};
     $('cStats').innerHTML = `
@@ -2800,18 +2803,20 @@ function appCardHtml(it){
       <div class="cd-foot"><span>${esc(t('ap.date', { d: dShort(it.createdAt) }) + t('ap.stagesInSl'))}</span></div>
     </div>`;
   }
+  // Agentlik boshqaradigan mijoz: faqat qaror — "Suhbatga chaqirish" (HR kelishadi) yoki "Kerak emas"
+  const inst = it.instant && !MANAGED;
   return `<div class="cd" data-rzc="${esc(c.id)}">${head}
-    <div class="cd-acts${!done && it.instant ? ' paid' : ''}">
+    <div class="cd-acts${!done && inst ? ' paid' : ''}">
       <button class="cd-btn" data-rz="${esc(c.id)}">${IC.doc}${esc(t('act.resume'))}</button>
-      ${done ? '' : it.instant
-        // Yangi ariza — kontaktni o'zi ochadi (tasdiq bilan, -1 kredit)
+      ${done ? '' : inst
+        // Yangi ariza — kontaktni o'zi ochadi (tasdiq bilan, balansdan 1)
         ? `<button class="cd-btn p" data-open="${it.id}" data-cand="${esc(c.id)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
-        // Eski ariza yoki telefon tekshirilmagan — HR orqali
-        : `<button class="cd-btn p" data-pick="${it.id}">${esc(t('ap.pick'))}</button>`}
-      ${done ? '' : `<button class="cd-btn" data-rej="${it.id}" style="color:var(--danger)">${esc(t('ap.reject'))}</button>`}
+        // Eski ariza, telefon tekshirilmagan yoki agentlik boshqaradi — HR orqali
+        : `<button class="cd-btn p" data-pick="${it.id}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
+      ${done ? '' : `<button class="cd-btn" data-rej="${it.id}" style="color:var(--danger)">${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>`}
     </div>
     <div class="cd-foot"><span>${esc(t('ap.date', { d: dShort(it.createdAt) }) + (
-      done ? '' : it.instant ? t('ap.instant') : it.why ? ' · ' + it.why : ''))}</span></div>
+      done ? '' : MANAGED ? t('ap.managedHint') : inst ? t('ap.instant') : it.why ? ' · ' + it.why : ''))}</span></div>
   </div>`;
 }
 
@@ -2852,7 +2857,9 @@ function wireApps(root, refresh){
   root.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { await api(`/api/ma/applications/${b.dataset.pick}/pick`, { method:'POST' });
-      haptic(); refresh(); if (VACS.length) loadVacancies(); loadShortlists(); }
+      haptic(); refresh(); if (VACS.length) loadVacancies(); loadShortlists();
+      // Agentlik boshqaradigan mijozga: keyingi qadamni HR qiladi — buni aniq aytamiz
+      if (MANAGED) showMsg(t('ap.invitedOk')); }
     catch(e){ showMsg(e.message); b.disabled = false; }
   });
   root.querySelectorAll('[data-rej]').forEach(b => b.onclick = async () => {
@@ -3246,10 +3253,13 @@ async function showCand(key){
   const foot = $('cxFoot');
   const tel = c.contact && String(c.contact.phone || '').replace(/[^\d+]/g, '');
   if (undecided) {
-    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}">${esc(t('ap.reject'))}</button>
-        ${it.instant ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
-          : `<button class="btn" data-pick="${esc(it.id)}">${esc(t('ap.pick'))}</button>`}</div>
-      ${it.instant ? `<div class="cx-g">${CX_IC.shield}${esc(t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
+    // Agentlik boshqaradigan mijoz: "Kerak emas" / "Suhbatga chaqirish" — kontaktni HR kelishadi
+    const inst = it.instant && !MANAGED;
+    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}">${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+        ${inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
+          : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
+      ${MANAGED ? `<div class="cx-g">${CX_IC.shield}${esc(t('ap.managedHint').replace(/^ · /, ''))}</div>`
+        : inst ? `<div class="cx-g">${CX_IC.shield}${esc(t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
     foot.classList.remove('hide');
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)

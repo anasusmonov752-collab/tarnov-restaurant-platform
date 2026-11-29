@@ -1889,3 +1889,7 @@ Keyin: "savdo vakillari ham, administratorlar ham menejerga kirib ketgan — alo
   menejer 6, sotuvchi 4.
 - **Mavjud ma'lumot:** `POST /api/agency/roles-split` (apply:false — ro'yxat; apply:true — menejer/boshqa/operator dan
   administrator/sotuvchi ga, faqat guessRole topsa). Testlar `rolesplit.test.js`.
+- **Jonli (07477a8):** roles-split apply:false — 41 nomzod (menejer→administrator 37, menejer→sotuvchi 2,
+  operator→administrator 2), 7 vakansiya (6 ochiq); Anas tasdig'i bilan apply:true — hammasi ko'chdi, qayta tekshiruvda 0.
+  Ochiq ishlar lavozim bo'yicha: operator 10, oshpaz 7, ofitsiant 6, administrator 4, kassir 4, sotuvchi 2, menejer 1,
+  xostess 1, boshqa 1. Nomzod kabinetidagi yangi ish bo'limi Telegramda HALI SINALMAGAN.

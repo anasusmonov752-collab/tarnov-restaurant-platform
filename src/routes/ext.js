@@ -71,8 +71,11 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
   // reset:true — yangi va rad etilganlar (qo'lda tahrirlanmaganlari); reset:'rejected' — faqat rad etilganlar (AI kvotasini
   // tejaydi). Qo'lda kiritilgan kontakt employer'da qoladi (draft() uni saqlaydi)
   const reset = req.body && req.body.reset;
-  if (reset === true || reset === 'rejected') {
-    const q = reset === 'rejected' ? { agencyId, status: 'rejected' }
+  // reset:'ids' + ids:[...] — aynan shu e'lonlar (qo'lda tahrirlangan bo'lsa ham; kontakt saqlanadi)
+  const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(String).slice(0, 100) : [];
+  if (reset === true || reset === 'rejected' || (reset === 'ids' && ids.length)) {
+    const q = reset === 'ids' ? { agencyId, id: { $in: ids }, status: { $in: ['new', 'rejected'] } }
+      : reset === 'rejected' ? { agencyId, status: 'rejected' }
       : { agencyId, $or: [{ status: 'rejected' }, { status: 'new', edited: { $ne: true } }] };
     await ExtVacancy.updateMany(q, { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
   }

@@ -31,6 +31,7 @@ const ExtVacancySchema = new mongoose.Schema({
   draft:  { type: mongoose.Schema.Types.Mixed, default: null },   // vac.clean'dan o'tgan shablon maydonlari
   employer: { type: mongoose.Schema.Types.Mixed, default: null }, // { name, phone, about, address }
   aiNote: { type: String, default: '' },          // AI rad etgan bo'lsa — sababi
+  edited: { type: Boolean, default: false },      // agentlik qo'lda tahrirlagan — qayta AI'dan o'tkazilmaydi
 
   // new — ko'rib chiqilmagan; imported — Vacancy yaratildi; skipped — agentlik rad etdi;
   // rejected — AI yaroqsiz deb topdi (firibgarlik belgisi, Toshkent emas, ish emas); gone — manbada yopildi

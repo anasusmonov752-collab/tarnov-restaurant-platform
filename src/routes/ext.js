@@ -45,12 +45,17 @@ router.post('/collect', guard, asyncHandler(async (req, res) => {
   res.json({ started: true });
 }));
 
-// Qoralamasi tayyor bo'lmaganlarni qayta AI'dan o'tkazish (kvota tugagan bo'lsa)
+// Qoralamasi tayyor bo'lmaganlarni AI'dan o'tkazish (kvota tugagan bo'lsa).
+// { reset:true } — qo'lda tahrirlanmagan yangi/rad etilganlarni qaytadan (AI qoidasi yangilanganda)
 router.post('/draft', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   if (ext.JOB.running) return res.json({ started: false, running: true });
+  if (req.body && req.body.reset === true) {
+    await ExtVacancy.updateMany({ agencyId, status: { $in: ['new', 'rejected'] }, edited: { $ne: true } },
+      { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
+  }
   ext.JOB.running = true;
-  ext.draftPending(agencyId, 40).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
+  ext.draftPending(agencyId, 120).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
   res.json({ started: true });
 }));
 
@@ -82,7 +87,7 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   }
   delete b.phone; delete b.telegram; delete b.employerName;
   x.draft = Object.assign({}, x.draft || {}, vac.clean(b, x.draft || {}));
-  x.markModified('draft'); x.updatedAt = new Date();
+  x.markModified('draft'); x.updatedAt = new Date(); x.edited = true;
   await x.save();
   res.json(view(x.toObject()));
 }));

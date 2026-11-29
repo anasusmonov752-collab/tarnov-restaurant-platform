@@ -299,12 +299,16 @@ ok=false (reason — qisqa sabab o'zbekcha) agar:
 Aks holda ok=true, reason="".
 
 MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
-- role: ${ROLE_HINT}; mos kelmasa "boshqa".
+- role: ${ROLE_HINT}; mos kelmasa "boshqa". "menejer" — FAQAT restoran/kafe/zal/filial boshqaruvchisi yoki administrator;
+  sotuv/savdo menejeri telefon orqali ishlasa — "operator", aks holda — "boshqa".
 - title: nomzod ko'radigan sarlavha, o'zbekcha, 2-6 so'z, kompaniya NOMISIZ: "Ofitsiant", "Oshpaz (turk va yevropa oshxonasi)",
   "Kassir, kechki smena", "Pitsa ustasi", "Call-markaz operatori". Katta harflar bilan YOZMA.
 - shift: "kunduzgi" | "kechki" | "ikkalasi" | null.
 - salaryFrom/salaryTo: butun so'm. "3 000 000 – 5 000 000" -> 3000000 va 5000000; "3,5 mln dan" -> salaryFrom=3500000.
   "Suhbat asosida", "kelishiladi" -> null. Dollarda bo'lsa null.
+  HISOB-KITOB QILMA: faqat e'londa AYNAN yozilgan raqam. Haftalik maoshni oylikka ko'paytirma, fiksa va bonusni qo'shma.
+  "2 mln fiksa + bonus 2-15 mln" -> salaryFrom=2000000, salaryTo=15000000. "Haftasiga 1-6 mln" -> salaryFrom/To=null
+  (bizda hafta davri yo'q), buni hook'ga yoz: "Haftalik daromad 1–6 mln so'm".
 - salaryPeriod: "month" | "day" | "shift" | null (kunlik — "day").
 - payout: "daily" | "weekly" | "tenday" (har 10 kunda) | "twice" (oyiga 2 marta) | "monthly" | null.
 - schedule: "6/1, 09:00–18:00" ko'rinishida; faqat bor qismi ("6/1" yoki "09:00–18:00"). headcount: nechta odam.

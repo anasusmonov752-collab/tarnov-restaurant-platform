@@ -186,7 +186,7 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   await Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'ext@test.uz', adminPassword: 'secret1' });
   const mk = (id, o) => M.ExtVacancy.create(Object.assign({ id, agencyId: A, source: 'tg', sourceId: 'ch/' + id, url: 'https://t.me/ch/' + id, status: 'new', role: 'kassir',
     raw: { title: 'Kassir', text: 'Kassir kerak', datePosted: new Date() },
-    draft: { title: 'Kassir', role: 'kassir' }, employer: { name: 'Do\'kon ' + id, phone: '+99890111' + id } }, o));
+    draft: { title: 'Kassir', role: 'kassir', salaryFrom: 3000000, schedule: '6/1', duties: ['Kassada ishlash'] }, employer: { name: 'Do\'kon ' + id, phone: '+99890111' + id } }, o));
   await mk('2201');
   await mk('2202', { employer: { name: 'Kontaktsiz', phone: '' } });
   await mk('2203', { dupOf: 'ext:x' });
@@ -209,7 +209,7 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   assert.equal(await M.Vacancy.countDocuments({ agencyId: A, source: 'ext', status: 'open' }), 5);
   await call(auto, { body: { on: false } });
   await mk('2207');
-  await mk('2206', { role: 'ofitsiant', draft: { title: 'Ofitsiant', role: 'ofitsiant' } });
+  await mk('2206', { role: 'ofitsiant', draft: { title: 'Ofitsiant', role: 'ofitsiant', salaryFrom: 4000000, shift: 'kechki', duties: ['Mehmonlarga xizmat'] } });
   const on2 = await call(auto, { body: { on: true } });
   assert.equal(on2.j.imported, 1);
   assert.equal(await st('2206'), 'imported');
@@ -231,6 +231,31 @@ test('kontakt AI\'dan oldin kiritilsa: qoralama bo\'sh yozuvga aylanmaydi, AI ko
   assert.equal(d.status, 'new', 'sayt e\'lonida "kontakt yo\'q" — rad sababi emas');
   assert.equal(d.employer.phone, '+998905554433', 'qo\'lda kiritilgan kontakt saqlandi');
   assert.equal(d.draft.title, 'Ofitsiant');
+});
+
+test('to\'liqlik: maosh/grafik/vazifasiz avtomatik chiqmaydi; chala ochiqlari apply:false ko\'rsatiladi, apply:true yopiladi', async () => {
+  const vac = require('../src/services/vacancy');
+  assert.deepEqual(vac.missing({ salaryFrom: 1, schedule: '6/1', duties: ['x'] }), []);
+  assert.deepEqual(vac.missing({ shift: 'kechki', duties: ['x'] }), ['maosh']);
+  await M.ExtVacancy.create({ id: 'inc1', agencyId: A, source: 'tg', sourceId: 'ch/inc1', url: 'https://t.me/ch/inc1', status: 'new', role: 'ofitsiant',
+    raw: { title: 'Ofitsiant', text: 'x', datePosted: new Date() }, draft: { title: 'Ofitsiant', role: 'ofitsiant', duties: ['x'] },
+    employer: { name: 'Chala Kafe', phone: '+998901119999' } });
+  const auto = (() => { const r = require('../src/routes/ext'); const l = r.stack.find(x => x.route && x.route.path === '/auto'); return l.route.stack[l.route.stack.length - 1].handle; })();
+  await call(auto, { body: { on: true } });
+  assert.equal((await M.ExtVacancy.findOne({ id: 'inc1' }).lean()).status, 'new', 'chala — chiqmadi');
+  assert.deepEqual((await call(R.list, { query: { status: 'new' } })).j.items.find(x => x.id === 'inc1').missing, ['maosh', 'grafik']);
+  await call(auto, { body: { on: false } });
+
+  const v = await M.Vacancy.create({ id: 'vinc', agencyId: A, clientId: 'c', title: 'Kassir', role: 'kassir', source: 'ext', status: 'open', duties: ['x'] });
+  await M.ExtVacancy.create({ id: 'inc2', agencyId: A, source: 'tg', sourceId: 'ch/inc2', url: 'https://t.me/ch/inc2', status: 'imported', vacancyId: v.id, role: 'kassir',
+    raw: { title: 'Kassir' }, draft: { title: 'Kassir' } });
+  const s = require('../src/services/extVacancies');
+  const dry = await s.cleanup(A);
+  assert.ok(dry.list.some(x => x.id === 'vinc'));
+  assert.equal((await M.Vacancy.findOne({ id: 'vinc' }).lean()).status, 'open', 'ko\'rinishda yopilmaydi');
+  await s.cleanup(A, { apply: true });
+  assert.equal((await M.Vacancy.findOne({ id: 'vinc' }).lean()).status, 'closed');
+  assert.equal((await M.ExtVacancy.findOne({ id: 'inc2' }).lean()).status, 'new', 'kutish ro\'yxatiga qaytdi');
 });
 
 test('lavozim ulushi: operator 10 tadan oshmaydi, ofitsiant cheklovsiz', async () => {

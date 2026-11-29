@@ -1841,3 +1841,18 @@ Kanalga joylayver. Ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda t
   AI kontakt qoidasini sayt e'lonlariga ham qo'llagan va "bir nechta lavozim" deb sarlavhasi aniq e'lonlarni rad etgan —
   tuzatildi (`2cdeb36`). 12:30 da platformada 22 ta tashqi vakansiya (operator 10, ofitsiant 5, oshpaz 3, menejer 3,
   kassir 1), nomzod ko'radigan ochiq ish 12 -> 34; tayyorlash davom etmoqda. Kanalga chiqish — kanal ulanmagan.
+
+## Vakansiyalar tartibi: to'liqlik qoidasi va nomzod filtrlari (2026-11-29)
+Anas: "To'liq bo'lmagan vakansiyalar juda ko'p — ish soati, maoshi, vazifalari. Olib tashlash yoki tahrirlash kerak.
+Nomzodning vakansiyalar bo'limi chalkash — tartiblab, filtrlash oson bo'lsin."
+- **O'lchov (jonli):** 46 ochiq vakansiyadan 24 tasi to'liq; tashqi 34 tadan 19 tasi chala (maosh 11, grafik 8, tuman 9);
+  Tarnovning 3 tasida grafik yo'q (Shashlikchi, Konditer, Shef-povar — Anas to'ldiradi).
+- **Qoida YAGONA** `vac.missing(v)`: maosh, grafik yoki smena, vazifalar. Tashqi vakansiya shularsiz avtomatik chiqmaydi
+  (`autoReady`); panelda "To'liq emas: ..." belgisi, "Tahrirlash"da to'ldirilsa — avtomatik chiqadi (PATCH -> autoImport).
+  Chala ochiqlari — `POST /api/ext/cleanup` (apply:false ro'yxat; apply:true yopadi, kutish ro'yxatiga qaytaradi,
+  o'rniga to'liqlari bilan to'ldiradi). O'ylab to'ldirilmaydi — ish beruvchiga qo'ng'iroqsiz fakt yo'q.
+- **Nomzod kabineti** (profil.html "Ish o'rinlari"): lavozim tugmalari ostida Tuman / Smena / Saralash (pastki oynada,
+  har variant yonida soni; "Kunduzgi va kechki" ikkala smenaga kiradi), saralash — mos (server tartibi), yangi, maosh
+  (taxminiy oylik — faqat tartib uchun). Natija soni + "Tozalash". Kartada vaqt qatori (grafik yoki smena).
+  `forCandidate` endi `district`, `salaryFrom/To/Period/Currency` beradi. Lokalda 375 px kenglikda bosib ko'rildi.
+- Tuzoq qaytdi: `tmOf` nomi profil.html'da band edi (chat vaqti) — sahifa oq ekran bo'ldi; `jobTime` ga o'zgartirildi.

@@ -246,6 +246,7 @@ function card(x, canSel){
     ${(d.duties || []).length || (d.requirements || []).length ? `<div class="cols">${list('Vazifalar', d.duties)}${list('Talablar', d.requirements)}</div>` : ''}
     ${d.conditions ? `<div class="cond">${esc(d.conditions)}</div>` : ''}
     ${x.aiNote ? `<div class="warn no">AI: ${esc(x.aiNote)}</div>` : ''}
+    ${canSel && (x.missing || []).length ? `<div class="warn">To'liq emas: ${esc(x.missing.join(', '))} — avtomatik chiqmaydi. «Tahrirlash»da to'ldirsangiz chiqadi.</div>` : ''}
     ${x.dupOf ? `<div class="warn">Shu ish beruvchida bu lavozim allaqachon bor${x.dupOf.startsWith('ext:') ? ' (boshqa manbada ham shu e\'lon)' : ' — platformada ochiq vakansiya'}.</div>` : ''}
     ${x.error ? `<div class="warn no">${esc(x.error)}</div>` : ''}
     <div class="ed" id="ed-${x.id}"></div>

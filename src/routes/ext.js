@@ -19,6 +19,7 @@ const view = x => ({
     datePosted: x.raw.datePosted, validThrough: x.raw.validThrough, text: String(x.raw.text || '').slice(0, 2500) },
   draft: x.draft, employer: x.employer, aiNote: x.aiNote, dupOf: x.dupOf, error: x.error,
   vacancyId: x.vacancyId, clientId: x.clientId, fetchedAt: x.fetchedAt, hasContact: ext.hasContact(x.employer),
+  missing: x.draft ? vac.missing(x.draft) : [],
   salary: x.draft ? vac.salaryText(x.draft, 'uz') : ''
 });
 
@@ -77,6 +78,11 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
   res.json({ started: true });
 }));
 
+// Chala tashqi vakansiyalar (maosh/grafik/vazifa yo'q): apply:false — ro'yxat, apply:true — yopish + to'liqlari bilan to'ldirish
+router.post('/cleanup', guard, asyncHandler(async (req, res) => {
+  res.json(await ext.cleanup(req.user.restaurantId, { apply: !!(req.body && req.body.apply === true) }));
+}));
+
 // Qo'shish: { ids:[...], apply } — apply:false nima yaratilishini ko'rsatadi
 router.post('/import', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
@@ -114,7 +120,11 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   if (x.status === 'rejected' && /kontakt/i.test(x.aiNote || '') && ext.hasContact(x.employer)) { x.status = 'new'; x.aiNote = ''; }
   x.updatedAt = new Date();
   await x.save();
-  res.json(view(x.toObject()));
+  // Avtomatik yoqilgan bo'lsa — to'ldirilgan/kontakt kiritilgan e'lon navbatdagi bo'sh joyga o'zi chiqadi
+  const ag = await Restaurant.findOne({ id: agencyId }, 'extAuto').lean();
+  if (ag && ag.extAuto) await ext.autoImport(agencyId);
+  const fresh = await ExtVacancy.findOne({ agencyId, id: x.id }).lean();
+  res.json(view(fresh));
 }));
 
 // Rad etish / qaytarish: { status: 'skipped' | 'new' }

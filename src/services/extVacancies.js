@@ -479,7 +479,26 @@ let draftGap = 7000;
 // Faqat xavfsiz qoralama: yangi, AI rad etmagan, ish beruvchi kontakti bor, dublikat emas, sarlavhasi bor.
 // Qolganlari (kontakt kerak, rad etilgan, dublikat) — panelda agentlik qarorini kutadi.
 const autoOn = async agencyId => !!(await require('../models/Restaurant').findOne({ id: agencyId }, 'extAuto').lean() || {}).extAuto;
-const autoReady = x => x.status === 'new' && x.draft && x.draft.title && !x.dupOf && hasContact(x.employer);
+// To'liq bo'lmagani (maosh, grafik, vazifa — vac.missing) avtomatik chiqmaydi: Anas "chala vakansiyalar chalkash" dedi
+const autoReady = x => x.status === 'new' && x.draft && x.draft.title && !x.dupOf && hasContact(x.employer) && !vac.missing(x.draft).length;
+
+/** Platformadagi chala tashqi vakansiyalar: apply:false — ro'yxat; apply:true — yopiladi (kutish ro'yxatiga qaytadi),
+ *  o'rniga to'liqlari avtomatik qo'shiladi */
+async function cleanup(agencyId, { apply = false } = {}) {
+  const rows = await Vacancy.find({ agencyId, source: 'ext', status: 'open' });
+  const bad = rows.map(v => ({ v, miss: vac.missing(v) })).filter(r => r.miss.length);
+  const list = bad.map(r => ({ id: r.v.id, title: r.v.title, missing: r.miss }));
+  if (!apply) return { count: bad.length, list };
+  const now = new Date();
+  for (const { v } of bad) {
+    v.status = 'closed'; v.closedAt = now; v.updatedAt = now;
+    await v.save();
+    await require('./appLife').closeForVacancy(agencyId, v).catch(() => {});
+    await ExtVacancy.updateOne({ agencyId, vacancyId: v.id }, { $set: { status: 'new', vacancyId: '', updatedAt: now } });
+  }
+  const refilled = await autoImport(agencyId);
+  return { count: bad.length, list, closed: bad.length, refilled };
+}
 
 // Anas (2026-11-29): "267 ta juda ko'p — nomzodlarimiz bu darajada emas. 50 tacha muhim vakansiya, xostess va ofitsiant
 // majburiy, qolganini o'zing tanla". Chegara — platformada bir vaqtda OCHIQ tashqi vakansiyalar soni; yopilsa o'rni to'ladi.
@@ -631,6 +650,6 @@ async function refreshTick(now = new Date(), { force = false, limit = 15 } = {})
 }
 
 module.exports = {
-  collect, draftPending, draftAll, importOne, autoImport, autoTick, refreshTick, AUTO_MAX, cleanPhone, hasContact, JOB, FRESH_DAYS,
+  collect, draftPending, draftAll, importOne, autoImport, autoTick, refreshTick, cleanup, AUTO_MAX, cleanPhone, hasContact, JOB, FRESH_DAYS,
   _t: { roleRoom, priority, collectCloz, collectToza, collectTg, tgPosts, cleanPhone, clozList, clozText, jobPosting, fromPosting, draft, setFetcher: f => { fetcher = f; }, setGap: ms => { gap = ms; draftGap = ms; }, resetRefresh: () => { lastRefresh = 0; } }
 };

@@ -49,6 +49,18 @@ const hasRu = v => !!(v.ru && (Object.keys(RU_TEXT).some(k => v.ru[k]) || RU_LIS
 // lekin o'rin allaqachon to'lgan.
 const STALE_DAYS = 14;
 
+// ── To'liqlik (2026-11-29, Anas: "to'liq bo'lmagan vakansiyalar juda ko'p — ish soati, maoshi, vazifalari") ──
+// Nomzod qaror qilishi uchun minimum: qancha (maosh), qachon (grafik yoki smena), nima qiladi (vazifalar).
+// Tashqi vakansiya shularsiz avtomatik chiqmaydi (services/extVacancies). Qaytaradi: yetishmaganlar ro'yxati.
+function missing(v) {
+  if (!v) return ['maosh', 'grafik', 'vazifa'];
+  return [
+    !(v.salaryFrom || v.salaryTo) && 'maosh',
+    !(String(v.schedule || '').trim() || v.shift) && 'grafik',
+    !((v.duties || []).length) && 'vazifa'
+  ].filter(Boolean);
+}
+
 function isStale(v) {
   if (!v.confirmedAt) return true;
   return (Date.now() - new Date(v.confirmedAt).getTime()) > STALE_DAYS * 864e5;
@@ -252,6 +264,10 @@ function forCandidate(v, client, lang = 'uz') {
     trustDays: Math.floor((Date.now() - new Date(since).getTime()) / 864e5),
     shift: v.shift,
     schedule: tx(v, 'schedule', lang),
+    // Nomzod filtri va saralash uchun (kabinet): tuman kaliti va maosh raqami
+    district: v.location || (client && client.location) || '',
+    salaryFrom: v.salaryFrom || null, salaryTo: v.salaryTo || null,
+    salaryPeriod: v.salaryPeriod || 'month', salaryCurrency: v.salaryCurrency || 'uzs',
     conditions: I18N.perksText(tx(v, 'conditions', lang), lang),
     minExp: v.minExp,
     minAge: v.minAge, maxAge: v.maxAge,
@@ -330,6 +346,6 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, guessRole,
+module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

@@ -261,10 +261,26 @@ router.get('/', guard, asyncHandler(async (req, res) => {
   // chaqiruvlar buzilmaydi), X-Has-More sarlavhasi keyingi bo'lak borligini aytadi.
   const lim = Math.max(1, Math.min(parseInt(one(req.query.limit), 10) || 1000, 1000));
   const skip = Math.max(0, parseInt(one(req.query.skip), 10) || 0);
-  const list = await Candidate.find(query, '-fileData -rawText -photo -workHistory -tgInviteToken -tgLinkToken')
-    .sort(Object.assign({}, sortMap[sort] || sortMap.new, { _id: -1 }))   // _id — sahifalar orasida tartib barqaror
-    .skip(skip).limit(lim + 1)
-    .lean();
+  // Tartiblash MongoDB'da EMAS (2026-11-29 jonli: 100 tadan ortiq so'rovda 500): hujjat ichida rezyume fayli va rasm bor
+  // (o'rtacha ~300 KB), sort bosqichi proyeksiyadan OLDIN to'liq hujjatlarni xotirada ushlaydi va 32 MB chegarasiga
+  // uriladi — 101 x 300 KB. Endi: yengil maydonlar bilan saralanmagan ro'yxat -> serverda tartib -> sahifa id'lari ->
+  // faqat shu id'larning (og'ir maydonlarsiz) hujjatlari.
+  const by = sortMap[sort] || sortMap.new;
+  const light = await Candidate.find(query, Object.keys(by).join(' ')).lean();
+  const cmp = (a, b) => {
+    for (const [k, dir] of Object.entries(by)) {
+      const x = a[k] instanceof Date ? a[k].getTime() : a[k], y = b[k] instanceof Date ? b[k].getTime() : b[k];
+      if (x === y) continue;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (x < y ? -1 : 1) * dir;
+    }
+    return String(b._id).localeCompare(String(a._id));     // _id — sahifalar orasida tartib barqaror
+  };
+  const page = light.sort(cmp).slice(skip, skip + lim + 1).map(c => c._id);
+  const docs = await Candidate.find({ _id: { $in: page } }, '-fileData -rawText -photo -workHistory -tgInviteToken -tgLinkToken').lean();
+  const byId = new Map(docs.map(d => [String(d._id), d]));
+  const list = page.map(id => byId.get(String(id))).filter(Boolean);
   if (res.setHeader) res.setHeader('X-Has-More', list.length > lim ? '1' : '0');
   res.json(list.slice(0, lim));
 }));

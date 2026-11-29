@@ -425,9 +425,19 @@ async function draftPending(agencyId, limit = 60, log = () => {}) {
   // ketma-ket 3 marta bo'lsa — kunlik kvota, to'xtaydi ("Davom ettirish" tugmasi keyin).
   let busy = 0, auto, done = 0, stopped = false;
   for (let i = 0; i < rows.length; i++) {
-    const x = rows[i];
+    // Bazadan YANGI holat: partiya boshida o'qilgan nusxa eskirgan bo'lishi mumkin (shu orada agentlik kontakt
+    // kiritgan yoki rad etgan — 2026-11-29 da eski nusxa saqlanib, kiritilgan 28 telefon o'chib ketgan edi)
+    const x = await ExtVacancy.findById(rows[i]._id);
+    if (!x || x.status !== 'new' || (x.draft && x.draft.title)) continue;
     try {
       const d = await draft(x.toObject(), agencyId);
+      // AI javobini kutish orasida (5–15 s) kiritilgan kontakt ham saqlansin
+      const fresh = await ExtVacancy.findById(x._id, 'employer status').lean();
+      if (!fresh || fresh.status !== 'new') continue;
+      if (fresh.employer && hasContact(fresh.employer)) {
+        d.employer.phone = cleanPhone(fresh.employer.phone) || d.employer.phone;
+        d.employer.telegram = fresh.employer.telegram || d.employer.telegram;
+      }
       x.draft = d.draft; x.employer = d.employer; x.role = d.draft.role || x.role;
       if (!d.ok) { x.status = 'rejected'; x.aiNote = d.reason || 'Yaroqsiz'; }
       x.dupOf = await dupFor(agencyId, x);

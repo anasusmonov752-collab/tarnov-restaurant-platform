@@ -217,6 +217,22 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   await call(auto, { body: { on: false } });
 });
 
+test('kontakt AI\'dan oldin kiritilsa: qoralama bo\'sh yozuvga aylanmaydi, AI kontaktni o\'chirmaydi; "kontakt yo\'q" sayt e\'lonida rad sababi emas', async () => {
+  const x = await M.ExtVacancy.create({ id: 'kc1', agencyId: A, source: 'cloz', sourceId: 'kc1', url: 'https://cloz.uz/vacancies/kc1', status: 'new', role: 'ofitsiant',
+    raw: { title: 'Ofitsiant', org: 'Kontakt Kafe', text: 'Ofitsiant kerak', datePosted: new Date() } });
+  const p = await call(R.patch, { params: { id: x.id }, body: { phone: '+998 90 555 44 33' } });
+  assert.equal(p.j.draft, null, 'qoralama tegilmadi — AI navbatida qoladi');
+  const ai = require('../src/services/ai');
+  const prev = ai.complete;
+  ai.complete = async () => ({ ok: false, reason: 'Ish beruvchi kontakti yo\'q', role: 'ofitsiant', title: 'Ofitsiant', phone: null, perks: [], duties: [], requirements: [] });
+  await ext.draftPending(A, 50);
+  ai.complete = prev;
+  const d = await M.ExtVacancy.findOne({ id: 'kc1' }).lean();
+  assert.equal(d.status, 'new', 'sayt e\'lonida "kontakt yo\'q" — rad sababi emas');
+  assert.equal(d.employer.phone, '+998905554433', 'qo\'lda kiritilgan kontakt saqlandi');
+  assert.equal(d.draft.title, 'Ofitsiant');
+});
+
 test('lavozim ulushi: operator 10 tadan oshmaydi, ofitsiant cheklovsiz', async () => {
   const s = require('../src/services/extVacancies');
   // Chegara testida 6 ta (EXT_AUTO_MAX) — ulushni alohida tekshiramiz: 11 ta operator tayyor, joy yetarli bo'lsa ham 10 tadan oshmaydi

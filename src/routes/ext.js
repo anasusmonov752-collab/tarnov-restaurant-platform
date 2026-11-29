@@ -64,9 +64,13 @@ router.post('/collect', guard, asyncHandler(async (req, res) => {
 router.post('/draft', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   if (ext.JOB.running) return res.json({ started: false, running: true });
-  if (req.body && req.body.reset === true) {
-    await ExtVacancy.updateMany({ agencyId, status: { $in: ['new', 'rejected'] }, edited: { $ne: true } },
-      { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
+  // reset:true — yangi va rad etilganlar (qo'lda tahrirlanmaganlari); reset:'rejected' — faqat rad etilganlar (AI kvotasini
+  // tejaydi). Qo'lda kiritilgan kontakt employer'da qoladi (draft() uni saqlaydi)
+  const reset = req.body && req.body.reset;
+  if (reset === true || reset === 'rejected') {
+    const q = reset === 'rejected' ? { agencyId, status: 'rejected' }
+      : { agencyId, $or: [{ status: 'rejected' }, { status: 'new', edited: { $ne: true } }] };
+    await ExtVacancy.updateMany(q, { $set: { draft: null, status: 'new', aiNote: '', dupOf: '', error: '', updatedAt: new Date() } });
   }
   ext.JOB.running = true;
   ext.draftAll(agencyId).catch(e => console.error('[EXT] qoralama:', e.message)).finally(() => { ext.JOB.running = false; ext.JOB.finishedAt = new Date(); });
@@ -100,8 +104,15 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
     x.employer = e; x.markModified('employer');
   }
   delete b.phone; delete b.telegram; delete b.employerName;
-  x.draft = Object.assign({}, x.draft || {}, vac.clean(b, x.draft || {}));
-  x.markModified('draft'); x.updatedAt = new Date(); x.edited = true;
+  // Faqat qoralama maydoni kelganda: kontakt kiritish qoralamani bo'sh yozuvga aylantirmasin (AI navbatidan chiqib ketardi)
+  // va "qo'lda tahrirlangan" belgisini qo'ymasin (qayta tayyorlashda kontakt baribir saqlanadi)
+  if (Object.keys(b).length) {
+    x.draft = Object.assign({}, x.draft || {}, vac.clean(b, x.draft || {}));
+    x.markModified('draft'); x.edited = true;
+  }
+  // "Kontakt yo'q" deb rad etilgan e'longa kontakt kiritildi — qayta yangi
+  if (x.status === 'rejected' && /kontakt/i.test(x.aiNote || '') && ext.hasContact(x.employer)) { x.status = 'new'; x.aiNote = ''; }
+  x.updatedAt = new Date();
   await x.save();
   res.json(view(x.toObject()));
 }));

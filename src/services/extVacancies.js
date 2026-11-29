@@ -295,7 +295,9 @@ ok=false (reason — qisqa sabab o'zbekcha) agar:
 - firibgarlik belgisi: nomzoddan pul/to'lov/depozit so'raladi, "uydan onlayn kuniga 1 mln", tarmoq marketingi, xorijga ish;
 - ish joyi Toshkent shahridan tashqarida;
 - jins bo'yicha cheklov bor ("faqat qizlar", "yigitlar kerak") — reason: "Jins bo'yicha talab";
-- bu ish e'loni emas yoki bir nechta butunlay boshqa lavozim aralash va asosiysi aniq emas.
+- bu ish e'loni emas.
+E'londa bir nechta lavozim bo'lsa — RAD ETMA: "Sarlavha"dagi lavozimni ol (u aniq bo'lmasa — birinchi aytilganini),
+maosh/vazifa/talabni faqat shu lavozimga tegishlisini yoz.
 Aks holda ok=true, reason="". Tuman yoki manzil ko'rsatilmagani, maosh yo'qligi — rad etish sababi EMAS.
 hook — e'londagi ANIQ fakt (to'lov tartibi, ovqat, joylashuv afzalligi); "barqaror maosh", "qulay sharoit" kabi umumiy gap — yozma (null).
 
@@ -351,11 +353,18 @@ async function draft(x, agencyId) {
   if (!b.title) b.title = r.title;
   b.location = String(r.district || out.district || '').replace(/\s*(tumani|район)$/i, '').replace(/^toshkent(\s+shahri)?$/i, '').trim();
   const tgUser = (/@[A-Za-z][\w]{3,31}/.exec(String(out.telegram || '')) || [''])[0];
+  // Agentlik qo'lda kiritgan kontakt (cloz telefonni yashiradi) — AI javobi ustidan yozilmaydi
+  const prev = x.employer || {};
+  const reason = String(out.reason || '').trim();
+  // "Kontakt yo'q" — faqat Telegram posti uchun rad sababi; sayt e'lonida kontakt qo'shishda talab qilinadi (AI buni
+  // birinchi yig'ishda cloz e'lonlariga ham qo'llab, 14 tasini rad etgan edi)
+  const contactOnly = /kontakt/i.test(reason) && x.source !== 'tg';
   return {
-    ok: out.ok !== false, reason: String(out.reason || '').trim(),
+    ok: out.ok !== false || contactOnly, reason: contactOnly ? '' : reason,
     draft: vac.clean(b),
-    employer: { name: String(r.org || out.employerName || '').trim(), phone: cleanPhone(out.phone || r.phone), telegram: tgUser,
-      about: out.employerAbout || '', address: out.address || '' }
+    employer: { name: String(prev.name || r.org || out.employerName || '').trim(),
+      phone: cleanPhone(prev.phone) || cleanPhone(out.phone || r.phone), telegram: prev.telegram || tgUser,
+      about: out.employerAbout || prev.about || '', address: out.address || prev.address || '' }
   };
 }
 
@@ -404,7 +413,9 @@ async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'] } = {}) {
 /** Qoralamasi yo'qlarni AI bilan shablonga o'tkazadi + dublikat belgisi */
 async function draftPending(agencyId, limit = 60, log = () => {}) {
   // Navbat — muhimlik bo'yicha (priority): xostess/ofitsiant birinchi, keyin kontakti ochiqlari, keyin yangilari
-  const light = await ExtVacancy.find({ agencyId, status: 'new', draft: null }, '_id role source raw.phone raw.datePosted').lean();
+  // draft yo'q yoki sarlavhasiz (kontakt AI'dan oldin kiritilgan) — navbatda
+  const light = await ExtVacancy.find({ agencyId, status: 'new', $or: [{ draft: null }, { 'draft.title': { $in: [null, ''] } }] },
+    '_id role source employer raw.phone raw.datePosted').lean();
   light.sort((a, b) => priority(a) - priority(b));
   const pick = light.slice(0, limit).map(x => String(x._id));
   const docs = await ExtVacancy.find({ _id: { $in: pick } });

@@ -56,7 +56,10 @@ router.post('/auto', guard, asyncHandler(async (req, res) => {
 router.post('/collect', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   if (ext.JOB.running) return res.json({ started: false, running: true });
-  ext.collect(agencyId).catch(e => console.error('[EXT] yig\'ish:', e.message));
+  // { sources: ['clozprof'] } — faqat tanlangan manba (masalan xostess kasb sahifasi); bo'sh — hammasi
+  const SRC = ['tg', 'tozaish', 'cloz', 'clozprof'];
+  const sources = Array.isArray(req.body && req.body.sources) ? req.body.sources.filter(s => SRC.includes(s)) : [];
+  ext.collect(agencyId, sources.length ? { sources } : {}).catch(e => console.error('[EXT] yig\'ish:', e.message));
   res.json({ started: true });
 }));
 

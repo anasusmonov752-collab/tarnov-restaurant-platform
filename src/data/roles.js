@@ -42,7 +42,8 @@ function isValidRole(k) { return ROLE_KEYS.includes(k); }
 const ROLE_STEMS = [
   ['ofitsiant', /ofits|офиц|оффиц|waiter|waitress/i],
   ['barmen',    /barm|бармен|bartend|barista|бариста/i],
-  ['xostess',   /xost|host|хост/i],
+  // "Хостел/hostel" — mehmonxona, xostess emas (2026-11-29: "администратор в новый хостел" xostess deb tanilgan edi)
+  ['xostess',   /xost(?!el)|host(?!el)|хост(?!ел)/i],
   // Shashlikchi/mangalchi — oshxona lavozimi (2026-11-27, story'dan tez vakansiya). Faqat kasb
   // shakli (-chi, -щик): "Shashlik house'da ofitsiant" — restoran nomi, oshpaz emas
   ['oshpaz',    /oshpaz|ошпаз|povar|повар|cook|chef|shef|shashlikchi|шашлычник|mangalchi|мангальщик|kabobchi|кебабщик/i],

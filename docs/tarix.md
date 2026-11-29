@@ -1893,3 +1893,14 @@ Keyin: "savdo vakillari ham, administratorlar ham menejerga kirib ketgan — alo
   operator→administrator 2), 7 vakansiya (6 ochiq); Anas tasdig'i bilan apply:true — hammasi ko'chdi, qayta tekshiruvda 0.
   Ochiq ishlar lavozim bo'yicha: operator 10, oshpaz 7, ofitsiant 6, administrator 4, kassir 4, sotuvchi 2, menejer 1,
   xostess 1, boshqa 1. Nomzod kabinetidagi yangi ish bo'limi Telegramda HALI SINALMAGAN.
+
+## Urg'u xostessga: buyurtma yig'uvchi va savdo vakili to'xtatildi, xostess manbasi (2026-11-29)
+Anas: "Buyurtma yig'uvchi va sotuv vakili vakansiyasini o'chirib tur. Urg'uni xostessga beramiz — 5 tacha yaxshi
+tasdiqlangan xostess vakansiyasi top."
+- To'xtatildi (status `paused`, nomzodga ko'rinmaydi, qayta yoqsa bo'ladi): Tarnov "Buyurtma yig'uvchi (saboy, dostavka)",
+  REMAX "Savdo vakili". Tashqi vakansiyalar ulushi `sotuvchi: 0` — avtomatik qayta qo'shilmasin.
+- cloz.uz xostess kasb sahifasi (`/professions/xostess`, 3 sahifa) manba qilib qo'shildi (`CLOZ_PROFS`, faqat
+  "Toshkent shahri"; `POST /api/ext/collect {sources:['clozprof']}`). Lokal o'lchov: 47 e'lon, Toshkentda yangi 27;
+  maosh va grafigi to'liq, jins cheklovisiz: EFENDI, TETTO Lounge, SHOSH ART, Kohna Chig'atoy, Beshbarmoq house,
+  Sezam Garden. Kontakt cloz'da yopiq — ochiq manbadan qidirildi.
+- `roles.js`: "хостел/hostel" xostess emas (tg'dagi "администратор в новый хостел" xostess bo'lib tushgan edi).

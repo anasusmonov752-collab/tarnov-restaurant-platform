@@ -132,28 +132,36 @@ function clozText(md) {
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
 }
-async function collectCloz(seen, push, log) {
-  for (const [cat, pages, onlyOurs] of CLOZ_CATS) {
-    for (let p = 1; p <= pages; p++) {
-      const r = await get(`${CLOZ}/r/tashkent_city/categories/${cat}${p > 1 ? '?page=' + p : ''}`, { md: true });
-      if (r.status !== 200) { log(`cloz ${cat} ${p}: ${r.status}`); break; }
+// Kasb sahifalari (butun O'zbekiston — faqat "Toshkent shahri" olinadi). 2026-11-29, Anas: "urg'u xostessga" —
+// restoran bo'limining 6 sahifasida xostess kam edi, kasb sahifasida ~80 ta.
+const CLOZ_PROFS = [['xostess', 3]];
+async function collectCloz(seen, push, log, { profsOnly = false } = {}) {
+  const lists = [
+    ...(profsOnly ? [] : CLOZ_CATS.map(([cat, pages, onlyOurs]) => ({ base: `${CLOZ}/r/tashkent_city/categories/${cat}`, pages, onlyOurs, cat, strict: false }))),
+    ...CLOZ_PROFS.map(([p, pages]) => ({ base: `${CLOZ}/professions/${p}`, pages, onlyOurs: true, cat: 'prof:' + p, strict: true }))
+  ];
+  for (const L of lists) {
+    for (let p = 1; p <= L.pages; p++) {
+      const r = await get(`${L.base}${p > 1 ? '?page=' + p : ''}`, { md: true });
+      if (r.status !== 200) { log(`cloz ${L.cat} ${p}: ${r.status}`); break; }
       const items = clozList(r.body);
       if (!items.length) break;
       for (const it of items) {
         if (seen.has('cloz:' + it.id)) continue;
-        seen.add('cloz:' + it.id);
-        if (!it.org || ANON.test(it.org)) continue;
-        if (it.loc && !/toshkent shahri|ташкент|tashkent/i.test(it.loc)) continue;
-        const role = okRole(it.title, !onlyOurs);
+        if (!it.org || ANON.test(it.org)) { seen.add('cloz:' + it.id); continue; }
+        // Kasb sahifasida viloyat ham bor ("Toshkent viloyati, Olmaliq") — faqat shahar
+        if (it.loc && !(L.strict ? /toshkent shahri|город ташкент|ташкент шахри/i : /toshkent shahri|ташкент|tashkent/i).test(it.loc)) continue;
+        const role = okRole(it.title, !L.onlyOurs);
         if (!role) continue;
+        seen.add('cloz:' + it.id);
         const url = `${CLOZ}/vacancies/${it.slug}`;
         const [h, m] = [await get(url), await get(url, { md: true })];
         if (h.status !== 200) continue;
         const jp = jobPosting(h.body);
         if (!jp) continue;
         const f = fromPosting(jp);
-        if (/yopildi|закрыт/i.test(m.body.slice(0, 3000)) && /Vakansiya yopildi|Вакансия закрыта/i.test(m.body)) continue;
-        await push({ source: 'cloz', sourceId: it.id, url, category: cat, role,
+        if (/Vakansiya yopildi|Вакансия закрыта/i.test(m.body)) continue;
+        await push({ source: 'cloz', sourceId: it.id, url, category: L.cat, role,
           raw: Object.assign(f, { org: f.org || it.org, text: clozText(m.body) || f.descText }) });
       }
     }
@@ -404,6 +412,8 @@ async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'] } = {}) {
     if (sources.includes('tg')) await collectTg(seen, push, log).catch(e => log('tg: ' + e.message));
     if (sources.includes('tozaish')) await collectToza(seen, push, log).catch(e => log('tozaish: ' + e.message));
     if (sources.includes('cloz')) await collectCloz(seen, push, log).catch(e => log('cloz: ' + e.message));
+    // 'clozprof' — faqat kasb sahifalari (xostess), tez: ~3 sahifa
+    else if (sources.includes('clozprof')) await collectCloz(seen, push, log, { profsOnly: true }).catch(e => log('cloz: ' + e.message));
     await draftAll(agencyId, log);
   } finally {
     JOB.running = false; JOB.finishedAt = new Date();
@@ -515,7 +525,8 @@ function priority(x) {
 const roomLeft = async agencyId => AUTO_MAX - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open' });
 // Lavozim ulushi: birinchi yig'ishda tayyor 29 tadan 25 tasi call-operator chiqdi — 50 ning yarmini egallamasin.
 // Xostess/ofitsiant — cheklovsiz (Anas: majburiy).
-const ROLE_CAP = { oshpaz: 12, operator: 10, kassir: 8, menejer: 6, administrator: 6, barmen: 6, sotuvchi: 4, boshqa: 5 };
+// sotuvchi: 0 — Anas, 2026-11-29: savdo vakili to'xtatildi, urg'u xostessga (qayta yoqish — shu raqam)
+const ROLE_CAP = { oshpaz: 12, operator: 10, kassir: 8, menejer: 6, administrator: 6, barmen: 6, sotuvchi: 0, boshqa: 5 };
 async function roleRoom(agencyId, role) {
   const cap = ROLE_CAP[role];
   if (cap == null) return Infinity;

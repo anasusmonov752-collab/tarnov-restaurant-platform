@@ -2043,3 +2043,20 @@ arizani (SHOSH ART — 24 ta) ko'rsatardi — "eng mos"ni yuborishning yo'li yo'
 - Test `leads.test.js` (7, yangilandi), jami 317. Lokal ko'rinishda bosildi (kompyuter va telefon). **Jonli: de04b34**
   (/ping, `tashqi.html` yangi tugma, `/api/ext/leads/:id/apps` himoyalangan — 401). Panel sessiyasi tugagan — haqiqiy
   ma'lumot bilan oyna ochib ko'rilmadi. **Telegramda HALI SINALMAGAN.**
+
+## Nomzod tanlash — alohida sahifa `/tanlov.html` (2026-11-30, qayta qurildi)
+Anas jonli oynani ko'rib: "tushunarsiz, yuzaki... headhunter, Huntflow'ni ko'r". Sabab: ro'yxat moslik bali bo'yicha
+tartiblangan, ball esa vakansiya talablarini o'qimaydi (rus tilini bilmaydigan odam "rus tili mukammal" vakansiyada 94 —
+eng tepada); ikki vakansiya bitta ro'yxatda; hamma qatorda bir xil yashil belgilar; talablar alohida ustunda.
+- **Sahifa** (Huntflow kabi uch ustun): chapda vakansiya (maosh oylikka keltirilgan, grafik, talablar) va papkalar
+  (hh "Отклики": Talablarga mos / Telefonda aniqlang / Bitta talab yetmaydi / Mos emas / Mijozga yuborilgan); o'rtada
+  hh kartasi (ism-yosh, o'ngda maosh, lavozimdagi tajriba, oxirgi ish joyi, FAQAT muammo belgilari); o'ngda nomzod
+  kartasi — talablar bilan bandma-band solishtiruv, botdagi javoblar, ish tarixi, anketa, boshqa arizalari.
+  "Mijozga yuborish" darhol saqlanadi va keyingi nomzodga o'tadi; J/K, Enter. Ball ko'rsatilmaydi.
+- **Mantiq — `matchScore.checks/flags`** (yagona joy): rus tili talabi matndan (mukammal/erkin -> 3-daraja), tajriba
+  AYNAN shu lavozimda (ish tarixi rol+muddat), `workNone` — profildagi AI yili hisobga olinmaydi, maosh oylikka
+  (kunlik x26; "oyiga 300 ming" — kunlik), kunduzgi talaba + kunduzgi ish, tumanlar qo'shnichiligi (yarim tundan keyin
+  tugaydigan ishga uzoq tuman — qizil), botdagi javob (30/60/90 daq) ustun, 18 yoshga to'lmagan, bot holati.
+  Yosh talabi tekshirilmaydi (kamsitish — `matchScore` boshidagi qoida).
+- `tashqi.html`dagi oyna olib tashlandi — tugma `/tanlov.html?c=<mijoz>` ga olib boradi.
+- Test `desk.test.js` (+1), jami 319. Lokal ko'rinish TETTO'ning haqiqiy arizachilari shaklida (`.preview/gen-tetto.js`).

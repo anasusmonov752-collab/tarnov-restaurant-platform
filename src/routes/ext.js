@@ -215,7 +215,6 @@ router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
 // potensial mijoz Mini App'da faqat shularni ko'radi, taklif matni ham shular haqida. Rad etilmaydi: qolganlar
 // "Arizalar"da kutib turadi, nomzodga hech narsa bormaydi.
 const matchScore = require('../services/matchScore');
-const rusLevel = raw => { const m = /Rus tilini[^:\n]*:\s*([^\n]+)/.exec(String(raw || '')); return m ? m[1].trim() : ''; };
 
 router.get('/leads/:clientId/apps', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
@@ -223,37 +222,57 @@ router.get('/leads/:clientId/apps', guard, asyncHandler(async (req, res) => {
   if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
   const apps = await Application.find({ agencyId, clientId: c.id, state: { $ne: 'rejected' }, isTest: { $ne: true } },
     'id candidateId vacancyId state recommendedAt screen createdAt').lean();
-  const [cands, vs, elsewhere] = await Promise.all([
+  const [cands, vs, others] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(apps.map(a => a.candidateId))] } },
-      'id fullName phone age location role desiredPosition experienceYears experienceMonths workHistory salaryExpectation shift education rawText languages tgChatId tgState voiceIntro publicCode').lean(),
+      'id fullName phone age location role desiredPosition experienceYears experienceMonths workNone workHistory salaryExpectation shift education rawText languages tgChatId tgState voiceIntro publicCode hasPhoto createdAt').lean(),
     Vacancy.find({ agencyId, clientId: c.id }, 'id title role status minExp salaryFrom salaryTo salaryPeriod salaryCurrency salaryText location landmark shift schedule requirements').lean(),
-    // Shu odam boshqa ish beruvchiga ham tavsiya qilinganmi — bitta odamni 4 joyga yubormaslik uchun
-    Application.find({ agencyId, candidateId: { $in: apps.map(a => a.candidateId) }, clientId: { $ne: c.id }, recommendedAt: { $ne: null },
-      state: { $ne: 'rejected' } }, 'candidateId clientId').lean()
+    // Shu odamning boshqa arizalari (boshqa ish beruvchilarga) — bitta odamni 4 joyga yubormaslik uchun
+    Application.find({ agencyId, candidateId: { $in: apps.map(a => a.candidateId) }, clientId: { $ne: c.id }, state: { $ne: 'rejected' },
+      isTest: { $ne: true } }, 'candidateId clientId vacancyId recommendedAt state').lean()
   ]);
-  const otherClients = await Client.find({ agencyId, id: { $in: [...new Set(elsewhere.map(e => e.clientId))] } }, 'id name').lean();
-  const CN = Object.fromEntries(otherClients.map(x => [x.id, x.name]));
+  const [otherClients, otherVacs] = await Promise.all([
+    Client.find({ agencyId, id: { $in: [...new Set(others.map(e => e.clientId))] } }, 'id name').lean(),
+    Vacancy.find({ agencyId, id: { $in: [...new Set(others.map(e => e.vacancyId))] } }, 'id title').lean()
+  ]);
+  const CN = Object.fromEntries(otherClients.map(x => [x.id, x.name])), VN = Object.fromEntries(otherVacs.map(x => [x.id, x.title]));
   const C = Object.fromEntries(cands.map(x => [x.id, x])), V = Object.fromEntries(vs.map(x => [x.id, x]));
+  const roleTx = r => (r ? (/^role\./.test(I18N.t('uz', 'role.' + r)) ? r : I18N.t('uz', 'role.' + r)) : '');
   const items = apps.map(a => {
     const k = C[a.candidateId] || {}, v = V[a.vacancyId] || {};
-    const r = k.id && v.id ? matchScore.score(k, v, a.screen || {}) : { score: null, parts: [] };
+    // Talablar (matchScore.checks): ball emas — vakansiya talabi va nomzod javobi yonma-yon
+    const cells = k.id && v.id ? matchScore.checks(k, v, a.screen || {}) : [];
+    const oth = others.filter(e => e.candidateId === a.candidateId);
     return {
-      appId: a.id, vacancyId: a.vacancyId, vacancy: v.title || '', state: a.state, recommendedAt: a.recommendedAt || null,
-      score: r.score, why: r.parts.map(p => ({ ok: p.ok, t: I18N.t('uz', 'ms.' + p.k, p.v) })),
-      cand: { id: k.id, name: k.fullName || '', phone: k.phone || '', age: k.age || null, location: k.location || '',
-        role: k.desiredPosition || k.role || '', expY: k.experienceYears || 0, expM: k.experienceMonths || 0,
-        work: (k.workHistory || []).map(w => [w.other || (w.role ? (/^role\./.test(I18N.t('uz', 'role.' + w.role)) ? w.role : I18N.t('uz', 'role.' + w.role)) : ''), w.place || w.company,
-          w.dur ? I18N.t('uz', 'ank.w.dur.' + w.dur) : (w.periodText || '')].filter(Boolean).join(', ')).slice(0, 3),
-        rus: rusLevel(k.rawText), edu: k.education || '', salary: k.salaryExpectation || '', shift: k.shift || '',
-        bot: !!k.tgChatId && k.tgState !== 'blocked', voice: !!(k.voiceIntro && k.voiceIntro.fileId) },
-      elsewhere: [...new Set(elsewhere.filter(e => e.candidateId === a.candidateId).map(e => CN[e.clientId] || ''))].filter(Boolean)
+      appId: a.id, vacancyId: a.vacancyId, vacancy: v.title || '', state: a.state, recommendedAt: a.recommendedAt || null, at: a.createdAt,
+      cells, bad: cells.filter(x => x.st === 'bad').length, warn: cells.filter(x => x.st === 'warn').length,
+      flags: matchScore.flags(k, a.screen || {}),
+      cand: { id: k.id, name: k.fullName || '', phone: k.phone || '', age: k.age || null, location: String(k.location || '').replace(/^Toshkent,\s*/, ''),
+        role: k.desiredPosition || roleTx(k.role) || '', photo: !!k.hasPhoto, voice: !!(k.voiceIntro && k.voiceIntro.fileId),
+        work: (k.workHistory || []).map(w => ({ role: w.other || roleTx(w.role) || w.position || '', place: w.place || w.company || '',
+          dur: w.dur ? I18N.t('uz', 'ank.w.dur.' + w.dur) : (w.periodText || '') })),
+        edu: k.education || '', salary: k.salaryExpectation || '',
+        // Anketa javoblari — so'zma-so'z (ism va tug'ilgan sana takrorlanmaydi)
+        answers: String(k.rawText || '').split('\n').map(l => l.split(/:\s(.+)/)).filter(p => p[1] && !/Ism va familiya|Tug'ilgan sana|Qayerda ishlagansiz/i.test(p[0]))
+          .map(p => ({ q: p[0].trim(), a: p[1].trim() })).slice(0, 10) },
+      others: oth.map(e => ({ client: CN[e.clientId] || '', vacancy: VN[e.vacancyId] || '', sent: !!e.recommendedAt || e.state === 'shortlisted' }))
     };
-  }).sort((x, y) => (!!y.recommendedAt - !!x.recommendedAt) || ((y.score || 0) - (x.score || 0)));
+  }).sort((x, y) => (x.bad - y.bad) || (x.warn - y.warn) || (x.flags.filter(f => f.st === 'bad').length - y.flags.filter(f => f.st === 'bad').length));
+  // Ustun sarlavhasi — vakansiya talabi (oylikka keltirilgan maosh, rus tili darajasi, boshqa til)
+  const mlnTx = n => (Math.round(n / 1e5) / 10).toString().replace('.', ',');
+  const head = v => {
+    const n = matchScore.needs(v);
+    return { exp: n.exp ? n.exp + '+ yil' : 'shart emas', rus: n.rus === 3 ? 'erkin / mukammal' : n.rus ? 'bilishi kerak' : '',
+      other: n.other, time: n.schedule || ({ kunduzgi: 'kunduzgi', kechki: 'kechki' }[n.shift] || ''),
+      salary: n.salHi ? (n.salLo && n.salLo !== n.salHi ? mlnTx(n.salLo) + '–' + mlnTx(n.salHi) : mlnTx(n.salHi)) + ' mln/oy' : '',
+      place: [v.location, v.landmark].filter(Boolean).join(', ') };
+  };
+  const cl = await Client.findOne({ agencyId, id: c.id }, 'phone note invitedAt credits').lean();
+  const tgm = /Telegram:\s*(@\w{4,})/.exec((cl && cl.note) || '');
   res.json({
-    client: { id: c.id, name: c.name, linked: !!c.tgChatId },
+    client: { id: c.id, name: c.name, linked: !!c.tgChatId, phone: (cl && cl.phone) || '', telegram: tgm ? tgm[1] : '' },
     vacancies: vs.filter(v => v.status === 'open').map(v => ({ id: v.id, title: v.title, salary: vac.salaryText(v, 'uz'),
-      schedule: v.schedule || '', location: [v.location, v.landmark].filter(Boolean).join(', '), minExp: v.minExp || 0,
-      requirements: (v.requirements || []).slice(0, 5) })),
+      schedule: v.schedule || '', place: [v.location, v.landmark].filter(Boolean).join(', '),
+      head: head(v), requirements: (v.requirements || []).slice(0, 6) })),
     items
   });
 }));

@@ -106,6 +106,22 @@ test('moslik sabablari: boshqa lavozim "✗ Lavozimi boshqa", 6 oy tajriba "6 oy
   assert.ok(t(ms.score({ role: 'ofitsiant', experienceYears: 2 }, { role: 'ofitsiant' })).includes('2+ yil tajriba'));
 });
 
+test('talablar tekshiruvi: rus tili talabi, shu lavozimdagi tajriba, tungi smenaga uzoq yo\'l, "Tajribasiz" anketasi', () => {
+  const ms = require('../src/services/matchScore');
+  const v = { role: 'ofitsiant', minExp: 0, requirements: ['Rus tilini mukammal bilish'], salaryFrom: 320000, salaryPeriod: 'day',
+    shift: 'kechki', schedule: '6/1, 15:00–03:00', location: 'Yunusobod' };
+  const k = (c, key) => ms.checks(c, v).find(x => x.k === key);
+  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Bilmayman' }, 'rus').st, 'bad', 'ball buni ko\'rmasdi (94)');
+  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Tushunaman, gaplasha olaman' }, 'rus').st, 'warn');
+  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Erkin gaplashaman' }, 'rus').st, 'ok');
+  assert.deepEqual(k({ role: 'ofitsiant', workHistory: [{ role: 'ofitsiant', place: 'Yurta', dur: 'y1_3' }] }, 'exp'), { k: 'exp', have: '1–3 yil', st: 'ok' });
+  assert.equal(k({ role: 'ofitsiant', experienceYears: 3, workNone: true }, 'exp').have, 'tajribasiz', 'anketada "Tajribasiz" — 3 yil emas');
+  assert.equal(k({ role: 'ofitsiant', location: 'Toshkent, Sergeli' }, 'place').st, 'bad', '03:00 da tugaydigan ishga Sergelidan');
+  assert.equal(k({ role: 'ofitsiant', location: 'Toshkent, Shayxontohur' }, 'place').st, 'ok', 'qo\'shni tuman');
+  assert.equal(k({ role: 'ofitsiant', salaryExpectation: "12 mln so'mdan ortiq" }, 'salary').st, 'bad', 'kunlik 320 ming x26 = 8,3 mln');
+  assert.ok(ms.flags({ age: 17 }).some(f => f.st === 'bad'), '18 yoshga to\'lmagan');
+});
+
 test('"Javob bermadi": nomzodga xabar va tugma; "Hozir gaplasha olaman" — navbat boshida, agentlikka xabar', async () => {
   await M.Candidate.create({ id: 'c2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', source: 'hh' });
   await M.Application.create({ id: 'b1', agencyId: A, candidateId: 'c2', vacancyId: 'v1', clientId: 'k1', state: 'new' });

@@ -38,7 +38,7 @@
       { href: '/tolovlar.html', l: 'To\'lovlar', ic: 'card', n: 'ordersPending', nTitle: 'tasdiq kutayotgan tarif so\'rovlari', hot: true },
       { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase',
         n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
-      { href: '/tashqi.html', l: 'Tashqi vakansiyalar', ic: 'globe' },
+      { href: '/tashqi.html', also: ['/tanlov.html'], l: 'Tashqi vakansiyalar', ic: 'globe' },
       { href: '/taklif.html', l: 'Taklif navbati', ic: 'send' },
       { href: '/analitika.html', l: 'Analitika', ic: 'chart' },
       { href: '/suhbatlar.html', l: 'Suhbatlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar' }

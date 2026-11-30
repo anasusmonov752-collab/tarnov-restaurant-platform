@@ -106,38 +106,6 @@ button,input,textarea,select{font-family:inherit}
 .pr-s a{color:var(--ink)}
 .pr-a{display:flex;gap:6px;flex-shrink:0}
 .ed input[type=datetime-local]{font-size:16px}
-/* Nomzodlarni tanlash (tavsiya): chapda vakansiya talablari, o'ngda arizachilar — har biri bitta qator */
-.dlg .box.wide{max-width:960px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:0;overflow:hidden}
-.rc-h{padding:18px 22px 12px;border-bottom:1px solid var(--line)}
-.rc-h h3{margin-bottom:2px}
-.rc-h .sub{font-size:13px;color:var(--muted)}
-.rc-b{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
-.rc-v{border-right:1px solid var(--line);background:var(--soft);overflow-y:auto;padding:14px 16px}
-.rc-v .vq{padding:10px 0;border-bottom:1px dashed var(--line);cursor:pointer}
-.rc-v .vq:last-child{border-bottom:0}
-.rc-v .vq b{display:block;font-size:14px;margin-bottom:3px}
-.rc-v .vq.on b{color:var(--gold)}
-.rc-v .vq div{font-size:12.5px;color:#475569;line-height:1.45}
-.rc-v .vq ul{margin:4px 0 0 14px;font-size:12.5px;color:#475569;line-height:1.45}
-.rc-l{overflow-y:auto;padding:4px 22px}
-.rc{display:grid;grid-template-columns:22px minmax(0,1fr) 56px;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
-.rc:last-child{border-bottom:0}
-.rc input{width:18px;height:18px;margin-top:2px;accent-color:var(--gold);cursor:pointer}
-.rc.on{background:rgba(37,99,235,.05);box-shadow:-22px 0 0 rgba(37,99,235,.05),22px 0 0 rgba(37,99,235,.05)}
-.rc-n{font-size:14.5px;font-weight:600;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
-.rc-n .rs{font-size:12.5px;font-weight:500;color:var(--gold);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.rc-f{font-size:13px;color:#334155;margin-top:3px;line-height:1.45}
-.rc-f .k{color:var(--muted)}
-.rc-w{font-size:12.5px;margin-top:4px;line-height:1.5}
-.rc-w .no{color:var(--danger)}
-.rc-w .ok{color:var(--ok)}
-.rc-x{font-size:12.5px;margin-top:5px;padding:4px 8px;border-radius:6px;background:rgba(217,142,43,.12);color:#8A5310;display:inline-block}
-.rc-s{font-size:20px;font-weight:700;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
-.rc-s small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:3px}
-.rc-ft{display:flex;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--line);background:#fff}
-.rc-ft .sp{flex:1;font-size:13.5px;color:var(--muted)}
-.rc-ft .sp b{color:var(--ink)}
-@media(max-width:760px){ .rc-b{grid-template-columns:minmax(0,1fr);overflow-y:auto} .rc-v{border-right:0;border-bottom:1px solid var(--line);overflow:visible} .rc-l{overflow:visible;padding:4px 16px} .rc-h{padding:16px} .rc-ft{padding:12px 16px} }
 @media(max-width:760px){ .pr{flex-wrap:wrap} .pr-a{width:100%} }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
 @media(max-width:760px){ .main{padding:14px 16px 110px} .cols{grid-template-columns:minmax(0,1fr)} .ed .r2{grid-template-columns:minmax(0,1fr)} .topbar{flex-wrap:wrap} }
@@ -208,7 +176,8 @@ function renderLeads(){
         ${r.recommended ? `<button class="btn ${r.todo ? '' : 'btn-p'}" data-inv="${esc(r.id)}">Taklif matni</button>` : ''}</div>
     </div>`;
   }).join('');
-  document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recommend(b.dataset.rec));
+  // Nomzod tanlash — alohida sahifa (Huntflow kabi uch ustun)
+  document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { location.href = '/tanlov.html?c=' + encodeURIComponent(b.dataset.rec); });
   document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invite(b.dataset.inv));
   document.querySelectorAll('[data-sch]').forEach(b => b.onclick = () => schedule(b.dataset.cl, b.dataset.sch));
   document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decline(b.dataset.cl, b.dataset.dec));
@@ -297,86 +266,6 @@ function decline(cl, k){
       $('dlg').classList.remove('on'); toastMsg('Saqlandi'); load();
     } catch(e){ $('dOk').disabled = false; toastMsg(e.message); }
   };
-  $('dlg').classList.add('on');
-}
-// Nomzodlarni tanlash: mijoz Mini App'da FAQAT tanlanganlarni ko'radi (qolganlar rad etilmaydi, nomzodga xabar yo'q)
-const expTx = c => c.expM >= 12 ? Math.floor(c.expM / 12) + ' yil tajriba' : c.expM ? c.expM + ' oy tajriba' : c.expY ? c.expY + ' yil tajriba' : 'tajribasiz';
-async function recommend(id){
-  let d;
-  try { d = await api('/api/ext/leads/' + encodeURIComponent(id) + '/apps'); }
-  catch(e){ toastMsg(e.message); return; }
-  const orig = new Set(d.items.filter(x => x.recommendedAt).map(x => x.appId));
-  const sel = new Set(orig);
-  const locked = new Set(d.items.filter(x => x.state === 'shortlisted').map(x => x.appId));
-  let vf = d.vacancies.length > 1 ? '' : (d.vacancies[0] || {}).id || '';
-  const people = () => new Set(d.items.filter(x => sel.has(x.appId)).map(x => x.cand.id)).size;
-  const row = x => {
-    const c = x.cand, on = sel.has(x.appId), lock = locked.has(x.appId);
-    const why = x.why.filter(w => w.ok !== null && w.ok !== undefined)
-      .map(w => `<span class="${w.ok ? 'ok' : 'no'}">${w.ok ? '✓' : '✗'} ${esc(w.t)}</span>`).join(' &nbsp;');
-    const facts = [c.rus ? `<span class="k">Rus tili:</span> ${esc(c.rus)}` : '', c.salary ? `<span class="k">Maosh:</span> ${esc(c.salary)}` : '',
-      c.edu ? esc(c.edu) : ''].filter(Boolean).join(' · ');
-    return `<label class="rc${on ? ' on' : ''}">
-      <input type="checkbox" data-a="${esc(x.appId)}"${on ? ' checked' : ''}${lock ? ' disabled' : ''}>
-      <div>
-        <div class="rc-n">${esc(c.name || 'Nomsiz')}${c.age ? `, ${c.age} yosh` : ''}<span style="font-weight:400;color:var(--muted);font-size:13px">${esc((c.location || '').replace(/^Toshkent,\s*/, ''))}</span>
-          <span class="rs" data-resume="${esc(c.id)}">Rezyume</span></div>
-        <div class="rc-f">${[vf ? '' : `<b>${esc(x.vacancy)}</b>`,
-          c.role && (vf || c.role.toLowerCase() !== x.vacancy.toLowerCase()) ? esc(c.role) : '', expTx(c)].filter(Boolean).join(' · ')}${c.work.length ? ' — ' + esc(c.work.join('; ')) : ''}</div>
-        ${facts ? `<div class="rc-f">${facts}</div>` : ''}
-        ${why ? `<div class="rc-w">${why}</div>` : ''}
-        ${lock ? '<span class="rc-x" style="background:rgba(46,158,91,.12);color:#1E7A46">Mijoz suhbatga chaqirgan</span>' : ''}
-        ${x.elsewhere.length ? `<span class="rc-x">Boshqa joyga ham tanlangan: ${esc(x.elsewhere.join(', '))}</span>` : ''}
-        ${!c.bot ? '<span class="rc-x" style="background:#F1F5F9;color:#475569">Botda yo\'q</span>' : ''}
-      </div>
-      <div class="rc-s">${x.score == null ? '—' : x.score}<small>moslik</small></div>
-    </label>`;
-  };
-  const draw = () => {
-    const items = d.items.filter(x => !vf || x.vacancyId === vf);
-    $('dlgBox').className = 'box wide';
-    $('dlgBox').innerHTML = `<div class="rc-h"><h3>${esc(d.client.name)} — nomzodlarni tanlash</h3>
-        <div class="sub">Mijoz faqat belgilanganlarni ko'radi. Qolganlar rad etilmaydi — «Arizalar»da qoladi, nomzodga xabar bormaydi.</div></div>
-      <div class="rc-b">
-        <div class="rc-v">${d.vacancies.length > 1 ? `<div class="vq${vf ? '' : ' on'}" data-vf=""><b>Hammasi</b><div>${d.items.length} ta ariza</div></div>` : ''}
-          ${d.vacancies.map(v => `<div class="vq${vf === v.id ? ' on' : ''}" data-vf="${esc(v.id)}"><b>${esc(v.title)}</b>
-            <div>${esc([v.salary, v.schedule].filter(Boolean).join(' · '))}</div>
-            ${v.location ? `<div>${esc(v.location)}</div>` : ''}
-            <div>${v.minExp ? v.minExp + '+ yil tajriba' : 'Tajriba shart emas'} · ${d.items.filter(x => x.vacancyId === v.id).length} ta ariza</div>
-            ${v.requirements.length ? `<ul>${v.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
-        </div>
-        <div class="rc-l">${items.length ? items.map(row).join('') : '<div class="empty" style="margin:14px 0">Bu vakansiyaga ariza yo\'q</div>'}</div>
-      </div>
-      <div class="rc-ft"><div class="sp">Tanlangan: <b>${people()} ta nomzod</b></div>
-        <button class="btn btn-q" id="rcX">Bekor</button><button class="btn btn-p" id="rcOk">Saqlash</button></div>`;
-    $('dlgBox').querySelectorAll('[data-vf]').forEach(b => b.onclick = () => { vf = b.dataset.vf; draw(); });
-    $('dlgBox').querySelectorAll('[data-a]').forEach(b => b.onchange = () => {
-      b.checked ? sel.add(b.dataset.a) : sel.delete(b.dataset.a);
-      b.closest('.rc').classList.toggle('on', b.checked);
-      $('dlgBox').querySelector('.rc-ft .sp b').textContent = people() + ' ta nomzod';
-    });
-    // Rezyume havolasi qatorni belgilamasin
-    $('dlgBox').querySelectorAll('.rs').forEach(s => s.addEventListener('click', e => e.preventDefault()));
-    $('rcX').onclick = close;
-    $('rcOk').onclick = save;
-  };
-  const close = () => { $('dlg').classList.remove('on'); $('dlgBox').className = 'box'; };
-  const save = async () => {
-    const add = [...sel].filter(a => !orig.has(a)), del = [...orig].filter(a => !sel.has(a));
-    if (!add.length && !del.length) { close(); return; }
-    $('rcOk').disabled = true;
-    try {
-      let told = false;
-      if (add.length) told = (await api('/api/ext/leads/' + encodeURIComponent(id) + '/recommend', { method: 'POST', body: JSON.stringify({ appIds: add, on: true }) })).clientNotified;
-      if (del.length) await api('/api/ext/leads/' + encodeURIComponent(id) + '/recommend', { method: 'POST', body: JSON.stringify({ appIds: del, on: false }) });
-      close();
-      await load();
-      // Mijoz botni hali ochmagan — keyingi qadam taklif matnini yuborish
-      if (!d.client.linked && sel.size) invite(id);
-      else toastMsg(told ? 'Saqlandi · mijozga yangi nomzodlar haqida xabar ketdi' : 'Saqlandi');
-    } catch(e){ $('rcOk').disabled = false; toastMsg(e.message); }
-  };
-  draw();
   $('dlg').classList.add('on');
 }
 async function invite(id){
@@ -627,7 +516,7 @@ $('bCollect').onclick = async () => {
   try { await api('/api/ext/collect', { method: 'POST', body: '{}' }); toastMsg('Yig\'ish boshlandi'); setTimeout(load, 1500); }
   catch(e){ toastMsg(e.message); }
 };
-$('dlg').onclick = e => { if (e.target === $('dlg')) { $('dlg').classList.remove('on'); $('dlgBox').className = 'box'; } };
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').classList.remove('on'); };
 $('auto').onchange = async e => {
   const on = e.target.checked;
   try {

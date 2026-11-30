@@ -2137,3 +2137,8 @@ hh nomi bilinmasin — bu bizning platforma; chalkash emas, mos tushadiganini o'
   **Jonli va Telegramda HALI SINALMAGAN.** Taklif matni (siz yuboradigan) qo'shimcha nomzodlarni sanamaydi — faqat arizachilar.
 - **Jonli: 26d89d7** (`tanlov.html` "Bazadan qo'shimcha", Mini App ilmoq bloki, `/leads/:id/base|offer` himoyalangan — 401).
   **Telegramda HALI SINALMAGAN.**
+- **Taklif matni qisqa ilmoq (Anas: "jalb qilmayapti, nomzodlarni ketma-ket yozibsan"):** nomzodlar ro'yxati olib
+  tashlandi. Endi: "E'lonlaringizga TalentHub platformasida nomzodlar ariza qoldirdi: «Xostess» — 9 ta, «Ofitsiant» —
+  16 ta. Eng mos N tasini saralab qo'ydik — rezyumelari tayyor, suhbatni o'zimiz kelishib beramiz. 👉 Nomzodlarni
+  ko'rish: <havola>" (`inv.msgOne`/`inv.msgMany`/`inv.vacLine`; sonlar bazadan — rad etilmagan arizalar). Shaxsiy xabarda
+  tugma qo'yib bo'lmaydi — havola oxirida turadi, Telegram uning ostida bot kartasini ("Botni ochish") o'zi chiqaradi.

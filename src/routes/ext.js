@@ -193,21 +193,20 @@ router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
   c.invitedAt = new Date();
   await c.save();
   const link = tg.deepLink(await tg.platformUsername(), 'client_' + c.tgLinkToken);
-  const cands = (await Candidate.find({ restaurantId: agencyId, id: { $in: apps.map(a => a.candidateId) } },
-    'id role desiredPosition experienceYears age location').lean())
-    .sort((x, y) => apps.findIndex(a => a.candidateId === x.id) - apps.findIndex(a => a.candidateId === y.id));
-  const vs = await Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } }, 'id title role shift ru').lean();
-  const vTitle = lang => vs.map(v => vac.titleFor(v, lang)).join(I18N.t(lang, 'inv.and'));
-  // Nomzod qatori — ism va telefonsiz (kontakt Mini App'da, agentlik orqali)
-  const line = (lang, k) => '• ' + [I18N.t(lang, 'role.' + (k.role || 'other')),
-    k.experienceYears ? I18N.t(lang, 'inv.exp', { n: k.experienceYears }) : I18N.t(lang, 'inv.noExp'),
-    k.age ? I18N.t(lang, 'inv.age', { n: k.age }) : '', I18N.place ? I18N.place(k.location || '', lang) : (k.location || '')]
-    .filter(Boolean).join(', ');
-  const text = lang => I18N.t(lang, vs.length > 1 ? 'inv.msgRecN' : 'inv.msgRec', {
-    v: vTitle(lang), n: cands.length,
-    x: cands.slice(0, 8).map(k => line(lang, k)).join('\n') + (cands.length > 8 ? '\n' + I18N.t(lang, 'inv.more', { n: cands.length - 8 }) : ''),
-    link
-  });
+  // Qisqa ilmoq (Anas, 2026-11-30: "nomzodlarni ketma-ket yozibsan, tushunarsiz"): nomzodlar ro'yxati YO'Q —
+  // qaysi e'longa nechta odam ariza bergani (bazadan) va saralanganlar soni; oxirida havola — Telegram uning ostida
+  // botning kartasini va "Botni ochish" tugmasini o'zi chiqaradi (shaxsiy xabarda tugma qo'yib bo'lmaydi)
+  const people = new Set(apps.map(a => a.candidateId)).size;
+  const vids = [...new Set(apps.map(a => a.vacancyId))];
+  const [vs, allApps] = await Promise.all([
+    Vacancy.find({ agencyId, id: { $in: vids } }, 'id title role shift ru').lean(),
+    Application.find({ agencyId, clientId: c.id, vacancyId: { $in: vids }, state: { $ne: 'rejected' }, isTest: { $ne: true } }, 'vacancyId').lean()
+  ]);
+  const applied = id => allApps.filter(a => a.vacancyId === id).length;
+  const text = lang => vs.length === 1
+    ? I18N.t(lang, 'inv.msgOne', { v: vac.titleFor(vs[0], lang), a: applied(vs[0].id), n: people, link })
+    : I18N.t(lang, 'inv.msgMany', { n: people, link,
+      x: vs.map(v => I18N.t(lang, 'inv.vacLine', { v: vac.titleFor(v, lang), a: applied(v.id) })).join('\n') });
   const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
   res.json({ link, phone: c.phone || '', telegram: tgm ? tgm[1] : '', text: { uz: text('uz'), ru: text('ru') } });
 }));

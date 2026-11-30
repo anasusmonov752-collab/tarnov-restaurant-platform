@@ -79,11 +79,12 @@ test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; tak
   assert.equal((await call(R.leads, {})).j.items[0].recommended, 2);
   const inv = await call(R.invite, { params: { clientId: 'cl1' } });
   assert.match(inv.j.link, /^https:\/\/t\.me\/TalentHubUzBot\?start=client_/);
-  assert.match(inv.j.text.uz, /«Xostess» e'loningizga ariza qoldirganlar orasidan sizga eng mos 2 ta nomzodni tanladik/);
-  assert.doesNotMatch(inv.j.text.uz, /22 yosh/, 'tanlanmagan nomzod matnda yo\'q');
-  assert.match(inv.j.text.uz, /Xostess, 2 yil tajriba, 23 yosh, Yunusobod/);
+  // Qisqa ilmoq: nechta ariza (bazadan — 3), saralangan (2), havola oxirida; nomzodlar ro'yxati YO'Q
+  assert.match(inv.j.text.uz, /«Xostess» e'loningizga TalentHub platformasida 3 ta nomzod ariza qoldirdi\. Eng mos 2 tasini saralab qo'ydik/);
+  assert.match(inv.j.text.uz, /👉 Nomzodlarni ko'rish: https:\/\/t\.me\/TalentHubUzBot\?start=client_\S+$/, 'havola oxirida — Telegram kartasi chiqadi');
+  assert.doesNotMatch(inv.j.text.uz, /yosh|tajriba,|•/, 'nomzodlar ro\'yxati yo\'q');
   assert.doesNotMatch(inv.j.text.uz, /Dilnoza|998901112233/, 'kontaktgacha ism va telefon yo\'q');
-  assert.match(inv.j.text.ru, /мы отобрали самых подходящих кандидатов \(2\)/);
+  assert.match(inv.j.text.ru, /откликнулись кандидаты: 3\. Самых подходящих \(2\)/);
   assert.doesNotMatch(inv.j.text.uz + inv.j.text.ru, /bepul|бесплатно/, '"3 tasi bepul" yozilmaydi (Anas, 2026-11-30)');
   assert.ok((await M.Client.findOne({ id: 'cl1' }).lean()).invitedAt);
 });
@@ -268,7 +269,7 @@ test('ikki vakansiyali potensial mijoz: salomda ikkala vakansiya, odamlar soni; 
     { id: 'b2', agencyId: A, clientId: 'cl3', candidateId: 'k9', vacancyId: V2, state: 'new', recommendedAt: new Date() },
     { id: 'b3', agencyId: A, clientId: 'cl3', candidateId: 'k9', vacancyId: V1, state: 'new', recommendedAt: new Date() }]);
   const inv = await call(R.invite, { params: { clientId: 'cl3' } });
-  assert.match(inv.j.text.uz, /«Ofitsiant» va «Xostess» e'lonlaringizga/);
+  assert.match(inv.j.text.uz, /«Ofitsiant» — 2 ta nomzod\n«Xostess» — 1 ta nomzod\n\nEng mos 2 tasini saralab qo'ydik/, 'har e\'longa nechta ariza, 2 odam');
   sent = [];
   await new Promise((resolve, reject) => {
     const res = { json() { return this; }, status() { return this; } };

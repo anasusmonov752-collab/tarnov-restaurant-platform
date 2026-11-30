@@ -83,7 +83,8 @@ test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; tak
   assert.doesNotMatch(inv.j.text.uz, /22 yosh/, 'tanlanmagan nomzod matnda yo\'q');
   assert.match(inv.j.text.uz, /Xostess, 2 yil tajriba, 23 yosh, Yunusobod/);
   assert.doesNotMatch(inv.j.text.uz, /Dilnoza|998901112233/, 'kontaktgacha ism va telefon yo\'q');
-  assert.match(inv.j.text.ru, /Первые 3 кандидата — бесплатно/);
+  assert.match(inv.j.text.ru, /мы отобрали самых подходящих кандидатов \(2\)/);
+  assert.doesNotMatch(inv.j.text.uz + inv.j.text.ru, /bepul|бесплатно/, '"3 tasi bepul" yozilmaydi (Anas, 2026-11-30)');
   assert.ok((await M.Client.findOne({ id: 'cl1' }).lean()).invitedAt);
 });
 
@@ -101,7 +102,9 @@ test('havola bosildi: faol, 3 ta bepul nomzod, "Nomzodlarni ko\'rish" shu vakans
   assert.equal(after1.credits, 3, '3 ta bepul nomzod');
   assert.equal(after1.tgChatId, '555');
   const m = sent.find(x => x.chat === '555');
-  assert.match(m.text, /sizga mos 2 ta nomzodni tanladik/);
+  assert.match(m.text, /^Assalomu alaykum, EFENDI! Bu — TalentHub/, 'nomi bilan salom');
+  assert.match(m.text, /Sizga eng mos 2 tasini tanladik/);
+  assert.doesNotMatch(m.text, /bepul/);
   assert.match(m.opts.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/miniapp\\.html\\?apps=' + VID + '$'));
   assert.ok(sent.some(x => x.chat === '900' && /Potensial mijoz havolani ochdi/.test(x.text)));
 });
@@ -231,6 +234,6 @@ test('ikki vakansiyali potensial mijoz: salomda ikkala vakansiya, odamlar soni; 
       res, e => (e ? reject(e) : resolve())).then(resolve, reject);
   });
   const m = sent.find(x => x.chat === '556');
-  assert.match(m.text, /«Ofitsiant» va «Xostess» e'lonlaringizga ariza qoldirganlardan sizga mos 2 ta nomzodni/, '3 ariza, 2 odam');
+  assert.match(m.text, /«Ofitsiant» va «Xostess» e'lonlaringizga platformamizda nomzodlar ariza qoldirgan\. Sizga eng mos 2 tasini/, '3 ariza, 2 odam');
   assert.match(m.opts.reply_markup.inline_keyboard[0][0].web_app.url, /\/miniapp\.html\?apps=all$/, 'bitta vakansiyaga filtrlanmaydi');
 });

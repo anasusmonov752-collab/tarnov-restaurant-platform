@@ -2109,3 +2109,8 @@ shu javoblar bilan bosildi. Topilgan va tuzatilgan:
   (aniq muddat); "Suhbatga chaqirish" -> `pick` + "Qabul qilindi. HR..." ; "Kerak emas" — tasdiq bilan.
 - Test `leads.test` (+1, ikki vakansiya), jami 322. Haqiqiy mijozlar ro'yxati (kimga yuborilgan) panel sessiyasisiz
   ko'rilmadi.
+- **Birinchi xabar (Anas):** "Assalomu alaykum, {mijoz nomi}! Bu — TalentHub, ishga joylash platformasi. Sizning «...»
+  e'loningizga platformamizda nomzodlar ariza qoldirgan. Sizga eng mos N tasini tanladik. Ko'rish uchun pastdagi tugmani
+  bosing." — "3 tasi bepul" YO'Q (taklif matnida ham). "Suhbatga chaqirish"dan keyin: "Qabul qilindi. Endi biz nomzod
+  bilan bog'lanamiz, tafsilotlarni kelishamiz va suhbat vaqtini sizga shu yerda yuboramiz." Bepul 3 ta (trial) o'zi
+  qoladi — faqat matnda aytilmaydi. Start tugmasini Telegram avtomatik bosmaydi (anketa havolasida ham shunday).

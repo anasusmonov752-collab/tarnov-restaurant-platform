@@ -210,7 +210,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           const vs = vids.length ? await Vacancy.find({ agencyId: cl.agencyId, id: { $in: vids } }, 'id title role shift ru').lean() : [];
           const people = new Set(apps.map(a => a.candidateId)).size;
           const fresh = await Client.findOne({ _id: cl._id }, 'credits').lean();
-          const text = T(lang, vs.length > 1 ? 'inv.helloRecN' : vs.length ? 'inv.helloRec' : 'inv.helloNoApps', { n: people,
+          const text = T(lang, vs.length > 1 ? 'inv.helloRecN' : vs.length ? 'inv.helloRec' : 'inv.helloNoApps', { n: people, name: cl.name,
             v: vs.map(v => vac.titleFor(v, lang)).join(T(lang, 'inv.and')), bal: (fresh && fresh.credits) || 0 });
           const base = publicBase(req);
           await tg.sendMessage(token, chatId, text, { reply_markup: { inline_keyboard: [[{ text: T(lang, 'inv.open'),

@@ -2135,3 +2135,5 @@ hh nomi bilinmasin — bu bizning platforma; chalkash emas, mos tushadiganini o'
 - `matchScore.rusOf` rezyumedagi til qatorini ham o'qiydi ("Русский — Родной" -> erkin, "Basic" -> boshlang'ich).
 - Test `leads.test` (+1 to'liq oqim), jami 323. Lokal ko'rinish: panel (kompyuter), Mini App (telefon).
   **Jonli va Telegramda HALI SINALMAGAN.** Taklif matni (siz yuboradigan) qo'shimcha nomzodlarni sanamaydi — faqat arizachilar.
+- **Jonli: 26d89d7** (`tanlov.html` "Bazadan qo'shimcha", Mini App ilmoq bloki, `/leads/:id/base|offer` himoyalangan — 401).
+  **Telegramda HALI SINALMAGAN.**

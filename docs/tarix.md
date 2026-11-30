@@ -2067,3 +2067,5 @@ eng tepada); ikki vakansiya bitta ro'yxatda; hamma qatorda bir xil yashil belgil
   vaqti, grafik, maosh, vazifalar, talablar — har biri alohida, manzil) va har bandga rezyumedan javob. Qizil faqat
   haqiqiy to'siq (lavozim / talab qilingan tajriba / talab qilingan tilni bilmaydi). Maosh HECH QACHON qizil emas —
   "kelishiladi" izohi; yo'l va vaqt — "telefonda aniqlang". Eski `checks/needs` olib tashlandi.
+- **Jonli: b29d355** (birinchi urinish CI'da yiqildi — `leads.test` tanlanganlar tartibiga bog'langan edi, tuzatildi).
+  /ping, `tanlov.html`, API 401 tekshirildi. Panel sessiyasi yo'q — haqiqiy ma'lumot bilan ochib ko'rilmadi.

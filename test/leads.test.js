@@ -21,12 +21,15 @@ before(async () => {
   const h = (m, p) => { const l = ext.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
   R.leads = h('get', '/leads'); R.invite = h('post', '/leads/:clientId/invite');
   R.sched = h('post', '/leads/:clientId/schedule'); R.decline = h('post', '/leads/:clientId/decline');
+  R.apps = h('get', '/leads/:clientId/apps'); R.rec = h('post', '/leads/:clientId/recommend');
   const t = require('../src/routes/telegram');
   const lw = t.stack.find(x => x.route && x.route.path === '/webhook/:secret');
   hook = lw.route.stack[lw.route.stack.length - 1].handle;
   const ma = require('../src/routes/miniapp');
   const la = ma.stack.find(x => x.route && x.route.path === '/applications/:id/:action');
   R.act = la.route.stack[la.route.stack.length - 1].handle;
+  const ll = ma.stack.find(x => x.route && x.route.path === '/applications' && x.route.methods.get);
+  R.list = ll.route.stack[ll.route.stack.length - 1].handle;
 
   await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'ld@test.uz', adminPassword: 'secret1', telegram: { adminChatId: '900' } });
   await M.Client.create({ id: 'cl1', agencyId: A, name: 'EFENDI', phone: '+998951775756', status: 'pending', managed: true,
@@ -56,9 +59,25 @@ test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; tak
   const l = await call(R.leads, {});
   assert.deepEqual(l.j.items.map(x => x.name), ['EFENDI'], 'Tarnov (asosiy mijoz) ro\'yxatda yo\'q');
   assert.equal(l.j.items[0].waiting, 3);
+  assert.equal(l.j.items[0].recommended, 0);
+  // Tanlanmagan — taklif matni yo'q (mijoz faqat tanlanganlarni ko'radi)
+  const none = await call(R.invite, { params: { clientId: 'cl1' } });
+  assert.equal(none.code, 400);
+  assert.match(none.j.error, /Avval nomzodlarni tanlang/);
+  // HR 2 tasini tanlaydi (Sevara — yo'q)
+  const rc = await call(R.rec, { params: { clientId: 'cl1' }, body: { appIds: ['a1', 'a2'], on: true } });
+  assert.deepEqual([rc.j.changed, rc.j.clientNotified], [2, false], 'botni ochmagan mijozga xabar yo\'q');
+  const again = await call(R.rec, { params: { clientId: 'cl1' }, body: { appIds: ['a1'], on: true } });
+  assert.equal(again.j.changed, 0, 'takror tanlash sanalmaydi');
+  const ap = await call(R.apps, { params: { clientId: 'cl1' } });
+  assert.deepEqual(ap.j.items.map(x => [x.appId, !!x.recommendedAt]).slice(-1), [['a3', false]], 'tanlanganlar tepada');
+  assert.equal(ap.j.vacancies[0].title, 'Xostess');
+  assert.equal(ap.j.items.find(x => x.appId === 'a1').cand.name, 'Dilnoza Karimova');
+  assert.equal((await call(R.leads, {})).j.items[0].recommended, 2);
   const inv = await call(R.invite, { params: { clientId: 'cl1' } });
   assert.match(inv.j.link, /^https:\/\/t\.me\/TalentHubUzBot\?start=client_/);
-  assert.match(inv.j.text.uz, /«Xostess» e'loningiz bo'yicha bizga 3 ta nomzod/);
+  assert.match(inv.j.text.uz, /«Xostess» e'loningizga ariza qoldirganlar orasidan sizga eng mos 2 ta nomzodni tanladik/);
+  assert.doesNotMatch(inv.j.text.uz, /22 yosh/, 'tanlanmagan nomzod matnda yo\'q');
   assert.match(inv.j.text.uz, /Xostess, 2 yil tajriba, 23 yosh, Yunusobod/);
   assert.doesNotMatch(inv.j.text.uz, /Dilnoza|998901112233/, 'kontaktgacha ism va telefon yo\'q');
   assert.match(inv.j.text.ru, /Первые 3 кандидата — бесплатно/);
@@ -79,7 +98,7 @@ test('havola bosildi: faol, 3 ta bepul nomzod, "Nomzodlarni ko\'rish" shu vakans
   assert.equal(after1.credits, 3, '3 ta bepul nomzod');
   assert.equal(after1.tgChatId, '555');
   const m = sent.find(x => x.chat === '555');
-  assert.match(m.text, /3 ta nomzod ariza qoldirdi/);
+  assert.match(m.text, /sizga mos 2 ta nomzodni tanladik/);
   assert.match(m.opts.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/miniapp\\.html\\?apps=' + VID + '$'));
   assert.ok(sent.some(x => x.chat === '900' && /Potensial mijoz havolani ochdi/.test(x.text)));
 });
@@ -89,9 +108,23 @@ test('Mini App: agentlik boshqaradigan mijoz kontaktni o\'zi ochmaydi; "Suhbatga
   const o = await call(R.act, { client, params: { id: 'a1', action: 'open' } });
   assert.equal(o.code, 400);
   assert.match(o.j.error, /HR o'zi bog'lanadi/);
+  // Faqat tanlanganlar ko'rinadi; tanlanmaganini id bilan ham ochib bo'lmaydi
+  assert.deepEqual((await call(R.list, { client })).j.map(x => x.id).sort(), ['a1', 'a2']);
+  assert.equal((await call(R.act, { client, params: { id: 'a3', action: 'pick' } })).code, 404);
   const p = await call(R.act, { client, params: { id: 'a1', action: 'pick' } });
   assert.equal(p.j.ok, true);
   assert.equal((await M.Application.findOne({ id: 'a1' }).lean()).state, 'shortlisted');
+  // Mijoz suhbatga chaqirgan arizani tanlovdan olib bo'lmaydi
+  assert.equal((await call(R.rec, { params: { clientId: 'cl1' }, body: { appIds: ['a1'], on: false } })).j.changed, 0);
+  // Botni ochgan mijozga yangi tanlov — BITTA xabar va "Nomzodlarni ko'rish"
+  sent = [];
+  const r3 = await call(R.rec, { params: { clientId: 'cl1' }, body: { appIds: ['a3'], on: true } });
+  assert.equal(r3.j.clientNotified, true);
+  const n = sent.filter(x => x.chat === '555');
+  assert.equal(n.length, 1);
+  assert.match(n[0].text, /«Xostess» uchun yana 1 ta mos nomzod tanladik/);
+  assert.match(n[0].opts.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('\\?apps=' + VID + '$'));
+  assert.equal((await call(R.list, { client })).j.length, 3);
 });
 
 // 2-bosqich: HR nomzod bilan gaplashib, panelda vaqtni kiritadi — kontakt ochiladi, ikki tomonga xabar

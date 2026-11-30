@@ -55,6 +55,8 @@ const Interview = require('../models/Interview');
 const router = express.Router();
 // Sinov nomzodining arizasi (test rejimi, hh nomzod) haqiqiy mijozga ko'rinmaydi
 const noTestApps = client => (client && client.isTest ? {} : { isTest: { $ne: true } });
+// Mijozga ko'rinadigan arizalar: sinovsiz + potensial mijozga faqat agentlik tavsiya qilganlari (vacancy.clientAppFilter)
+const visibleApps = client => Object.assign(noTestApps(client), vac.clientAppFilter(client));
 
 // ── Til ──
 // req.lang — javobdagi matnlar (holat, rol, maosh, xato) shu tilda.
@@ -328,7 +330,7 @@ router.get('/hr/hello', clientGuard, asyncHandler(async (req, res) => {
   const c = req.client, now = new Date();
   const L = tlocalDay(now);
   const [apps, ivs, sls] = await Promise.all([
-    Application.countDocuments(Object.assign({ agencyId: c.agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] } }, noTestApps(c))),
+    Application.countDocuments(Object.assign({ agencyId: c.agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] } }, visibleApps(c))),
     Interview.countDocuments({ agencyId: c.agencyId, clientId: c.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: now, $lt: L.dayAfter } }),
     Shortlist.find({ agencyId: c.agencyId, clientId: c.id, 'items.state': 'revealed' }, 'items.state').lean()
   ]);
@@ -825,13 +827,13 @@ function vacancyCriteria(v, excludeIds = []) {
 // ── Vakansiya voronkasi: mos · tanlangan · kontakt · ishga olindi ──
 // "mos" — hali tanlanmagan, mezonga tushadigan nomzodlar (search bilan
 // bir xil yumshatish). Faqat ochiq va lavozimi bor vakansiyada sanaladi.
-async function funnelFor(agencyId, clientId, vacancies) {
+async function funnelFor(agencyId, clientId, vacancies, appFilter = {}) {
   const ids = vacancies.map(v => v.id);
   if (!ids.length) return {};
   const [sls, apps] = await Promise.all([
     Shortlist.find({ agencyId, clientId, vacancyId: { $in: ids } }, 'vacancyId items').lean(),
     Application.aggregate([
-      { $match: { agencyId, clientId, vacancyId: { $in: ids } } },
+      { $match: Object.assign({ agencyId, clientId, vacancyId: { $in: ids } }, appFilter) },
       { $group: { _id: '$vacancyId', n: { $sum: 1 }, fresh: { $sum: { $cond: [{ $eq: ['$state', 'new'] }, 1, 0] } } } }
     ])
   ]);
@@ -1021,7 +1023,7 @@ router.get('/vacancies', clientGuard, asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 }).limit(50).lean();
 
   // Voronka raqamlari — mijozga "N tanlov" emas, natija kerak
-  const fun = await funnelFor(req.client.agencyId, req.client.id, rows);
+  const fun = await funnelFor(req.client.agencyId, req.client.id, rows, visibleApps(req.client));
   res.json(rows.map(v => vac.full(v, { funnel: fun[v.id] }, req.lang)));
 }));
 
@@ -1032,7 +1034,7 @@ router.get('/vacancies/:id/detail', clientGuard, asyncHandler(async (req, res) =
   if (!v) return res.status(404).json({ error: 'Vakansiya topilmadi' });
 
   const [fun, sls] = await Promise.all([
-    funnelFor(agencyId, req.client.id, [v]),
+    funnelFor(agencyId, req.client.id, [v], visibleApps(req.client)),
     Shortlist.find({ agencyId, clientId: req.client.id, vacancyId: v.id }).sort({ createdAt: -1 }).lean()
   ]);
   const view = await shortlistView(agencyId, req.client.id, sls, req.lang);
@@ -1187,7 +1189,7 @@ router.get('/vacancies/:id/applications', clientGuard, asyncHandler(async (req, 
   const v = await Vacancy.findOne({ agencyId, clientId: req.client.id, id: req.params.id }).lean();
   if (!v) return res.status(404).json({ error: 'Vakansiya topilmadi' });
 
-  const apps = await Application.find(Object.assign({ agencyId, vacancyId: v.id }, noTestApps(req.client)))
+  const apps = await Application.find(Object.assign({ agencyId, vacancyId: v.id }, visibleApps(req.client)))
     .sort({ createdAt: -1 }).limit(100).lean();
   res.json({ vacancy: vac.full(v, {}, req.lang), items: await appsView(agencyId, req.client.id, apps, req.lang) });
 }));
@@ -1197,7 +1199,7 @@ router.get('/vacancies/:id/applications', clientGuard, asyncHandler(async (req, 
 // Vakansiya bo'yicha guruhlash frontend'da; bu yerda vakansiya nomi beriladi.
 router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const agencyId = req.client.agencyId;
-  const apps = await Application.find(Object.assign({ agencyId, clientId: req.client.id }, noTestApps(req.client)))
+  const apps = await Application.find(Object.assign({ agencyId, clientId: req.client.id }, visibleApps(req.client)))
     .sort({ createdAt: -1 }).limit(200).lean();
   const vids = [...new Set(apps.map(a => a.vacancyId))];
   const vs = vids.length ? await Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift').lean() : [];
@@ -1285,7 +1287,7 @@ function matchView(c, v, scr, lang) {
 // o'zining pleyerida ochadi. Nomzod tekshiruvda rozilik bergan ("ish beruvchi
 // ovozingizni eshitadi").
 router.post('/applications/:id/voice', clientGuard, asyncHandler(async (req, res) => {
-  const a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id }).lean();
+  const a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) }).lean();
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
   if (!req.client.tgChatId) return res.status(400).json({ error: 'Telegram ulanmagan' });
   const [c, v] = await Promise.all([
@@ -1301,7 +1303,7 @@ router.post('/applications/:id/voice', clientGuard, asyncHandler(async (req, res
 
 // ── Ariza ko'rildi — mijoz nomzod sahifasini ochdi (nomzod "Ko'rildi" ni ko'radi) ──
 router.post('/applications/:id/seen', clientGuard, asyncHandler(async (req, res) => {
-  const r = await Application.updateOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, state: 'new' },
+  const r = await Application.updateOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client), state: 'new' },
     { $set: { state: 'seen', seenAt: new Date() } });
   res.json({ ok: true, changed: !!r.modifiedCount });
 }));
@@ -1317,7 +1319,7 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   // Agentlik boshqaradigan mijoz kontaktni o'zi ochmaydi — "Suhbatga chaqirish" = tanlash (HR kelishadi)
   if (act === 'open' && vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
 
-  const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id });
+  const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) });
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
   if (a.state === 'shortlisted' || a.state === 'rejected') {
     return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
@@ -1715,7 +1717,7 @@ router.get('/unread', clientGuard, asyncHandler(async (req, res) => {
     // Qaror kutayotgan arizalar — "Nomzodlar" tugmasidagi son. Ro'yxatdagi "Yangi" bo'limi bilan BIR XIL
     // (2026-11-28: tugmada 45 — faqat ko'rilmaganlar, bo'limda 63 — mijoz qaysi biri to'g'ri ekanini bilmasdi)
     Application.countDocuments(Object.assign({ agencyId: req.client.agencyId, clientId: req.client.id,
-      state: { $nin: ['shortlisted', 'rejected'] } }, noTestApps(req.client)))
+      state: { $nin: ['shortlisted', 'rejected'] } }, visibleApps(req.client)))
   ]);
   res.json({ chats: (r[0] && r[0].n) || 0, apps });
 }));

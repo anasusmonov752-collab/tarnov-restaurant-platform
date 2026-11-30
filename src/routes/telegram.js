@@ -201,12 +201,14 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         if (vac.isManaged(cl)) {
           await require('../services/billing').startTrial(cl).catch(() => {});       // allaqachon olgan bo'lsa — jim
           const Application = require('../models/Application');
-          const apps = await Application.find({ agencyId: cl.agencyId, clientId: cl.id, state: { $nin: ['shortlisted', 'rejected'] } }, 'vacancyId').lean();
+          // Faqat agentlik tavsiya qilgan arizalar (vacancy.clientAppFilter) — Mini App ham shularni ko'rsatadi
+          const apps = await Application.find({ agencyId: cl.agencyId, clientId: cl.id, state: { $nin: ['shortlisted', 'rejected'] },
+            isTest: { $ne: true }, ...vac.clientAppFilter(cl) }, 'vacancyId').lean();
           const cnt = apps.reduce((m, a) => (m[a.vacancyId] = (m[a.vacancyId] || 0) + 1, m), {});
           const vid = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
           const v = vid && await Vacancy.findOne({ agencyId: cl.agencyId, id: vid }, 'title role shift ru').lean();
           const fresh = await Client.findOne({ _id: cl._id }, 'credits').lean();
-          const text = T(lang, v ? 'inv.hello' : 'inv.helloNoApps', { n: apps.length, v: v ? vac.titleFor(v, lang) : '', bal: (fresh && fresh.credits) || 0 });
+          const text = T(lang, v ? 'inv.helloRec' : 'inv.helloNoApps', { n: apps.length, v: v ? vac.titleFor(v, lang) : '', bal: (fresh && fresh.credits) || 0 });
           const base = publicBase(req);
           await tg.sendMessage(token, chatId, text, { reply_markup: { inline_keyboard: [[{ text: T(lang, 'inv.open'),
             web_app: { url: `${base}/miniapp.html${vid ? '?apps=' + encodeURIComponent(vid) : ''}` } }]] } });

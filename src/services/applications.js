@@ -74,9 +74,10 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
   // faqat ochilganda. "Ko'rish" to'g'ridan-to'g'ri shu vakansiya arizalarini
   // ochadi (?apps= — hash emas: Telegram launch parametrlarini hash'ga qo'yadi).
   try {
-    const cl = await Client.findOne({ agencyId: c.restaurantId, id: v.clientId }, 'tgChatId status lang tgLang isTest').lean();
-    // Sinov nomzodining arizasi haqiqiy mijozga bormaydi (test rejimi, hh nomzod)
-    if (cl && cl.tgChatId && cl.status === 'active' && appBase && (!c.isTest || cl.isTest)) {
+    const cl = await Client.findOne({ agencyId: c.restaurantId, id: v.clientId }, 'tgChatId status lang tgLang isTest managed note').lean();
+    // Sinov nomzodining arizasi haqiqiy mijozga bormaydi (test rejimi, hh nomzod).
+    // Potensial mijozga ham — u faqat agentlik tavsiya qilganini ko'radi (ext.js /recommend o'zi xabar beradi)
+    if (cl && cl.tgChatId && cl.status === 'active' && appBase && (!c.isTest || cl.isTest) && !vac.isManaged(cl)) {
       // Mijoz tilida (Mini App bilan bir xil yozuv)
       const lang = I18N.resolve(cl.lang, cl.tgLang);
       const T = (k, x) => I18N.t(lang, k, x);

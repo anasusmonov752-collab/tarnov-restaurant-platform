@@ -538,6 +538,11 @@
       // Potensial mijozga agentlik o'z Telegrami/SMS'dan yuboradigan taklif (panel "Potensial mijozlar")
       'inv.msg': 'Assalomu alaykum! «{v}» e\'loningiz bo\'yicha bizga {n} ta nomzod ariza qoldirdi:\n\n{x}\n\nBiz — TalentHub, Toshkentdagi ishga joylash agentligi. Nomzodlar bilan o\'zimiz gaplashamiz va suhbat vaqtini sizga belgilab beramiz. Dastlabki 3 ta nomzod — bepul.\n\n👉 Nomzodlarni ko\'rish: {link}',
       'inv.exp': '{n} yil tajriba', 'inv.noExp': 'tajribasiz', 'inv.age': '{n} yosh', 'inv.more': '…va yana {n} ta',
+      // Agentlik tanlagan (tavsiya qilgan) nomzodlar bilan — panel "Potensial mijozlar", Mini App faqat shularni ko'rsatadi
+      'inv.msgRec': 'Assalomu alaykum! «{v}» e\'loningizga ariza qoldirganlar orasidan sizga eng mos {n} ta nomzodni tanladik:\n\n{x}\n\nBiz — TalentHub, Toshkentdagi ishga joylash agentligi. Nomzodlar bilan o\'zimiz gaplashamiz va suhbat vaqtini sizga belgilab beramiz. Dastlabki 3 ta nomzod — bepul.\n\n👉 Nomzodlarni ko\'rish: {link}',
+      'inv.helloRec': 'Assalomu alaykum! «{v}» e\'loningizga ariza qoldirganlardan sizga mos {n} ta nomzodni tanladik.\n\nDastlabki {bal} ta nomzod — bepul. Ko\'rib chiqing va keraklisini «Suhbatga chaqirish» bilan belgilang — HR nomzod bilan gaplashib, suhbat vaqtini sizga o\'zi yuboradi.',
+      'inv.recNew': '«{v}» uchun yana {n} ta mos nomzod tanladik.',
+      'inv.and': '» va «',
       'ap.rejected': 'Rad etildi', 'ap.withdrawn': 'Nomzod qaytarib oldi',
       'ap.new': 'Yangi',
       'ap.seen': 'Ko\'rildi',
@@ -1916,6 +1921,10 @@
       'inv.open': 'Смотреть кандидатов',
       'inv.msg': 'Здравствуйте! На вашу вакансию «{v}» к нам откликнулись кандидаты ({n}):\n\n{x}\n\nМы — TalentHub, кадровое агентство в Ташкенте. Сами созвонимся с кандидатами и назначим вам время собеседования. Первые 3 кандидата — бесплатно.\n\n👉 Смотреть кандидатов: {link}',
       'inv.exp': ['опыт {n} год', 'опыт {n} года', 'опыт {n} лет'], 'inv.noExp': 'без опыта', 'inv.age': ['{n} год', '{n} года', '{n} лет'], 'inv.more': '…и ещё {n}',
+      'inv.msgRec': 'Здравствуйте! Из откликнувшихся на вашу вакансию «{v}» мы отобрали самых подходящих кандидатов ({n}):\n\n{x}\n\nМы — TalentHub, кадровое агентство в Ташкенте. Сами созвонимся с кандидатами и назначим вам время собеседования. Первые 3 кандидата — бесплатно.\n\n👉 Смотреть кандидатов: {link}',
+      'inv.helloRec': 'Здравствуйте! Из откликнувшихся на вашу вакансию «{v}» мы отобрали подходящих кандидатов: {n}.\n\nПервые {bal} кандидата — бесплатно. Посмотрите и отметьте подходящих кнопкой «Пригласить на собеседование» — HR свяжется с кандидатом и сам пришлёт вам время собеседования.',
+      'inv.recNew': 'Для вакансии «{v}» мы отобрали ещё кандидатов: {n}.',
+      'inv.and': '» и «',
       'ap.rejected': 'Отклонён', 'ap.withdrawn': 'Кандидат отозвал отклик',
       'ap.new': 'Новый',
       'ap.seen': 'Просмотрен',

@@ -2020,3 +2020,25 @@ hh va shunga o'xshash platformalarni o'rgan, ideya ol".
 - Testlar `desk.test.js` (5), jami 317. Lokal ko'rinishda bosib ko'rildi. **Jonli va Telegramda HALI SINALMAGAN.**
 - **Ochiq savol (Anas qarori):** bot anketadan keyin 5 tagacha ishga o'zi ariza yuboradi — kamaytirish yoki "qiziqish" deb
   belgilash mahsulot qarori; ish stoli hozircha buni bitta amal bilan hal qiladi.
+
+## Potensial mijozga faqat tanlangan nomzodlar — "tavsiya" (2026-11-30)
+Anas: "potensial mijozlar vakansiyasini o'rgan, arizachilardan mos kelganlarini ayt, keyin eng moslarini yuboramiz".
+Tahlil (30 vakansiya, 77 nomzod, 239 ariza): taklif matni eng YANGI 5 kishini sanardi, Mini App esa mijozga HAMMA
+arizani (SHOSH ART — 24 ta) ko'rsatardi — "eng mos"ni yuborishning yo'li yo'q edi.
+- **`Application.recommendedAt`** — agentlik tavsiya qilgan vaqt. Qoida YAGONA: `vacancy.clientAppFilter(cl)` — potensial
+  (managed) mijoz faqat tavsiya qilinganlarni ko'radi. Mini App: ro'yxat, vakansiya arizalari, sanoqlar (`/hr/hello`,
+  tugma soni, `funnelFor`), bitta ariza (ko'rish, pick, ovoz) — `visibleApps`. Asosiy mijozlarga ta'sir yo'q.
+- **Qolganlar rad etilMAYDI** — "Arizalar"da kutadi, nomzodga xabar bormaydi.
+- Panel `/tashqi.html` -> "Nomzodlarni tanlash": chapda vakansiya talablari (maosh, grafik, joy, talablar), o'ngda
+  arizachilar (rus tili, maosh kutishi, o'qishi, ish tarixi, moslik sabablari, "Boshqa joyga ham tanlangan: ...",
+  "Botda yo'q"). Saqlash -> mijoz botni ochmagan bo'lsa darhol "Taklif matni".
+  `GET /api/ext/leads/:id/apps`, `POST /api/ext/leads/:id/recommend {appIds, on}`.
+- Taklif matni (`inv.msgRec`) va bot salomi (`inv.helloRec`) — "ariza qoldirganlar orasidan sizga eng mos N ta
+  nomzodni tanladik"; tanlanmagan bo'lsa taklif 400. Botni ochgan mijozga yangi tavsiya — vakansiya bo'yicha BITTA
+  xabar (`inv.recNew`). Yangi ariza haqidagi avtomatik xabar potensial mijozga endi bormaydi (`applications.submit`).
+- Mijoz "Suhbatga chaqirgan" arizani tanlovdan olib bo'lmaydi.
+- Tahlilda topilgan, TUZATILMAGAN: moslik bali vakansiyaning til talabini hisobga olmaydi (rus tilini bilmaydigan
+  odam "rus tili mukammal" vakansiyaga 94); bitta nomzodda `experienceYears: 3`, anketada "Tajribasiz" (bali 100);
+  SHOSH ART ofitsiant/mangalchi maoshi "oyiga 300–800 ming" (aslida kuniga).
+- Test `leads.test.js` (7, yangilandi), jami 317. Lokal ko'rinishda bosildi (kompyuter va telefon). **Jonli va Telegramda
+  HALI SINALMAGAN.**

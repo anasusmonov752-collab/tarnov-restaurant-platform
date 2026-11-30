@@ -67,6 +67,9 @@ function missing(v) {
 const isPrimary = cl => !!(cl && cl.status === 'active' && !cl.isTest && !isManaged(cl));
 // Agentlik boshqaradigan (tashqi manbadan kelgan) ish beruvchi — havola bosib faol bo'lsa ham "asosiy mijoz" emas
 function isManaged(cl) { return !!(cl && (cl.managed || /^Tashqi manba/.test(String(cl.note || '')))); }
+// Mijoz qaysi arizalarni ko'radi (Application so'roviga qo'shiladi). Potensial mijoz — faqat agentlik
+// tavsiya qilganlarni (Anas, 2026-11-30: "eng mos nomzodlarni yuboramiz" — 24 ta arizani emas)
+const clientAppFilter = cl => (isManaged(cl) ? { recommendedAt: { $ne: null } } : {});
 async function primaryIds(agencyId) {
   const rows = await require('../models/Client').find({ agencyId, status: 'active', isTest: { $ne: true } }, 'id managed note').lean();
   return rows.filter(c => !isManaged(c)).map(c => c.id);
@@ -357,6 +360,6 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, isManaged, primaryIds, guessRole,
+module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

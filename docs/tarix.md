@@ -2060,3 +2060,4 @@ eng tepada); ikki vakansiya bitta ro'yxatda; hamma qatorda bir xil yashil belgil
   Yosh talabi tekshirilmaydi (kamsitish — `matchScore` boshidagi qoida).
 - `tashqi.html`dagi oyna olib tashlandi — tugma `/tanlov.html?c=<mijoz>` ga olib boradi.
 - Test `desk.test.js` (+1), jami 319. Lokal ko'rinish TETTO'ning haqiqiy arizachilari shaklida (`.preview/gen-tetto.js`).
+- **Jonli: 9b659b5** (/ping, `tanlov.html`, API 401). Panel sessiyasi tugagan — haqiqiy ma'lumot bilan ochib ko'rilmadi.

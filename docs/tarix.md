@@ -2040,5 +2040,6 @@ arizani (SHOSH ART — 24 ta) ko'rsatardi — "eng mos"ni yuborishning yo'li yo'
 - Tahlilda topilgan, TUZATILMAGAN: moslik bali vakansiyaning til talabini hisobga olmaydi (rus tilini bilmaydigan
   odam "rus tili mukammal" vakansiyaga 94); bitta nomzodda `experienceYears: 3`, anketada "Tajribasiz" (bali 100);
   SHOSH ART ofitsiant/mangalchi maoshi "oyiga 300–800 ming" (aslida kuniga).
-- Test `leads.test.js` (7, yangilandi), jami 317. Lokal ko'rinishda bosildi (kompyuter va telefon). **Jonli va Telegramda
-  HALI SINALMAGAN.**
+- Test `leads.test.js` (7, yangilandi), jami 317. Lokal ko'rinishda bosildi (kompyuter va telefon). **Jonli: de04b34**
+  (/ping, `tashqi.html` yangi tugma, `/api/ext/leads/:id/apps` himoyalangan — 401). Panel sessiyasi tugagan — haqiqiy
+  ma'lumot bilan oyna ochib ko'rilmadi. **Telegramda HALI SINALMAGAN.**

@@ -1993,3 +1993,30 @@ nomzodga borishi kerak. Dizayn boyroq, professional — hamma ma'lumot kichkina 
   ko'rinadi), qo'ng'iroq natijasi (Javob bermadi / Gaplashdik / Hammasini rad etish), qaror qilinganlar. Amaldan keyin
   keyingi odam. Telefonda bir ustun. `qongiroq.html` -> arizalar'ga yo'naltiradi; menyuda bitta "Arizalar" (`callsDue`).
   Testlar `desk.test.js` (3), jami 315. Lokal ko'rinishda bosib ko'rildi. **Jonli va Telegramda HALI SINALMAGAN.**
+
+## Arizalar v3: "Qo'ng'iroq rejimi" + "Ro'yxat"; bir nechta arizaga bitta amal (2026-11-30)
+Anas jonli skrinshotdan keyin: "o'zing tanqid qil", so'ng "ko'rinishni boshqacha yondashuv bilan qil, UI/UX skill'lar,
+hh va shunga o'xshash platformalarni o'rgan, ideya ol".
+- **Tanqid (jonli ma'lumot bilan):** 3+ arizali 70 kishidan 48 tasi hammasini 1 daqiqa ichida bergan — bot anketadan keyin
+  ko'rsatgan 5 tagacha ishga o'zi yuboradi (`survey.finalize`, `offerIds`, bot va'dasi `ft.cAsk`). Har ariza uchun alohida
+  qaror = HR 5 marta bosadi, nomzod 5 xabar oladi. "Bugun kelgan" 24 soat bilan hisoblanardi (kechagi ham "bugun"). Ro'yxat
+  qatori hammada bir xil ("Tarnov va yana 4 joy"), moslik 255/314 arizada 70+ — ajratmaydi, vaqt 3 marta takror.
+  Ma'lumot xatolari: lavozim mos kelmasa "✗ Lavozimi mos" (`ms.role` + ✗), 6 oy tajriba "1+ yil tajriba".
+- **Tadqiqot:** hh "Отклики" (ro'yxat, "по соответствию", "Не ответил на звонок" — bir bosish + xabar, ~25% qaytadi),
+  Huntflow/Lever (bir odam — bir profil, har vakansiya alohida blok), Greenhouse App Review / Ashby / Gem (bitta-bitta
+  ko'rib chiqish, klaviatura, "Reject from all jobs", sabab -> shablon), Teamtailor (sabab tanlansa matn o'zi), LinkedIn
+  (Good fit / Not a fit).
+- **Qurildi:** `/arizalar.html` ikki rejim. "Qo'ng'iroq rejimi": chapda nomzod (rasm, belgilar — telefon tasdiqlangan, botda
+  / botda yo'q, 18 yoshga to'lmagan, "Bot N ta ishga o'zi yubordi", "Hozir gaplasha olaman"), "Suhbatda aniqlang" (maosh,
+  smena, tajriba — ish shartlari bilan solishtirma; ishga chiqishi, yo'l — anketa javobidan, yo'q bo'lsa "So'rang"), ishlar
+  ro'yxati belgilanadi; o'ngda to'q pult: telefon katta, Qo'ng'iroq / Telegram / Rezyume, natija 1/2/3, "Ishlar bo'yicha" —
+  belgilanganlarni BITTA tugma bilan yuborish, qolganini sabab bilan yopish (matn oldindan, sabab keyingi odamga saqlanadi),
+  Oldingi / Keyingi, J/K. "Javob bermadi" va "Mos emas" dan keyin keyingi odam. "Ro'yxat": bo'limlar, qidiruv, kimga,
+  tartib (navbat / eng mos / eng uzoq kutgan), lavozim bo'yicha odam sanog'i, jadval (eng mos ish, moslik, arizalar soni).
+  Tepada bugun: gaplashildi, ish beruvchiga yuborildi, kutmoqda + chiziq.
+- **Server:** `POST /api/vacancies/applications/bulk` {shortlist|reject, appIds, why} — `shortlistOne` (bitta ariza yo'li
+  ham shu), `appLife.notifyProposedMany` (bitta xabar), rad — `agencyRejectMany`. Inbox'da `decidedAt`. `matchScore`:
+  `roleNo`, `expMo` (uz/ru).
+- Testlar `desk.test.js` (5), jami 317. Lokal ko'rinishda bosib ko'rildi. **Jonli va Telegramda HALI SINALMAGAN.**
+- **Ochiq savol (Anas qarori):** bot anketadan keyin 5 tagacha ishga o'zi ariza yuboradi — kamaytirish yoki "qiziqish" deb
+  belgilash mahsulot qarori; ish stoli hozircha buni bitta amal bilan hal qiladi.

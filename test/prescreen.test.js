@@ -68,7 +68,7 @@ test('moslik bali: hammasi mos — yuqori, mos emas — past, sabablari bilan', 
   const bad = ms.score({ role: 'oshpaz', experienceYears: 0, salaryExpectation: '9 mln', shift: 'kunduzgi' }, v,
     { fit: 'no', start: 'busy', commute: '90' });
   assert.ok(bad.score < 25, 'bad ' + bad.score);
-  for (const k of ['role', 'expLow', 'salaryHigh', 'far', 'shiftNo', 'fitNo']) assert.ok(bad.parts.some(p => p.k === k && p.ok === false), k);
+  for (const k of ['roleNo', 'expLow', 'salaryHigh', 'far', 'shiftNo', 'fitNo']) assert.ok(bad.parts.some(p => p.k === k && p.ok === false), k);
 });
 
 test('ariza -> botda 3 savol -> ovoz o\'tkazib yuborildi -> tugadi', async () => {

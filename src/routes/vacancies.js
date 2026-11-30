@@ -113,7 +113,7 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
     const tab = life.final || closed ? 'done' : (!a.contactedAt && !decided ? 'new' : 'work');
     return {
       id: a.id, vacancyId: a.vacancyId, state: a.state, message: a.message,
-      createdAt: a.createdAt, contactedAt: a.contactedAt, agencySeenAt: a.agencySeenAt,
+      createdAt: a.createdAt, contactedAt: a.contactedAt, agencySeenAt: a.agencySeenAt, decidedAt: a.decidedAt || null,
       unseen: !a.agencySeenAt && !decided && !closed, closed,
       // Javobsiz: hali bog'lanilmagan va qaror yo'q — 24 soatdan oshsa sariq
       waitingMs: tab === 'new' ? now - new Date(a.createdAt).getTime() : 0,
@@ -255,10 +255,16 @@ router.post('/:id/applications/:appId/:action', guard, asyncHandler(async (req, 
     return res.json({ ok: true, state: r.state });
   }
 
-  const v0 = await Vacancy.findOne({ agencyId, id: a.vacancyId }, 'title role shift').lean();
+  const { sl, v } = await shortlistOne(agencyId, a);
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
-  if (!a.agencySeenAt) a.agencySeenAt = new Date();
+  await appLife.notify(cand, 'proposed', { vacancy: v, vacTitle: v && v.title, appBase: publicBase(req) });
+  res.json({ ok: true, state: a.state, shortlistId: sl.id });
+}));
 
+// Arizani mijozning shu vakansiyadagi ochiq tanloviga qo'shadi ('selected'), bo'lmasa yangisini ochadi.
+// Xabar yubormaydi — chaqiruvchi yuboradi (bitta ariza — bitta, bir nechta — jamlangan bitta)
+async function shortlistOne(agencyId, a) {
+  if (!a.agencySeenAt) a.agencySeenAt = new Date();
   const v = await Vacancy.findOne({ agencyId, id: a.vacancyId }).lean();
   let sl = await Shortlist.findOne({ agencyId, clientId: a.clientId, vacancyId: a.vacancyId, status: { $ne: 'done' } });
   if (!sl) {
@@ -272,8 +278,35 @@ router.post('/:id/applications/:appId/:action', guard, asyncHandler(async (req, 
   }
   a.state = 'shortlisted'; a.shortlistId = sl.id; a.decidedAt = new Date();
   await a.save();
-  await appLife.notify(cand, 'proposed', { vacancy: v0, vacTitle: v0 && v0.title, appBase: publicBase(req) });
-  res.json({ ok: true, state: a.state, shortlistId: sl.id });
+  return { sl, v };
+}
+
+// ── Ish stoli: bir odamning bir nechta arizasi bo'yicha BITTA amal, nomzodga BITTA xabar (2026-11-30) ──
+// { action: 'shortlist' | 'reject', appIds: [...], why } — bot anketadan keyin 5 tagacha ishga o'zi ariza
+// yuboradi; HR har biriga alohida bosib, nomzod 5 ta xabar olmasin
+router.post('/applications/bulk', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const b = req.body || {};
+  const ids = (Array.isArray(b.appIds) ? b.appIds : []).map(String).slice(0, 20);
+  if (!ids.length) return res.status(400).json({ error: 'Ariza tanlanmagan' });
+  if (b.action === 'reject') {
+    const closed = await require('../services/applications').agencyRejectMany({ agencyId, appIds: ids,
+      why: String(b.why || 'unfit'), appBase: publicBase(req) });
+    return res.json({ ok: true, done: closed.length });
+  }
+  if (b.action !== 'shortlist') return res.status(400).json({ error: 'Amal noto\'g\'ri' });
+  const apps = await Application.find({ agencyId, id: { $in: ids }, state: { $nin: ['shortlisted', 'rejected'] } });
+  const byCand = {};
+  for (const a of apps) {
+    const { v } = await shortlistOne(agencyId, a);
+    (byCand[a.candidateId] = byCand[a.candidateId] || []).push(v || { title: '' });
+  }
+  for (const [cid, vacs] of Object.entries(byCand)) {
+    const cand = await Candidate.findOne({ restaurantId: agencyId, id: cid }, 'id tgChatId tgState lang tgLang').lean();
+    if (vacs.length === 1) await appLife.notify(cand, 'proposed', { vacancy: vacs[0], vacTitle: vacs[0].title, appBase: publicBase(req) });
+    else await appLife.notifyProposedMany(cand, vacs, { appBase: publicBase(req) });
+  }
+  res.json({ ok: true, done: apps.length });
 }));
 
 // ── Yopilgan vakansiyalarning javobsiz arizalari (bir martalik tozalash) ──

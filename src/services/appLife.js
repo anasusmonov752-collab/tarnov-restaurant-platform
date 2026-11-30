@@ -216,4 +216,21 @@ async function notifyRejected(cand, vacs, why, { appBase = '' } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, notifyRejected, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+// Bir nechta ariza ish beruvchilarga yuborildi — bitta xabar (ish stoli, /applications/bulk)
+async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
+  try {
+    if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState) || !vacs.length) return false;
+    const lang = I18N.resolve(cand.lang, cand.tgLang);
+    const vac = require('./vacancy');
+    const list = vacs.map(v => '• ' + vac.titleFor(v, lang)).join('\n');
+    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+      { text: I18N.t(lang, 'al.bApps'), web_app: { url: `${appBase}/profil.html#apps` } }]] } } : {};
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, I18N.t(lang, 'al.nProposedN', { list }), opts);
+    return true;
+  } catch (e) {
+    console.error('[APP] taklif xabari ketmadi:', e.message);
+    return false;
+  }
+}
+
+module.exports = { stepsFor, notify, notifyRejected, notifyProposedMany, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

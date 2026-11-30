@@ -69,6 +69,43 @@ test('bitta ariza rad etish: "nomzod o\'zi rozi emas" — "qaytarib olindi" bo\'
   assert.equal(q.due.length, 0, 'hamma arizasi hal qilingan anketa nomzodi qayta chiqmaydi');
 });
 
+const callRoute = async (method, path, body) => {
+  const r = require('../src/routes/vacancies');
+  const l = r.stack.find(x => x.route && x.route.path === path && x.route.methods[method]);
+  return new Promise((resolve, reject) => {
+    const res = { code: 200, status(c) { this.code = c; return this; }, json(j) { resolve({ code: this.code, j }); } };
+    l.route.stack[l.route.stack.length - 1].handle({ user: { restaurantId: A }, params: {}, body, query: {}, headers: {},
+      get: () => 'x.uz', protocol: 'https' }, res, e => (e ? reject(e) : resolve({ code: 0 })));
+  });
+};
+
+test('ish stoli: 2 ta arizani ish beruvchiga — nomzodga BITTA xabar; qolganini yopish — yana BITTA xabar', async () => {
+  const r = await callRoute('post', '/applications/bulk', { action: 'shortlist', appIds: ['a1', 'a2'] });
+  assert.equal(r.j.done, 2);
+  const s = sent.filter(x => x.chat === '501');
+  assert.equal(s.length, 1);
+  assert.match(s[0].text, /Arizalaringiz ish beruvchilarga taklif qilindi:\n• Ofitsiant\n• Ofitsiant/);
+  const sl = await M.Shortlist.find({ agencyId: A }).lean();
+  assert.equal(sl.length, 2, 'har mijozning o\'z tanlovi');
+  assert.deepEqual((await M.Application.find({ id: { $in: ['a1', 'a2'] } }).lean()).map(a => a.state), ['shortlisted', 'shortlisted']);
+  sent = [];
+  const z = await callRoute('post', '/applications/bulk', { action: 'reject', appIds: ['a1', 'a3'], why: 'filled' });
+  assert.equal(z.j.done, 1, 'yuborilgan ariza yopilmaydi');
+  assert.equal(sent.filter(x => x.chat === '501').length, 1);
+  assert.match(sent[0].text, /«Ranner» o'rniga xodim topildi/);
+  const bad = await callRoute('post', '/applications/bulk', { action: 'x', appIds: ['a1'] });
+  assert.equal(bad.code, 400);
+});
+
+test('moslik sabablari: boshqa lavozim "✗ Lavozimi boshqa", 6 oy tajriba "6 oy tajriba" (1+ yil emas)', async () => {
+  const ms = require('../src/services/matchScore');
+  const I18N = require('../public/js/th-i18n');
+  const t = r => r.parts.map(p => I18N.t('uz', 'ms.' + p.k, p.v));
+  assert.ok(t(ms.score({ role: 'ofitsiant' }, { role: 'operator' })).includes('Lavozimi boshqa'));
+  assert.ok(t(ms.score({ role: 'ofitsiant', experienceMonths: 6 }, { role: 'ofitsiant' })).includes('6 oy tajriba'));
+  assert.ok(t(ms.score({ role: 'ofitsiant', experienceYears: 2 }, { role: 'ofitsiant' })).includes('2+ yil tajriba'));
+});
+
 test('"Javob bermadi": nomzodga xabar va tugma; "Hozir gaplasha olaman" — navbat boshida, agentlikka xabar', async () => {
   await M.Candidate.create({ id: 'c2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', source: 'hh' });
   await M.Application.create({ id: 'b1', agencyId: A, candidateId: 'c2', vacancyId: 'v1', clientId: 'k1', state: 'new' });

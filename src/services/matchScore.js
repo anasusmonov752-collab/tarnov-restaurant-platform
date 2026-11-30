@@ -46,16 +46,18 @@ function score(c = {}, v = {}, scr = {}) {
   // Lavozim
   const cRole = c.role && c.role !== 'boshqa' ? c.role : guessRole(c.desiredPosition || '');
   if (v.role && cRole === v.role) add(W.role, 'role', true);
-  else if (v.role && cRole) add(0, 'role', false);
+  else if (v.role && cRole) add(0, 'roleNo', false);          // ilgari 'role' + ✗ = "✗ Lavozimi mos" (2026-11-30)
   else add(W.role * 0.5, null);
 
   // Tajriba
   const y = years(c), need = v.minExp || 0;
   if (need) {
-    if (y >= need) add(W.exp, 'exp', true, { n: Math.floor(y) || 1 });
+    if (y >= need) add(W.exp, y >= 1 ? 'exp' : 'expMo', true, y >= 1 ? { n: Math.floor(y) } : { n: Math.round(y * 12) });
     else if (y >= need / 2) add(W.exp * 0.5, 'expLow', false, { n: need });
     else add(0, 'expLow', false, { n: need });
-  } else add(y > 0 ? W.exp : W.exp * 0.6, y > 0 ? 'exp' : 'expNone', y > 0 ? true : null, { n: Math.floor(y) || 1 });
+  // Bir yildan kam tajriba oyda aytiladi — ilgari 6 oy "1+ yil tajriba" bo'lib chiqardi (2026-11-30)
+  } else add(y > 0 ? W.exp : W.exp * 0.6, y >= 1 ? 'exp' : y > 0 ? 'expMo' : 'expNone', y > 0 ? true : null,
+    y >= 1 ? { n: Math.floor(y) } : { n: Math.round(y * 12) || 1 });
 
   // Maosh (faqat oylik vakansiyada solishtiriladi)
   // Dollardagi maosh (salaryCurrency 'usd') so'mdagi kutilgan maosh bilan solishtirilmaydi

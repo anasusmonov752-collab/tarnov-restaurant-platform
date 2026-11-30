@@ -160,6 +160,9 @@ tbody tr:hover td{background:#FAFBFD}
   .dos{padding:18px 16px} .ask dl{grid-template-columns:minmax(0,1fr)} .ask dl div:nth-child(odd){border-right:0}
   .jr{grid-template-columns:28px minmax(0,1fr) 50px} .jd{display:none} .keys{display:none}
   .list{padding:14px 16px} .hide-m{display:none} .bar input{width:100%}
+  .th-app table.th-stack td.hide-m{display:none !important}
+  .seg{max-width:100%;overflow-x:auto} .seg button{flex:none}
+  .th-app table.th-stack td.best{padding-top:2px !important}
 }
 </style>
 </head>
@@ -298,10 +301,10 @@ function drawList(){
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
     ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th class="hide-m">${TAB === 'due' || TAB === 'later' ? 'Kutmoqda' : 'Oxirgi ariza'}</th></tr></thead><tbody>
     ${list.map(p => { const c = p.c, b = p.best, q = p.q || {}; return `<tr data-p="${esc(p.id)}">
-      <td><div class="nm"><div class="ph">${avatar(c)}</div><div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
+      <td data-label=""><div class="nm"><div class="ph">${avatar(c)}</div><div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
       <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
       <td class="hide-m">${esc(c.salaryExpectation || '—')}</td>
-      <td class="best">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
+      <td class="best" data-label="">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
       <td class="r"><b>${b && b.score != null ? b.score : '—'}</b></td>
       <td class="r hide-m">${p.open.length || p.apps.length || '—'}</td>
       <td class="hide-m">${q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)}</span>` : esc(p.last ? whenTx(p.last) : '—')}</td></tr>`; }).join('')}

@@ -123,7 +123,7 @@ async function tick(now = new Date(), { send } = {}) {
       const r = await build(ag.id, now);
       const base = (process.env.APP_URL || '').replace(/\/+$/, '');
       await doSend(ag.telegram.adminChatId, messageFor(r), Object.assign({ parse_mode: 'HTML' },
-        base ? { reply_markup: { inline_keyboard: [[{ text: '📞 Qo\'ng\'iroqlar', url: base + '/qongiroq.html' },
+        base ? { reply_markup: { inline_keyboard: [[{ text: '📞 Qo\'ng\'iroqlar', url: base + '/arizalar.html' },
           { text: '📈 Analitika', url: base + '/analitika.html' }]] } } : {}));
       out.sent++;
     } catch (e) { console.error('[WEEKLY] hisobot ketmadi:', e.message); }

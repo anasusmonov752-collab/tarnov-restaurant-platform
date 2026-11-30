@@ -1079,6 +1079,16 @@ async function handleCallbackInner(cq, appBase, st) {
     return;
   }
 
+  // ── "Javob bermadi" xabaridagi "Hozir gaplasha olaman" (services/callQueue) ──
+  if (data.startsWith('cq:')) {
+    const r = await require('../services/callQueue').onCallMe({ data, chatId });
+    await done((r && r.text) || '');
+    if (r && r.ok && msgId) {
+      await tg.editMessageText(token, chatId, msgId, (cq.message.text || '') + '\n\n✅ ' + r.edit).catch(() => {});
+    }
+    return;
+  }
+
   // ── "Sizga mos ish" xabarlarini o'chirish (services/jobPost) ──
   if (data === 'ja:off') {
     await require('../services/jobPost').alertsOff(chatId);

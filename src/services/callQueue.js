@@ -53,7 +53,8 @@ async function build(agencyId, now = new Date()) {
   // nomzodi — kutmayapti (2026-11-26 gacha "Bog'landim" nomzodning firstContactAt'ini yozmasdi)
   const touched = new Set(anks.length ? await Application.distinct('candidateId', { agencyId,
     candidateId: { $in: anks.map(c => c.id) },
-    $or: [{ contactedAt: { $ne: null } }, { state: 'shortlisted' }, { state: 'rejected', reason: { $nin: ['withdrawn', 'vac_closed'] } }] }) : []);
+    $or: [{ contactedAt: { $ne: null } }, { state: 'shortlisted' }, { state: 'rejected', reason: { $nin: ['withdrawn', 'vac_closed'] } },
+      { state: 'rejected', rejectWhy: { $in: ['unfit', 'exp', 'declined', 'filled'] } }] }) : []);
   const cBy = Object.fromEntries(anks.map(c => [c.id, c]));
   const missing = [...new Set(apps.map(a => a.candidateId))].filter(id => !cBy[id]);
   if (missing.length) {
@@ -85,6 +86,7 @@ async function build(agencyId, now = new Date()) {
     r.waitingMs = t - new Date(r.since).getTime();
     r.late = r.waitingMs > DAY;
     r.retry = (c.callTries || 0) > 0 && c.callLast === 'noanswer';
+    r.callMe = c.callLast === 'callme';           // botda "Hozir gaplasha olaman" bosdi — navbat boshida
     const newest = Math.max(r.anketa ? new Date(c.createdAt).getTime() : 0, ...r.apps.map(a => new Date(a.createdAt).getTime()));
     if (c.callLast === 'unreachable' && c.callLastAt && new Date(c.callLastAt).getTime() >= newest) out.unreachable.push(r);
     else if (c.callNextAt && new Date(c.callNextAt).getTime() > t) out.later.push(r);
@@ -92,7 +94,7 @@ async function build(agencyId, now = new Date()) {
   }
   // Tartib: bugun kelganlar (24 soat va'dasi hali bajarilishi mumkin) -> qayta qo'ng'iroq
   // vaqti kelganlar -> kechikkanlar. Har guruh ichida yangilari oldin (ish qidirayotgan bo'lishi ehtimoli katta).
-  const rank = r => (!r.late ? 0 : r.retry ? 1 : 2);
+  const rank = r => (r.callMe ? -1 : !r.late ? 0 : r.retry ? 1 : 2);
   out.due.sort((a, b) => rank(a) - rank(b) || a.waitingMs - b.waitingMs);
   out.later.sort((a, b) => new Date(a.cand.callNextAt) - new Date(b.cand.callNextAt));
   out.unreachable.sort((a, b) => new Date(b.cand.callLastAt) - new Date(a.cand.callLastAt));
@@ -115,7 +117,7 @@ async function counts(agencyId, now = new Date()) {
  * Qo'ng'iroq natijasi. @returns {{ ok, result, tries?, nextAt?, apps? }}
  * apps — "talked" dan keyin panel "Ish beruvchiga taklif" ni taklif qiladi.
  */
-async function record({ agencyId, candId, result, appBase, now = new Date() }) {
+async function record({ agencyId, candId, result, why = 'unfit', appBase, now = new Date() }) {
   if (!RESULTS.includes(result)) { const e = new Error('Natija noto\'g\'ri'); e.status = 400; throw e; }
   const c = await Candidate.findOne({ restaurantId: agencyId, id: candId }, 'id status callTries').lean();
   if (!c) { const e = new Error('Nomzod topilmadi'); e.status = 404; throw e; }
@@ -133,7 +135,10 @@ async function record({ agencyId, candId, result, appBase, now = new Date() }) {
     await contactLog.seen(agencyId, [candId]);
     // Kartani ochganga teng — arizalar "Ko'rilmagan" bo'lib qolmasin (aloqa EMAS)
     await Application.updateMany(Object.assign({ agencySeenAt: null }, waitQ), { $set: { agencySeenAt: now } });
-    return { ok: true, result: gaveUp ? 'unreachable' : 'noanswer', tries, nextAt: gaveUp ? null : nextMorning(now) };
+    // Nomzodga: "qo'ng'iroq qildik, ulana olmadik" + "Hozir gaplasha olaman" (ilgari u "HR 24 soatda qo'ng'iroq
+    // qiladi" deb kutib qolardi, biz esa jim ertaga qayta urinardik)
+    const told = await tellNoAnswer(agencyId, candId, waiting.length > 0);
+    return { ok: true, result: gaveUp ? 'unreachable' : 'noanswer', tries, nextAt: gaveUp ? null : nextMorning(now), told };
   }
 
   const done = { callLast: result, callLastAt: now, callNextAt: null, callTries: 0 };
@@ -147,9 +152,8 @@ async function record({ agencyId, candId, result, appBase, now = new Date() }) {
   }
 
   // unfit
-  const applications = require('./applications');
-  let rejected = 0;
-  for (const a of waiting) if (await applications.agencyReject({ agencyId, appId: a.id, appBase })) rejected++;
+  // Hammasi bitta xabar bilan, sababga qarab (applications.agencyRejectMany)
+  const rejected = (await require('./applications').agencyRejectMany({ agencyId, appIds: waiting.map(a => a.id), why, appBase })).length;
   const set = Object.assign({}, done);
   if (!waiting.length && c.status === 'new') Object.assign(set, { status: 'rejected', statusChangedAt: now });
   await contactLog.contacted(agencyId, [candId]);
@@ -157,4 +161,43 @@ async function record({ agencyId, candId, result, appBase, now = new Date() }) {
   return { ok: true, result, rejected };
 }
 
-module.exports = { build, counts, record, nextMorning, MAX_TRIES, RESULTS };
+// ── "Javob bermadi" — nomzodga xabar va qayta qo'ng'iroq so'rovi ──
+const tg = require('./telegram');
+const I18N = require('../../public/js/th-i18n');
+const CB_CALLME = /^cq:now:([A-Za-z0-9-]{1,40})$/;
+
+async function tellNoAnswer(agencyId, candId, hasApps) {
+  try {
+    const c = await Candidate.findOne({ restaurantId: agencyId, id: candId }, 'id tgChatId tgState lang tgLang').lean();
+    if (!c || !c.tgChatId || ['blocked', 'stopped'].includes(c.tgState) || !tg.isPlatformReady()) return false;
+    const L = I18N.resolve(c.lang, c.tgLang);
+    await tg.sendMessage(tg.platformToken(), c.tgChatId, I18N.t(L, hasApps ? 'cq.noAnswerApp' : 'cq.noAnswerAnk'),
+      { reply_markup: { inline_keyboard: [[{ text: I18N.t(L, 'cq.bCallMe'), callback_data: 'cq:now:' + c.id }]] } });
+    return true;
+  } catch (e) { console.error('[CQ] javob bermadi xabari:', e.message); return false; }
+}
+
+/**
+ * Nomzod botda "Hozir gaplasha olaman" bosdi: navbat boshiga (callLast 'callme', urinishlar saqlanadi),
+ * agentlikka telefon bilan xabar. Faqat o'zi bosa oladi (chat = nomzod chati).
+ * @returns {{ok, text, edit?}|null} null — bu tugma emas
+ */
+async function onCallMe({ data, chatId, now = new Date() }) {
+  const m = CB_CALLME.exec(String(data || ''));
+  if (!m) return null;
+  const c = await Candidate.findOne({ id: m[1], tgChatId: String(chatId) }, 'id restaurantId fullName phone lang tgLang callLast').lean();
+  if (!c) return { ok: false, text: '' };
+  const L = I18N.resolve(c.lang, c.tgLang);
+  if (c.callLast !== 'callme') {
+    await Candidate.updateOne({ _id: c._id }, { $set: { callLast: 'callme', callLastAt: now, callNextAt: null } });
+    try {
+      const Restaurant = require('../models/Restaurant');
+      const ag = await Restaurant.findOne({ id: c.restaurantId }, 'telegram').lean();
+      const chat = ag && ag.telegram && ag.telegram.adminChatId;
+      if (chat) await tg.sendMessage(tg.platformToken(), chat, `📞 ${c.fullName || 'Nomzod'} hozir gaplasha olishini aytdi\n${c.phone || ''}\nArizalar sahifasida navbat boshida.`);
+    } catch (e) { /* jim */ }
+  }
+  return { ok: true, text: I18N.t(L, 'cq.callMeOk'), edit: I18N.t(L, 'cq.callMeOk') };
+}
+
+module.exports = { build, counts, record, nextMorning, onCallMe, tellNoAnswer, MAX_TRIES, RESULTS };

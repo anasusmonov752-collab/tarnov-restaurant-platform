@@ -28,14 +28,13 @@
   const NAV = [
     { g: '', items: [{ href: '/talenthub.html', l: 'Bugun', ic: 'sun' }] },
     { g: 'Ish', items: [
-      // Bitta ro'yxat: ariza + anketa, natija bir bosishda (services/callQueue)
-      { href: '/qongiroq.html', l: 'Qo\'ng\'iroqlar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
+      // Ish stoli: bitta odam — bitta karta (ariza + anketa, navbat services/callQueue). Qo'ng'iroqlar shu yerga birlashdi
+      { href: '/arizalar.html', also: ['/qongiroq.html'], l: 'Arizalar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
       // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
       { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Anketadan', ic: 'inbox',
         n: 'anketaUnseen', nTitle: 'ko\'rilmagan anketalar', hot: true },
       { href: '/recruitment.html', also: ['/recruitment-kanban.html'], l: 'hh.uz bazasi', ic: 'users', n: 'baseWeek', nTitle: 'shu hafta qo\'shilgan' },
       { href: '/mijozlar.html', l: 'Mijozlar va tanlovlar', ic: 'building', n: 'waitingShortlists', nTitle: 'sizni kutayotgan tanlovlar' },
-      { href: '/arizalar.html', l: 'Arizalar', ic: 'send', n: 'appsUnseen', nTitle: 'ko\'rilmagan arizalar', hot: true },
       { href: '/tolovlar.html', l: 'To\'lovlar', ic: 'card', n: 'ordersPending', nTitle: 'tasdiq kutayotgan tarif so\'rovlari', hot: true },
       { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase',
         n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },

@@ -29,6 +29,8 @@ const ApplicationSchema = new mongoose.Schema({
   message: { type: String, default: '' },
   // Mijozning rad sababi
   reason:  { type: String, default: '' },
+  // Agentlik rad sababi (applications.REJECT_WHY): nomzodga boradigan matn shunga qarab tanlanadi
+  rejectWhy: { type: String, default: '' },
 
   shortlistId: { type: String, default: '' },      // tanlangach to'ladi
 

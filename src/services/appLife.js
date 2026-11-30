@@ -190,4 +190,30 @@ async function notifyMany(cand, list, { appBase = '', openJobs = 0 } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+// ── Agentlik rad etdi (applications.agencyRejectMany) — sababga qarab BITTA xabar ──
+// Bir nechta ariza: «Ofitsiant» (4 ta o'rin), «Ranner». Ish beruvchi nomi yozilmaydi (potensial mijoz ham bor).
+const WHY_KEY = { unfit: 'al.rUnfit', exp: 'al.rExp', declined: 'al.rDeclined', filled: 'al.rFilled' };
+async function notifyRejected(cand, vacs, why, { appBase = '' } = {}) {
+  try {
+    if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState) || !vacs.length) return false;
+    const lang = I18N.resolve(cand.lang, cand.tgLang);
+    const vac = require('./vacancy');
+    const count = new Map();
+    vacs.forEach(v => { const t = vac.titleFor(v, lang); count.set(t, (count.get(t) || 0) + 1); });
+    const list = [...count.entries()].map(([t, n]) => `«${t}»` + (n > 1 ? ' (' + I18N.t(lang, 'al.nPlaces', { n }) + ')' : ''));
+    const v = list.slice(0, 4).join(', ') + (list.length > 4 ? ' …' : '');
+    const key = WHY_KEY[why] || WHY_KEY.unfit;
+    // Ko'plik shakli faqat kerak joyda ("arizalaringizni"); yo'q bo'lsa birlik matni
+    const keyN = key + 'N';
+    const text = I18N.t(lang, vacs.length > 1 && I18N.t(lang, keyN) !== keyN ? keyN : key, { v });
+    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+      { text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] } } : {};
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
+    return true;
+  } catch (e) {
+    console.error('[APP] rad xabari ketmadi:', e.message);
+    return false;
+  }
+}
+
+module.exports = { stepsFor, notify, notifyRejected, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

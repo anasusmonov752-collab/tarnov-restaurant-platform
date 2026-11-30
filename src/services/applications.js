@@ -98,27 +98,52 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
   return a;
 }
 
+// Agentlik rad sababi -> nomzodga matn (appLife.notifyRejected). "boshqa nomzod tanlandi" YO'Q: agentlik ish
+// beruvchiga yubormasdan rad etganda bu yolg'on bo'lardi (2026-11-30).
+//   unfit    — talabga mos emas · exp — tajriba yetmaydi · filled — o'rin to'lgan
+//   declined — nomzodning o'zi telefonda rozi bo'lmadi (ariza "qaytarib olindi" bo'lib yopiladi)
+const REJECT_WHY = ['unfit', 'exp', 'declined', 'filled'];
+
 /**
- * Agentlik arizani rad etadi — panel "Arizalar" va "Qo'ng'iroqlar" ("Mos emas") shu yerdan.
- * Atomik: qaror qilingan arizaga tegilmaydi (ikki bosish ikki xabar yubormaydi).
- * Nomzodga yumshoq xabar (appLife.notify 'rejected').
- * @returns {object|null} yangilangan ariza yoki null (allaqachon qaror qilingan / topilmadi)
+ * Agentlik arizalarni rad etadi — panel "Arizalar" (bitta ariza ham, "Hammasini rad etish" ham) shu yerdan.
+ * Atomik: qaror qilingan arizaga tegilmaydi (ikki bosish ikki xabar yubormaydi). Nomzodga BITTA xabar —
+ * nechta ariza yopilsa ham (ilgari 10 ta arizali odamga 10 ta xabar ketardi).
+ * @returns {object[]} yopilgan arizalar
  */
-async function agencyReject({ agencyId, appId, appBase }) {
+async function agencyRejectMany({ agencyId, appIds, why = 'unfit', appBase = '', quiet = false }) {
+  if (!REJECT_WHY.includes(why)) why = 'unfit';
   const now = new Date();
-  const a = await Application.findOneAndUpdate(
-    { agencyId, id: appId, state: { $nin: ['shortlisted', 'rejected'] } },
-    { $set: { state: 'rejected', reason: 'agency', decidedAt: now } }, { returnDocument: 'after' });
-  if (!a) return null;
-  if (!a.agencySeenAt) await Application.updateOne({ _id: a._id, agencySeenAt: null }, { $set: { agencySeenAt: now } });
+  const closed = [];
+  for (const id of [...new Set(appIds || [])]) {
+    const a = await Application.findOneAndUpdate(
+      { agencyId, id, state: { $nin: ['shortlisted', 'rejected'] } },
+      { $set: { state: 'rejected', reason: why === 'declined' ? 'withdrawn' : 'agency', rejectWhy: why, decidedAt: now } },
+      { returnDocument: 'after' }).lean();
+    if (!a) continue;
+    if (!a.agencySeenAt) await Application.updateOne({ _id: a._id, agencySeenAt: null }, { $set: { agencySeenAt: now } });
+    closed.push(a);
+  }
+  if (!closed.length || quiet) return closed;
   const Vacancy = require('../models/Vacancy');
   const Candidate = require('../models/Candidate');
-  const [v0, cand] = await Promise.all([
-    Vacancy.findOne({ agencyId, id: a.vacancyId }, 'title role shift').lean(),
-    Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean()
-  ]);
-  await require('./appLife').notify(cand, 'rejected', { vacancy: v0, vacTitle: v0 && v0.title, appBase });
-  return a;
+  const byCand = {};
+  closed.forEach(a => { (byCand[a.candidateId] = byCand[a.candidateId] || []).push(a); });
+  for (const [cid, list] of Object.entries(byCand)) {
+    const [vacs, cand] = await Promise.all([
+      Vacancy.find({ agencyId, id: { $in: list.map(a => a.vacancyId) } }, 'id title role shift ru').lean(),
+      Candidate.findOne({ restaurantId: agencyId, id: cid }, 'id fullName tgChatId tgState lang tgLang').lean()
+    ]);
+    // Bir vakansiyaga bir nechta ariza bo'lmaydi, lekin tartib arizalar bo'yicha qoladi
+    const ordered = list.map(a => vacs.find(v => v.id === a.vacancyId)).filter(Boolean);
+    await require('./appLife').notifyRejected(cand, ordered, why, { appBase });
+  }
+  return closed;
 }
 
-module.exports = { submit, agencyReject };
+/** Bitta ariza (eski chaqiruvlar uchun) — agencyRejectMany ustida */
+async function agencyReject({ agencyId, appId, appBase, why = 'unfit' }) {
+  const r = await agencyRejectMany({ agencyId, appIds: [appId], why, appBase });
+  return r[0] || null;
+}
+
+module.exports = { submit, agencyReject, agencyRejectMany, REJECT_WHY };

@@ -1,0 +1,96 @@
+// ── Arizalar ish stoli (2026-11-30): rad sababi, nomzodga BITTA xabar, "Javob bermadi" xabari va
+// "Hozir gaplasha olaman" — navbat boshiga ──
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+
+let rs, M = {}, sent = [], cq, apps;
+const A = 'agDK';
+
+before(async () => {
+  const { MongoMemoryReplSet } = require('mongodb-memory-server');
+  rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+  await mongoose.connect(rs.getUri());
+  for (const n of ['Client', 'Candidate', 'Vacancy', 'Application', 'Restaurant', 'Shortlist'])
+    M[n] = require('../src/models/' + n);
+  await Promise.all(Object.values(M).map(m => m.syncIndexes()));
+  const tg = require('../src/services/telegram');
+  tg.platformToken = () => 'x';
+  tg.isPlatformReady = () => true;
+  tg.sendMessage = async (tok, chat, text, extra) => { sent.push({ chat, text, extra }); return { message_id: 1 }; };
+  cq = require('../src/services/callQueue');
+  apps = require('../src/services/applications');
+});
+after(async () => { await mongoose.disconnect(); if (rs) await rs.stop(); });
+
+beforeEach(async () => {
+  sent = [];
+  await Promise.all(Object.values(M).map(m => m.deleteMany({})));
+  await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true,
+    adminEmail: 'dk@test.uz', adminPassword: 'secret1', telegram: { adminChatId: 'adm' } });
+  await M.Client.create([{ id: 'k1', agencyId: A, name: 'Tarnov', status: 'active' },
+    { id: 'k2', agencyId: A, name: 'GUNAYDIN', status: 'pending', managed: true }]);
+  await M.Vacancy.create([
+    { id: 'v1', agencyId: A, clientId: 'k1', title: 'Ofitsiant', role: 'ofitsiant', status: 'open' },
+    { id: 'v2', agencyId: A, clientId: 'k2', title: 'Ofitsiant', role: 'ofitsiant', status: 'open' },
+    { id: 'v3', agencyId: A, clientId: 'k1', title: 'Ranner', role: 'ofitsiant', status: 'open' }
+  ]);
+  await M.Candidate.create({ id: 'c1', restaurantId: A, fullName: 'Farrux Normurodov', phone: '+998901112233',
+    role: 'ofitsiant', source: 'anketa', tgChatId: '501', tgState: 'linked', lang: 'uz' });
+  await M.Application.create(['v1', 'v2', 'v3'].map((v, i) => ({ id: 'a' + (i + 1), agencyId: A, candidateId: 'c1', vacancyId: v,
+    clientId: v === 'v2' ? 'k2' : 'k1', state: 'new' })));
+});
+
+test('"Hammasini rad etish": 3 ariza — nomzodga BITTA xabar, sabab matni, takror nomlar jamlangan', async () => {
+  const r = await cq.record({ agencyId: A, candId: 'c1', result: 'unfit', why: 'exp', appBase: 'https://x.uz' });
+  assert.equal(r.rejected, 3);
+  const toCand = sent.filter(s => s.chat === '501');
+  assert.equal(toCand.length, 1, 'bitta xabar');
+  assert.match(toCand[0].text, /«Ofitsiant» \(2 ta o'rin\)/);
+  assert.match(toCand[0].text, /«Ranner»/);
+  assert.match(toCand[0].text, /tajribali xodim qidiryapti, shuning uchun arizalaringiz bu safar o'tmadi/);
+  assert.doesNotMatch(toCand[0].text, /boshqa nomzod tanlandi/, 'yolg\'on matn yo\'q');
+  assert.doesNotMatch(toCand[0].text, /GUNAYDIN|Tarnov/, 'ish beruvchi nomi yozilmaydi');
+  const all = await M.Application.find({ candidateId: 'c1' }).lean();
+  assert.ok(all.every(a => a.state === 'rejected' && a.rejectWhy === 'exp' && a.reason === 'agency'));
+  // Takror bosish — yana xabar ketmaydi
+  await cq.record({ agencyId: A, candId: 'c1', result: 'unfit', why: 'exp' });
+  assert.equal(sent.filter(s => s.chat === '501').length, 1);
+});
+
+test('bitta ariza rad etish: "nomzod o\'zi rozi emas" — "qaytarib olindi" bo\'lib yopiladi, navbatda anketa bo\'lib qaytmaydi', async () => {
+  await apps.agencyReject({ agencyId: A, appId: 'a1', why: 'declined' });
+  await apps.agencyReject({ agencyId: A, appId: 'a2', why: 'declined' });
+  await apps.agencyReject({ agencyId: A, appId: 'a3', why: 'declined' });
+  assert.match(sent[0].text, /«Ofitsiant» bo'yicha arizangizni yopdik — telefonda aytganingizdek/);
+  const a = await M.Application.findOne({ id: 'a1' }).lean();
+  assert.equal(a.reason, 'withdrawn');
+  const q = await cq.build(A);
+  assert.equal(q.due.length, 0, 'hamma arizasi hal qilingan anketa nomzodi qayta chiqmaydi');
+});
+
+test('"Javob bermadi": nomzodga xabar va tugma; "Hozir gaplasha olaman" — navbat boshida, agentlikka xabar', async () => {
+  await M.Candidate.create({ id: 'c2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', source: 'hh' });
+  await M.Application.create({ id: 'b1', agencyId: A, candidateId: 'c2', vacancyId: 'v1', clientId: 'k1', state: 'new' });
+  const r = await cq.record({ agencyId: A, candId: 'c1', result: 'noanswer' });
+  assert.equal(r.told, true);
+  const m = sent.find(s => s.chat === '501');
+  assert.match(m.text, /Arizangiz bo'yicha sizga qo'ng'iroq qildik, lekin ulana olmadik/);
+  const btn = m.extra.reply_markup.inline_keyboard[0][0];
+  assert.equal(btn.callback_data, 'cq:now:c1');
+  let q = await cq.build(A);
+  assert.deepEqual(q.later.map(x => x.cand.id), ['c1'], 'ertaga');
+
+  sent = [];
+  assert.equal(await cq.onCallMe({ data: 'cq:now:c1', chatId: '999' }).then(x => x.ok), false, 'boshqa odam bosa olmaydi');
+  const ok = await cq.onCallMe({ data: 'cq:now:c1', chatId: '501' });
+  assert.equal(ok.ok, true);
+  assert.match(ok.text, /Tez orada qo'ng'iroq qilamiz/);
+  assert.ok(sent.some(s => s.chat === 'adm' && /hozir gaplasha olishini aytdi/.test(s.text) && /998901112233/.test(s.text)));
+  q = await cq.build(A);
+  assert.equal(q.due[0].cand.id, 'c1', 'navbat boshida');
+  assert.equal(q.due[0].callMe, true);
+  sent = [];
+  await cq.onCallMe({ data: 'cq:now:c1', chatId: '501' });
+  assert.equal(sent.length, 0, 'ikkinchi bosish agentlikka qayta yozmaydi');
+});

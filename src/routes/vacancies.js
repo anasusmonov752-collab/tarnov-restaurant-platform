@@ -249,7 +249,8 @@ router.post('/:id/applications/:appId/:action', guard, asyncHandler(async (req, 
 
   if (act === 'reject') {
     // Qoida bitta joyda (Qo'ng'iroqlar sahifasidagi "Mos emas" ham shu)
-    const r = await require('../services/applications').agencyReject({ agencyId, appId: a.id, appBase: publicBase(req) });
+    const r = await require('../services/applications').agencyReject({ agencyId, appId: a.id, appBase: publicBase(req),
+      why: String((req.body || {}).why || 'unfit') });
     if (!r) return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
     return res.json({ ok: true, state: r.state });
   }

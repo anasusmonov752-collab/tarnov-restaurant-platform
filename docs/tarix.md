@@ -1971,3 +1971,25 @@ Kredit deb odamni qo'rqitmaylik."
   Panel: har potensial mijoz kartasida "Suhbatga chaqirilganlar" (holat, telefon, botda bor/yo'q, "Suhbat vaqti" /
   "Vaqtni o'zgartirish" / "Rozi emas"), "N tasiga qo'ng'iroq qiling" bo'yicha tepada. Test `leads.test.js` (7).
   **Telegramda HALI SINALMAGAN.**
+
+## Arizalar ish stoli: bitta odam — bitta karta; rad sababi va nomzodga BITTA xabar (2026-11-30)
+Anas: "Arizalar chalkashib ketgan, bitta nomzod 5-6 marta ariza tashagan, filtr qilish qiyin. Rad javoblari, boshqa javoblar
+nomzodga borishi kerak. Dizayn boyroq, professional — hamma ma'lumot kichkina belgiga tiqilmasin."
+- **O'lchov (jonli):** "Yangi"dagi 298 ariza = 108 odam (22 kishi 5+ ariza, bittasi 10 ta); 351 arizadan 3 tasida
+  "bog'lanildi". Ildiz sabab — bir ishni qiladigan IKKI sahifa: Arizalar (ariza bo'yicha) va Qo'ng'iroqlar (odam bo'yicha,
+  136 kishi, ishlatilmagan).
+- **Topilgan nomuvofiqliklar:** (1) "Mos emas" 10 arizali odamga 10 ta xabar yuborardi; (2) agentlik rad etganda nomzodga
+  "boshqa nomzod tanlandi" — ish beruvchiga yuborilmagan bo'lsa yolg'on; (3) "Javob bermadi" nomzodga hech narsa demasdi;
+  (4) birinchi taklif maketidagi lavozim sanoqlari to'qima edi (endi navbatdan hisoblanadi); (5) 108 va 136 — ikki ta'rif.
+- **Server:** `applications.agencyRejectMany` (`REJECT_WHY`: unfit / exp / declined / filled; `Application.rejectWhy`;
+  declined -> `reason:'withdrawn'`) -> `appLife.notifyRejected` — bitta xabar, takror nomlar jamlanadi («Ofitsiant» (2 ta
+  o'rin)), ish beruvchi nomisiz. `agencyReject` shu ustida. `callQueue.record(unfit, why)`; "Javob bermadi" -> `tellNoAnswer`
+  ("qo'ng'iroq qildik, ulana olmadik" + "📞 Hozir gaplasha olaman", `cq:now:<id>`) -> `onCallMe`: `callLast:'callme'`, navbat
+  boshida, agentlikka telefon bilan xabar. Hal qilingan anketa nomzodi navbatga anketa bo'lib qaytmaydi (`rejectWhy` touched).
+- **Panel `/arizalar.html`** qayta yozildi: chapda navbat (Qo'ng'iroq / Ertaga / Jarayonda / Yakunlangan, qidiruv, Mijozlar /
+  Potensial, lavozim bo'yicha odam sanog'i), o'ngda karta: rasm, ism, telefon katta, belgilar (telefon tasdiqlangan, botda /
+  botda yo'q, manba, "Hozir gaplasha oladi"), faktlar (kutgan maosh, smena, tajriba, kutish), har ariza alohida (mijoz /
+  potensial, moslik bali va sabablari, "Ish beruvchiga yuborish" / "Rad etish" — sabab va nomzodga boradigan matn oldindan
+  ko'rinadi), qo'ng'iroq natijasi (Javob bermadi / Gaplashdik / Hammasini rad etish), qaror qilinganlar. Amaldan keyin
+  keyingi odam. Telefonda bir ustun. `qongiroq.html` -> arizalar'ga yo'naltiradi; menyuda bitta "Arizalar" (`callsDue`).
+  Testlar `desk.test.js` (3), jami 315. Lokal ko'rinishda bosib ko'rildi. **Jonli va Telegramda HALI SINALMAGAN.**

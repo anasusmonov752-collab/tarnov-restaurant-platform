@@ -110,7 +110,8 @@ router.get('/calls', guard, asyncHandler(async (req, res) => {
 router.post('/calls/:candId', guard, asyncHandler(async (req, res) => {
   try {
     const out = await require('../services/callQueue').record({ agencyId: req.user.restaurantId, candId: req.params.candId,
-      result: String((req.body || {}).result || ''), appBase: require('../utils/publicBase').publicBase(req) });
+      result: String((req.body || {}).result || ''), why: String((req.body || {}).why || 'unfit'),
+      appBase: require('../utils/publicBase').publicBase(req) });
     res.json(out);
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });

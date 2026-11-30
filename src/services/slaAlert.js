@@ -101,7 +101,7 @@ async function tick(now = new Date()) {
         if (!chat) continue;
         const base = (process.env.APP_URL || '').replace(/\/+$/, '');
         await tg.sendMessage(tg.platformToken(), chat, messageFor(kind, items), Object.assign({ parse_mode: 'HTML' },
-          base ? { reply_markup: { inline_keyboard: [[{ text: '📞 Qo\'ng\'iroqlarni ochish', url: base + '/qongiroq.html' }]] } } : {}));
+          base ? { reply_markup: { inline_keyboard: [[{ text: '📞 Qo\'ng\'iroqlarni ochish', url: base + '/arizalar.html' }]] } } : {}));
       } catch (e) { console.error('[SLA] xabar ketmadi:', e.message); }
     }
     out[kind === 'late' ? 'late' : 'warned'] += mine.length;

@@ -2087,3 +2087,6 @@ kompaniya nomi, vakansiya nomi, maoshi, ish grafigi, lokatsiyasi, talablari kera
   endi manzil/talabsiz ochiq tashqi vakansiyalarni ham yopadi — avval `apply:false` bilan ko'rib, Anas tasdig'i bilan.
 - Testlar: `desk.test` (+2), `extvacancies.test` namunalari to'ldirildi; jami 321. Anketa lokal ko'rinishda bosildi
   (telefon). Kabinet tahriri lokal ko'rinishda bosilmagan. **Jonli va Telegramda HALI SINALMAGAN.**
+- **Qo'shimcha (Anas):** "Bir vaqtda nechta stolga xizmat qilgansiz?" (`c_stol`) — kerak emas: shablondan olindi, bazadagi
+  anketalarda turgan bo'lsa ham `survey.RETIRED` uni ko'rsatmaydi (yozuv va eski javoblar joyida). "Nomzod tushunadimi?" —
+  yorliqlar savol bo'ldi ("Necha yil?" / "Necha oy?"), izoh "1 yildan kam bo'lsa — faqat oyni tanlang", pastda "Jami: 8 oy".

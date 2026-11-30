@@ -95,7 +95,10 @@ test('anketa: aqlli qoidalar — tajribasiz, sanitar kitobcha, tartib, ro\'yxatd
   let v = ids({ lastJob: 'none' }, 'ofitsiant');
   assert.ok(!v.includes('c_stol') && !v.includes('c_kassa') && v.includes('sanitary'));
   v = ids({ lastJob: [{ place: 'X', role: 'ofitsiant', dur: 'lt6' }] }, 'ofitsiant');
-  assert.ok(v.includes('c_stol') && v.includes('c_kassa'));
+  assert.ok(!v.includes('c_stol') && v.includes('c_kassa'), '"nechta stol" savoli olib tashlandi (2026-11-30)');
+  // Bazadagi eski anketada turgan bo'lsa ham — ko'rsatilmaydi
+  const withStol = { questions: qs.concat([{ id: 'c_stol', type: 'choice', text: { uz: 'Nechta stol?', ru: '' }, options: [], showIf: { q: '', in: [] } }]) };
+  assert.ok(!survey.visibleQuestions(withStol, 'ofitsiant').some(q => q.id === 'c_stol'));
   // Sanitar kitobcha — faqat oziq-ovqat/xizmat lavozimiga
   assert.ok(!ids({}, 'operator').includes('sanitary'));
   assert.ok(!ids({ sanitary: 'no' }, 'boshqa').includes('c_sanit'));

@@ -1289,6 +1289,7 @@ function drawWorkStep(i){
         `<button class="dch ${cur === i ? 'on' : ''}" data-${key}="${i}">${i === n - 1 && last ? esc(last) : i}</button>`).join('');
       body = `<div class="wst-q">${esc(t('ank.w.dur'))}</div>
         <div class="wst-h">${esc([w.place, jobRole(w)].filter(Boolean).join(' · '))}</div>
+        <div class="wst-h" style="color:var(--ink)">${esc(t('ank.w.durHint'))}</div>
         <div class="dlb">${esc(t('ank.w.durY'))}</div><div class="dchs">${nums(11, ed.y, 'y', '10+')}</div>
         <div class="dlb">${esc(t('ank.w.durM'))}</div><div class="dchs">${nums(12, ed.m, 'm')}</div>
         <div class="dsum" id="wSum"></div>
@@ -1322,7 +1323,7 @@ function drawWorkStep(i){
     } else if (st === 'dur') {
       const sync = () => {
         const mo = (ed.y || 0) * 12 + (ed.m || 0);
-        $('wSum').textContent = mo ? I18N.moText(mo, LANG) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
+        $('wSum').textContent = mo ? t('ank.w.durSum', { d: I18N.moText(mo, LANG) }) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
         $('wOk').disabled = !mo;
         return mo;
       };

@@ -684,6 +684,7 @@ function openEditor(i){
         `<button class="sh-chip ${cur === i ? 'on' : ''}" data-${key}="${i}">${i === n - 1 && last ? esc(last) : i}</button>`).join('');
       body = `<div class="sh-q">${esc(t('ank.w.dur'))}</div>
         <div class="sh-h">${esc([w.place, roleLabel(w)].filter(Boolean).join(' · '))}</div>
+        <div class="sh-h" style="color:var(--ink);margin-top:10px">${esc(t('ank.w.durHint'))}</div>
         <div class="sh-lb">${esc(t('ank.w.durY'))}</div><div class="sh-chips sh-num">${nums(11, ed.y, 'y', '10+')}</div>
         <div class="sh-lb">${esc(t('ank.w.durM'))}</div><div class="sh-chips sh-num">${nums(12, ed.m, 'm')}</div>
         <div class="sh-sum" id="shSum"></div>
@@ -725,7 +726,7 @@ function openEditor(i){
       // Yil va oy tanlanadi; jami 0 bo'lsa saqlanmaydi. Yilni tanlab, oyni tanlamasa — 0 oy
       const sync = () => {
         const mo = (ed.y || 0) * 12 + (ed.m || 0);
-        $('shSum').textContent = mo ? I18N.moText(mo, LANG) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
+        $('shSum').textContent = mo ? t('ank.w.durSum', { d: I18N.moText(mo, LANG) }) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
         $('shOk').disabled = !mo;
         return mo;
       };

@@ -105,11 +105,6 @@ function template() {
       options: [o('issiq', 'Issiq sex', 'Горячий цех'), o('sovuq', 'Sovuq sex', 'Холодный цех'),
                 o('mangal', 'Mangal, shashlik', 'Мангал, шашлык'), o('tandir', 'Tandir, non', 'Тандыр, выпечка'),
                 o('qandolat', 'Qandolat', 'Кондитерский цех')] },
-    { id: 'c_stol', type: 'choice', showIf: { q: 'role', in: ['ofitsiant'] },
-      text: { uz: 'Bir vaqtda nechta stolga xizmat qilgansiz?', ru: 'Сколько столов вы обслуживали одновременно?' },
-      hint: { uz: 'Ish tezligi va tajribangizni tushunish uchun.', ru: 'Чтобы понять ваш темп и опыт.' },
-      options: [o('s5', '5 tagacha', 'До 5'), o('s6_10', '6–10', '6–10'), o('s10', '10 dan ortiq', 'Более 10'),
-                o('none', 'Tajribam yo\'q', 'Нет опыта')] },
     { id: 'c_kassa', type: 'choice', showIf: { q: 'role', in: ['ofitsiant'] },
       text: { uz: 'Restoran kassa dasturida ishlaganmisiz (iiko, R-Keeper)?', ru: 'Работали ли вы с кассовой программой (iiko, R-Keeper)?' },
       options: yesNo() },
@@ -485,6 +480,9 @@ function parsePayload(p) {
 //     bo'limidan oldin; tajriba savollari u bilan birga ko'chadi.
 //   • Eski, restoranga xos izohlar (o'zgartirilmagan bo'lsa) — umumiy matn bilan.
 const EXP_ONLY = ['c_stol', 'c_kassa', 'c_bron', 'c_kuxnya', 'c_sex'];
+// Olib tashlangan savollar — bazadagi anketalarda turgan bo'lsa ham nomzodga ko'rsatilmaydi (yozuv o'chirilmaydi,
+// eski javoblar joyida). c_stol "Bir vaqtda nechta stolga xizmat qilgansiz?" — Anas, 2026-11-30: kerak emas
+const RETIRED = ['c_stol'];
 const FOOD_ROLES = ['ofitsiant', 'oshpaz', 'barmen', 'xostess', 'kassir'];
 const ROLE_ONLY = { sanitary: FOOD_ROLES, c_sanit: FOOD_ROLES };
 const GENERIC_HINTS = {
@@ -511,7 +509,7 @@ function arrange(qs) {
   return rest.slice(0, at).concat(work, exp, rest.slice(at));
 }
 function visibleQuestions(survey, presetRole) {
-  const qs = (survey.questions || []).filter(q => !(q.id === 'role' && presetRole))
+  const qs = (survey.questions || []).filter(q => !(q.id === 'role' && presetRole) && !RETIRED.includes(q.id))
     .map(q => {
       const out = Object.assign({}, q.toObject ? q.toObject() : q);
       if (EXP_ONLY.includes(out.id)) out.expOnly = true;

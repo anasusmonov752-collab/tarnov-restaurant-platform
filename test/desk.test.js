@@ -106,20 +106,31 @@ test('moslik sabablari: boshqa lavozim "✗ Lavozimi boshqa", 6 oy tajriba "6 oy
   assert.ok(t(ms.score({ role: 'ofitsiant', experienceYears: 2 }, { role: 'ofitsiant' })).includes('2+ yil tajriba'));
 });
 
-test('talablar tekshiruvi: rus tili talabi, shu lavozimdagi tajriba, tungi smenaga uzoq yo\'l, "Tajribasiz" anketasi', () => {
+test('vakansiya ↔ rezyume: 7 band, tajriba rezyumedan (workHistory ham, workRaw ham), maosh hech qachon qizil emas', () => {
   const ms = require('../src/services/matchScore');
-  const v = { role: 'ofitsiant', minExp: 0, requirements: ['Rus tilini mukammal bilish'], salaryFrom: 320000, salaryPeriod: 'day',
-    shift: 'kechki', schedule: '6/1, 15:00–03:00', location: 'Yunusobod' };
-  const k = (c, key) => ms.checks(c, v).find(x => x.k === key);
-  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Bilmayman' }, 'rus').st, 'bad', 'ball buni ko\'rmasdi (94)');
-  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Tushunaman, gaplasha olaman' }, 'rus').st, 'warn');
-  assert.equal(k({ role: 'ofitsiant', rawText: 'Rus tilini qanchalik bilasiz?: Erkin gaplashaman' }, 'rus').st, 'ok');
-  assert.deepEqual(k({ role: 'ofitsiant', workHistory: [{ role: 'ofitsiant', place: 'Yurta', dur: 'y1_3' }] }, 'exp'), { k: 'exp', have: '1–3 yil', st: 'ok' });
-  assert.equal(k({ role: 'ofitsiant', experienceYears: 3, workNone: true }, 'exp').have, 'tajribasiz', 'anketada "Tajribasiz" — 3 yil emas');
-  assert.equal(k({ role: 'ofitsiant', location: 'Toshkent, Sergeli' }, 'place').st, 'bad', '03:00 da tugaydigan ishga Sergelidan');
-  assert.equal(k({ role: 'ofitsiant', location: 'Toshkent, Shayxontohur' }, 'place').st, 'ok', 'qo\'shni tuman');
-  assert.equal(k({ role: 'ofitsiant', salaryExpectation: "12 mln so'mdan ortiq" }, 'salary').st, 'bad', 'kunlik 320 ming x26 = 8,3 mln');
-  assert.ok(ms.flags({ age: 17 }).some(f => f.st === 'bad'), '18 yoshga to\'lmagan');
+  const v = { role: 'ofitsiant', title: 'Ofitsiant', minExp: 1, requirements: ['Restoran sohasida ishlash tajribasiga ega bo\'lish', 'Rus tilini mukammal bilish', 'Xushmuomala bo\'lish'],
+    duties: ['Buyurtma olish'], salaryFrom: 320000, salaryPeriod: 'day', shift: 'kechki', schedule: '6/1, 15:00–03:00', location: 'Yunusobod' };
+  const cmp = c => ms.compare(Object.assign({ role: 'ofitsiant' }, c), v);
+  const row = (c, k) => cmp(c).rows.find(r => r.k === k);
+  const req = (c, t) => row(c, 'reqs').sub.find(s => s.t === t);
+  assert.deepEqual(cmp({}).rows.map(r => r.label), ['Lavozim', 'Ish vaqti', 'Grafik', 'Maosh', 'Vazifalar', 'Talablar', 'Manzil']);
+  // Jonli xato (2026-11-30): rezyumedagi tajriba "tajribasiz" chiqardi — maydon nomlari boshqa edi
+  const hist = { workHistory: [{ company: 'Yurta Art Premium', position: 'Ofitsiant', period: '1–3 yil' }] };
+  assert.equal(req(hist, 'exp').st, 'ok');
+  assert.match(req(hist, 'exp').cand, /Yurta Art Premium, 1–3 yil/);
+  assert.equal(req({ workRaw: [{ role: 'ofitsiant', place: 'Bolo hovuz', dur: 'y1_3' }] }, 'exp').st, 'ok');
+  assert.equal(req({ workHistory: [{ company: 'X', position: 'Ofitsiant', period: '2019–2022' }] }, 'exp').st, 'ok', 'yillar oralig\'i');
+  assert.equal(req({ experienceYears: 3, workNone: true }, 'exp').cand, 'tajribasiz', 'anketada "Tajribasiz" — 3 yil emas');
+  assert.equal(req({ rawText: 'Rus tilini qanchalik bilasiz?: Bilmayman' }, 'lang').st, 'bad');
+  assert.equal(req({ rawText: 'Rus tilini qanchalik bilasiz?: Tushunaman, gaplasha olaman' }, 'lang').st, 'warn');
+  assert.equal(req({}, 'soft').cand, 'suhbatda baholanadi');
+  // Maosh — kelishiladi (Anas): yuqori bo'lsa ham qizil/sariq emas, faqat izoh
+  const sal = row({ salaryExpectation: "12 mln so'mdan ortiq" }, 'salary');
+  assert.equal(sal.st, '');
+  assert.match(sal.note, /kelishiladi/);
+  assert.equal(row({ location: 'Toshkent, Sergeli' }, 'place').st, 'warn', 'uzoq yo\'l — aniqlanadi, chiqarib tashlanmaydi');
+  assert.equal(row({ location: 'Toshkent, Shayxontohur' }, 'place').st, 'ok');
+  assert.equal(cmp({ ...hist, rawText: 'Rus tilini qanchalik bilasiz?: Erkin gaplashaman', salaryExpectation: '20 mln', location: 'Toshkent, Sergeli' }).bad, 0);
 });
 
 test('"Javob bermadi": nomzodga xabar va tugma; "Hozir gaplasha olaman" — navbat boshida, agentlikka xabar', async () => {

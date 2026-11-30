@@ -2061,3 +2061,9 @@ eng tepada); ikki vakansiya bitta ro'yxatda; hamma qatorda bir xil yashil belgil
 - `tashqi.html`dagi oyna olib tashlandi — tugma `/tanlov.html?c=<mijoz>` ga olib boradi.
 - Test `desk.test.js` (+1), jami 319. Lokal ko'rinish TETTO'ning haqiqiy arizachilari shaklida (`.preview/gen-tetto.js`).
 - **Jonli: 9b659b5** (/ping, `tanlov.html`, API 401). Panel sessiyasi tugagan — haqiqiy ma'lumot bilan ochib ko'rilmadi.
+- **Qayta (2026-11-30, Anas: "tajribasi bor odam tajribasiz chiqdi; vakansiyaning har bandiga nomzod javobi; oylik mos
+  emas demang"):** ish tarixi noto'g'ri maydon nomlari bilan o'qilgan edi (anketa — `workRaw {role, place, dur}`, rezyume —
+  `workHistory {company, position, period, description}`). `matchScore.compare` — vakansiyaning 7 bandi (lavozim, ish
+  vaqti, grafik, maosh, vazifalar, talablar — har biri alohida, manzil) va har bandga rezyumedan javob. Qizil faqat
+  haqiqiy to'siq (lavozim / talab qilingan tajriba / talab qilingan tilni bilmaydi). Maosh HECH QACHON qizil emas —
+  "kelishiladi" izohi; yo'l va vaqt — "telefonda aniqlang". Eski `checks/needs` olib tashlandi.

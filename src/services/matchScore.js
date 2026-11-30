@@ -126,29 +126,20 @@ function forCandidate(c = {}, v = {}) {
   return { score: r.score, match, why };
 }
 
-// ── TALABLAR JADVALI (2026-11-30, Anas: "tushunarsiz, yuzaki") — HR potensial mijozga nomzod tanlaganda ──
-// Ball emas: vakansiyaning O'Z talablari ustun, nomzodning javobi katak. st: ok | warn | bad | '' (talab yo'q —
-// faqat ma'lumot). Ball til talabini ko'rmasdi: rus tilini bilmaydigan odam "rus tili mukammal" vakansiyada 94 edi.
-// Yosh ATAYLAB tekshirilmaydi (yuqoridagi izoh) — faqat ma'lumot sifatida ko'rinadi.
+// ── VAKANSIYA ↔ NOMZOD SOLISHTIRUVI (2026-11-30, Anas) — HR potensial mijozga nomzod tanlaganda ──
+// Vakansiyaning 7 bandi: lavozim, ish vaqti, grafik, maosh, vazifalar, talablar, manzil. Har bandga nomzodning
+// REZYUMESIDAN javob (anketa workRaw + rezyume workHistory, til, ta'lim, smena, tuman). Ball yo'q.
+// Holat: bad — haqiqiy to'siq (lavozim/tajriba talab qilingan va yo'q, talab qilingan tilni umuman bilmaydi);
+// warn — telefonda aniqlang; '' — ma'lumot. MAOSH HECH QACHON bad/warn EMAS: u har doim kelishiladi (Anas).
+// Yosh talabi tekshirilmaydi (kamsitish — fayl boshidagi qoida), faqat fakt ko'rinadi.
+const I18N = require('../../public/js/th-i18n');
 const RUS_LEVELS = [/bilmayman|не знаю/i, /boshlang|начальн/i, /tushunaman|понимаю/i, /erkin|свободно/i];
-const RUS_TEXT = ['bilmaydi', 'boshlang\'ich', 'tushunadi, gapira oladi', 'erkin'];
+const RUS_TEXT = ['bilmaydi', 'boshlang\'ich', 'tushunadi, gapira oladi', 'erkin gaplashadi'];
 function rusOf(c) {
   const m = /Rus tilini[^:\n]*:\s*([^\n]+)/.exec(String(c.rawText || ''));
   if (m) { const i = RUS_LEVELS.findIndex(r => r.test(m[1])); if (i >= 0) return i; }
   if ((c.languages || []).some(l => /^(ru|rus|рус)/i.test(String(l)))) return 2;
   return null;
-}
-const reqText = v => (v.requirements || []).join(' \n ');
-function needs(v = {}) {
-  const t = reqText(v);
-  const rus = /rus|рус/i.test(t) ? (/(rus|рус)[^\n]{0,30}(mukammal|erkin|ravon|yaxshi|свободн|отличн)|(mukammal|erkin|ravon|yaxshi)[^\n]{0,30}(rus|рус)/i.test(t) ? 3 : 2) : 0;
-  // Oylikka keltirilgan taklif: kunlik/smenalik x26. "Oyiga 300 ming" — aslida kunlik (manbadan noto'g'ri o'qilgan)
-  let per = v.salaryPeriod || 'month', hi = v.salaryTo || v.salaryFrom || 0, lo = v.salaryFrom || v.salaryTo || 0;
-  if (per === 'month' && hi && hi < 1e6) per = 'day';
-  const k = per === 'month' ? 1 : 26;
-  const other = ['ingliz', 'tojik', 'turk', 'koreys', 'arab'].filter(l => new RegExp(l, 'i').test(t));
-  return { exp: v.minExp || 0, rus, other, salLo: lo * k, salHi: hi * k, usd: v.salaryCurrency === 'usd',
-    shift: v.shift || '', schedule: String(v.schedule || ''), location: v.location || '' };
 }
 const mln = n => (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' mln';
 
@@ -168,72 +159,167 @@ const NEAR = {
   yangihayot: ['sergeli', 'chilonzor']
 };
 const districtOf = s => { const t = norm(s).replace(/^toshkent,?\s*/, ''); return Object.keys(NEAR).find(d => t.includes(d)) || (/viloyat/.test(t) ? 'viloyat' : ''); };
-// Shu lavozimdagi tajriba (oy): anketa ish tarixi (rol + muddat kodi). Muddat oralig'ining pastki chegarasi; "6 oygacha" — 3 oy
+
+// ── Rezyumedan ish tarixi: anketa (workRaw: role kaliti, place, dur kodi) yoki rezyume (workHistory: position, company,
+// period matni, description). Ikkalasi ham bo'lsa — workRaw (tahrirlanadigan asl javob), vazifalar workHistory'dan.
 const DUR_LOW = { lt6: 3, m6_12: 6, y1_3: 12, y3_5: 36, y5: 60 };
 const DUR_TX = { lt6: '6 oygacha', m6_12: '6 oy – 1 yil', y1_3: '1–3 yil', y3_5: '3–5 yil', y5: '5+ yil' };
+function periodMonths(p) {
+  const t = String(p || '').toLowerCase();
+  if (!t) return 0;
+  if (/6\s*oygacha|до 6/.test(t)) return 3;
+  if (/6\s*oy\s*[–-]\s*1\s*yil/.test(t)) return 6;
+  if (/1\s*[–-]\s*3\s*yil|1\s*[–-]\s*3\s*го/.test(t)) return 12;
+  if (/3\s*[–-]\s*5\s*yil|3\s*[–-]\s*5\s*л/.test(t)) return 36;
+  if (/5\s*yildan|5\+|более 5/.test(t)) return 60;
+  const yy = /((?:19|20)\d\d)\s*[–-]\s*((?:19|20)\d\d|hozir|hozirgacha|по н|наст)/.exec(t);
+  if (yy) return Math.max(1, ((/\d/.test(yy[2]) ? +yy[2] : new Date().getFullYear()) - +yy[1]) * 12);
+  const y = /(\d+(?:[.,]\d)?)\s*(yil|год|лет)/.exec(t), m = /(\d+)\s*(oy|мес)/.exec(t);
+  return Math.round((y ? parseFloat(y[1].replace(',', '.')) * 12 : 0) + (m ? +m[1] : 0));
+}
+const roleLabel = k => { const l = I18N.t('uz', 'role.' + k); return /^role\./.test(l) ? k : l; };
+function jobsOf(c = {}) {
+  if (c.workNone) return [];
+  const wh = (c.workHistory || []).filter(w => w && (w.company || w.position));
+  const raw = (c.workRaw || []).filter(w => w && (w.place || w.role));
+  if (raw.length) return raw.map((w, i) => {
+    const h = wh.find(x => norm(x.company) && norm(x.company) === norm(w.place)) || wh[i] || {};
+    const key = w.role && w.role !== 'boshqa' ? w.role : guessRole(w.other || h.position || '');
+    return { key, role: w.other || (w.role && w.role !== 'boshqa' ? roleLabel(w.role) : h.position || ''), place: w.place || h.company || '',
+      months: DUR_LOW[w.dur] || periodMonths(w.periodText || h.period), dur: DUR_TX[w.dur] || w.periodText || h.period || '',
+      desc: String(w.desc || h.description || '').trim() };
+  });
+  return wh.map(w => ({ key: guessRole(w.position || ''), role: w.position || '', place: w.company || '',
+    months: periodMonths(w.period), dur: w.period || '', desc: String(w.description || '').trim() }));
+}
+const moTx = m => (m >= 12 ? (m % 12 >= 6 ? Math.floor(m / 12) + ',5' : Math.floor(m / 12)) + ' yil' : m + ' oy');
 
-function checks(c = {}, v = {}, scr = {}) {
-  const n = needs(v), out = [];
-  // Tajriba — AYNAN shu lavozimda (ish tarixidan); bo'lmasa umumiy. Anketada "Tajribasiz" — profildagi yil hisobga olinmaydi
-  const hist = (c.workHistory || []).filter(w => w && (w.role || w.position));
-  const same = hist.filter(w => v.role && (w.role === v.role || guessRole(w.position || w.role || '') === v.role));
-  const sameMo = same.reduce((s, w) => s + (DUR_LOW[w.dur] || 0), 0);
-  const allMo = c.workNone ? 0 : Math.max(Math.round(years(c) * 12), hist.reduce((s, w) => s + (DUR_LOW[w.dur] || 0), 0));
-  const moTx = m => (m >= 12 ? Math.floor(m / 12) + ' yil' : m + ' oy');
-  const { all } = rolesOf(c);
-  const roleOk = !v.role || all.has(v.role) || all.has(guessRole(c.desiredPosition || ''));
-  let expHave, expSt;
-  if (same.length) {
-    expHave = same.length === 1 && DUR_TX[same[0].dur] ? DUR_TX[same[0].dur] : moTx(sameMo);
-    expSt = n.exp ? (sameMo >= n.exp * 12 ? 'ok' : sameMo >= n.exp * 6 ? 'warn' : 'bad') : 'ok';
-  } else if (allMo) {
-    expHave = 'boshqa ishda ' + moTx(allMo);
-    expSt = n.exp ? 'bad' : roleOk ? '' : 'warn';
-  } else {
-    expHave = 'tajribasiz';
-    expSt = n.exp ? 'bad' : '';
-  }
-  if (!roleOk && !same.length) { expHave = 'boshqa lavozim · ' + expHave; expSt = 'bad'; }
-  out.push({ k: 'exp', have: expHave, st: expSt });
-  if (n.rus) {
-    const r = rusOf(c);
-    out.push({ k: 'rus', have: r == null ? "ma'lum emas" : RUS_TEXT[r],
-      st: r == null ? 'warn' : r >= n.rus ? 'ok' : r === n.rus - 1 ? 'warn' : 'bad' });
-  }
-  for (const l of n.other) out.push({ k: 'lang', have: 'anketada yo\'q — so\'rang', st: 'warn', lang: l });
-  const want = parseMoney(c.salaryExpectation);
-  out.push({ k: 'salary', have: String(c.salaryExpectation || '—').replace(/\s*so'?m\b/i, '').slice(0, 24),
-    st: !want || !n.salHi || n.usd ? '' : want <= n.salHi ? 'ok' : want <= n.salHi * 1.25 ? 'warn' : 'bad' });
-  // Vaqt: kunduzgi talaba va kunduzgi ish — to'qnashuv
-  const start = /(\d{1,2})[:.]\d\d/.exec(n.schedule);
-  const dayJob = n.shift === 'kunduzgi' || !!(start && +start[1] < 13);
-  const study = /kunduzgi/i.test(c.education || '');
-  const shiftClash = n.shift && n.shift !== 'ikkalasi' && c.shift && c.shift !== 'ikkalasi' && c.shift !== n.shift;
-  out.push({ k: 'time', have: study ? 'kunduzi o\'qiydi' : ({ kunduzgi: 'kunduzgi', kechki: 'kechki', ikkalasi: 'istalgan' }[c.shift] || '—'),
-    st: (study && dayJob) || shiftClash ? 'bad' : study ? 'warn' : c.shift ? 'ok' : '' });
-  // Yo'l: botdagi javob (30/60/90 daqiqa) aniqroq; bo'lmasa tumanlar. Yarim tundan keyin tugaydigan ishga uzoq yo'l — qizil
-  const end = /[–-]\s*(\d{1,2})[:.]\d\d/.exec(n.schedule);
-  const night = !!(end && +end[1] < 6);
-  const cd = districtOf(c.location), vd = districtOf(n.location);
-  const where = String(c.location || '—').replace(/^Toshkent,\s*/, '');
-  let pl;
-  if (scr.commute === '30') pl = { have: where + ' · 30 daq', st: 'ok' };
-  else if (scr.commute === '60') pl = { have: where + ' · 1 soat', st: 'warn' };
-  else if (scr.commute === '90') pl = { have: where + ' · 1,5 soat+', st: 'bad' };
-  else if (!cd || !vd) pl = { have: where, st: '' };
-  else if (cd === vd) pl = { have: where, st: 'ok' };
-  else if ((NEAR[vd] || []).includes(cd)) pl = { have: where + ' · qo\'shni', st: 'ok' };
-  else pl = { have: where + (cd === 'viloyat' ? '' : ' · uzoq'), st: night ? 'bad' : 'warn' };
-  out.push(Object.assign({ k: 'place' }, pl));
-  return out;
+// ── Vakansiya bandlari ──
+const reqList = v => (v.requirements || []).map(s => String(s).trim()).filter(Boolean);
+function vacParts(v = {}) {
+  const sch = String(v.schedule || '');
+  const hrs = sch.match(/\d{1,2}[:.]\d\d\s*[–-]\s*\d{1,2}[:.]\d\d/g) || [];
+  const days = sch.replace(/\d{1,2}[:.]\d\d\s*[–-]\s*\d{1,2}[:.]\d\d/g, '').replace(/(,\s*)+$|^\s*,|\s+,/g, '').replace(/,\s*,/g, ',').trim().replace(/,$/, '');
+  let per = v.salaryPeriod || 'month', hi = v.salaryTo || v.salaryFrom || 0, lo = v.salaryFrom || v.salaryTo || 0;
+  if (per === 'month' && hi && hi < 1e6) per = 'day';          // "oyiga 300 ming" — aslida kunlik (manbadan noto'g'ri o'qilgan)
+  const k = per === 'month' ? 1 : 26;
+  return { hours: hrs.join(', '), days, shift: v.shift || '', monthLo: lo * k, monthHi: hi * k, perDay: per !== 'month', usd: v.salaryCurrency === 'usd',
+    reqs: reqList(v), duties: (v.duties || []).filter(Boolean), location: v.location || '' };
 }
 
-// Ustunga sig'maydigan, lekin HR bilishi shart bo'lgan belgilar (profil kartasida): botdagi javoblar, yosh qonuni, bot holati
+// Talab qatori turi
+const REQ = [
+  ['lang', /(rus|рус|ingliz|англ|tojik|тадж|turk|турец|koreys|корей|arab|араб)[^\n]*(til|язык)|(til|язык)[^\n]*(rus|рус|ingliz|англ|tojik|тадж)/i],
+  ['exp', /tajrib|опыт|ishlagan|стаж/i],
+  ['age', /\d+\s*(yosh|лет)|yoshdan|yoshgacha/i],
+  ['edu', /oliy|ma'lumot|образован|talaba/i],
+  ['skill', /kompyuter|компьютер|pos|kassa|касс|crm|1c|1с|excel|fidelio|opera|dastur|программ/i],
+  ['soft', /xushmuomala|muomala|mas'uliyat|ma'suliyat|intizom|jamoa|punktual|ko'rinish|tashqi|ozoda|sodiq|halol|faol|chaqqon|epchil|stress|o'rgan|savodli nutq|ravon|madaniyat|вежлив|ответствен|коммуникаб|внешн/i]
+];
+const reqType = r => (REQ.find(([, re]) => re.test(r)) || ['other'])[0];
+const LANGS = { rus: /rus|рус/i, ingliz: /ingliz|англ/i, tojik: /tojik|тадж/i, turk: /turk|турец/i, koreys: /koreys|корей/i, arab: /arab|араб/i };
+
+function compare(c = {}, v = {}, scr = {}) {
+  const V = vacParts(v), jobs = jobsOf(c), rows = [];
+  const same = jobs.filter(j => v.role && j.key === v.role);
+  const sameMo = same.reduce((s, j) => s + (j.months || 0), 0);
+  const anyMo = jobs.reduce((s, j) => s + (j.months || 0), 0) || (c.workNone ? 0 : Math.round(years(c) * 12));
+  const wantKey = c.role && c.role !== 'boshqa' ? c.role : guessRole(c.desiredPosition || '');
+  const needExp = (v.minExp || 0) || (V.reqs.some(r => reqType(r) === 'exp') ? 0.5 : 0);   // "tajriba bo'lishi kerak" — muddatsiz
+
+  // 1. Lavozim
+  const wantTx = c.desiredPosition || (wantKey ? roleLabel(wantKey) : '');
+  rows.push({ k: 'role', label: 'Lavozim', vac: v.title || '', cand: [wantTx || '—', same.length ? 'ilgari ham shu lavozimda ishlagan' : ''].filter(Boolean).join(' · '),
+    st: !v.role || wantKey === v.role || same.length ? 'ok' : 'bad' });
+
+  // 2. Ish vaqti
+  const start = /(\d{1,2})[:.]\d\d/.exec(V.hours), end = /[–-]\s*(\d{1,2})[:.]\d\d/.exec(V.hours);
+  const dayJob = V.shift === 'kunduzgi' || !!(start && +start[1] < 13);
+  const night = !!(end && +end[1] < 6);
+  const study = /kunduzgi/i.test(c.education || '');
+  const pref = { kunduzgi: 'kunduzgi smena', kechki: 'kechki smena', ikkalasi: 'istalgan smena' }[c.shift] || '';
+  const clash = V.shift && V.shift !== 'ikkalasi' && c.shift && c.shift !== 'ikkalasi' && c.shift !== V.shift;
+  rows.push({ k: 'time', label: 'Ish vaqti', vac: V.hours || ({ kunduzgi: 'kunduzgi', kechki: 'kechki', ikkalasi: 'smenali' }[V.shift] || '—'),
+    cand: [pref, study ? 'kunduzi o\'qiydi' : ''].filter(Boolean).join(' · ') || 'rezyumeda yo\'q',
+    st: (study && dayJob) || clash ? 'warn' : pref ? 'ok' : '' });
+
+  // 3. Grafik
+  const when = c.availableFrom ? 'ish boshlashi: ' + new Date(c.availableFrom).toISOString().slice(0, 10)
+    : ({ now: 'darhol ish boshlay oladi', week: '1 hafta ichida', month: '1 oy ichida', later: 'keyinroq' }[c.startWhen] || '');
+  rows.push({ k: 'days', label: 'Grafik', vac: V.days || '—', cand: when || 'rezyumeda yo\'q', st: scr.start === 'busy' ? 'warn' : '' });
+
+  // 4. Maosh — hech qachon qizil emas: kelishiladi
+  const want = parseMoney(c.salaryExpectation);
+  const offerTx = (V.monthHi ? (V.monthLo && V.monthLo !== V.monthHi ? mln(V.monthLo).replace(' mln', '') + '–' + mln(V.monthHi) : mln(V.monthHi)) + ' / oy' : '')
+    + (V.perDay && V.monthHi ? ' (kunlik × 26)' : '');
+  rows.push({ k: 'salary', label: 'Maosh', vac: offerTx || '—', cand: String(c.salaryExpectation || 'rezyumeda yo\'q').replace(/\s*so'?m\b/i, ''),
+    note: want && V.monthHi && !V.usd && want > V.monthHi ? 'kutgani yuqoriroq — kelishiladi' : '', st: '' });
+
+  // 5. Vazifalar ↔ ish tajribasi (shu lavozimdagisi birinchi)
+  const ordered = [...same, ...jobs.filter(j => !same.includes(j))];
+  rows.push({ k: 'duties', label: 'Vazifalar', vac: V.duties, jobs: ordered.map(j => ({ role: j.role, place: j.place, dur: j.dur, desc: j.desc, same: same.includes(j) })),
+    cand: jobs.length ? '' : 'tajribasiz',
+    st: same.length ? 'ok' : needExp ? 'bad' : jobs.length ? '' : '' });
+
+  // 6. Talablar — har biriga rezyumedan dalil
+  const r = rusOf(c), txt = norm([c.rawText, (c.skills || []).join(' '), jobs.map(j => j.role + ' ' + j.desc).join(' '), (c.languages || []).join(' ')].join(' '));
+  const sub = V.reqs.map(req => {
+    const t = reqType(req);
+    if (t === 'lang') {
+      const lang = Object.keys(LANGS).find(l => LANGS[l].test(req)) || 'rus';
+      const strong = /mukammal|erkin|ravon|yaxshi|свободн|отличн/i.test(req);
+      if (lang === 'rus') {
+        if (r == null) return { req, cand: 'rezyumeda yo\'q', st: 'warn' };
+        const need = strong ? 3 : 2;
+        return { req, cand: 'Rus tili: ' + RUS_TEXT[r], st: r >= need ? 'ok' : r === 0 || r <= need - 2 ? 'bad' : 'warn' };
+      }
+      const has = (c.languages || []).some(l => LANGS[lang].test(l)) || LANGS[lang].test(txt);
+      return { req, cand: has ? 'rezyumeda bor' : 'rezyumeda yo\'q — so\'rang', st: has ? 'ok' : 'warn' };
+    }
+    if (t === 'exp') {
+      if (same.length) return { req, cand: same.map(j => [j.role, j.place, j.dur].filter(Boolean).join(', ')).join('; '), st: !v.minExp || sameMo >= v.minExp * 12 ? 'ok' : 'warn' };
+      return { req, cand: anyMo ? 'boshqa ishda ' + moTx(anyMo) : 'tajribasiz', st: 'bad' };
+    }
+    if (t === 'age') return { req, cand: c.age ? c.age + ' yosh' : 'rezyumeda yo\'q', st: '' };
+    if (t === 'edu') return { req, cand: c.education || 'rezyumeda yo\'q', st: '' };
+    if (t === 'skill') {
+      const kw = (req.match(/kompyuter|pos|kassa|crm|1c|excel|fidelio|opera/ig) || []).map(s => s.toLowerCase());
+      const cash = /pos|kassa/.test(kw.join(' ')) && jobs.some(j => j.key === 'kassir');
+      const hit = kw.find(k => txt.includes(k));
+      return { req, cand: cash ? 'kassir bo\'lib ishlagan' : hit ? 'rezyumeda bor: ' + hit : 'rezyumeda yo\'q — so\'rang', st: cash || hit ? 'ok' : '' };
+    }
+    if (t === 'soft') return { req, cand: 'suhbatda baholanadi', st: '' };
+    return { req, cand: 'rezyumeda yo\'q', st: '' };
+  });
+  // Vakansiyada minExp bor, lekin talab matnida tajriba yo'q — alohida qator
+  if (v.minExp && !sub.some(s => reqType(s.req) === 'exp')) sub.unshift({ req: v.minExp + '+ yil tajriba', cand: same.length ? moTx(sameMo) + ' (shu lavozimda)' : anyMo ? 'boshqa ishda ' + moTx(anyMo) : 'tajribasiz',
+    st: same.length ? (sameMo >= v.minExp * 12 ? 'ok' : 'warn') : 'bad' });
+  sub.forEach(s => { s.t = s.t || reqType(s.req); });
+  rows.push({ k: 'reqs', label: 'Talablar', sub, st: sub.some(s => s.st === 'bad') ? 'bad' : sub.some(s => s.st === 'warn') ? 'warn' : sub.length ? 'ok' : '' });
+
+  // 7. Manzil — botdagi javob (30/60/90 daq) ustun; tuman qo'shnichiligi; tungi smenaga uzoq yo'l — aniqlang
+  const cd = districtOf(c.location), vd = districtOf(V.location);
+  const where = String(c.location || '').replace(/^Toshkent,\s*/, '') || 'rezyumeda yo\'q';
+  let pl;
+  if (scr.commute === '30') pl = { cand: where + ' · yo\'li 30 daqiqagacha', st: 'ok' };
+  else if (scr.commute === '60') pl = { cand: where + ' · yo\'li 1 soatgacha', st: 'warn' };
+  else if (scr.commute === '90') pl = { cand: where + ' · yo\'li 1,5 soatdan ko\'p', st: 'warn' };
+  else if (!cd || !vd) pl = { cand: where, st: '' };
+  else if (cd === vd) pl = { cand: where + ' · shu tumanda', st: 'ok' };
+  else if ((NEAR[vd] || []).includes(cd)) pl = { cand: where + ' · qo\'shni tuman', st: 'ok' };
+  else pl = { cand: where + (cd === 'viloyat' ? '' : ' · uzoq') + (night ? ' (ish tunda tugaydi)' : ''), st: 'warn' };
+  rows.push(Object.assign({ k: 'place', label: 'Manzil', vac: [v.location, v.landmark].filter(Boolean).join(', ') || '—' }, pl));
+
+  const bad = rows.filter(x => x.st === 'bad').length, warn = rows.filter(x => x.st === 'warn').length;
+  return { rows, bad, warn, sameMo, anyMo, jobs: ordered };
+}
+
+// Kartaga sig'maydigan, lekin HR bilishi shart bo'lgan belgilar: botdagi javoblar, 18 yosh, bot holati
 function flags(c = {}, scr = {}) {
   const f = [];
-  if (c.age && c.age < 18) f.push({ st: 'bad', t: '18 yoshga to\'lmagan — tungi va og\'ir ishga olinmaydi' });
-  if (scr.fit === 'no') f.push({ st: 'bad', t: 'Botda: shartlar menga mos emas' + (scr.fitWhy ? ' (' + ({ sal: 'maosh', far: 'uzoq', shift: 'smena', other: 'boshqa' }[scr.fitWhy] || scr.fitWhy) + ')' : '') });
-  else if (scr.fit === 'sal') f.push({ st: 'warn', t: 'Botda: maosh bo\'yicha gaplashmoqchi' });
+  if (c.age && c.age < 18) f.push({ st: 'warn', t: '18 yoshga to\'lmagan — tungi va og\'ir ishga olinmaydi' });
+  if (scr.fit === 'no') f.push({ st: 'warn', t: 'Botda: shartlar menga mos emas' + (scr.fitWhy ? ' (' + ({ sal: 'maosh', far: 'uzoq', shift: 'smena', other: 'boshqa' }[scr.fitWhy] || scr.fitWhy) + ')' : '') });
+  else if (scr.fit === 'sal') f.push({ st: '', t: 'Botda: maosh bo\'yicha gaplashmoqchi' });
   else if (scr.fit === 'ok') f.push({ st: 'ok', t: 'Botda: shartlarga rozi' });
   if (scr.start === 'busy') f.push({ st: 'warn', t: 'Botda: hozir band' });
   else if (scr.start === 'now') f.push({ st: 'ok', t: 'Botda: bugun-ertaga chiqa oladi' });
@@ -242,4 +328,4 @@ function flags(c = {}, scr = {}) {
   return f;
 }
 
-module.exports = { score, forCandidate, parseMoney, needs, checks, flags, rusOf, districtOf, W, MATCH_MIN };
+module.exports = { score, forCandidate, parseMoney, compare, flags, jobsOf, vacParts, periodMonths, rusOf, districtOf, W, MATCH_MIN };

@@ -543,6 +543,13 @@
       // Birinchi xabar (Anas, 2026-11-30): nomi bilan salom, TalentHub — bir jumla, "3 tasi bepul" YO'Q
       'inv.helloRec': 'Assalomu alaykum, {name}! Bu — TalentHub, ishga joylash platformasi.\n\nSizning «{v}» e\'loningizga platformamizda nomzodlar ariza qoldirgan. Sizga eng mos {n} tasini tanladik.\n\nKo\'rish uchun pastdagi tugmani bosing.',
       'inv.recNew': '«{v}» uchun yana {n} ta mos nomzod tanladik.',
+      // Qo'shimcha nomzodlar (agentlik bazasidan, services/offers) — manba (hh.uz) aytilmaydi
+      'of.group': '{v} — bazamizdagi tajribali nomzodlar',
+      'of.head': 'Bazamizdagi tajribali nomzodlar',
+      'of.ctx': '«{v}» uchun bazamizdan tanlandi',
+      'of.sub': '«{v}» vakansiyangizga qo\'shimcha tanladik — tajribasi va talablari mos.',
+      'of.new': '«{v}» uchun bazamizdan yana {n} ta tajribali nomzod tanladik. Ko\'rib chiqing — keraklisini «Suhbatga chaqirish» bilan belgilang.',
+      'of.open': 'Nomzodlarni ko\'rish',
       // Bir nechta vakansiya — ko'plik ("e'lonlaringizga")
       'inv.msgRecN': 'Assalomu alaykum! «{v}» e\'lonlaringizga ariza qoldirganlar orasidan sizga eng mos {n} ta nomzodni tanladik:\n\n{x}\n\nBiz — TalentHub, Toshkentdagi ishga joylash agentligi. Nomzodlar bilan o\'zimiz gaplashamiz va suhbat vaqtini sizga belgilab beramiz.\n\n👉 Nomzodlarni ko\'rish: {link}',
       'inv.helloRecN': 'Assalomu alaykum, {name}! Bu — TalentHub, ishga joylash platformasi.\n\nSizning «{v}» e\'lonlaringizga platformamizda nomzodlar ariza qoldirgan. Sizga eng mos {n} tasini tanladik.\n\nKo\'rish uchun pastdagi tugmani bosing.',
@@ -1932,6 +1939,12 @@
       'inv.msgRec': 'Здравствуйте! Из откликнувшихся на вашу вакансию «{v}» мы отобрали самых подходящих кандидатов ({n}):\n\n{x}\n\nМы — TalentHub, кадровое агентство в Ташкенте. Сами созвонимся с кандидатами и назначим вам время собеседования.\n\n👉 Смотреть кандидатов: {link}',
       'inv.helloRec': 'Здравствуйте, {name}! Это TalentHub — платформа по трудоустройству.\n\nНа вашу вакансию «{v}» на нашей платформе откликнулись кандидаты. Мы отобрали самых подходящих: {n}.\n\nЧтобы посмотреть, нажмите кнопку ниже.',
       'inv.recNew': 'Для вакансии «{v}» мы отобрали ещё кандидатов: {n}.',
+      'of.group': '{v} — опытные кандидаты из нашей базы',
+      'of.head': 'Опытные кандидаты из нашей базы',
+      'of.ctx': 'Подобран из нашей базы для «{v}»',
+      'of.sub': 'Дополнительно подобрали для вакансии «{v}» — опыт и требования подходят.',
+      'of.new': 'Для вакансии «{v}» мы подобрали из нашей базы ещё опытных кандидатов: {n}. Посмотрите и отметьте подходящих кнопкой «Пригласить на собеседование».',
+      'of.open': 'Смотреть кандидатов',
       'inv.msgRecN': 'Здравствуйте! Из откликнувшихся на ваши вакансии «{v}» мы отобрали самых подходящих кандидатов ({n}):\n\n{x}\n\nМы — TalentHub, кадровое агентство в Ташкенте. Сами созвонимся с кандидатами и назначим вам время собеседования.\n\n👉 Смотреть кандидатов: {link}',
       'inv.helloRecN': 'Здравствуйте, {name}! Это TalentHub — платформа по трудоустройству.\n\nНа ваши вакансии «{v}» на нашей платформе откликнулись кандидаты. Мы отобрали самых подходящих: {n}.\n\nЧтобы посмотреть, нажмите кнопку ниже.',
       'inv.and': '» и «',

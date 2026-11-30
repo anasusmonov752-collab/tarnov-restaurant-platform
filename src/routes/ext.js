@@ -262,6 +262,56 @@ router.get('/leads/:clientId/apps', guard, asyncHandler(async (req, res) => {
   });
 }));
 
+// ── Qo'shimcha nomzodlar (ilmoq, services/offers): agentlik bazasidan shu vakansiyaga mos, ariza BERMAGANlar ──
+// HR (Anas) o'zi tanlaydi; mijoz ularni "bazamizdagi tajribali nomzodlar" deb ko'radi (hh.uz nomi yo'q)
+const Offer = require('../models/Offer');
+const offersSvc = require('../services/offers');
+const { guessRole } = require('../data/roles');
+router.get('/leads/:clientId/base', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const c = await Client.findOne({ agencyId, id: req.params.clientId }, 'id name managed note').lean();
+  if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
+  const v = await Vacancy.findOne({ agencyId, clientId: c.id, id: String(req.query.vacancyId || '') },
+    'id title role status minExp salaryFrom salaryTo salaryPeriod salaryCurrency location landmark shift schedule requirements duties').lean();
+  if (!v) return res.status(404).json({ error: 'Vakansiya topilmadi' });
+  const [applied, offered] = await Promise.all([
+    Application.find({ agencyId, clientId: c.id }, 'candidateId').lean(),
+    Offer.find({ agencyId, clientId: c.id, vacancyId: v.id }).lean()
+  ]);
+  const skip = new Set(applied.map(a => a.candidateId));
+  const OF = Object.fromEntries(offered.map(o => [o.candidateId, o]));
+  const role = v.role || guessRole(v.title);
+  const rows = await Candidate.find({ restaurantId: agencyId, isTest: { $ne: true }, jobStatus: { $ne: 'not_looking' },
+    $or: [{ role }, { desiredPosition: new RegExp(I18N.t('uz', 'role.' + role).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }] },
+    'id fullName phone age location role desiredPosition experienceYears experienceMonths workNone workHistory workRaw skills salaryExpectation shift education rawText languages tgChatId tgState hasPhoto source updatedAt startWhen availableFrom')
+    .sort({ updatedAt: -1 }).limit(400).lean();
+  const roleTx = r => (r ? (/^role\./.test(I18N.t('uz', 'role.' + r)) ? r : I18N.t('uz', 'role.' + r)) : '');
+  const items = rows.filter(k => !skip.has(k.id) || OF[k.id]).map(k => {
+    const cmp = matchScore.compare(k, v, {});
+    const o = OF[k.id];
+    return { candId: k.id, offerState: o ? o.state : '', rows: cmp.rows, bad: cmp.bad, warn: cmp.warn, sameMo: cmp.sameMo,
+      flags: matchScore.flags(k, {}), source: k.source || '',
+      cand: { id: k.id, name: k.fullName || '', phone: k.phone || '', age: k.age || null, location: String(k.location || '').replace(/^Toshkent,\s*/, ''),
+        role: k.desiredPosition || roleTx(k.role) || '', photo: !!k.hasPhoto, voice: false,
+        jobs: cmp.jobs.map(j => ({ role: j.role, place: j.place, dur: j.dur })), salary: k.salaryExpectation || '' },
+      others: [] };
+  }).sort((x, y) => (!!y.offerState - !!x.offerState) || (x.bad - y.bad) || (y.sameMo - x.sameMo) || (x.warn - y.warn));
+  res.json({ vacancyId: v.id, total: items.length, items: items.slice(0, 80) });
+}));
+
+// { vacancyId, candidateIds:[...], on } — qo'shish/olib tashlash; botni ochgan mijozga BITTA xabar
+router.post('/leads/:clientId/offer', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const c = await Client.findOne({ agencyId, id: req.params.clientId });
+  if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
+  const b = req.body || {};
+  if (!Array.isArray(b.candidateIds) || !b.candidateIds.length) return res.status(400).json({ error: 'Nomzod tanlanmagan' });
+  try {
+    res.json(Object.assign({ ok: true }, await offersSvc.setOffered({ agencyId, client: c, vacancyId: String(b.vacancyId || ''),
+      candidateIds: b.candidateIds, on: b.on !== false, appBase: publicBase(req) })));
+  } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+}));
+
 // { appIds:[...], on:true|false } — mijoz botni ochgan bo'lsa, yangi tavsiyalar haqida BITTA xabar (vakansiya bo'yicha)
 router.post('/leads/:clientId/recommend', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;

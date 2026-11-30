@@ -946,6 +946,10 @@ body.vp-lock{overflow:hidden}
    Qaror va tafsilot — nomzod sahifasida (#cx), ro'yxat faqat ko'rsatadi. */
 .gh3{display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px 7px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
 .gh3 button{border:none;background:none;font:inherit;font-size:13px;color:var(--blue);text-transform:none;letter-spacing:0;font-weight:600;cursor:pointer}
+/* Qo'shimcha nomzodlar (agentlik bazasidan) — arizachilardan KEYIN, ilmoq: alohida blok sarlavha */
+.gh-of{margin:26px 0 8px;padding:14px 16px;border-radius:14px;background:var(--th-brand-soft,#EEF4FF);color:var(--ink)}
+.gh-of b{display:block;font-size:16px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.3px * var(--th-lsk,1))}
+.gh-of span{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.4}
 .gh3:first-child{padding-top:4px}
 .bx{background:var(--card);border-radius:18px;overflow:hidden}
 .td-hero{padding:18px 16px 16px}
@@ -2962,7 +2966,7 @@ function rowLine(r, opt = {}){
     const h = hoursAgo(it.createdAt);
     if (h >= 36) return [t('cd.waitD', { n: Math.floor(h / 24) }), 'is-w'];
     const pl = placeShort(c.location);
-    return [(opt.noRole ? [pl] : [r.vac, pl]).filter(Boolean).join(', '), ''];
+    return [(opt.noRole ? [pl] : [it.offer ? it.offerVac : r.vac, pl]).filter(Boolean).join(', '), ''];
   }
   if (r.seg === 'hired') return [plLine(it.pl), ''];
   if (r.seg === 'arch') return [it.reason || it.stateLabel || '', ''];
@@ -3038,7 +3042,8 @@ function renderCands(){
   const rows = all.filter(r => !CD_VAC || r.vac === CD_VAC);
   const cnt = Object.fromEntries(CD_SEGS.map(s => [s, rows.filter(r => r.seg === s).length]));
   if (!CD_SEG) CD_SEG = cnt.new ? 'new' : cnt.work ? 'work' : 'new';
-  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? byScore
+  // Qo'shimcha nomzodlar (agentlik bazasidan) — doim arizachilardan KEYIN (ilmoq: avval arizachilar ko'riladi)
+  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? (a, b) => (!!a.it.offer - !!b.it.offer) || byScore(a, b)
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     : (a, b) => new Date(b.at) - new Date(a.at));
 
@@ -3055,7 +3060,9 @@ function renderCands(){
     + (vacs.length > 1 ? `<label class="vf3"><span>${esc(t('cd.vacL'))}</span><select id="cdVac"><option value="">${esc(t('cd.vacAll'))}</option>${vacs.map(v =>
         `<option value="${esc(v)}"${v === CD_VAC ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>` : '')
     + (list.length
-      ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
+      ? groups.map(g => `${g.rows[0].it.offer
+          ? `<div class="gh-of"><b>${esc(t('of.head'))}</b><span>${esc(t('of.sub', { v: g.rows[0].it.offerVac || '' }))}</span></div>`
+          : !one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           <div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`).join('')
       : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : 'cd.empty'))}</div>`);
 
@@ -3207,7 +3214,9 @@ async function showCand(key){
   $('cxBody').scrollTop = 0;
   syncBack();
 
-  const ctx = r.k === 'ap' ? t('cx.from', { v: r.vac }) : r.vac ? t('cx.forVac', { v: r.vac }) : t('cd.fromSearch');
+  // Qo'shimcha nomzod ariza bermagan — "bazamizdan tanlandi", vakansiya nomi guruh sarlavhasidan emas (offerVac)
+  const ctx = r.it && r.it.offer ? t('of.ctx', { v: r.it.offerVac || '' })
+    : r.k === 'ap' ? t('cx.from', { v: r.vac }) : r.vac ? t('cx.forVac', { v: r.vac }) : t('cd.fromSearch');
   const facts = [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : '', c.location].filter(Boolean).join(' · ');
   let html = `<div class="cx-hd"><div class="cx-av">${ph ? `<img src="${esc(ph)}" alt="">` : w.avatar}</div>
       <h1>${esc(w.title)}</h1><p>${esc([w.sub, ctx].filter(Boolean).join(' · '))}</p>

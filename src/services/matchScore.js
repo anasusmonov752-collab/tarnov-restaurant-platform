@@ -138,7 +138,13 @@ const RUS_TEXT = ['bilmaydi', 'boshlang\'ich', 'tushunadi, gapira oladi', 'erkin
 function rusOf(c) {
   const m = /Rus tilini[^:\n]*:\s*([^\n]+)/.exec(String(c.rawText || ''));
   if (m) { const i = RUS_LEVELS.findIndex(r => r.test(m[1])); if (i >= 0) return i; }
-  if ((c.languages || []).some(l => /^(ru|rus|рус)/i.test(String(l)))) return 2;
+  // Rezyumedagi til qatori ("Русский — Родной", "Rus tili (C1)", "Russian — Basic"): darajasi bo'lsa — o'sha, yo'q bo'lsa "tushunadi"
+  const ru = (c.languages || []).map(String).find(l => /^(ru|rus|рус)/i.test(l.trim()));
+  if (ru) {
+    if (/родн|свободн|ona tili|erkin|mukammal|fluent|native|c1|c2|b2/i.test(ru)) return 3;
+    if (/базов|начальн|boshlang|basic|elementary|a1|a2/i.test(ru)) return 1;
+    return 2;
+  }
   return null;
 }
 const mln = n => (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' mln';

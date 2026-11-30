@@ -22,7 +22,9 @@ const PUBLIC_FIELDS = [
   // fitScore/fitReason ATAYLAB yo'q — AI bahosi agentlikning ichki fikri (qidiruv, arizalar,
   // seans orqali mijozga sizib chiqardi; rezyumedan esa o'chirilardi — 2026-11-20)
   'salaryExpectation', 'summary', 'shift',
-  'jobStatus', 'hasPhoto', 'source',
+  // 'source' ATAYLAB yo'q (2026-11-30): "hh" mijozga hech qayerda ko'rinmasin — u uchun bu bizning baza.
+  // Kerakli belgi — fromAnketa (pastda)
+  'jobStatus', 'hasPhoto',
   'startWhen', 'availableFrom',    // anketadan: "qachondan chiqa oladi" — shaxsni ochmaydi
   'workNone'                       // anketada "tajribasizman" — mijozga "ko'rsatilmagan" emas, "Tajribasiz" (2026-11-30)
 ];

@@ -39,6 +39,8 @@ const ChatThread = require('../models/ChatThread');
 const { publicBase } = require('../utils/publicBase');
 const cardPay = require('../services/cardPay');
 const appLife = require('../services/appLife');
+const offers = require('../services/offers');            // qo'shimcha nomzodlar (agentlik taklifi)
+const Offer = require('../models/Offer');
 const voiceAudio = require('../services/voiceAudio');
 const market = require('../services/market');
 const ai = require('../services/ai');
@@ -1205,10 +1207,20 @@ router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const vs = vids.length ? await Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift').lean() : [];
   const vBy = Object.fromEntries(vs.map(v => [v.id, v]));
   const items = await appsView(agencyId, req.client.id, apps, req.lang);
+  // Qo'shimcha nomzodlar (agentlik taklifi, services/offers) — arizachilardan KEYIN, o'z guruhida ("ilmoq").
+  // Ariza emas, lekin karta va tugmalar bir xil; id 'of_' bilan — amallar offers.decide ga boradi
+  const pseudo = await offers.pseudoApps(req.client);
+  const ofVids = [...new Set(pseudo.map(o => o.vacancyId))].filter(id => !vBy[id]);
+  if (ofVids.length) (await Vacancy.find({ agencyId, id: { $in: ofVids } }, 'id title status role shift').lean()).forEach(v => { vBy[v.id] = v; });
+  const ofItems = pseudo.length ? await appsView(agencyId, req.client.id, pseudo, req.lang) : [];
   res.json(items.map(it => Object.assign(it, {
     vacancyTitle: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : tl(req, 'vacancy.default'),
     vacancyStatus: (vBy[it.vacancyId] || {}).status || ''
-  })));
+  })).concat(ofItems.map(it => Object.assign(it, {
+    offer: true, instant: false, why: '', offerVac: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '',
+    vacancyTitle: tl(req, 'of.group', { v: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '' }),
+    vacancyStatus: (vBy[it.vacancyId] || {}).status || ''
+  }))));
 }));
 
 // applyReveal sababi mijoz tilida (kod -> lug'at 'why.<kod>')
@@ -1318,6 +1330,12 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   if (!['pick', 'open', 'reject'].includes(act)) return res.status(400).json({ error: 'Amal noto\'g\'ri' });
   // Agentlik boshqaradigan mijoz kontaktni o'zi ochmaydi — "Suhbatga chaqirish" = tanlash (HR kelishadi)
   if (act === 'open' && vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
+  // Qo'shimcha nomzod (agentlik taklifi) — ariza emas: faqat tanlash yoki "Kerak emas"
+  if (offers.isOfferId(req.params.id)) {
+    if (act === 'open') return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
+    try { return res.json(await offers.decide({ client: req.client, offerId: req.params.id, action: act })); }
+    catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
+  }
 
   const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) });
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
@@ -1600,12 +1618,14 @@ router.get('/chats', clientGuard, asyncHandler(async (req, res) => {
 async function clientKnows(agencyId, clientId, candidateId) {
   // + so'nggi 24 soatdagi qidiruv seansi (TTL): mijoz shu nomzodning anonim
   // kartasini qidiruvda ko'rgan — anonim rezyume, foto va ovoz ham shu darajada
-  const [s, a, q] = await Promise.all([
+  // + agentlik taklif qilgan qo'shimcha nomzod (services/offers)
+  const [s, a, q, o] = await Promise.all([
     Shortlist.exists({ agencyId, clientId, 'items.candidateId': candidateId }),
     Application.exists({ agencyId, clientId, candidateId }),
-    SearchSession.exists({ agencyId, clientId, candidateIds: candidateId })
+    SearchSession.exists({ agencyId, clientId, candidateIds: candidateId }),
+    Offer.exists({ agencyId, clientId, candidateId })
   ]);
-  return !!(s || a || q);
+  return !!(s || a || q || o);
 }
 
 // ── Nomzod rezyumesi ──

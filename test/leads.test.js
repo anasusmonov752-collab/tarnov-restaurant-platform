@@ -10,7 +10,7 @@ before(async () => {
   const { MongoMemoryReplSet } = require('mongodb-memory-server');
   rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await mongoose.connect(rs.getUri());
-  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'CreditLedger', 'Shortlist', 'Interview']) { M[n] = require('../src/models/' + n); await M[n].syncIndexes(); }
+  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'CreditLedger', 'Shortlist', 'Interview', 'Offer']) { M[n] = require('../src/models/' + n); await M[n].syncIndexes(); }
   const tg = require('../src/services/telegram');
   tg.platformToken = () => 'x'; tg.platformSecret = () => 's'; tg.isPlatformReady = () => true;
   tg.platformUsername = async () => 'TalentHubUzBot';
@@ -213,6 +213,49 @@ test('"Rozi emas": nomzod yechilmaydi, mijozga ismsiz qisqa xabar', async () => 
   assert.doesNotMatch(m.text, /Sevara|998901112255/);
   const again = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k3', at: DAY2() } });
   assert.equal(again.code, 400, 'rad etilgan nomzodga suhbat belgilanmaydi');
+});
+
+// ── Qo'shimcha nomzodlar (ilmoq, services/offers): agentlik bazasidan, ariza bermagan; hh.uz nomi mijozga chiqmaydi ──
+test('qo\'shimcha nomzodlar: panelda bazadan chiqadi -> mijozga xabar -> Mini App\'da o\'z guruhida (manbasiz) -> "Suhbatga chaqirish" tanlovga', async () => {
+  const ext = require('../src/routes/ext');
+  const hx = (m, p) => { const l = ext.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
+  const ma = require('../src/routes/miniapp');
+  const cand = (() => { const l = ma.stack.find(x => x.route && x.route.path === '/candidates/:id' && x.route.methods.get); return l.route.stack[l.route.stack.length - 1].handle; })();
+  await M.Candidate.create({ id: 'h1', restaurantId: A, fullName: 'Malika Pro', phone: '+998901114444', role: 'xostess', source: 'hh',
+    experienceYears: 3, age: 27, location: 'Toshkent, Yunusobod', workHistory: [{ company: 'Plov Center', position: 'Xostess', period: '2021–2024' }] });
+  // Panel: bazadagi nomzodlar — arizachilar (k1..k3) yo'q, hh nomzodi bor, tajribasi rezyumedan
+  const base = await call(hx('get', '/leads/:clientId/base'), { params: { clientId: 'cl1' }, query: { vacancyId: VID } });
+  const h = base.j.items.find(x => x.candId === 'h1');
+  assert.ok(h, 'bazadagi nomzod');
+  assert.ok(!base.j.items.some(x => ['k1', 'k2', 'k3'].includes(x.candId)), 'arizachilar bazada takrorlanmaydi');
+  assert.match(h.rows.find(r => r.k === 'duties').jobs[0].dur, /2021–2024/);
+  // Qo'shimcha qilib yuborish — botni ochgan mijozga BITTA xabar
+  sent = [];
+  const off = await call(hx('post', '/leads/:clientId/offer'), { params: { clientId: 'cl1' }, body: { vacancyId: VID, candidateIds: ['h1'] } });
+  assert.deepEqual([off.j.changed, off.j.clientNotified], [1, true]);
+  const msg = sent.find(x => x.chat === '555');
+  assert.match(msg.text, /bazamizdan yana 1 ta tajribali nomzod/);
+  assert.doesNotMatch(msg.text, /hh/i, 'manba aytilmaydi');
+  assert.equal((await call(hx('post', '/leads/:clientId/offer'), { params: { clientId: 'cl1' }, body: { vacancyId: VID, candidateIds: ['h1'] } })).j.changed, 0, 'takror — yo\'q');
+  // Mini App: o'z guruhida, "source" yo'q, rezyume ochiladi
+  const client = await M.Client.findOne({ id: 'cl1' });
+  const list = (await call(R.list, { client })).j;
+  const it = list.find(x => x.offer);
+  assert.ok(it && /^of_/.test(it.id));
+  assert.match(it.vacancyTitle, /bazamizdagi tajribali nomzodlar/);
+  assert.equal(it.candidate.source, undefined, 'hh belgisi mijozga bormaydi');
+  assert.doesNotMatch(JSON.stringify(it), /"hh"|hh\.uz|Malika/, 'manba va ism yo\'q');
+  assert.equal((await call(cand, { client, params: { id: 'h1' } })).code, 200, 'rezyume ochiladi');
+  // "Suhbatga chaqirish" — tanlovga (HR qo'ng'iroq qiladi), takror bosish — xato; nomzod ariza bermagan: unga xabar yo'q
+  sent = [];
+  const p = await call(R.act, { client, params: { id: it.id, action: 'pick' } });
+  assert.equal(p.j.state, 'shortlisted');
+  assert.ok((await M.Shortlist.findOne({ agencyId: A, clientId: 'cl1', 'items.candidateId': 'h1' }).lean()), 'tanlovda');
+  assert.ok(sent.some(x => x.chat === '900' && /qo'shimcha nomzodni tanladi/.test(x.text) && /998901114444/.test(x.text)));
+  assert.equal((await call(R.act, { client, params: { id: it.id, action: 'pick' } })).code, 400);
+  assert.equal(await M.Application.countDocuments({ candidateId: 'h1' }), 0, 'ariza yaratilmaydi');
+  // Panel: endi "qo'shimcha" — mijoz tanlagan (olib tashlab bo'lmaydi)
+  assert.equal((await call(hx('post', '/leads/:clientId/offer'), { params: { clientId: 'cl1' }, body: { vacancyId: VID, candidateIds: ['h1'], on: false } })).j.changed, 0);
 });
 
 test('ikki vakansiyali potensial mijoz: salomda ikkala vakansiya, odamlar soni; tugma filtrsiz ("?apps=all")', async () => {

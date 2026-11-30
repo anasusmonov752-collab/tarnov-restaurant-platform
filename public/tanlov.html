@@ -196,13 +196,16 @@ const FOLDERS = [
   ['fit', 'Talablarga mos', 'var(--ok)', x => !x.bad && !x.warn],
   ['ask', 'Telefonda aniqlang', '#D98E2B', x => !x.bad && x.warn],
   ['no', 'Talabga to\'g\'ri kelmaydi', 'var(--bad)', x => x.bad > 0],
-  ['sent', 'Mijozga yuborilgan', 'var(--acc)', x => !!x.recommendedAt || x.state === 'shortlisted']
+  ['sent', 'Mijozga yuborilgan', 'var(--acc)', x => sent(x)]
 ];
 let D = null, VID = '', FOLD = 'all', CUR = null, BUSY = false;
+// MODE: 'apps' — arizachilar; 'base' — bazadan qo'shimcha nomzodlar (ilmoq, services/offers). BASE — vakansiya bo'yicha kesh
+let MODE = 'apps';
+const BASE = {};
 
 const fmtPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d; return d.length === 12 ? `+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}` : String(p || ''); };
-const sent = x => !!x.recommendedAt || x.state === 'shortlisted';
-const inVac = () => D.items.filter(x => x.vacancyId === VID);
+const sent = x => !!x.recommendedAt || x.state === 'shortlisted' || x.offerState === 'offered' || x.offerState === 'picked';
+const inVac = () => MODE === 'base' ? ((BASE[VID] || {}).items || []) : D.items.filter(x => x.vacancyId === VID);
 const shown = () => inVac().filter(FOLDERS.find(f => f[0] === FOLD)[3]);
 const initials = n => String(n || '?').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 const salTx = s => String(s || '').replace(/\s*so'?m(dan)?\b/i, '');
@@ -230,7 +233,7 @@ function draw(){
     return `<button class="${v.id === VID ? 'on' : ''}" data-v="${esc(v.id)}">${esc(v.title)}<span>${s ? `<b>${s}</b> / ` : ''}${all.length}</span></button>`;
   }).join('') : '';
   $('tabs').style.display = D.vacancies.length > 1 ? '' : 'none';
-  $('tabs').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VID = b.dataset.v; FOLD = 'all'; CUR = null; draw(); });
+  $('tabs').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VID = b.dataset.v; FOLD = 'all'; CUR = null; MODE = 'apps'; draw(); });
   drawVac(); drawList(); drawProfile();
 }
 
@@ -238,12 +241,30 @@ function drawVac(){
   const v = D.vacancies.find(q => q.id === VID);
   if (!v) { $('vac').innerHTML = ''; return; }
   const items = inVac();
+  const nApps = D.items.filter(x => x.vacancyId === VID).length, b = BASE[VID];
+  const nOff = b ? b.items.filter(x => x.offerState).length : 0;
   $('vac').innerHTML = `<h2>${esc(v.title)}</h2><div class="meta">${esc(v.salary)}</div>
-    <h3>Arizachilar</h3>
+    <div class="fold" style="margin-top:14px">
+      <button class="${MODE === 'apps' ? 'on' : ''}" data-mode="apps"><i style="background:var(--ink)"></i>Arizachilar<em>${nApps}</em></button>
+      <button class="${MODE === 'base' ? 'on' : ''}" data-mode="base"><i style="background:#D98E2B"></i>Bazadan qo'shimcha<em>${b ? (nOff ? nOff + ' / ' : '') + b.total : ''}</em></button></div>
+    <h3>${MODE === 'base' ? 'Bazadagi nomzodlar' : 'Arizachilar'}</h3>
     <div class="fold">${FOLDERS.map(([k, l, col, f]) => { const n = items.filter(f).length;
       return (k === 'all' || n) ? `<button class="${FOLD === k ? 'on' : ''}" data-f="${k}"><i style="background:${col}"></i>${l}<em>${n}</em></button>` : ''; }).join('')}
       <p>Maosh, yo'l va vaqt nomzodni chiqarib tashlamaydi — ular telefonda kelishiladi.</p></div>`;
   $('vac').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FOLD = b.dataset.f; CUR = null; drawVac(); drawList(); drawProfile(); });
+  $('vac').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+}
+// Bazadan qo'shimcha: shu vakansiyaga mos, ariza bermagan nomzodlar (GET /leads/:id/base) — mijozga "bazamizdagi tajribali
+// nomzodlar" bo'lib boradi (hh.uz nomi aytilmaydi)
+async function setMode(m){
+  MODE = m; FOLD = 'all'; CUR = null;
+  if (m === 'base' && !BASE[VID]) {
+    $('list').innerHTML = '<div class="empty">Yuklanmoqda…</div>';
+    try { const r = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/base?vacancyId=' + encodeURIComponent(VID));
+      r.items.forEach(x => { x.appId = 'b_' + x.candId; x.vacancyId = VID; }); BASE[VID] = r; }
+    catch(e){ toastMsg(e.message); MODE = 'apps'; }
+  }
+  drawVac(); drawList(); drawProfile();
 }
 
 // Kartadagi belgilar — faqat muammolar (qizil, keyin sariq); maosh yo'q
@@ -277,7 +298,7 @@ function drawList(){
   if (!list.some(x => x.appId === CUR)) CUR = (list[0] || {}).appId || null;
   const f = FOLDERS.find(q => q[0] === FOLD);
   $('list').innerHTML = `<div class="lh">${esc(f[1])} · ${list.length} ta</div>`
-    + (list.length ? list.map(card).join('') : '<div class="empty">Bu papkada nomzod yo\'q</div>');
+    + (list.length ? list.map(card).join('') : `<div class="empty">${MODE === 'base' ? 'Bazada bu lavozimga mos nomzod topilmadi' : 'Bu papkada nomzod yo\'q'}</div>`);
   $('list').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { CUR = b.dataset.a; mark(); drawProfile(); $('work').classList.add('pf-on'); });
 }
 function mark(){ $('list').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === CUR)); }
@@ -301,22 +322,24 @@ function compareHtml(x){
 }
 
 function drawProfile(){
-  const x = D.items.find(q => q.appId === CUR);
+  const x = inVac().find(q => q.appId === CUR);
   if (!x) { $('pf').innerHTML = '<div class="empty">Chapdan nomzodni tanlang</div>'; return; }
-  const c = x.cand, lock = x.state === 'shortlisted';
+  const c = x.cand, lock = x.state === 'shortlisted' || x.offerState === 'picked', no = x.offerState === 'declined';
   $('pf').innerHTML = `<button class="mback" id="mBack">‹ Ro'yxat</button>
     <div class="ph">
       <div class="av">${esc(initials(c.name))}${c.photo ? `<img src="/api/recruitment/${encodeURIComponent(c.id)}/photo" alt="" onerror="this.remove()">` : ''}</div>
       <div style="min-width:0;flex:1">
         <h2>${esc(c.name || 'Nomsiz')}${c.age ? `, ${c.age} yosh` : ''}</h2>
         <div class="ct">${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a>` : ''}
-          <span class="lk" data-resume="${esc(c.id)}">To'liq rezyume</span>${c.voice ? '<span>ovozli tanishuvi bor</span>' : ''}</div>
+          <span class="lk" data-resume="${esc(c.id)}">To'liq rezyume</span>${c.voice ? '<span>ovozli tanishuvi bor</span>' : ''}
+          ${x.source === 'hh' ? '<span>hh.uz bazasi · mijozga «bazamizdagi nomzod» bo\'lib ko\'rinadi</span>' : ''}</div>
       </div>
     </div>
     <div class="act">
       ${lock ? '<span class="tg ok" style="font-size:13px;padding:6px 10px">Mijoz suhbatga chaqirgan</span>'
+        : no ? '<span class="tg bad" style="font-size:13px;padding:6px 10px">Mijoz «Kerak emas» degan</span>'
         : sent(x) ? `<button class="btn" id="bRec" data-on="0">Yuborilgan · olib tashlash</button>`
-        : `<button class="btn btn-p" id="bRec" data-on="1">Mijozga yuborish</button>`}
+        : `<button class="btn btn-p" id="bRec" data-on="1">${MODE === 'base' ? 'Qo\'shimcha qilib yuborish' : 'Mijozga yuborish'}</button>`}
       <button class="btn" id="bNext">Keyingisi</button>
       <span class="hint"><kbd>Enter</kbd> yuborish &nbsp; <kbd>J</kbd>/<kbd>K</kbd> keyingi</span>
     </div>
@@ -331,11 +354,17 @@ function drawProfile(){
 }
 
 async function toggle(x, on){
-  if (BUSY || x.state === 'shortlisted') return;
+  if (BUSY || x.state === 'shortlisted' || x.offerState === 'picked' || x.offerState === 'declined') return;
   BUSY = true;
   try {
-    const r = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/recommend', { method: 'POST', body: JSON.stringify({ appIds: [x.appId], on }) });
-    x.recommendedAt = on ? new Date().toISOString() : null;
+    let r;
+    if (MODE === 'base') {
+      r = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/offer', { method: 'POST', body: JSON.stringify({ vacancyId: VID, candidateIds: [x.candId], on }) });
+      x.offerState = on ? 'offered' : '';
+    } else {
+      r = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/recommend', { method: 'POST', body: JSON.stringify({ appIds: [x.appId], on }) });
+      x.recommendedAt = on ? new Date().toISOString() : null;
+    }
     toastMsg(on ? (r.clientNotified ? 'Yuborildi · mijozga xabar ketdi' : 'Mijozga yuborildi') : 'Olib tashlandi');
     const keep = CUR;
     draw();

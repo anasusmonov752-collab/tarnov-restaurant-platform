@@ -99,6 +99,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Tugmali e'lon (admin botga yuboradi, "📝 Anketa", inline) | `announce.js` |
 | Tashqi vakansiyalar (cloz.uz, tozaish.uz -> kutish ro'yxati -> "Qo'shish", manba har kuni tekshiriladi) | `extVacancies.js` · panel `/tashqi.html` |
 | Potensial mijoz qaysi arizalarni ko'radi (faqat agentlik tavsiya qilgani, `recommendedAt`) | `vacancy.clientAppFilter` |
+| Qo'shimcha nomzodlar — ariza bermagan, agentlik bazasidan (ilmoq; hh nomi mijozga chiqmaydi) | `offers.js` (`Offer`) · panel `/tanlov.html` |
 | Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq navbati va natijasi — `callQueue.js` (panel `/arizalar.html` — ish stoli) |
 | Agentlik arizani rad etadi (sabab, nomzodga bitta xabar) | `applications.agencyRejectMany` -> `appLife.notifyRejected` |
 | "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |

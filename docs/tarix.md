@@ -2116,3 +2116,22 @@ shu javoblar bilan bosildi. Topilgan va tuzatilgan:
   qoladi — faqat matnda aytilmaydi. Start tugmasini Telegram avtomatik bosmaydi (anketa havolasida ham shunday).
 - **Jonli: d521cad** (birinchi xabar, ikki vakansiya tuzatishi, "nomzod qoldi", "Tajribasiz"). Fayllar tekshirildi.
   **Telegramda HALI SINALMAGAN** — birinchi haqiqiy mijoz TETTO Lounge.
+
+## Qo'shimcha nomzodlar — ilmoq (2026-11-30)
+Anas: "nomzodlarni ko'rib bo'lgandan keyin Headhunter'dagi tajribali professional nomzodlarni ilmoq qilib ko'rsatamiz;
+hh nomi bilinmasin — bu bizning platforma; chalkash emas, mos tushadiganini o'zim tanlayman (obunam bor)".
+- **`Offer`** (yangi kolleksiya, `services/offers.js`): agentlik bazasidan (asosan hh rezyumelari) qo'lda tanlangan, ariza
+  BERMAGAN nomzod. Application EMAS — ariza 64 joyda o'qiladi ("Arizalarim", "o'rin yopildi" xabari, SLA, qo'ng'iroq
+  navbati): ariza bermagan odamga ular tegmasin. id `of_...`.
+- **Panel `/tanlov.html`**: vakansiya ichida "Arizachilar | Bazadan qo'shimcha". Bazadan — shu lavozimdagi, shu mijozga
+  ariza bermagan nomzodlar, xuddi o'sha 7 bandli solishtiruv bilan (`GET /api/ext/leads/:id/base`); "Qo'shimcha qilib
+  yuborish" (`POST /api/ext/leads/:id/offer {vacancyId, candidateIds, on}`). Ismi ostida "hh.uz bazasi" — faqat HR ko'radi.
+- **Mijozga**: botni ochgan bo'lsa — bitta xabar `of.new` ("bazamizdan yana N ta tajribali nomzod"). Mini App
+  "Nomzodlar"da arizachilardan KEYIN alohida blok: "Bazamizdagi tajribali nomzodlar — «...» vakansiyangizga qo'shimcha
+  tanladik". Kartada "«...» uchun bazamizdan tanlandi" (ariza emas). Tugmalar bir xil; `/applications/:id/:action`
+  `of_` id'ni `offers.decide` ga yo'naltiradi: "Suhbatga chaqirish" -> oddiy tanlov (Shortlist 'selected', HR kontakt
+  bilan xabar oladi), nomzodga xabar YO'Q (ariza bermagan). Rezyume ochiladi (`clientKnows` + Offer).
+- **hh nomi hech qayerda**: `anonymize` oq ro'yxatidan `source` olib tashlandi; test JSON'da "hh" yo'qligini tekshiradi.
+- `matchScore.rusOf` rezyumedagi til qatorini ham o'qiydi ("Русский — Родной" -> erkin, "Basic" -> boshlang'ich).
+- Test `leads.test` (+1 to'liq oqim), jami 323. Lokal ko'rinish: panel (kompyuter), Mini App (telefon).
+  **Jonli va Telegramda HALI SINALMAGAN.** Taklif matni (siz yuboradigan) qo'shimcha nomzodlarni sanamaydi — faqat arizachilar.

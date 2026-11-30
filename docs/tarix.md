@@ -2094,3 +2094,18 @@ kompaniya nomi, vakansiya nomi, maoshi, ish grafigi, lokatsiyasi, talablari kera
 - **Jonli: b504b6b** (`th-i18n`, `anketa.html`, `profil.html` yangi kod, API 401). Tuzoq: deploy ishlayotganda commit
   qilmang — skript `main`ga yangi HEADni yubordi va "push bo'lmadi" dedi (b504b6b CI'siz chiqdi: faqat matn/CSS, lokal
   sintaksis testi o'tgan). **Telegramda HALI SINALMAGAN:** yangi muddat ekrani, ikki ish joyi, stol savoli yo'qligi.
+
+## Potensial mijozga yuborishdan oldin oqim tekshiruvi (2026-11-30)
+Anas: "nomzod yuborish qildim, xatolik bo'lmasin: bot salomi -> Nomzodlarni ko'rish -> Mini App, to'liq rezyume, ikki tugma".
+Butun oqim haqiqiy server kodi bilan xotiradagi bazada yurgizildi (`.preview/gen-managed.js` -> `mock-managed.js`), Mini App
+shu javoblar bilan bosildi. Topilgan va tuzatilgan:
+- **Ikki vakansiyali mijoz (TETTO):** bot salomi faqat eng ko'p arizali vakansiyani aytardi ("«Ofitsiant» ... 3 ta" —
+  biri xostess edi), tugma Mini App'ni shu vakansiyaga filtrlab ochardi — qolganlari yashirin. Endi hamma vakansiya
+  nomi (`inv.helloRecN`/`inv.msgRecN` — ko'plik), son — ODAMLAR (ariza emas), tugma `?apps=all` (Nomzodlar, filtrsiz).
+- Agentlikka xabar: "Tanlangan nomzodlar: N · bepul nomzodlar: N" (ilgari arizalar soni va qattiq "3 ta").
+- Mini App "Bugun": "3 ta kontakt qoldi" -> "3 ta nomzod qoldi" (kredit->nomzod nomlanishidan qolib ketgan).
+- Tajribasiz nomzod kartasida "Ish tajribasi ko'rsatilmagan" -> "Tajribasiz" (`workNone` anonim kartaga qo'shildi).
+- Tekshirildi va to'g'ri: faqat tavsiya qilinganlar ko'rinadi; kartada smena, maosh, tillar, ta'lim, moslik, ish tajribasi
+  (aniq muddat); "Suhbatga chaqirish" -> `pick` + "Qabul qilindi. HR..." ; "Kerak emas" — tasdiq bilan.
+- Test `leads.test` (+1, ikki vakansiya), jami 322. Haqiqiy mijozlar ro'yxati (kimga yuborilgan) panel sessiyasisiz
+  ko'rilmadi.

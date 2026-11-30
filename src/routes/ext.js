@@ -203,7 +203,7 @@ router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
     k.experienceYears ? I18N.t(lang, 'inv.exp', { n: k.experienceYears }) : I18N.t(lang, 'inv.noExp'),
     k.age ? I18N.t(lang, 'inv.age', { n: k.age }) : '', I18N.place ? I18N.place(k.location || '', lang) : (k.location || '')]
     .filter(Boolean).join(', ');
-  const text = lang => I18N.t(lang, 'inv.msgRec', {
+  const text = lang => I18N.t(lang, vs.length > 1 ? 'inv.msgRecN' : 'inv.msgRec', {
     v: vTitle(lang), n: cands.length,
     x: cands.slice(0, 8).map(k => line(lang, k)).join('\n') + (cands.length > 8 ? '\n' + I18N.t(lang, 'inv.more', { n: cands.length - 8 }) : ''),
     link

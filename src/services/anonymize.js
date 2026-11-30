@@ -23,7 +23,8 @@ const PUBLIC_FIELDS = [
   // seans orqali mijozga sizib chiqardi; rezyumedan esa o'chirilardi — 2026-11-20)
   'salaryExpectation', 'summary', 'shift',
   'jobStatus', 'hasPhoto', 'source',
-  'startWhen', 'availableFrom'     // anketadan: "qachondan chiqa oladi" — shaxsni ochmaydi
+  'startWhen', 'availableFrom',    // anketadan: "qachondan chiqa oladi" — shaxsni ochmaydi
+  'workNone'                       // anketada "tajribasizman" — mijozga "ko'rsatilmagan" emas, "Tajribasiz" (2026-11-30)
 ];
 
 const JOB_STATUS_LABEL = {

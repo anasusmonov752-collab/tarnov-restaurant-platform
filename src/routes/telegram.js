@@ -203,19 +203,23 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           const Application = require('../models/Application');
           // Faqat agentlik tavsiya qilgan arizalar (vacancy.clientAppFilter) — Mini App ham shularni ko'rsatadi
           const apps = await Application.find({ agencyId: cl.agencyId, clientId: cl.id, state: { $nin: ['shortlisted', 'rejected'] },
-            isTest: { $ne: true }, ...vac.clientAppFilter(cl) }, 'vacancyId').lean();
-          const cnt = apps.reduce((m, a) => (m[a.vacancyId] = (m[a.vacancyId] || 0) + 1, m), {});
-          const vid = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-          const v = vid && await Vacancy.findOne({ agencyId: cl.agencyId, id: vid }, 'title role shift ru').lean();
+            isTest: { $ne: true }, ...vac.clientAppFilter(cl) }, 'vacancyId candidateId').lean();
+          // Hamma vakansiya nomi (taklif matni bilan bir xil) va ODAMLAR soni. Vakansiya bitta bo'lsa — Mini App shu
+          // vakansiyada, bir nechta bo'lsa — filtrsiz (ilgari eng ko'p arizali vakansiyaga ochilib, qolganlari yashirin qolardi)
+          const vids = [...new Set(apps.map(a => a.vacancyId))];
+          const vs = vids.length ? await Vacancy.find({ agencyId: cl.agencyId, id: { $in: vids } }, 'id title role shift ru').lean() : [];
+          const people = new Set(apps.map(a => a.candidateId)).size;
           const fresh = await Client.findOne({ _id: cl._id }, 'credits').lean();
-          const text = T(lang, v ? 'inv.helloRec' : 'inv.helloNoApps', { n: apps.length, v: v ? vac.titleFor(v, lang) : '', bal: (fresh && fresh.credits) || 0 });
+          const text = T(lang, vs.length > 1 ? 'inv.helloRecN' : vs.length ? 'inv.helloRec' : 'inv.helloNoApps', { n: people,
+            v: vs.map(v => vac.titleFor(v, lang)).join(T(lang, 'inv.and')), bal: (fresh && fresh.credits) || 0 });
           const base = publicBase(req);
           await tg.sendMessage(token, chatId, text, { reply_markup: { inline_keyboard: [[{ text: T(lang, 'inv.open'),
-            web_app: { url: `${base}/miniapp.html${vid ? '?apps=' + encodeURIComponent(vid) : ''}` } }]] } });
+            // ?apps=all — "Nomzodlar" bo'limi filtrsiz (Mini App noma'lum vakansiya id'sini filtr qilmaydi)
+            web_app: { url: `${base}/miniapp.html?apps=${vids.length === 1 ? encodeURIComponent(vids[0]) : 'all'}` } }]] } });
           const agm = await Restaurant.findOne({ id: cl.agencyId }, 'telegram').lean();
           if (agm && agm.telegram && agm.telegram.adminChatId) {
             await tg.sendMessage(token, agm.telegram.adminChatId,
-              `🎯 Potensial mijoz havolani ochdi: ${cl.name}\nArizalar: ${apps.length} · 3 ta bepul nomzod yoqildi`).catch(() => {});
+              `🎯 Potensial mijoz havolani ochdi: ${cl.name}\nTanlangan nomzodlar: ${people} · bepul nomzodlar: ${(fresh && fresh.credits) || 0}`).catch(() => {});
           }
           return;
         }

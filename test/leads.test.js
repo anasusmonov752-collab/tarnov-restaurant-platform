@@ -211,3 +211,26 @@ test('"Rozi emas": nomzod yechilmaydi, mijozga ismsiz qisqa xabar', async () => 
   const again = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k3', at: DAY2() } });
   assert.equal(again.code, 400, 'rad etilgan nomzodga suhbat belgilanmaydi');
 });
+
+test('ikki vakansiyali potensial mijoz: salomda ikkala vakansiya, odamlar soni; tugma filtrsiz ("?apps=all")', async () => {
+  const V1 = '44444444-4444-4444-8444-444444444444', V2 = '55555555-5555-4555-8555-555555555555';
+  await M.Client.create({ id: 'cl3', agencyId: A, name: 'TETTO', status: 'pending', managed: true, tgLinkToken: 'tok3' });
+  await M.Vacancy.create([{ id: V1, agencyId: A, clientId: 'cl3', title: 'Ofitsiant', role: 'ofitsiant', status: 'open' },
+    { id: V2, agencyId: A, clientId: 'cl3', title: 'Xostess', role: 'xostess', status: 'open' }]);
+  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Nodira', phone: '+998901119999', role: 'xostess', age: 24 });
+  await M.Application.create([{ id: 'b1', agencyId: A, clientId: 'cl3', candidateId: 'k1', vacancyId: V1, state: 'new', recommendedAt: new Date() },
+    { id: 'b2', agencyId: A, clientId: 'cl3', candidateId: 'k9', vacancyId: V2, state: 'new', recommendedAt: new Date() },
+    { id: 'b3', agencyId: A, clientId: 'cl3', candidateId: 'k9', vacancyId: V1, state: 'new', recommendedAt: new Date() }]);
+  const inv = await call(R.invite, { params: { clientId: 'cl3' } });
+  assert.match(inv.j.text.uz, /«Ofitsiant» va «Xostess» e'lonlaringizga/);
+  sent = [];
+  await new Promise((resolve, reject) => {
+    const res = { json() { return this; }, status() { return this; } };
+    hook({ params: { secret: 's' }, body: { update_id: 79, message: { message_id: 6, chat: { id: 556, type: 'private' }, from: { id: 556, language_code: 'uz' },
+      text: '/start client_tok3' } }, get: h => (h === 'X-Telegram-Bot-Api-Secret-Token' ? 's' : 'test.local'), protocol: 'https', headers: {} },
+      res, e => (e ? reject(e) : resolve())).then(resolve, reject);
+  });
+  const m = sent.find(x => x.chat === '556');
+  assert.match(m.text, /«Ofitsiant» va «Xostess» e'lonlaringizga ariza qoldirganlardan sizga mos 2 ta nomzodni/, '3 ariza, 2 odam');
+  assert.match(m.opts.reply_markup.inline_keyboard[0][0].web_app.url, /\/miniapp\.html\?apps=all$/, 'bitta vakansiyaga filtrlanmaydi');
+});

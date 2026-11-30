@@ -3294,7 +3294,7 @@ async function showCand(key){
   const work = jobs.map(x => `<div class="cx-job"><b>${esc(x.position || t('rz.pos'))}</b>
       <span>${esc([x.company, x.period].filter(Boolean).join(' · '))}</span>${x.description ? `<p>${esc(x.description)}</p>` : ''}</div>`).join('');
   $('cxWork').innerHTML = `<div class="gh3"><span>${esc(t('rz.work'))}</span>${jobs.length ? `<span>${esc(t('cx.jobsN', { n: jobs.length }))}</span>` : ''}</div>
-    <div class="bx">${work || `<div class="cx-tx" style="color:var(--muted)">${esc(t('cx.noWork'))}</div>`}</div>`;
+    <div class="bx">${work || `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
   const about = rz.experienceSummary || rz.summary || '';
   $('cxRz').innerHTML = (about ? cxSec(t(rz.experienceSummary ? 'rz.about' : 'rz.summary'), `<div class="cx-tx">${esc(about)}</div>`) : '')
     + (!w.open ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t('rz.locked'))}</div>` : '');

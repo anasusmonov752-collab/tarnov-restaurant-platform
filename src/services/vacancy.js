@@ -52,14 +52,24 @@ const STALE_DAYS = 14;
 // ── To'liqlik (2026-11-29, Anas: "to'liq bo'lmagan vakansiyalar juda ko'p — ish soati, maoshi, vazifalari") ──
 // Nomzod qaror qilishi uchun minimum: qancha (maosh), qachon (grafik yoki smena), nima qiladi (vazifalar).
 // Tashqi vakansiya shularsiz avtomatik chiqmaydi (services/extVacancies). Qaytaradi: yetishmaganlar ro'yxati.
-function missing(v) {
-  if (!v) return ['maosh', 'grafik', 'vazifa'];
+// Vakansiyada bo'lishi SHART (Anas, 2026-11-30: HR nomzodni shular bilan solishtiradi — matchScore.compare):
+// kompaniya nomi, vakansiya nomi, maosh, grafik, manzil, talablar (+ vazifalar). company — ish beruvchi nomi
+// (qoralamada employer.name, platformada mijoz nomi); berilmasa tekshirilmaydi.
+function missing(v, company) {
+  if (!v) return ['nomi', 'maosh', 'grafik', 'manzil', 'talablar', 'vazifa'];
   return [
+    company !== undefined && !String(company || '').trim() && 'kompaniya',
+    !String(v.title || '').trim() && 'nomi',
     !(v.salaryFrom || v.salaryTo) && 'maosh',
     !(String(v.schedule || '').trim() || v.shift) && 'grafik',
+    !String(v.location || '').trim() && 'manzil',
+    !((v.requirements || []).filter(x => String(x || '').trim()).length) && 'talablar',
     !((v.duties || []).length) && 'vazifa'
   ].filter(Boolean);
 }
+const MISSING_TX = { kompaniya: 'kompaniya nomi', nomi: 'vakansiya nomi', maosh: 'maosh', grafik: 'ish grafigi', manzil: 'manzil',
+  talablar: 'talablar', vazifa: 'vazifalar' };
+const missingText = list => list.map(k => MISSING_TX[k] || k).join(', ');
 
 // ── Asosiy mijoz (2026-11-29): faol va sinov bo'lmagan mijoz — hozir Tarnov. Uning vakansiyalari nomzodga birinchi
 // (kabinetda alohida blok, botda ro'yxat boshida): ariza shu yerga yig'ilsin. Tashqi manbalardan olinganlar —
@@ -360,6 +370,6 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

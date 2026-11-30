@@ -2069,3 +2069,21 @@ eng tepada); ikki vakansiya bitta ro'yxatda; hamma qatorda bir xil yashil belgil
   "kelishiladi" izohi; yo'l va vaqt — "telefonda aniqlang". Eski `checks/needs` olib tashlandi.
 - **Jonli: b29d355** (birinchi urinish CI'da yiqildi — `leads.test` tanlanganlar tartibiga bog'langan edi, tuzatildi).
   /ping, `tanlov.html`, API 401 tekshirildi. Panel sessiyasi yo'q — haqiqiy ma'lumot bilan ochib ko'rilmadi.
+
+## Aniq tajriba muddati va vakansiyaning majburiy maydonlari (2026-11-30)
+Anas: "anketada xatolik bor... tajribasi aniq muddat bilan, muddatni o'zi kiritadi, osonlashtirib; mijoz vakansiyasida
+kompaniya nomi, vakansiya nomi, maoshi, ish grafigi, lokatsiyasi, talablari kerak".
+- **Nomzod:** ism, yosh (tug'ilgan sana), talabami, tuman, telefon — anketada allaqachon majburiy edi. Muddat oraliqdan
+  ("1–3 yil") **aniqqa**: ish joyi oynasining 3-bosqichi — "Yil 0…10+" va "Oy 0…11" raqamlari, ikki bosish, "1 yil 4 oy".
+  `workRaw.mo` (oy); `dur` (oraliq kaliti) serverda `I18N.durOf(mo)` dan — filtr, qidiruv, `DUR_MONTHS` o'zgarmadi.
+  `workHistory.period` = "1 yil 4 oy"; `experienceMonths` aniq. Kabinet tahriri (profil.html) ham shunday; rezyumedan
+  kelgan aniq matn ("2019–2021", "1 yil 4 oy") tahrirda aniq (`historyToWork` -> `mo`). Ovozli anketa — oraliq, avvalgidek.
+  `I18N.moText/workDur/durOf` (brauzer ham, server ham). HR solishtiruvi (`matchScore.jobsOf`) aniq muddatni ko'rsatadi.
+  Eski nomzodlarning javobi oraliqligicha qoladi (ular o'zgartirmaguncha).
+- **Vakansiya:** `vac.missing(v, company)` — kompaniya nomi, nomi, maosh, grafik, manzil, talablar, vazifalar.
+  Panel `POST /api/vacancies` va forma saqlash (`PATCH` nomi bilan) to'liq bo'lmasa 400 "To'ldiring: ..." (holat
+  o'zgartirish — tekshirilmaydi). Tashqi qoralama: avtomatik joylash va qo'lda "Qo'shish" ham shu ro'yxat bilan
+  (kompaniya nomi — `employer.name`/`raw.org`; Telegram postida nom yo'q — HR kiritadi). DIQQAT: `cleanup apply:true`
+  endi manzil/talabsiz ochiq tashqi vakansiyalarni ham yopadi — avval `apply:false` bilan ko'rib, Anas tasdig'i bilan.
+- Testlar: `desk.test` (+2), `extvacancies.test` namunalari to'ldirildi; jami 321. Anketa lokal ko'rinishda bosildi
+  (telefon). Kabinet tahriri lokal ko'rinishda bosilmagan. **Jonli va Telegramda HALI SINALMAGAN.**

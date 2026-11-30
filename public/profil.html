@@ -478,6 +478,12 @@ body{font-family:var(--th-font);
 .wst-in{width:100%;border:none;border-radius:12px;background:var(--th-fill);font-family:inherit;
   font-size:17px;color:var(--ink);padding:14px}
 .wst-in:focus{outline:2px solid var(--blue);outline-offset:-2px}
+/* Aniq muddat: yil va oy raqamlari (2026-11-30) */
+.dlb{font-size:13px;font-weight:650;color:var(--muted);margin:16px 0 8px}
+.dchs{display:flex;flex-wrap:wrap;gap:8px}
+.dch{border:0;background:var(--th-fill);color:var(--ink);border-radius:99px;min-width:46px;padding:10px 0;font:inherit;font-size:15px;cursor:pointer}
+.dch.on{background:var(--th-brand-soft,#E8F0FE);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);font-weight:650}
+.dsum{margin:18px 0 12px;font-size:17px;font-weight:700;min-height:24px}
 .ph-box{width:132px;height:132px;margin:8px auto 14px;border-radius:50%;overflow:hidden;background:var(--th-fill);
   display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--muted)}
 .ph-box img{width:100%;height:100%;object-fit:cover}
@@ -1182,7 +1188,8 @@ const ROLE_EMOJI = { ofitsiant:'🍽', xostess:'💁', oshpaz:'👨‍🍳', bar
   kassir:'🧾', menejer:'📋', administrator:'🛎', operator:'📞', sotuvchi:'🛍', boshqa:'✏️' };
 const newJob = () => ({ place:'', role:'', other:'', dur:'' });
 const jobRole = w => w.role === 'boshqa' ? ((w.other || '').trim() || t('ank.w.otherRow')) : t('role.' + w.role);
-const durOk = w => I18N.WORK_DURS.includes(w.dur);
+// Aniq muddat (mo, oyda — 2026-11-30) yoki eski oraliq
+const durOk = w => +w.mo > 0 || I18N.WORK_DURS.includes(w.dur);
 // Server (cleanWork) shu shartlarni qayta tekshiradi — 400 kutib o'tirmaymiz
 const jobBad = w => (w.place || '').trim().length < 2 || !I18N.WORK_ROLES.includes(w.role) || !durOk(w)
   || (w.role === 'boshqa' && (w.other || '').trim().length < 2);
@@ -1213,7 +1220,7 @@ function drawWorkList(){
       WJ.map((w, i) => `<button class="wkc" data-wi="${i}">
         <span class="wav">${esc(((w.place || '').trim()[0] || '?').toUpperCase())}</span>
         <span class="wtx"><b>${esc(jobRole(w))}</b><small>${esc(w.place || '')}</small></span>
-        <span class="wpl ${durOk(w) ? '' : 'need'}">${esc(durOk(w) ? t('ank.w.dur.' + w.dur) : t('cb.workNeed'))}</span>
+        <span class="wpl ${durOk(w) ? '' : 'need'}">${esc(durOk(w) ? I18N.workDur(w, LANG) : t('cb.workNeed'))}</span>
       </button>`).join('') +
       (WJ.length < max ? `<button class="wk-add" id="wAdd">+ ${esc(t('ank.w.add'))}</button>` : '') +
       (WJ.some(jobBad) ? `<div class="hint" style="color:var(--warn)">${esc(t('cb.workFix'))}</div>` : '') +
@@ -1275,13 +1282,22 @@ function drawWorkStep(i){
           placeholder="${esc(t(isP ? 'ank.w.placePh' : 'ank.w.otherPh'))}">
         <button class="btn" id="wGo">${esc(t('ank.w.cont'))}</button>
         ${isP && ed.i >= 0 ? `<button class="lnk" id="wDel" style="color:var(--danger)">${esc(t('ank.w.delete'))}</button>` : ''}`;
+    } else if (st === 'dur') {
+      // Aniq muddat: yil va oy (anketa bilan bir xil). Saqlanadi oyda — w.mo
+      if (ed.y == null) { ed.y = +w.mo > 0 ? Math.min(10, Math.floor(w.mo / 12)) : null; ed.m = +w.mo > 0 ? w.mo % 12 : null; }
+      const nums = (n, cur, key, last) => Array.from({ length: n }, (_, i) =>
+        `<button class="dch ${cur === i ? 'on' : ''}" data-${key}="${i}">${i === n - 1 && last ? esc(last) : i}</button>`).join('');
+      body = `<div class="wst-q">${esc(t('ank.w.dur'))}</div>
+        <div class="wst-h">${esc([w.place, jobRole(w)].filter(Boolean).join(' · '))}</div>
+        <div class="dlb">${esc(t('ank.w.durY'))}</div><div class="dchs">${nums(11, ed.y, 'y', '10+')}</div>
+        <div class="dlb">${esc(t('ank.w.durM'))}</div><div class="dchs">${nums(12, ed.m, 'm')}</div>
+        <div class="dsum" id="wSum"></div>
+        <button class="btn" id="wOk">${esc(t('ank.w.durOk'))}</button>`;
     } else {
-      const isR = st === 'role';
-      const opts = isR ? I18N.WORK_ROLES.map(r => [r, (ROLE_EMOJI[r] || '') + ' ' + (r === 'boshqa' ? t('ank.w.otherRow') : t('role.' + r))])
-                       : I18N.WORK_DURS.map(d => [d, t('ank.w.dur.' + d)]);
-      const cur = isR ? w.role : w.dur;
-      body = `<div class="wst-q">${esc(t(isR ? 'ank.w.qRole' : 'ank.w.dur'))}</div>
-        <div class="wst-h">${esc(isR ? (w.place || '') : t('ank.w.durHint'))}</div>
+      const opts = I18N.WORK_ROLES.map(r => [r, (ROLE_EMOJI[r] || '') + ' ' + (r === 'boshqa' ? t('ank.w.otherRow') : t('role.' + r))]);
+      const cur = w.role;
+      body = `<div class="wst-q">${esc(t('ank.w.qRole'))}</div>
+        <div class="wst-h">${esc(w.place || '')}</div>
         ${opts.map(([k, l]) => `<button class="opt ${k === cur ? 'on' : ''}" data-k="${esc(k)}">
           <span>${esc(l)}</span>${k === cur ? '<b>&#10003;</b>' : ''}</button>`).join('')}`;
     }
@@ -1303,17 +1319,32 @@ function drawWorkStep(i){
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
       setTimeout(() => inp.focus(), 120);
       if ($('wDel')) $('wDel').onclick = () => { WJ.splice(ed.i, 1); haptic(); drawWorkList(); };
+    } else if (st === 'dur') {
+      const sync = () => {
+        const mo = (ed.y || 0) * 12 + (ed.m || 0);
+        $('wSum').textContent = mo ? I18N.moText(mo, LANG) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
+        $('wOk').disabled = !mo;
+        return mo;
+      };
+      const pick = (key, other) => b => {
+        ed[key] = +b.dataset[key]; if (ed[other] == null) ed[other] = 0; haptic();
+        $('shB').querySelectorAll('[data-y]').forEach(x => x.classList.toggle('on', +x.dataset.y === ed.y));
+        $('shB').querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === ed.m));
+        sync();
+      };
+      $('shB').querySelectorAll('[data-y]').forEach(b => b.onclick = () => pick('y', 'm')(b));
+      $('shB').querySelectorAll('[data-m]').forEach(b => b.onclick = () => pick('m', 'y')(b));
+      sync();
+      $('wOk').onclick = () => { const mo = sync(); if (!mo) return; w.mo = mo; w.dur = I18N.durOf(mo); commit(); };
     } else {
       $('shB').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
         haptic();
-        if (st === 'role') {
-          if (b.dataset.k !== 'boshqa') w.other = '';
-          w.role = b.dataset.k;
-          ed.step = w.role === 'boshqa' ? 'other' : 'dur';
-          // Muddat allaqachon tanlangan bo'lsa (rezyumedan) — ikkinchi marta so'ramaymiz
-          if (ed.step === 'dur' && durOk(w)) return commit();
-          draw();
-        } else { w.dur = b.dataset.k; commit(); }
+        if (b.dataset.k !== 'boshqa') w.other = '';
+        w.role = b.dataset.k;
+        ed.step = w.role === 'boshqa' ? 'other' : 'dur';
+        // Aniq muddat allaqachon bor bo'lsa — ikkinchi marta so'ramaymiz (oraliq bo'lsa — aniqlashtirsin)
+        if (ed.step === 'dur' && +w.mo > 0) return commit();
+        draw();
       });
     }
   }

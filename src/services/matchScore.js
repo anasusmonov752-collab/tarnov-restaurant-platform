@@ -186,7 +186,9 @@ function jobsOf(c = {}) {
     const h = wh.find(x => norm(x.company) && norm(x.company) === norm(w.place)) || wh[i] || {};
     const key = w.role && w.role !== 'boshqa' ? w.role : guessRole(w.other || h.position || '');
     return { key, role: w.other || (w.role && w.role !== 'boshqa' ? roleLabel(w.role) : h.position || ''), place: w.place || h.company || '',
-      months: DUR_LOW[w.dur] || periodMonths(w.periodText || h.period), dur: DUR_TX[w.dur] || w.periodText || h.period || '',
+      // Aniq muddat (mo — nomzod kiritgan) birinchi; eski javoblarda oraliq
+      months: +w.mo > 0 ? +w.mo : DUR_LOW[w.dur] || periodMonths(w.periodText || h.period),
+      dur: +w.mo > 0 ? I18N.moText(w.mo, 'uz') : DUR_TX[w.dur] || w.periodText || h.period || '',
       desc: String(w.desc || h.description || '').trim() };
   });
   return wh.map(w => ({ key: guessRole(w.position || ''), role: w.position || '', place: w.company || '',

@@ -19,7 +19,8 @@ const view = x => ({
     datePosted: x.raw.datePosted, validThrough: x.raw.validThrough, text: String(x.raw.text || '').slice(0, 2500) },
   draft: x.draft, employer: x.employer, aiNote: x.aiNote, dupOf: x.dupOf, error: x.error,
   vacancyId: x.vacancyId, clientId: x.clientId, fetchedAt: x.fetchedAt, hasContact: ext.hasContact(x.employer),
-  missing: x.draft ? vac.missing(x.draft) : [],
+  // Majburiy: kompaniya nomi (ish beruvchi), nomi, maosh, grafik, manzil, talablar, vazifalar (vac.missing)
+  missing: x.draft ? vac.missing(x.draft, (x.employer && x.employer.name) || (x.raw && x.raw.org) || '') : [],
   salary: x.draft ? vac.salaryText(x.draft, 'uz') : ''
 });
 

@@ -496,8 +496,8 @@ let draftGap = 7000;
 // Faqat xavfsiz qoralama: yangi, AI rad etmagan, ish beruvchi kontakti bor, dublikat emas, sarlavhasi bor.
 // Qolganlari (kontakt kerak, rad etilgan, dublikat) — panelda agentlik qarorini kutadi.
 const autoOn = async agencyId => !!(await require('../models/Restaurant').findOne({ id: agencyId }, 'extAuto').lean() || {}).extAuto;
-// To'liq bo'lmagani (maosh, grafik, vazifa — vac.missing) avtomatik chiqmaydi: Anas "chala vakansiyalar chalkash" dedi
-const autoReady = x => x.status === 'new' && x.draft && x.draft.title && !x.dupOf && hasContact(x.employer) && !vac.missing(x.draft).length;
+// To'liq bo'lmagani (kompaniya, nomi, maosh, grafik, manzil, talablar, vazifa — vac.missing) avtomatik chiqmaydi: Anas "chala vakansiyalar chalkash" dedi
+const autoReady = x => x.status === 'new' && x.draft && x.draft.title && !x.dupOf && hasContact(x.employer) && !vac.missing(x.draft, (x.employer && x.employer.name) || (x.raw && x.raw.org) || '').length;
 
 /** Platformadagi chala tashqi vakansiyalar: apply:false — ro'yxat; apply:true — yopiladi (kutish ro'yxatiga qaytadi),
  *  o'rniga to'liqlari avtomatik qo'shiladi */
@@ -596,6 +596,9 @@ async function importOne(agencyId, id, { apply = false, appBase = '' } = {}) {
   // Anas: "ish beruvchilarga taklif qilishimiz uchun kontaktlari bizda turishi kerak" — kontaktsiz qo'shilmaydi
   // (cloz telefonni kirish ortida yashiradi — agentlik topib, panelda kiritadi)
   if (!hasContact(emp)) return { id, ok: false, error: 'Ish beruvchi kontakti yo\'q — telefon yoki Telegram kiriting', needContact: true };
+  // Majburiy maydonlar (Anas, 2026-11-30): kompaniya nomi, nomi, maosh, grafik, manzil, talablar, vazifalar
+  const miss = vac.missing(x.draft, emp.name || (x.raw && x.raw.org) || '');
+  if (miss.length) return { id, ok: false, error: 'To\'ldiring: ' + vac.missingText(miss), missing: miss };
   const phone = cleanPhone(emp.phone);
   const name = String(emp.name || (x.raw && x.raw.org) || '').trim()
     || `${emp.about || 'Ish beruvchi'} (${phone || emp.telegram})`;

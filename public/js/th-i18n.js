@@ -1380,7 +1380,9 @@
       'ank.w.qOther': 'Lavozimingiz qanday atalgan?',
       'ank.w.otherPh': 'Katta ofitsiant',
       'ank.w.dur': 'Qancha ishlagansiz?',
-      'ank.w.durHint': 'Taxminan bo\'lsa ham bo\'ladi',
+      'ank.w.durHint': 'Yil va oyni tanlang',
+      'ank.w.durY': 'Yil', 'ank.w.durM': 'Oy', 'ank.w.durOk': 'Saqlash', 'ank.w.durZero': 'Muddatni tanlang',
+      'ank.w.yN': '{n} yil', 'ank.w.mN': '{n} oy',
       'ank.w.dur.lt6': '6 oygacha',
       'ank.w.dur.m6_12': '6 oy – 1 yil',
       'ank.w.dur.y1_3': '1–3 yil',
@@ -2729,7 +2731,9 @@
       'ank.w.qOther': 'Как называлась должность?',
       'ank.w.otherPh': 'Старший официант',
       'ank.w.dur': 'Сколько вы там работали?',
-      'ank.w.durHint': 'Можно примерно',
+      'ank.w.durHint': 'Выберите годы и месяцы',
+      'ank.w.durY': 'Лет', 'ank.w.durM': 'Месяцев', 'ank.w.durOk': 'Сохранить', 'ank.w.durZero': 'Выберите срок',
+      'ank.w.yN': ['{n} год', '{n} года', '{n} лет'], 'ank.w.mN': '{n} мес.',
       'ank.w.dur.lt6': 'До 6 месяцев',
       'ank.w.dur.m6_12': '6 месяцев – 1 год',
       'ank.w.dur.y1_3': '1–3 года',
@@ -2926,7 +2930,16 @@
   const WORK_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir', 'menejer', 'administrator', 'operator', 'sotuvchi', 'boshqa'];
   const WORK_DURS = ['lt6', 'm6_12', 'y1_3', 'y3_5', 'y5'];
   const DUR_MONTHS = { lt6: 0, m6_12: 6, y1_3: 12, y3_5: 36, y5: 60 };
+  // Aniq muddat (2026-11-30, Anas: "muddatni o'zi kiritadigan"): oy -> "1 yil 4 oy" / "1 год 4 мес."
+  // durOf — eski oraliq kaliti (filtr, qidiruv, DUR_MONTHS shunga tayanadi)
+  const durOf = mo => { let k = WORK_DURS[0]; for (const d of WORK_DURS) if (mo >= (DUR_MONTHS[d] || 0)) k = d; return k; };
+  const moText = (mo, lang) => {
+    const y = Math.floor((+mo || 0) / 12), m = (+mo || 0) % 12;
+    return [y ? tr(lang, 'ank.w.yN', { n: y }) : '', m ? tr(lang, 'ank.w.mN', { n: m }) : ''].filter(Boolean).join(' ');
+  };
+  // Ish joyi muddati matni: aniq (mo) bo'lsa — shu, bo'lmasa oraliq
+  const workDur = (w, lang) => (w && +w.mo > 0 ? moText(w.mo, lang) : w && w.dur ? tr(lang, 'ank.w.dur.' + w.dur) : '');
 
   return { LANGS, D, t: tr, ruForm, fromTelegram, errText, vacTitle, resolve, perksText, place, PERK_KEYS,
-           WORK_ROLES, WORK_DURS, DUR_MONTHS };
+           WORK_ROLES, WORK_DURS, DUR_MONTHS, durOf, moText, workDur };
 });

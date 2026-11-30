@@ -602,12 +602,16 @@ function cleanWork(value, opts = {}) {
     const w = raw || {};
     const place = String(w.place || '').trim().replace(/\s+/g, ' ');
     const role = String(w.role || '');
-    const dur = String(w.dur || '');
+    // Aniq muddat (oy, 2026-11-30): nomzod "1 yil 4 oy" kiritadi; oraliq kaliti (dur) shundan — filtr unga tayanadi.
+    // mo yo'q bo'lsa (ovozli anketa, eski javob) — oraliq kaliti bilan, avvalgidek
+    const mo = Number.isInteger(+w.mo) && +w.mo > 0 ? Math.min(600, +w.mo) : 0;
+    const dur = mo ? I18N.durOf(mo) : String(w.dur || '');
     // "Boshqa" lavozim — nomini nomzod yozadi
     const other = role === 'boshqa' ? String(w.other || '').trim().replace(/\s+/g, ' ').slice(0, 60) : '';
     if (place.length < 2 || place.length > 80 || !I18N.WORK_ROLES.includes(role) || !I18N.WORK_DURS.includes(dur)
         || (role === 'boshqa' && other.length < 2)) workErr('work');
     const out = { place, role, other, dur };
+    if (mo) out.mo = mo;
     // Rezyumedan kelgan qatorda vazifalar matni va asl muddat ("2019–2021")
     // bor — nomzod boshqa maydonni tahrirlaganda ular yo'qolmasin
     const desc = String(w.desc || '').trim().slice(0, 600);
@@ -625,7 +629,8 @@ function workToHistory(list) {
   return list.map(w => ({
     company: w.place,
     position: w.role === 'boshqa' ? w.other : I18N.t('uz', 'role.' + w.role),
-    period: w.periodText && durFromPeriod(w.periodText) === w.dur ? w.periodText : I18N.t('uz', 'ank.w.dur.' + w.dur),
+    period: +w.mo > 0 ? I18N.moText(w.mo, 'uz')
+      : w.periodText && durFromPeriod(w.periodText) === w.dur ? w.periodText : I18N.t('uz', 'ank.w.dur.' + w.dur),
     description: w.desc || ''
   }));
 }
@@ -649,10 +654,10 @@ function monthsOfPeriod(text) {
   if (years && years.length >= 2) return Math.max(1, (+years[years.length - 1] - +years[0]) * 12);
   if (years && years.length === 1 && /(hozir|present|наст|сейчас)/.test(s))
     return Math.max(1, (new Date().getFullYear() - +years[0]) * 12);
+  // "1 yil 4 oy" — ikkalasi qo'shiladi (aniq muddat, 2026-11-30)
   const y = s.match(/(\d+(?:[.,]\d+)?)\s*(?:yil|год|года|лет|year)/);
-  if (y) return Math.round(parseFloat(y[1].replace(',', '.')) * 12);
   const mo = s.match(/(\d+)\s*(?:oy|мес|month)/);
-  if (mo) return +mo[1];
+  if (y || mo) return Math.round((y ? parseFloat(y[1].replace(',', '.')) * 12 : 0) + (mo ? +mo[1] : 0));
   return null;
 }
 function durFromPeriod(text) {
@@ -672,6 +677,9 @@ function historyToWork(list) {
     const out = { place: String(w.company || w.position || '').trim().slice(0, 80), role, other: '', dur: durFromPeriod(w.period) };
     if (role === 'boshqa') out.other = String(w.position || '').trim().slice(0, 60);
     if (w.period) out.periodText = String(w.period).trim().slice(0, 60);
+    // Muddat aniq yozilgan bo'lsa ("1 yil 4 oy", "2019–2021") — tahrirda aniq ko'rinsin; oraliq ("1–3 yil") — mo yo'q
+    const mo = DUR_LABELS[String(w.period || '').trim().toLowerCase()] ? 0 : monthsOfPeriod(w.period);
+    if (mo > 0) out.mo = Math.min(600, mo);
     if (w.description) out.desc = String(w.description).trim().slice(0, 600);
     return out;
   });
@@ -683,8 +691,8 @@ function historyToWork(list) {
 // tarixni o'zgartirgan yoki rezyume qayta tahlil qilingan bo'lsa u eskirgan.
 function workRows(c) {
   if (!c || c.workNone) return [];
-  const plain = w => ({ place: w.place || '', role: w.role || '', other: w.other || '', dur: w.dur || '',
-    periodText: w.periodText || '', desc: w.desc || '' });
+  const plain = w => Object.assign({ place: w.place || '', role: w.role || '', other: w.other || '', dur: w.dur || '',
+    periodText: w.periodText || '', desc: w.desc || '' }, +w.mo > 0 ? { mo: +w.mo } : {});
   const raw = (c.workRaw || []).filter(w => w && w.place).map(plain);
   const hist = (c.workHistory || []).filter(w => w.company || w.position);
   const same = raw.length === hist.length && workToHistory(raw).every((h, i) =>
@@ -698,14 +706,16 @@ function workRows(c) {
 function workFields(jobs, baseYears = 0) {
   if (jobs === 'none') return { workHistory: [], experienceYears: 0, experienceMonths: 0, experienceSummary: 'Tajribasiz' };
   const list = Array.isArray(jobs) ? jobs : [];
-  const floorM = list.reduce((s, w) => s + (I18N.DUR_MONTHS[w.dur] || 0), 0);
+  // Aniq muddat (mo) bo'lsa — o'sha; bo'lmasa oraliqning pastki chegarasi
+  const moOf = w => (+w.mo > 0 ? +w.mo : I18N.DUR_MONTHS[w.dur] || 0);
+  const floorM = list.reduce((s, w) => s + moOf(w), 0);
   const workHistory = workToHistory(list);
   const h = workHistory[0];
   return {
     workHistory,
     experienceYears: Math.max(+baseYears || 0, Math.floor(floorM / 12)),
     // "6 oygacha" = 1 oy: tajriba bor, lekin yil emas
-    experienceMonths: list.reduce((s, w) => s + Math.max(1, I18N.DUR_MONTHS[w.dur] || 0), 0),
+    experienceMonths: list.reduce((s, w) => s + Math.max(1, moOf(w)), 0),
     experienceSummary: h
       ? `${h.position} — ${h.company}, ${h.period}` + (workHistory.length > 1 ? `; yana ${workHistory.length - 1} ta ish joyi` : '')
       : ''

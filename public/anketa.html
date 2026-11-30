@@ -89,6 +89,10 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 .w-opt.no.on .w-oi{background:var(--ok);color:#fff;box-shadow:none}
 .sh-or{font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:26px 0 0}
 .sh-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* Aniq muddat: yil va oy — ikki qator raqam (2026-11-30) */
+.sh-lb{font-size:13px;font-weight:650;color:var(--muted);margin:20px 0 0}
+.sh-num .sh-chip{min-width:46px;padding:10px 0;text-align:center}
+.sh-sum{margin-top:20px;font-size:17px;font-weight:700;min-height:24px}
 .sh-chip{border:0;background:var(--th-fill,#F2F2F7);color:var(--ink);border-radius:99px;padding:10px 15px;font:inherit;font-size:14.5px;
   font-weight:500;cursor:pointer;transition:background .15s, box-shadow .15s;-webkit-tap-highlight-color:transparent}
 .sh-chip.on{background:var(--th-brand-soft,var(--sel));color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);font-weight:650}
@@ -483,7 +487,7 @@ function valueOf(q){
     // Nusxa: tahrir saqlanmaguncha S.answers'ga tegmaydi. Eski shakldagi javob — bo'sh forma
     const v = S.answers[q.id];
     if (v === 'none') return 'none';
-    return Array.isArray(v) ? v.filter(w => w && w.dur).map(w => Object.assign(newJob(), w)) : [];
+    return Array.isArray(v) ? v.filter(w => w && (w.dur || w.mo)).map(w => Object.assign(newJob(), w)) : [];
   }
   return S.answers[q.id] != null ? S.answers[q.id] : '';
 }
@@ -603,7 +607,7 @@ function drawWork(){
     v.map((w, i) => `<button class="w-card" data-we="${i}">
       <span class="w-av a${i % 3}">${esc((w.place.trim()[0] || '?').toUpperCase())}</span>
       <span class="w-tx"><b>${esc(roleLabel(w))}</b><small>${esc(w.place)}</small></span>
-      <span class="w-pill">${esc(t('ank.w.dur.' + w.dur))}</span></button>`).join('') +
+      <span class="w-pill">${esc(I18N.workDur(w, LANG))}</span></button>`).join('') +
     (v.length < MAX_JOBS ? `<button class="w-add" id="wAdd">+ ${esc(t('ank.w.add'))}</button>` : '');
   $('wk').querySelectorAll('[data-we]').forEach(b => b.onclick = () => openEditor(+b.dataset.we));
   if ($('wAdd')) $('wAdd').onclick = () => openEditor(-1);
@@ -674,9 +678,16 @@ function openEditor(i){
         <div class="sh-chips">${I18N.WORK_ROLES.filter(r => r !== 'boshqa').map(r =>
           `<button class="sh-chip ${w.role === r ? 'on' : ''}" data-k="${esc(r)}">${esc(t('role.' + r))}</button>`).join('')}</div>`;
     } else {
+      // Aniq muddat (Anas, 2026-11-30): oraliq ("1–3 yil") emas — yil va oy, ikki bosish. Saqlanadi oyda (w.mo)
+      if (ed.y == null) { ed.y = +w.mo > 0 ? Math.min(10, Math.floor(w.mo / 12)) : null; ed.m = +w.mo > 0 ? w.mo % 12 : null; }
+      const nums = (n, cur, key, last) => Array.from({ length: n }, (_, i) =>
+        `<button class="sh-chip ${cur === i ? 'on' : ''}" data-${key}="${i}">${i === n - 1 && last ? esc(last) : i}</button>`).join('');
       body = `<div class="sh-q">${esc(t('ank.w.dur'))}</div>
-        <div class="sh-h">${esc(t('ank.w.durHint'))}</div>
-        <div class="sh-list">${I18N.WORK_DURS.map(d => `<button class="opt ${d === w.dur ? 'on' : ''}" data-k="${esc(d)}"><i></i>${esc(t('ank.w.dur.' + d))}</button>`).join('')}</div>`;
+        <div class="sh-h">${esc([w.place, roleLabel(w)].filter(Boolean).join(' · '))}</div>
+        <div class="sh-lb">${esc(t('ank.w.durY'))}</div><div class="sh-chips sh-num">${nums(11, ed.y, 'y', '10+')}</div>
+        <div class="sh-lb">${esc(t('ank.w.durM'))}</div><div class="sh-chips sh-num">${nums(12, ed.m, 'm')}</div>
+        <div class="sh-sum" id="shSum"></div>
+        <button class="btn" id="shOk" style="margin-top:12px">${esc(t('ank.w.durOk'))}</button>`;
     }
     sh.classList.toggle('full', s === 'place' || s === 'other' || s === 'role');
     sh.innerHTML = head + body;
@@ -711,11 +722,27 @@ function openEditor(i){
       const del = $('shDel');
       if (del) del.onclick = () => { list.splice(ed.i, 1); close(); drawWork(); };
     } else {
-      sh.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-        sh.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b));
-        haptic();
-        setTimeout(() => { w.dur = b.dataset.k; commit(); }, 160);
+      // Yil va oy tanlanadi; jami 0 bo'lsa saqlanmaydi. Yilni tanlab, oyni tanlamasa — 0 oy
+      const sync = () => {
+        const mo = (ed.y || 0) * 12 + (ed.m || 0);
+        $('shSum').textContent = mo ? I18N.moText(mo, LANG) : (ed.y != null || ed.m != null ? t('ank.w.durZero') : '');
+        $('shOk').disabled = !mo;
+        return mo;
+      };
+      sh.querySelectorAll('[data-y]').forEach(b => b.onclick = () => {
+        ed.y = +b.dataset.y; if (ed.m == null) ed.m = 0; haptic();
+        sh.querySelectorAll('[data-y]').forEach(x => x.classList.toggle('on', x === b));
+        sh.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === ed.m));
+        sync();
       });
+      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+        ed.m = +b.dataset.m; if (ed.y == null) ed.y = 0; haptic();
+        sh.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+        sh.querySelectorAll('[data-y]').forEach(x => x.classList.toggle('on', +x.dataset.y === ed.y));
+        sync();
+      });
+      sync();
+      $('shOk').onclick = () => { const mo = sync(); if (!mo) return; w.mo = mo; w.dur = I18N.durOf(mo); commit(); };
     }
   }
   draw();
@@ -816,7 +843,7 @@ async function saveNow(q, b){
   if (q.type === 'photo') value = undefined;                    // rasm tanlanganda saqlangan
   if (q.type === 'contact' && S.phoneVerified) value = '';
   if (q.type === 'work' && value !== 'none') value = value.map(w => ({ place: w.place.trim(), role: w.role,
-    other: w.role === 'boshqa' ? w.other.trim() : '', dur: w.dur }));
+    other: w.role === 'boshqa' ? w.other.trim() : '', dur: w.dur, mo: +w.mo > 0 ? +w.mo : 0 }));
   b.disabled = true;
   try {
     if (value !== undefined) {

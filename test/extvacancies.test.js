@@ -173,6 +173,10 @@ test('Telegram kanallar: kontaktsiz va Toshkentdan tashqari olinmaydi; boshqa ka
   assert.equal(rows[0].url, 'https://t.me/jobsgo/101');
   assert.equal(rows[0].raw.phone, '+998931112233');
   assert.equal(rows[1].dupOf, 'ext:' + rows[0].id, 'bir e\'lon ikki kanalda — dublikat');
+  // Kompaniya nomi va manzil majburiy (2026-11-30) — Telegram postida nom yo'q: HR kiritadi
+  const no = await call(R.imp, { body: { ids: [rows[0].id], apply: true } });
+  assert.match(no.j.results[0].error, /kompaniya nomi/);
+  await call(R.patch, { params: { id: rows[0].id }, body: { employerName: 'Chilonzor restorani', location: 'Chilonzor' } });
   const ok = await call(R.imp, { body: { ids: [rows[0].id], apply: true } });
   assert.equal(ok.j.created, 1);
   const v = await M.Vacancy.findOne({ agencyId: A, 'ext.url': 'https://t.me/jobsgo/101' }).lean();
@@ -186,7 +190,7 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   await Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'ext@test.uz', adminPassword: 'secret1' });
   const mk = (id, o) => M.ExtVacancy.create(Object.assign({ id, agencyId: A, source: 'tg', sourceId: 'ch/' + id, url: 'https://t.me/ch/' + id, status: 'new', role: 'kassir',
     raw: { title: 'Kassir', text: 'Kassir kerak', datePosted: new Date() },
-    draft: { title: 'Kassir', role: 'kassir', salaryFrom: 3000000, schedule: '6/1', duties: ['Kassada ishlash'] }, employer: { name: 'Do\'kon ' + id, phone: '+99890111' + id } }, o));
+    draft: { title: 'Kassir', role: 'kassir', salaryFrom: 3000000, schedule: '6/1', location: 'Chilonzor', requirements: ['Kassa bilan ishlash'], duties: ['Kassada ishlash'] }, employer: { name: 'Do\'kon ' + id, phone: '+99890111' + id } }, o));
   await mk('2201');
   await mk('2202', { employer: { name: 'Kontaktsiz', phone: '' } });
   await mk('2203', { dupOf: 'ext:x' });
@@ -201,7 +205,7 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   assert.equal((await call(R.list, { query: { status: 'new' } })).j.auto, true);
 
   // Yangi qoralama tayyor bo'lishi bilan o'zi qo'shiladi
-  await mk('2205', { draft: null, employer: null, raw: { title: 'Ofitsiant kerak', text: 'Ofitsiant kerak, Toshkent. +998 93 777 66 55', datePosted: new Date(), phone: '+998937776655' } });
+  await mk('2205', { draft: null, employer: null, raw: { title: 'Ofitsiant kerak', org: 'Bahor kafe', district: 'Yunusobod', text: 'Ofitsiant kerak, Toshkent. +998 93 777 66 55', datePosted: new Date(), phone: '+998937776655' } });
   await ext.draftPending(A, 10);
   assert.equal(await st('2205'), 'imported');
 
@@ -209,7 +213,7 @@ test('avtomatik joylash: yoqilsa tayyorlari darhol qo\'shiladi; kontaktsiz, dubl
   assert.equal(await M.Vacancy.countDocuments({ agencyId: A, source: 'ext', status: 'open' }), 5);
   await call(auto, { body: { on: false } });
   await mk('2207');
-  await mk('2206', { role: 'ofitsiant', draft: { title: 'Ofitsiant', role: 'ofitsiant', salaryFrom: 4000000, shift: 'kechki', duties: ['Mehmonlarga xizmat'] } });
+  await mk('2206', { role: 'ofitsiant', draft: { title: 'Ofitsiant', role: 'ofitsiant', salaryFrom: 4000000, shift: 'kechki', location: 'Mirobod', requirements: ['Xushmuomalalik'], duties: ['Mehmonlarga xizmat'] } });
   const on2 = await call(auto, { body: { on: true } });
   assert.equal(on2.j.imported, 1);
   assert.equal(await st('2206'), 'imported');
@@ -235,15 +239,16 @@ test('kontakt AI\'dan oldin kiritilsa: qoralama bo\'sh yozuvga aylanmaydi, AI ko
 
 test('to\'liqlik: maosh/grafik/vazifasiz avtomatik chiqmaydi; chala ochiqlari apply:false ko\'rsatiladi, apply:true yopiladi', async () => {
   const vac = require('../src/services/vacancy');
-  assert.deepEqual(vac.missing({ salaryFrom: 1, schedule: '6/1', duties: ['x'] }), []);
-  assert.deepEqual(vac.missing({ shift: 'kechki', duties: ['x'] }), ['maosh']);
+  assert.deepEqual(vac.missing({ title: 'Kassir', salaryFrom: 1, schedule: '6/1', location: 'Chilonzor', requirements: ['x'], duties: ['x'] }, 'Kafe'), []);
+  assert.deepEqual(vac.missing({ shift: 'kechki', duties: ['x'] }), ['nomi', 'maosh', 'manzil', 'talablar']);
+  assert.deepEqual(vac.missing({ title: 'K', salaryFrom: 1, shift: 'kechki', location: 'X', requirements: ['x'], duties: ['x'] }, ''), ['kompaniya'], 'kompaniya nomi shart');
   await M.ExtVacancy.create({ id: 'inc1', agencyId: A, source: 'tg', sourceId: 'ch/inc1', url: 'https://t.me/ch/inc1', status: 'new', role: 'ofitsiant',
     raw: { title: 'Ofitsiant', text: 'x', datePosted: new Date() }, draft: { title: 'Ofitsiant', role: 'ofitsiant', duties: ['x'] },
     employer: { name: 'Chala Kafe', phone: '+998901119999' } });
   const auto = (() => { const r = require('../src/routes/ext'); const l = r.stack.find(x => x.route && x.route.path === '/auto'); return l.route.stack[l.route.stack.length - 1].handle; })();
   await call(auto, { body: { on: true } });
   assert.equal((await M.ExtVacancy.findOne({ id: 'inc1' }).lean()).status, 'new', 'chala — chiqmadi');
-  assert.deepEqual((await call(R.list, { query: { status: 'new' } })).j.items.find(x => x.id === 'inc1').missing, ['maosh', 'grafik']);
+  assert.deepEqual((await call(R.list, { query: { status: 'new' } })).j.items.find(x => x.id === 'inc1').missing, ['maosh', 'grafik', 'manzil', 'talablar']);
   await call(auto, { body: { on: false } });
 
   const v = await M.Vacancy.create({ id: 'vinc', agencyId: A, clientId: 'c', title: 'Kassir', role: 'kassir', source: 'ext', status: 'open', duties: ['x'] });

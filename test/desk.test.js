@@ -133,6 +133,42 @@ test('vakansiya ↔ rezyume: 7 band, tajriba rezyumedan (workHistory ham, workRa
   assert.equal(cmp({ ...hist, rawText: 'Rus tilini qanchalik bilasiz?: Erkin gaplashaman', salaryExpectation: '20 mln', location: 'Toshkent, Sergeli' }).bad, 0);
 });
 
+test('aniq muddat: nomzod "1 yil 4 oy" kiritadi — saqlanadi, kabinetda aniq qaytadi, HR solishtiruvida aniq; eski oraliq ham ishlaydi', () => {
+  const survey = require('../src/services/survey');
+  const ms = require('../src/services/matchScore');
+  const q = { id: 'lastJob', type: 'work', required: true };
+  const jobs = survey.checkAnswer(q, [{ place: 'Yurta', role: 'ofitsiant', mo: 16, dur: 'lt6' }]);
+  assert.deepEqual(jobs[0], { place: 'Yurta', role: 'ofitsiant', other: '', dur: 'y1_3', mo: 16 }, 'oraliq kaliti oydan, mijoz yuborganidan emas');
+  const f = survey.workFields(jobs, 0);
+  assert.equal(f.workHistory[0].period, '1 yil 4 oy');
+  assert.equal(f.experienceMonths, 16);
+  assert.equal(survey.historyToWork(f.workHistory)[0].mo, 16, 'kabinet tahririda aniq');
+  assert.throws(() => survey.checkAnswer(q, [{ place: 'Yurta', role: 'ofitsiant', mo: 0 }]), 'muddatsiz — xato');
+  assert.equal(survey.checkAnswer(q, [{ place: 'Eski', role: 'kassir', dur: 'y3_5' }])[0].dur, 'y3_5', 'ovozli anketa / eski javob');
+  const c = { role: 'ofitsiant', workRaw: jobs, workHistory: f.workHistory };
+  const v = { role: 'ofitsiant', title: 'Ofitsiant', minExp: 1, requirements: ['1 yil tajriba'] };
+  const e = ms.compare(c, v).rows.find(r => r.k === 'reqs').sub.find(s => s.t === 'exp');
+  assert.deepEqual([e.st, e.cand], ['ok', 'Ofitsiant, Yurta, 1 yil 4 oy']);
+});
+
+test('vakansiya: kompaniya, nomi, maosh, grafik, manzil, talablar, vazifalar majburiy — panelda to\'liq bo\'lmasa saqlanmaydi; yopish tekshirilmaydi', async () => {
+  const bad = await callRoute('post', '/', { clientId: 'k1', title: 'Kassir', salaryFrom: 4000000, schedule: '6/1' });
+  assert.equal(bad.code, 400);
+  assert.match(bad.j.error, /manzil, talablar, vazifalar/);
+  const ok = await callRoute('post', '/', { clientId: 'k1', title: 'Kassir', salaryFrom: 4000000, schedule: '6/1, 09:00–18:00',
+    location: 'Chilonzor', requirements: ['Kassa bilan ishlash'], duties: ['Mijozlar bilan hisob-kitob'] });
+  assert.equal(ok.code, 200);
+  const r = require('../src/routes/vacancies');
+  const l = r.stack.find(x => x.route && x.route.path === '/:id' && x.route.methods.patch);
+  const patch = body => new Promise((resolve, reject) => {
+    const res = { code: 200, status(c) { this.code = c; return this; }, json(j) { resolve({ code: this.code, j }); } };
+    l.route.stack[l.route.stack.length - 1].handle({ user: { restaurantId: A }, params: { id: 'v1' }, body, query: {}, headers: {},
+      get: () => 'x.uz', protocol: 'https' }, res, e => (e ? reject(e) : resolve({ code: 0 })));
+  });
+  assert.equal((await patch({ title: 'Ofitsiant' })).code, 400, 'eski chala vakansiya forma orqali to\'ldirilmaguncha saqlanmaydi');
+  assert.equal((await patch({ status: 'paused' })).code, 200, 'holatni o\'zgartirish — tekshirilmaydi');
+});
+
 test('"Javob bermadi": nomzodga xabar va tugma; "Hozir gaplasha olaman" — navbat boshida, agentlikka xabar', async () => {
   await M.Candidate.create({ id: 'c2', restaurantId: A, fullName: 'Madina', phone: '+998901112244', role: 'xostess', source: 'hh' });
   await M.Application.create({ id: 'b1', agencyId: A, candidateId: 'c2', vacancyId: 'v1', clientId: 'k1', state: 'new' });

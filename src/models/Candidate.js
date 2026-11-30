@@ -27,6 +27,7 @@ const WorkRawSchema = new mongoose.Schema({
   role:       { type: String, default: '' },
   other:      { type: String, default: '' },
   dur:        { type: String, default: '' },
+  mo:         { type: Number, default: 0 },    // aniq muddat, oyda (nomzod "1 yil 4 oy" deb kiritadi, 2026-11-30). dur — shundan
   periodText: { type: String, default: '' },
   desc:       { type: String, default: '' }
 }, { _id: false });

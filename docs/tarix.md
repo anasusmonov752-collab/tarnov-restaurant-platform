@@ -2090,3 +2090,7 @@ kompaniya nomi, vakansiya nomi, maoshi, ish grafigi, lokatsiyasi, talablari kera
 - **Qo'shimcha (Anas):** "Bir vaqtda nechta stolga xizmat qilgansiz?" (`c_stol`) — kerak emas: shablondan olindi, bazadagi
   anketalarda turgan bo'lsa ham `survey.RETIRED` uni ko'rsatmaydi (yozuv va eski javoblar joyida). "Nomzod tushunadimi?" —
   yorliqlar savol bo'ldi ("Necha yil?" / "Necha oy?"), izoh "1 yildan kam bo'lsa — faqat oyni tanlang", pastda "Jami: 8 oy".
+- Ish joylari ostida "Boshqa joyda ham ishlaganmisiz? Hammasini qo'shing" (`ank.w.moreQ`) — ikkinchi joy ko'zdan qochmasin.
+- **Jonli: b504b6b** (`th-i18n`, `anketa.html`, `profil.html` yangi kod, API 401). Tuzoq: deploy ishlayotganda commit
+  qilmang — skript `main`ga yangi HEADni yubordi va "push bo'lmadi" dedi (b504b6b CI'siz chiqdi: faqat matn/CSS, lokal
+  sintaksis testi o'tgan). **Telegramda HALI SINALMAGAN:** yangi muddat ekrani, ikki ish joyi, stol savoli yo'qligi.

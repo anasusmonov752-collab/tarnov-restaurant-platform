@@ -70,7 +70,10 @@ test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; tak
   const again = await call(R.rec, { params: { clientId: 'cl1' }, body: { appIds: ['a1'], on: true } });
   assert.equal(again.j.changed, 0, 'takror tanlash sanalmaydi');
   const ap = await call(R.apps, { params: { clientId: 'cl1' } });
-  assert.deepEqual(ap.j.items.map(x => [x.appId, !!x.recommendedAt]).slice(-1), [['a3', false]], 'tanlanganlar tepada');
+  // Tartib — moslik bo'yicha (tanlanganlar alohida papkada, /tanlov.html); bazadagi tartibga bog'liq emas
+  assert.deepEqual(ap.j.items.filter(x => x.recommendedAt).map(x => x.appId).sort(), ['a1', 'a2']);
+  assert.equal(ap.j.items.length, 3);
+  assert.deepEqual(ap.j.items[0].rows.map(r => r.k), ['role', 'time', 'days', 'salary', 'duties', 'reqs', 'place']);
   assert.equal(ap.j.vacancies[0].title, 'Xostess');
   assert.equal(ap.j.items.find(x => x.appId === 'a1').cand.name, 'Dilnoza Karimova');
   assert.equal((await call(R.leads, {})).j.items[0].recommended, 2);

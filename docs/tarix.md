@@ -2142,3 +2142,4 @@ hh nomi bilinmasin — bu bizning platforma; chalkash emas, mos tushadiganini o'
   16 ta. Eng mos N tasini saralab qo'ydik — rezyumelari tayyor, suhbatni o'zimiz kelishib beramiz. 👉 Nomzodlarni
   ko'rish: <havola>" (`inv.msgOne`/`inv.msgMany`/`inv.vacLine`; sonlar bazadan — rad etilmagan arizalar). Shaxsiy xabarda
   tugma qo'yib bo'lmaydi — havola oxirida turadi, Telegram uning ostida bot kartasini ("Botni ochish") o'zi chiqaradi.
+- **Jonli: 2df736d** (qisqa taklif matni). Telegramda HALI SINALMAGAN.

@@ -2114,3 +2114,5 @@ shu javoblar bilan bosildi. Topilgan va tuzatilgan:
   bosing." — "3 tasi bepul" YO'Q (taklif matnida ham). "Suhbatga chaqirish"dan keyin: "Qabul qilindi. Endi biz nomzod
   bilan bog'lanamiz, tafsilotlarni kelishamiz va suhbat vaqtini sizga shu yerda yuboramiz." Bepul 3 ta (trial) o'zi
   qoladi — faqat matnda aytilmaydi. Start tugmasini Telegram avtomatik bosmaydi (anketa havolasida ham shunday).
+- **Jonli: d521cad** (birinchi xabar, ikki vakansiya tuzatishi, "nomzod qoldi", "Tajribasiz"). Fayllar tekshirildi.
+  **Telegramda HALI SINALMAGAN** — birinchi haqiqiy mijoz TETTO Lounge.

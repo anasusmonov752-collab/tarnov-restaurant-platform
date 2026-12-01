@@ -284,7 +284,9 @@ router.get('/leads/:clientId/base', guard, asyncHandler(async (req, res) => {
   const rows = await Candidate.find({ restaurantId: agencyId, isTest: { $ne: true }, jobStatus: { $ne: 'not_looking' },
     $or: [{ role }, { desiredPosition: new RegExp(I18N.t('uz', 'role.' + role).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }] },
     'id fullName phone age location role desiredPosition experienceYears experienceMonths workNone workHistory workRaw skills salaryExpectation shift education rawText languages tgChatId tgState hasPhoto source updatedAt startWhen availableFrom')
-    .sort({ updatedAt: -1 }).limit(400).lean();
+    // Jonlida "Server xatosi" (2026-12-01): sort({updatedAt}) indekssiz — Atlas butun hujjatni (fileData — PDF base64)
+    // xotirada saralab 32 MB limitdan oshardi. Indeksli tartib (restaurantId+createdAt) — saralash yo'q, faqat skan.
+    .sort({ createdAt: -1 }).hint({ restaurantId: 1, createdAt: -1 }).limit(400).lean();
   const roleTx = r => (r ? (/^role\./.test(I18N.t('uz', 'role.' + r)) ? r : I18N.t('uz', 'role.' + r)) : '');
   const items = rows.filter(k => !skip.has(k.id) || OF[k.id]).map(k => {
     const cmp = matchScore.compare(k, v, {});

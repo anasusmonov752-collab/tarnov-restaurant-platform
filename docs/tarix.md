@@ -2167,3 +2167,7 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
 - Qo'shimcha nomzodning `vac` — asl vakansiya nomi (`offerVac`): botdagi `?apps=<vid>` filtri ularni endi yashirmaydi.
   "Yangi" soni va Bugun bo'limi faqat arizachilarni sanaydi; tanlangan/rad etilganlar odatdagi bo'limlarga o'tadi.
 - Lokal ko'rinish `.preview/ilmoq-1-tugma.jpg`, `ilmoq-2-ochiq.jpg`. Testlar 324. **Telegramda HALI SINALMAGAN.**
+- **Tuzatish (2026-12-01):** jonlida "Bazadan qo'shimcha" -> "Server xatosi". Sabab: `/leads/:id/base` da
+  `sort({updatedAt})` indekssiz — Atlas hujjatni butunligicha (fileData PDF) xotirada saralab 32 MB dan oshardi
+  (lokal takrorlandi: "Sort exceeded memory limit"). Endi `sort({createdAt}).hint({restaurantId, createdAt})`.
+  Qoida: Candidate'ni indekssiz maydon bo'yicha SARALAMANG.

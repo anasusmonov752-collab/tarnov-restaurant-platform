@@ -2156,3 +2156,14 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   `testMode.ensureClient` endi nusxalarni (managed) umumiy sinov mijozi deb olmaydi.
 - Test `leadtest.test.js` (to'liq oqim), jami 324. **Telegramda HALI SINALMAGAN.**
 - **Jonli: dadeae9** (`tanlov.html` "O'zimda sinab ko'rish", `/leads/:id/test` himoyalangan — 401). Telegramda HALI SINALMAGAN.
+
+## Ilmoq tugma ortida — "Tajribali nomzodlarni ko'rish" (2026-12-01)
+
+- Anas: mijoz "Nomzodlarni ko'rish" ni bosganda AVVAL arizachilar; shu ekranda tugma — bosilganda hh/bazadagi
+  tajribali nomzodlar. Ilgari ular arizachilar ostida darhol ko'rinardi (`.gh-of` blok) — ilmoq sezilmasdi.
+- miniapp.html: Yangi bo'limida hal qilinmagan qo'shimcha nomzodlar (`r.of`) ro'yxatdan chiqarildi, ostida karta
+  `ofCtaHtml` (son bazadan, 3 ta yuz). Bosilsa `CD_OF` -> `renderOffers`: "‹ Arizachilar", sarlavha, izoh, ro'yxat.
+  Telegram "Orqaga" ham qaytaradi (`onTgBack`, `syncBack`); pastki "Nomzodlar" tugmasi ham.
+- Qo'shimcha nomzodning `vac` — asl vakansiya nomi (`offerVac`): botdagi `?apps=<vid>` filtri ularni endi yashirmaydi.
+  "Yangi" soni va Bugun bo'limi faqat arizachilarni sanaydi; tanlangan/rad etilganlar odatdagi bo'limlarga o'tadi.
+- Lokal ko'rinish `.preview/ilmoq-1-tugma.jpg`, `ilmoq-2-ochiq.jpg`. Testlar 324. **Telegramda HALI SINALMAGAN.**

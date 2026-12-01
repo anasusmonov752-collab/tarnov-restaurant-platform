@@ -947,9 +947,27 @@ body.vp-lock{overflow:hidden}
 .gh3{display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px 7px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
 .gh3 button{border:none;background:none;font:inherit;font-size:13px;color:var(--blue);text-transform:none;letter-spacing:0;font-weight:600;cursor:pointer}
 /* Qo'shimcha nomzodlar (agentlik bazasidan) — arizachilardan KEYIN, ilmoq: alohida blok sarlavha */
-.gh-of{margin:26px 0 8px;padding:14px 16px;border-radius:14px;background:var(--th-brand-soft,#EEF4FF);color:var(--ink)}
-.gh-of b{display:block;font-size:16px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.3px * var(--th-lsk,1))}
-.gh-of span{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+/* Tajribali nomzodlar (agentlik bazasidan) — arizachilar ostidagi kirish kartasi va alohida ko'rinish */
+.of-cta{display:flex;align-items:center;gap:12px;width:100%;margin:18px 0 0;padding:16px 14px 16px 18px;border:none;border-radius:18px;
+  background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--th-brand-soft,#E3ECFF)}
+.of-cta.alone{margin-top:6px}
+.of-cta:active{transform:scale(.99)}
+.of-m{flex:1;min-width:0}
+.of-m b{display:block;font-size:16px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.3px * var(--th-lsk,1));color:var(--blue)}
+.of-m span{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+.of-fs{display:flex;flex:none}
+.of-f{width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--th-brand-soft);color:var(--blue);
+  font-size:12.5px;font-weight:700;box-shadow:0 0 0 2.5px var(--card)}
+.of-f + .of-f{margin-left:-10px}
+.of-f img{width:100%;height:100%;object-fit:cover}
+.of-f .role-ic{width:17px;height:17px}
+.of-chev{flex:none;width:18px;height:18px;color:var(--muted)}
+.of-back{display:inline-flex;align-items:center;gap:2px;margin:2px 0 0 -6px;padding:6px 8px;border:none;background:none;font:inherit;
+  font-size:15.5px;font-weight:600;color:var(--blue);cursor:pointer}
+.of-back svg{width:20px;height:20px}
+.of-hd{padding:8px 4px 14px}
+.of-hd h2{margin:0;font-size:22px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));color:var(--ink)}
+.of-hd p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.42}
 .gh3:first-child{padding-top:4px}
 .bx{background:var(--card);border-radius:18px;overflow:hidden}
 .td-hero{padding:18px 16px 16px}
@@ -2173,7 +2191,8 @@ function syncBack(){
       const inDetail = !$('searchMode').classList.contains('hide') && cur >= 0;
       const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on') || $('hx').classList.contains('on'));
       const inChat = !$('cv').classList.contains('hide');
-      if ($('sheet').classList.contains('on') || inDetail || inVac || inChat) TG.BackButton.show(); else TG.BackButton.hide();
+      const inOf = CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide');
+      if ($('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
     }
   } catch(e){}
 }
@@ -2195,7 +2214,8 @@ function onTgBack(){
   if (!$('cabMode').classList.contains('hide') && $('cx').classList.contains('on')) { closeCand(); return; }
   if (!$('cabMode').classList.contains('hide') && $('sx').classList.contains('on')) { closeSx(); return; }
   if (!$('cabMode').classList.contains('hide') && $('hx').classList.contains('on')) { closeHr(); return; }
-  if (!$('cabMode').classList.contains('hide') && $('vx').classList.contains('on')) closeVacancy();
+  if (!$('cabMode').classList.contains('hide') && $('vx').classList.contains('on')) { closeVacancy(); return; }
+  if (CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide')) closeOffers();
 }
 try { TG && TG.BackButton && TG.BackButton.onClick(onTgBack); } catch(e){}
 $('ltAct').onclick = () => $('bNewV').click();
@@ -2920,6 +2940,9 @@ const appWaiting = it => it.state !== 'shortlisted' && it.state !== 'rejected';
 // ko'rsatadi; qaror va tafsilot — nomzod sahifasida (showCand). Amallar
 // mavjud ishlovchilardan o'tadi (wireApps, wireCards) — mantiq takrorlanmaydi.
 let CD_SEG = '', CD_VAC = '', CD_VAC_ID = '', CX_KEY = null, ME_PLAN = null;
+// CD_OF — "Tajribali nomzodlar" ko'rinishi (agentlik bazasidan qo'shimcha nomzodlar, 2026-12-01): arizachilar
+// ostidagi tugma ochadi; "‹" va Telegram "Orqaga" arizachilarga qaytaradi
+let CD_OF = false;
 const ROW_BY = {};
 const CD_SEGS = ['new', 'work', 'hired', 'arch'];
 const hoursAgo = s => (Date.now() - new Date(s).getTime()) / 36e5;
@@ -2945,8 +2968,9 @@ function candRows(){
   for (const a of AP_ROWS) {
     // Tanlovga o'tgan ariza — tanlov elementi bo'lib ro'yxatda turibdi
     if (!a.candidate || a.state === 'shortlisted') continue;
-    out.push({ k: 'ap', it: a, key: 'ap:' + a.id, cid: a.candidate.id, vac: a.vacancyTitle || '',
-      at: a.createdAt, seg: a.state === 'rejected' ? 'arch' : 'new' });
+    // Qo'shimcha nomzod (agentlik bazasidan) — vakansiya filtri uchun asl vakansiya nomi (offerVac)
+    out.push({ k: 'ap', it: a, key: 'ap:' + a.id, cid: a.candidate.id, vac: (a.offer ? a.offerVac : a.vacancyTitle) || '',
+      at: a.createdAt, seg: a.state === 'rejected' ? 'arch' : 'new', of: !!a.offer });
   }
   out.forEach(r => { ROW_BY[r.key] = r; });
   return out;
@@ -2964,7 +2988,7 @@ function rowLine(r, opt = {}){
   if (r.k === 'ap') {
     if (r.seg === 'arch') return [t(it.withdrawn ? 'ap.withdrawn' : it.vacClosed ? 'al.vacClosed' : 'ap.rejected'), ''];
     const h = hoursAgo(it.createdAt);
-    if (h >= 36) return [t('cd.waitD', { n: Math.floor(h / 24) }), 'is-w'];
+    if (h >= 36 && !it.offer) return [t('cd.waitD', { n: Math.floor(h / 24) }), 'is-w'];
     const pl = placeShort(c.location);
     return [(opt.noRole ? [pl] : [it.offer ? it.offerVac : r.vac, pl]).filter(Boolean).join(', '), ''];
   }
@@ -3039,11 +3063,16 @@ function renderCands(){
     CD_VAC_ID = '';
   }
   if (CD_VAC && !vacs.includes(CD_VAC)) CD_VAC = '';
-  const rows = all.filter(r => !CD_VAC || r.vac === CD_VAC);
+  const rows0 = all.filter(r => !CD_VAC || r.vac === CD_VAC);
+  // Qo'shimcha nomzodlar (agentlik bazasidan, hal qilinmagan) — arizachilar ro'yxatida EMAS: ostidagi
+  // "Tajribali nomzodlarni ko'rish" tugmasi ortida (ilmoq: avval arizachilar, keyin "yana bor")
+  const ofRows = rows0.filter(r => r.of && r.seg === 'new').sort(byScore);
+  const rows = rows0.filter(r => !(r.of && r.seg === 'new'));
   const cnt = Object.fromEntries(CD_SEGS.map(s => [s, rows.filter(r => r.seg === s).length]));
-  if (!CD_SEG) CD_SEG = cnt.new ? 'new' : cnt.work ? 'work' : 'new';
-  // Qo'shimcha nomzodlar (agentlik bazasidan) — doim arizachilardan KEYIN (ilmoq: avval arizachilar ko'riladi)
-  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? (a, b) => (!!a.it.offer - !!b.it.offer) || byScore(a, b)
+  if (!CD_SEG) CD_SEG = cnt.new || ofRows.length ? 'new' : cnt.work ? 'work' : 'new';
+  if (CD_OF && (!ofRows.length || CD_SEG !== 'new')) CD_OF = false;
+  if (CD_OF) { renderOffers(ofRows); return; }
+  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? byScore
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     : (a, b) => new Date(b.at) - new Date(a.at));
 
@@ -3060,17 +3089,42 @@ function renderCands(){
     + (vacs.length > 1 ? `<label class="vf3"><span>${esc(t('cd.vacL'))}</span><select id="cdVac"><option value="">${esc(t('cd.vacAll'))}</option>${vacs.map(v =>
         `<option value="${esc(v)}"${v === CD_VAC ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>` : '')
     + (list.length
-      ? groups.map(g => `${g.rows[0].it.offer
-          ? `<div class="gh-of"><b>${esc(t('of.head'))}</b><span>${esc(t('of.sub', { v: g.rows[0].it.offerVac || '' }))}</span></div>`
-          : !one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
+      ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           <div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`).join('')
-      : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : 'cd.empty'))}</div>`);
+      : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : 'cd.empty'))}</div>`)
+    + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
   if ($('cdVac')) $('cdVac').onchange = e => { CD_VAC = e.target.value; renderCands(); };
+  if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack(); };
   wireSxEntry($('apList'));
+  wireRows($('apList'));
+}
+// "Tajribali nomzodlarni ko'rish" — arizachilar ostidagi kirish kartasi. Yuzlar (rasm yoki bosh harf) —
+// "yana odamlar bor" ni so'zsiz ko'rsatadi; son bazadan (ofRows), to'qima emas.
+function ofCtaHtml(ofRows, alone){
+  const faces = ofRows.slice(0, 3).map(r => { const ph = photoOf(r), w = whoOf(candOf(r));
+    return `<span class="of-f">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>`; }).join('');
+  return `<button class="of-cta${alone ? ' alone' : ''}" id="ofOpen">
+      <span class="of-m"><b>${esc(t('of.cta'))}</b><span>${esc(t('of.ctaSub', { n: ofRows.length }))}</span></span>
+      <span class="of-fs">${faces}</span>
+      <svg class="of-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </button>`;
+}
+function closeOffers(){ CD_OF = false; renderCands(); window.scrollTo(0, 0); syncBack(); }
+// Tajribali nomzodlar ko'rinishi: "‹ Arizachilar", sarlavha, bitta izoh, ro'yxat (bir nechta vakansiya — guruhlab)
+function renderOffers(ofRows){
+  const vacs = [...new Set(ofRows.map(r => r.vac))];
+  const groups = vacs.map(v => ({ v, rows: ofRows.filter(r => r.vac === v) }));
+  $('apList').innerHTML = `<button class="of-back" id="ofBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>${esc(t('of.back'))}</button>
+    <div class="of-hd"><h2>${esc(t('of.head'))}</h2>
+      <p>${esc(vacs.length === 1 ? t('of.sub', { v: vacs[0] }) : t('of.subAll'))}</p>
+      <p>${esc(t('of.hint'))}</p></div>`
+    + groups.map(g => `${vacs.length > 1 ? `<div class="gh3"><span>${esc(g.v)}</span><span>${g.rows.length}</span></div>` : ''}
+        <div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`).join('');
+  $('ofBack').onclick = () => { haptic(); closeOffers(); };
   wireRows($('apList'));
 }
 
@@ -3095,7 +3149,7 @@ function ivRow3(r){
 }
 function renderToday(){
   const all = candRows();
-  const wait = all.filter(r => r.seg === 'new').sort(byScore);
+  const wait = all.filter(r => r.seg === 'new' && !r.of).sort(byScore);   // qo'shimcha nomzodlar — Nomzodlar bo'limida, tugma ortida
   const sls = all.filter(r => r.k === 'sl' && r.seg === 'work');
   const ivs = sls.filter(r => r.it.iv && (IV_LIVE.includes(r.it.iv.status) || r.it.iv.canAnswer))
     .sort((a, b) => (b.it.iv.canAnswer - a.it.iv.canAnswer) || (new Date(a.it.iv.at || 0) - new Date(b.it.iv.at || 0)));
@@ -4628,7 +4682,7 @@ function pickTab(id){
   // to'lovdan keyin Hisob — hech narsa ko'rinmasdi
   if ($('vx').classList.contains('on')) closeVacancy();
   if (id === 'tTD') { loadToday(); window.scrollTo(0, 0); }
-  if (id === 'tAP') { loadCands(); window.scrollTo(0, 0); }
+  if (id === 'tAP') { CD_OF = false; loadCands(); window.scrollTo(0, 0); }
   if (id === 'tVC') loadVacancies();
   if (id === 'tMS') loadChats();
   if (id === 'tHS') { loadAccount(); window.scrollTo(0, 0); }

@@ -2155,3 +2155,4 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
 - Sinovda "Suhbatga chaqirish/Kerak emas" — `offers.decide`: nomzodga xabar yo'q, ariza o'zgarmaydi; agentlikka "🧪 SINOV".
   `testMode.ensureClient` endi nusxalarni (managed) umumiy sinov mijozi deb olmaydi.
 - Test `leadtest.test.js` (to'liq oqim), jami 324. **Telegramda HALI SINALMAGAN.**
+- **Jonli: dadeae9** (`tanlov.html` "O'zimda sinab ko'rish", `/leads/:id/test` himoyalangan — 401). Telegramda HALI SINALMAGAN.

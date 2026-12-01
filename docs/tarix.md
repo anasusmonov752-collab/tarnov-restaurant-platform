@@ -2171,3 +2171,16 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   `sort({updatedAt})` indekssiz — Atlas hujjatni butunligicha (fileData PDF) xotirada saralab 32 MB dan oshardi
   (lokal takrorlandi: "Sort exceeded memory limit"). Endi `sort({createdAt}).hint({restaurantId, createdAt})`.
   Qoida: Candidate'ni indekssiz maydon bo'yicha SARALAMANG.
+
+## Mijoz Nomzodlar: rezyume kartalari, vakansiya tablari, "Suhbat" bo'limi (2026-12-01)
+
+- Anas jonlida sinadi (TETTO sinov nusxasi): ro'yxat "yuzaki" — "1 yil tajriba, 21 yosh" qatori rezyumeni ko'rsatmaydi.
+- `rcHtml`: Yangi bo'limi va tajribali nomzodlar — rezyume kartasi: tajriba (sarlavha), lavozim · yosh · tuman,
+  2 ta ish joyi (lavozim — joy · muddat), tillar, kutgan maosh, kunduzi o'qisa — belgi. Boshqa bo'limlar — qatorlar.
+- Vakansiya select'i o'rniga tepada tablar `vacTabsHtml` ("Hammasi · Ofitsiant 2 · Xostess"), son — shu bo'limdagi,
+  ko'p nomzodli vakansiya birinchi.
+- Agentlik boshqaradigan mijozda "Jarayonda" -> **"Suhbat"** (`cd.workM`): "Suhbatga chaqirish" bosilgan nomzod shu
+  yerga tushadi, holati "Suhbat vaqtini kelishyapmiz" (`line.hrM`) -> agentlik vaqt kiritsa (tashqi.html "Suhbat
+  vaqti", `interviews.agencySchedule`) — suhbat vaqti. Tushuntirish oynasi (`ap.invitedOk`) faqat birinchi marta.
+- Qarordan keyin keyingi rezyume avtomatik ochiladi (`CD_ORDER`), ro'yxat tugasa — ro'yxat.
+- Lokal: `.preview/rc-1..3`. Testlar 324. **Telegramda HALI SINALMAGAN.**

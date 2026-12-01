@@ -968,6 +968,33 @@ body.vp-lock{overflow:hidden}
 .of-hd{padding:8px 4px 14px}
 .of-hd h2{margin:0;font-size:22px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));color:var(--ink)}
 .of-hd p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.42}
+/* Vakansiya tablari (2026-12-01, Anas: "Ofitsiantni bossa — faqat ofitsiantlar") — segmentlardan farqli: matn + ostki chiziq */
+.vt3{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.vt3::-webkit-scrollbar{display:none}
+.vt3 button{flex:none;position:relative;padding:10px 0 11px;border:none;background:none;font:inherit;font-size:15.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.vt3 button b{font-weight:600;margin-left:5px;color:var(--muted);opacity:.75}
+.vt3 button.on{color:var(--ink)}
+.vt3 button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:2px;background:var(--blue)}
+/* Rezyume kartasi — qaror qilinadigan ro'yxatda (Yangi, tajribali nomzodlar): bir qarashda tajriba, ish joylari, til, maosh */
+.rcs{display:flex;flex-direction:column;gap:10px}
+.rc{display:block;width:100%;padding:15px 16px 14px;border:none;border-radius:18px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.rc:active{transform:scale(.995)}
+.rc-h{display:flex;gap:12px;align-items:center}
+.rc-av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--th-brand-soft);color:var(--blue);font-size:16px;font-weight:700}
+.rc-av img{width:100%;height:100%;object-fit:cover}
+.rc-av .role-ic{width:25px;height:25px}
+.rc-t{flex:1;min-width:0}
+.rc-t b{display:flex;align-items:center;gap:7px;font-size:17px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.3px * var(--th-lsk,1));line-height:1.25}
+.rc-t b i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.rc-t span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.rc-h .pc{align-self:flex-start}
+.rc-j{margin:12px 0 0;padding:11px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.rc-j .l{display:block;font-size:14.5px;line-height:1.35}
+.rc-j .l b{font-weight:600}
+.rc-j .l span{color:var(--muted)}
+.rc-j .none{color:var(--muted)}
+.rc-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.rc-f span{padding:4px 9px;border-radius:8px;background:var(--bg);font-size:13px;color:var(--ink);line-height:1.3}
 .gh3:first-child{padding-top:4px}
 .bx{background:var(--card);border-radius:18px;overflow:hidden}
 .td-hero{padding:18px 16px 16px}
@@ -2883,7 +2910,9 @@ function wireApps(root, refresh){
     try { await api(`/api/ma/applications/${b.dataset.pick}/pick`, { method:'POST' });
       haptic(); refresh(); if (VACS.length) loadVacancies(); loadShortlists();
       // Agentlik boshqaradigan mijozga: keyingi qadamni HR qiladi — buni aniq aytamiz
-      if (MANAGED) showMsg(t('ap.invitedOk')); }
+      // Birinchi marta — tushuntirish (har tanlovda oyna chiqsa, keyingi rezyumeni ko'rishga xalaqit beradi)
+      if (MANAGED) { let seen = false; try { seen = !!localStorage.getItem('th_inv_ok'); localStorage.setItem('th_inv_ok', '1'); } catch(e){}
+        if (!seen) showMsg(t('ap.invitedOk')); } }
     catch(e){ showMsg(e.message); b.disabled = false; }
   });
   root.querySelectorAll('[data-rej]').forEach(b => b.onclick = async () => {
@@ -2943,6 +2972,8 @@ let CD_SEG = '', CD_VAC = '', CD_VAC_ID = '', CX_KEY = null, ME_PLAN = null;
 // CD_OF — "Tajribali nomzodlar" ko'rinishi (agentlik bazasidan qo'shimcha nomzodlar, 2026-12-01): arizachilar
 // ostidagi tugma ochadi; "‹" va Telegram "Orqaga" arizachilarga qaytaradi
 let CD_OF = false;
+// CD_ORDER — ekrandagi qaror ro'yxati tartibi: "Suhbatga chaqirish"/"Kerak emas" dan keyin keyingi rezyume ochiladi
+let CD_ORDER = [];
 const ROW_BY = {};
 const CD_SEGS = ['new', 'work', 'hired', 'arch'];
 const hoursAgo = s => (Date.now() - new Date(s).getTime()) / 36e5;
@@ -2994,7 +3025,8 @@ function rowLine(r, opt = {}){
   }
   if (r.seg === 'hired') return [plLine(it.pl), ''];
   if (r.seg === 'arch') return [it.reason || it.stateLabel || '', ''];
-  if (it.state === 'waiting') return [t('line.hr', { t: agoTxt(it.since) }), ''];
+  // Agentlik boshqaradigan mijoz: keyingi qadam — suhbat vaqti (HR nomzod bilan kelishadi)
+  if (it.state === 'waiting') return [MANAGED ? t('line.hrM') : t('line.hr', { t: agoTxt(it.since) }), MANAGED ? 'is-b' : ''];
   if (it.iv) return [ivLine(it.iv), it.iv.canAnswer ? 'is-w' : IV_LIVE.includes(it.iv.status) ? 'is-b' : ''];
   if (it.stage === 'contact') return [t('cd.callNow'), 'is-b'];
   return [it.stateLabel || '', ''];
@@ -3014,6 +3046,28 @@ function rowHtml3(r, opt = {}){
     <span class="cr-m"><span class="cr-1">${r.k === 'ap' && r.it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></span>
       <span class="cr-2 ${cls}">${esc(line)}</span></span>
     <span class="cr-r"><span class="cr-t">${esc(shortAgo(r.at))}</span>${sc}</span>
+  </button>`;
+}
+// Rezyume kartasi (2026-12-01, Anas: "rezyumelar ko'rish uchun qulay bo'lsin") — qaror qilinadigan ro'yxatda.
+// Qatordagi "1 yil tajriba, 21 yosh" yetmasdi: menejer ochmasdan ish joylari, til va maoshni ko'rib saralaydi.
+function rcHtml(r){
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it;
+  const title = w.open ? w.title : expTxt(c.experienceYears, c.experienceMonths);
+  const sub = [w.open ? '' : (c.desiredPosition || w.title), w.open ? expTxt(c.experienceYears, c.experienceMonths) : '',
+    c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location)].filter(Boolean).join(' · ');
+  const jobs = (c.workHistory || []).filter(j => j && (j.position || j.company));
+  const jobHtml = c.workNone || !jobs.length ? ''
+    : jobs.slice(0, 2).map(j => `<span class="l"><b>${esc(j.position || t('rz.pos'))}</b>${j.company ? ' — ' + esc(j.company) : ''}${j.period ? `<span> · ${esc(j.period)}</span>` : ''}</span>`).join('')
+      + (jobs.length > 2 ? `<span class="l"><span>${esc(t('rc.more', { n: jobs.length - 2 }))}</span></span>` : '');
+  const facts = [(c.languages || []).length ? t('d.langs') + ': ' + c.languages.join(', ') : '',
+    c.salaryExpectation ? t('cx.salary') + ': ' + c.salaryExpectation : '',
+    /o'qiydi|учится|студент/i.test(c.education || '') ? c.education : ''].filter(Boolean);
+  const sc = it && it.score != null ? `<span class="pc ${it.score >= 75 ? '' : 'lo'}">${it.score}%</span>` : '';
+  return `<button class="rc" data-cx="${esc(r.key)}">
+    <span class="rc-h"><span class="rc-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="rc-t"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}${esc(title)}</b><span>${esc(sub)}</span></span>${sc}</span>
+    ${jobHtml ? `<span class="rc-j">${jobHtml}</span>` : ''}
+    ${facts.length ? `<span class="rc-f">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</span>` : ''}
   </button>`;
 }
 const wireRows = root => {
@@ -3084,23 +3138,30 @@ function renderCands(){
     gBy[g].rows.push(r);
   }
   const one = groups.length === 1;
-  $('apList').innerHTML = sxEntryHtml() +
-    `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
-    + (vacs.length > 1 ? `<label class="vf3"><span>${esc(t('cd.vacL'))}</span><select id="cdVac"><option value="">${esc(t('cd.vacAll'))}</option>${vacs.map(v =>
-        `<option value="${esc(v)}"${v === CD_VAC ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>` : '')
+  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) +
+    `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t(MANAGED && s === 'work' ? 'cd.workM' : 'cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
-          <div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`).join('')
+          ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
       : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : 'cd.empty'))}</div>`)
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
-  if ($('cdVac')) $('cdVac').onchange = e => { CD_VAC = e.target.value; renderCands(); };
+  $('apList').querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { CD_VAC = b.dataset.vt; haptic('sel'); renderCands(); });
+  CD_ORDER = list.map(r => r.key);
   if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack(); };
   wireSxEntry($('apList'));
   wireRows($('apList'));
+}
+// Vakansiya tablari: "Hammasi · Ofitsiant 3 · Xostess 1" — son shu bo'limdagi (Yangi, Suhbat...) nomzodlar
+function vacTabsHtml(vacs, all){
+  if (vacs.length < 2) return '';
+  const n = v => all.filter(r => r.seg === (CD_SEG || 'new') && !(r.of && r.seg === 'new') && (!v || r.vac === v)).length;
+  const sorted = vacs.slice().sort((a, b) => n(b) - n(a));
+  return `<div class="vt3">${['', ...sorted].map(v => { const k = n(v);
+    return `<button class="${CD_VAC === v ? 'on' : ''}" data-vt="${esc(v)}">${esc(v || t('cd.vacAll2'))}${k ? `<b>${k}</b>` : ''}</button>`; }).join('')}</div>`;
 }
 // "Tajribali nomzodlarni ko'rish" — arizachilar ostidagi kirish kartasi. Yuzlar (rasm yoki bosh harf) —
 // "yana odamlar bor" ni so'zsiz ko'rsatadi; son bazadan (ofRows), to'qima emas.
@@ -3123,7 +3184,8 @@ function renderOffers(ofRows){
       <p>${esc(vacs.length === 1 ? t('of.sub', { v: vacs[0] }) : t('of.subAll'))}</p>
       <p>${esc(t('of.hint'))}</p></div>`
     + groups.map(g => `${vacs.length > 1 ? `<div class="gh3"><span>${esc(g.v)}</span><span>${g.rows.length}</span></div>` : ''}
-        <div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`).join('');
+        <div class="rcs">${g.rows.map(rcHtml).join('')}</div>`).join('');
+  CD_ORDER = groups.flatMap(g => g.rows.map(r => r.key));
   $('ofBack').onclick = () => { haptic(); closeOffers(); };
   wireRows($('apList'));
 }
@@ -3336,7 +3398,16 @@ async function showCand(key){
     foot.classList.remove('hide');
   } else { foot.innerHTML = ''; foot.classList.add('hide'); }
 
-  const refresh = () => { closeCand(); loadCab(); };
+  // Qaror ("Suhbatga chaqirish" / "Kerak emas") — keyingi rezyume darhol ochiladi (ro'yxatga qaytib-qaytib
+  // kirish shart emas); ro'yxat tugasa — ro'yxatning o'zi
+  const refresh = async () => {
+    const order = CD_ORDER.slice(), i = order.indexOf(key);
+    closeCand();
+    if (!undecided || i < 0 || $('vAP').classList.contains('hide')) { loadCab(); return; }
+    await loadCands();
+    const nx = order.slice(i + 1).find(k => CD_ORDER.includes(k));
+    if (nx) showCand(nx);
+  };
   wireApps($('cx'), refresh);
   wireCards($('cxBody'), refresh);
 

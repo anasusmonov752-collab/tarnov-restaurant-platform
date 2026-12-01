@@ -27,7 +27,8 @@ const credits = require('./credits');
 // real — HAQIQIY mijoz sifatida (2026-11-18, Anas: "Tarnovni mijoz sifatida ulab o'taman").
 // Bu SINOV EMAS: haqiqiy vakansiyalar, haqiqiy nomzodlar, kontakt ochilsa haqiqiy kredit
 // yechiladi. Sinov himoyalari (isTest) bu mijozga qo'llanmaydi — ataylab.
-const MODES = ['admin', 'client', 'candidate', 'hh', 'real'];
+// lead — potensial mijozning SINOV NUSXASI (panel "O'zimda sinab ko'rish", 2026-12-01): taklif havolasidan kiriladi
+const MODES = ['admin', 'client', 'candidate', 'hh', 'real', 'lead'];
 const TEST_CREDITS = 5;
 
 /** Haqiqiy mijozlar (sinov emas, faol) — /test menyusida tanlash uchun */
@@ -65,7 +66,8 @@ async function modeOf(tgUserId) {
 
 // Sinov mijozi — bitta, agentlik ichida; kredit tugasa to'ldiriladi
 async function ensureClient(agencyId, tgUser) {
-  let c = await Client.findOne({ agencyId, isTest: true });
+  // managed — potensial mijoz sinov nusxalari (lead rejimi), umumiy sinov mijozi emas
+  let c = await Client.findOne({ agencyId, isTest: true, managed: { $ne: true } });
   if (!c) {
     c = await Client.create({
       id: uuidv4(), agencyId, name: '🧪 Sinov restoran', status: 'active', isTest: true,
@@ -120,6 +122,14 @@ async function setMode(tgUserId, mode, tgUser, { clientId = '' } = {}) {
     if (tgUser && tgUser.language_code) c.tgLang = tgUser.language_code;
     await c.save();
     st.clientId = c.id;
+    out.client = c;
+  } else if (mode === 'lead') {
+    // Faqat sinov nusxasi (isTest + managed) — haqiqiy potensial mijoz bu yo'l bilan ulanmaydi
+    const c = await Client.findOne({ agencyId: ag.id, id: clientId, isTest: true, managed: true });
+    if (!c) throw Object.assign(new Error('Sinov nusxasi topilmadi'), { status: 404 });
+    c.tgChatId = uid;
+    if (tgUser && tgUser.language_code) c.tgLang = tgUser.language_code;
+    await c.save();
     out.client = c;
   } else if (mode === 'real') {
     // Kredit to'ldirilmaydi, isTest qo'yilmaydi — haqiqiy mijozning o'zi

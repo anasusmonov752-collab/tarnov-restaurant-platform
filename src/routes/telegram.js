@@ -176,6 +176,14 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           await tg.sendMessage(token, chatId, T(tgLang, 'bot.linkExpired'));
           return;
         }
+        // Potensial mijozning SINOV NUSXASI (panel "O'zimda sinab ko'rish"): faqat agentlik admini ochadi — test rejimi
+        // orqali (hozirgi ulanishlari, masalan Tarnov, eslab qolinadi; /test -> Admin qaytaradi)
+        if (cl.isTest && cl.managed) {
+          const testMode = require('../services/testMode');
+          try { await testMode.setMode(chatId, 'lead', msg.from, { clientId: cl.id }); }
+          catch (e) { await tg.sendMessage(token, chatId, T(tgLang, 'inv.testOnly')); return; }
+          cl.tgChatId = String(chatId);
+        }
         // Bitta Telegram — bitta mijoz: shu akkaunt boshqa mijozga ulangan bo'lsa u yerdan uziladi
         // (aks holda Mini App tasodifiy birini ochadi; Client.tgChatId noyob indeks)
         await Client.updateMany({ tgChatId: String(chatId), _id: { $ne: cl._id } },
@@ -204,6 +212,9 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           // Faqat agentlik tavsiya qilgan arizalar (vacancy.clientAppFilter) — Mini App ham shularni ko'rsatadi
           const apps = await Application.find({ agencyId: cl.agencyId, clientId: cl.id, state: { $nin: ['shortlisted', 'rejected'] },
             isTest: { $ne: true }, ...vac.clientAppFilter(cl) }, 'vacancyId candidateId').lean();
+          // Sinov nusxasida arizachilar o'rnida — Offer (kind 'app')
+          if (cl.isTest) apps.push(...await require('../models/Offer').find({ agencyId: cl.agencyId, clientId: cl.id, kind: 'app', state: 'offered' },
+            'vacancyId candidateId').lean());
           // Hamma vakansiya nomi (taklif matni bilan bir xil) va ODAMLAR soni. Vakansiya bitta bo'lsa — Mini App shu
           // vakansiyada, bir nechta bo'lsa — filtrsiz (ilgari eng ko'p arizali vakansiyaga ochilib, qolganlari yashirin qolardi)
           const vids = [...new Set(apps.map(a => a.vacancyId))];

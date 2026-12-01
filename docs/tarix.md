@@ -2143,3 +2143,15 @@ hh nomi bilinmasin — bu bizning platforma; chalkash emas, mos tushadiganini o'
   ko'rish: <havola>" (`inv.msgOne`/`inv.msgMany`/`inv.vacLine`; sonlar bazadan — rad etilmagan arizalar). Shaxsiy xabarda
   tugma qo'yib bo'lmaydi — havola oxirida turadi, Telegram uning ostida bot kartasini ("Botni ochish") o'zi chiqaradi.
 - **Jonli: 2df736d** (qisqa taklif matni). Telegramda HALI SINALMAGAN.
+
+## "O'zimda sinab ko'rish" — potensial mijoz sinov nusxasi (2026-12-01)
+Anas: "buni men sinab ko'rishim kerak — qanaqa? Yo Tarnovga xuddi shunaqa xabar". Tarnovga YO'Q: u asosiy mijoz (hamma
+arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa havola uni uzardi.
+- Panel `/tanlov.html` -> "O'zimda sinab ko'rish" (`POST /api/ext/leads/:id/test`): "🧪 SINOV · <mijoz>" (isTest + managed,
+  `note: SINOV_NUSXA:<id>`) — o'sha vakansiyalar nusxasi, tanlangan arizachilar `Offer kind 'app'` (ariza nusxasi haqiqiy
+  nomzodning "Arizalarim"iga tushardi — Offer'ni faqat Mini App o'qiydi), qo'shimcha nomzodlar ham. Har bosishda noldan.
+- Havolani faqat agentlik admini ochadi: `client_` -> `testMode.setMode('lead')` (yangi rejim) — hozirgi ulanishlar
+  eslab qolinadi, `/test` -> Admin qaytaradi. Boshqa odam ochsa — "faqat agentlik admini" (`inv.testOnly`).
+- Sinovda "Suhbatga chaqirish/Kerak emas" — `offers.decide`: nomzodga xabar yo'q, ariza o'zgarmaydi; agentlikka "🧪 SINOV".
+  `testMode.ensureClient` endi nusxalarni (managed) umumiy sinov mijozi deb olmaydi.
+- Test `leadtest.test.js` (to'liq oqim), jami 324. **Telegramda HALI SINALMAGAN.**

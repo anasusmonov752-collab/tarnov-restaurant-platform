@@ -12,6 +12,9 @@ const OfferSchema = new mongoose.Schema({
   vacancyId:   { type: String, required: true },
   candidateId: { type: String, required: true },
   state:       { type: String, default: 'offered' },   // offered | picked | declined
+  // 'app' — potensial mijozning SINOV NUSXASIDA arizachi o'rnida ko'rinadi (panel "O'zimda sinab ko'rish", 2026-12-01):
+  // ariza nusxasi haqiqiy nomzodning "Arizalarim"iga tushardi — Offer'ni faqat Mini App o'qiydi
+  kind:        { type: String, default: '' },
   shortlistId: { type: String, default: '' },
   createdAt:   { type: Date, default: Date.now },
   decidedAt:   { type: Date, default: null }

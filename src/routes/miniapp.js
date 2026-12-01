@@ -1213,10 +1213,14 @@ router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const ofVids = [...new Set(pseudo.map(o => o.vacancyId))].filter(id => !vBy[id]);
   if (ofVids.length) (await Vacancy.find({ agencyId, id: { $in: ofVids } }, 'id title status role shift').lean()).forEach(v => { vBy[v.id] = v; });
   const ofItems = pseudo.length ? await appsView(agencyId, req.client.id, pseudo, req.lang) : [];
-  res.json(items.map(it => Object.assign(it, {
+  // Sinov nusxasida arizachi o'rnidagi yozuvlar (kind 'app') — oddiy arizadek ko'rinadi (id 'of_' — amallar baribir offers.decide)
+  const asApp = new Set(pseudo.filter(o => o.kind === 'app').map(o => o.id));
+  const plain = it => Object.assign(it, {
     vacancyTitle: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : tl(req, 'vacancy.default'),
     vacancyStatus: (vBy[it.vacancyId] || {}).status || ''
-  })).concat(ofItems.map(it => Object.assign(it, {
+  });
+  res.json(items.map(plain).concat(ofItems.filter(it => asApp.has(it.id)).map(it => Object.assign(plain(it), { instant: false })))
+    .concat(ofItems.filter(it => !asApp.has(it.id)).map(it => Object.assign(it, {
     offer: true, instant: false, why: '', offerVac: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '',
     vacancyTitle: tl(req, 'of.group', { v: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '' }),
     vacancyStatus: (vBy[it.vacancyId] || {}).status || ''

@@ -45,7 +45,7 @@ async function setOffered({ agencyId, client, vacancyId, candidateIds, on, appBa
 /** Mini App arizalari bilan bir xil shakl uchun "soxta ariza"lar (appsView shu bilan karta yig'adi) */
 async function pseudoApps(client) {
   const rows = await Offer.find({ agencyId: client.agencyId, clientId: client.id }).sort({ createdAt: 1 }).lean();
-  return rows.map(o => ({ id: o.id, vacancyId: o.vacancyId, candidateId: o.candidateId, offer: true,
+  return rows.map(o => ({ id: o.id, vacancyId: o.vacancyId, candidateId: o.candidateId, offer: true, kind: o.kind || '',
     state: o.state === 'picked' ? 'shortlisted' : o.state === 'declined' ? 'rejected' : 'new', createdAt: o.createdAt, shortlistId: o.shortlistId }));
 }
 
@@ -77,7 +77,7 @@ async function decide({ client, offerId, action }) {
     const c = await Candidate.findOne({ restaurantId: agencyId, id: o.candidateId }, 'fullName phone desiredPosition publicCode').lean();
     if (chat && c) {
       await tg.sendMessage(tg.platformToken(), chat,
-        `⭐ ${client.name} qo'shimcha nomzodni tanladi (bazadan)\nVakansiya: ${(v && v.title) || '—'}\n${'—'.repeat(22)}\n\n` +
+        `${client.isTest ? '🧪 SINOV · ' : '⭐ '}${client.name} ${o.kind === 'app' ? 'nomzodni tanladi' : 'qo\'shimcha nomzodni tanladi (bazadan)'}\nVakansiya: ${(v && v.title) || '—'}\n${'—'.repeat(22)}\n\n` +
         `${c.fullName || 'Nomsiz'} (${c.publicCode || '—'})\n${c.desiredPosition || ''}\n📞 ${c.phone || 'telefon yo\'q'}`,
         { reply_markup: require('./shortlist').cbKeyboard(sl.id, o.candidateId) });
     }

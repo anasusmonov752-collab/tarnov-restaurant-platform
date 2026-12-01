@@ -8,6 +8,7 @@ const ExtVacancy = require('../models/ExtVacancy');
 const Restaurant = require('../models/Restaurant');
 const Vacancy = require('../models/Vacancy');
 const ext = require('../services/extVacancies');
+const { v4: uuidv4 } = require('uuid');
 const vac = require('../services/vacancy');
 const { publicBase } = require('../utils/publicBase');
 
@@ -309,6 +310,48 @@ router.post('/leads/:clientId/offer', guard, asyncHandler(async (req, res) => {
     res.json(Object.assign({ ok: true }, await offersSvc.setOffered({ agencyId, client: c, vacancyId: String(b.vacancyId || ''),
       candidateIds: b.candidateIds, on: b.on !== false, appBase: publicBase(req) })));
   } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+}));
+
+// ── "O'zimda sinab ko'rish" (2026-12-01, Anas): potensial mijozning SINOV NUSXASI — o'sha vakansiyalar, tanlangan
+// arizachilar (Offer kind 'app' — ariza nusxasi haqiqiy nomzodning "Arizalarim"iga tushardi) va qo'shimcha nomzodlar.
+// Havolani faqat agentlik admini ochadi (routes/telegram -> testMode 'lead'); haqiqiy nomzodlarga xabar bormaydi
+// (offers.decide nomzodga yozmaydi), kontakt ochilmaydi (sinov mijozi). Har bosishda nusxa noldan yangilanadi.
+router.post('/leads/:clientId/test', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const c = await Client.findOne({ agencyId, id: req.params.clientId }).lean();
+  if (!c || !vac.isManaged(c) || c.isTest) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
+  const tg = require('../services/telegram');
+  if (!tg.isPlatformReady()) return res.status(400).json({ error: 'Bot sozlanmagan' });
+  const recs = await Application.find({ agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] }, isTest: { $ne: true },
+    recommendedAt: { $ne: null } }, 'candidateId vacancyId').lean();
+  if (!recs.length) return res.status(400).json({ error: 'Avval nomzodlarni tanlang' });
+  const mark = 'SINOV_NUSXA:' + c.id;
+  let t = await Client.findOne({ agencyId, isTest: true, managed: true, note: mark });
+  if (!t) t = new Client({ id: uuidv4(), agencyId, isTest: true, managed: true, note: mark });
+  // Eski sinovning izlari — noldan
+  await Promise.all([Vacancy.deleteMany({ agencyId, clientId: t.id }), Offer.deleteMany({ agencyId, clientId: t.id }),
+    Shortlist.deleteMany({ agencyId, clientId: t.id })]);
+  Object.assign(t, { name: '🧪 SINOV · ' + c.name, status: 'pending', location: c.location || '', tgChatId: '', tgUsername: '',
+    tgLinkToken: require('../services/botRelay').makeToken(), invitedAt: new Date(), lang: '', tgLang: '' });
+  await t.save();
+  const vids = [...new Set(recs.map(a => a.vacancyId))];
+  const offered = await Offer.find({ agencyId, clientId: c.id, state: 'offered' }).lean();
+  const vs = await Vacancy.find({ agencyId, clientId: c.id, id: { $in: [...new Set(vids.concat(offered.map(o => o.vacancyId)))] } }).lean();
+  const map = {};
+  for (const v of vs) {
+    const { _id, __v, id, clientId, createdAt, updatedAt, ...rest } = v;
+    map[id] = uuidv4();
+    await Vacancy.create(Object.assign(rest, { id: map[id], clientId: t.id, agencyId, source: 'manual', listed: false }));
+  }
+  const rows = recs.filter(a => map[a.vacancyId]).map(a => ({ vacancyId: map[a.vacancyId], candidateId: a.candidateId, kind: 'app' }))
+    .concat(offered.filter(o => map[o.vacancyId]).map(o => ({ vacancyId: map[o.vacancyId], candidateId: o.candidateId, kind: '' })));
+  for (const r of rows) {
+    await Offer.updateOne({ clientId: t.id, vacancyId: r.vacancyId, candidateId: r.candidateId },
+      { $setOnInsert: { id: 'of_' + uuidv4(), agencyId, clientId: t.id, vacancyId: r.vacancyId, candidateId: r.candidateId,
+        state: 'offered', kind: r.kind, createdAt: new Date() } }, { upsert: true });
+  }
+  const link = tg.deepLink(await tg.platformUsername(), 'client_' + t.tgLinkToken);
+  res.json({ ok: true, link, name: t.name, apps: rows.filter(r => r.kind === 'app').length, extra: rows.filter(r => !r.kind).length });
 }));
 
 // { appIds:[...], on:true|false } — mijoz botni ochgan bo'lsa, yangi tavsiyalar haqida BITTA xabar (vakansiya bo'yicha)

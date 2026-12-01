@@ -542,6 +542,7 @@
       'inv.msgOne': 'Assalomu alaykum! «{v}» e\'loningizga TalentHub platformasida {a} ta nomzod ariza qoldirdi. Eng mos {n} tasini saralab qo\'ydik — rezyumelari tayyor, suhbatni o\'zimiz kelishib beramiz.\n\n👉 Nomzodlarni ko\'rish: {link}',
       'inv.msgMany': 'Assalomu alaykum! E\'lonlaringizga TalentHub platformasida nomzodlar ariza qoldirdi:\n\n{x}\n\nEng mos {n} tasini saralab qo\'ydik — rezyumelari tayyor, suhbatni o\'zimiz kelishib beramiz.\n\n👉 Nomzodlarni ko\'rish: {link}',
       'inv.vacLine': '«{v}» — {a} ta nomzod',
+      'inv.testOnly': 'Bu sinov havolasi — faqat agentlik admini ochadi.',
       // (eski, ro'yxatli) Agentlik tanlagan nomzodlar bilan — endi ishlatilmaydi
       'inv.msgRec': 'Assalomu alaykum! «{v}» e\'loningizga ariza qoldirganlar orasidan sizga eng mos {n} ta nomzodni tanladik:\n\n{x}\n\nBiz — TalentHub, Toshkentdagi ishga joylash agentligi. Nomzodlar bilan o\'zimiz gaplashamiz va suhbat vaqtini sizga belgilab beramiz.\n\n👉 Nomzodlarni ko\'rish: {link}',
       // Birinchi xabar (Anas, 2026-11-30): nomi bilan salom, TalentHub — bir jumla, "3 tasi bepul" YO'Q
@@ -1943,6 +1944,7 @@
       'inv.msgOne': 'Здравствуйте! На вашу вакансию «{v}» на платформе TalentHub откликнулись кандидаты: {a}. Самых подходящих ({n}) мы уже отобрали — резюме готовы, собеседование согласуем сами.\n\n👉 Смотреть кандидатов: {link}',
       'inv.msgMany': 'Здравствуйте! На ваши вакансии на платформе TalentHub откликнулись кандидаты:\n\n{x}\n\nСамых подходящих ({n}) мы уже отобрали — резюме готовы, собеседование согласуем сами.\n\n👉 Смотреть кандидатов: {link}',
       'inv.vacLine': '«{v}» — кандидатов: {a}',
+      'inv.testOnly': 'Это тестовая ссылка — её открывает только администратор агентства.',
       'inv.msgRec': 'Здравствуйте! Из откликнувшихся на вашу вакансию «{v}» мы отобрали самых подходящих кандидатов ({n}):\n\n{x}\n\nМы — TalentHub, кадровое агентство в Ташкенте. Сами созвонимся с кандидатами и назначим вам время собеседования.\n\n👉 Смотреть кандидатов: {link}',
       'inv.helloRec': 'Здравствуйте, {name}! Это TalentHub — платформа по трудоустройству.\n\nНа вашу вакансию «{v}» на нашей платформе откликнулись кандидаты. Мы отобрали самых подходящих: {n}.\n\nЧтобы посмотреть, нажмите кнопку ниже.',
       'inv.recNew': 'Для вакансии «{v}» мы отобрали ещё кандидатов: {n}.',

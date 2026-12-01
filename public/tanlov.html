@@ -172,6 +172,7 @@ button,input{font-family:inherit}
   <a class="back" href="/tashqi.html">‹ Potensial mijozlar</a>
   <div class="who"><h1 id="cName">Yuklanmoqda…</h1><div id="cSub"></div></div>
   <div class="sum" id="sum"></div>
+  <button class="btn" id="bTest" disabled title="Mijoz nima ko'rishini o'z Telegramingizda sinab ko'ring">O'zimda sinab ko'rish</button>
   <button class="btn btn-p" id="bInv" disabled>Taklif matni</button>
 </div>
 <div class="tabs" id="tabs"></div>
@@ -228,6 +229,7 @@ function draw(){
   const total = new Set(D.items.filter(sent).map(x => x.cand.id)).size;
   $('sum').innerHTML = `Mijozga yuborilgan: <b>${total} ta</b>`;
   $('bInv').disabled = !total;
+  $('bTest').disabled = !total;
   $('tabs').innerHTML = D.vacancies.length > 1 ? D.vacancies.map(v => {
     const all = D.items.filter(x => x.vacancyId === v.id), s = all.filter(sent).length;
     return `<button class="${v.id === VID ? 'on' : ''}" data-v="${esc(v.id)}">${esc(v.title)}<span>${s ? `<b>${s}</b> / ` : ''}${all.length}</span></button>`;
@@ -409,6 +411,27 @@ $('bInv').onclick = async () => {
     $('invX').onclick = () => $('dlg').classList.remove('on');
   };
   show();
+  $('dlg').classList.add('on');
+};
+// "O'zimda sinab ko'rish": sinov nusxasi (o'sha vakansiyalar va tanlangan nomzodlar) + havola faqat siz uchun.
+// Havolani bosganingizda test rejimi yoqiladi — hozirgi ulanishlaringiz eslab qolinadi; botda /test -> Admin qaytaradi
+$('bTest').onclick = async () => {
+  $('bTest').disabled = true;
+  let d;
+  try { d = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/test', { method: 'POST', body: '{}' }); }
+  catch(e){ toastMsg(e.message); $('bTest').disabled = false; return; }
+  $('bTest').disabled = false;
+  $('dlgBox').innerHTML = `<h3>Sinov havolasi</h3>
+    <p style="font-size:14px;line-height:1.5">«${esc(d.name)}» tayyor: ${d.apps} ta tanlangan nomzod${d.extra ? ` va ${d.extra} ta qo'shimcha` : ''}.
+      Havolani <b>o'z Telegramingizda</b> oching — mijoz ko'radigan hamma narsa: salom, «Nomzodlarni ko'rish», nomzodlar, tugmalar.</p>
+    <ul style="font-size:13.5px;line-height:1.55;margin:10px 0 0 18px;color:var(--ink2)">
+      <li>Haqiqiy nomzodlarga xabar bormaydi, kontakt ochilmaydi.</li>
+      <li>Hozirgi ulanishlaringiz (masalan, Tarnov) eslab qolinadi. Tugatgach botda <b>/test</b> → <b>Admin</b> bosing.</li>
+      <li>Bu havolani mijozga yubormang — unga «Taklif matni»dagi havola boradi.</li></ul>
+    <div class="row"><a class="btn btn-p" href="${esc(d.link)}" target="_blank" rel="noopener">Telegram'da ochish</a>
+      <button class="btn" id="tC">Nusxalash</button><button class="btn" id="tX">Yopish</button></div>`;
+  $('tC').onclick = async () => { try { await navigator.clipboard.writeText(d.link); toastMsg('Nusxalandi'); } catch(_) { toastMsg(d.link); } };
+  $('tX').onclick = () => $('dlg').classList.remove('on');
   $('dlg').classList.add('on');
 };
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').classList.remove('on'); };

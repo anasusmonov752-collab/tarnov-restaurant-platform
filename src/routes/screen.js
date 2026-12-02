@@ -120,7 +120,7 @@ router.post('/run', guard, asyncHandler(async (req, res) => {
 
 // Lokal baholash (Claude Code): navbatdagi nomzodlar faktlari — AI ko'radigan aynan shu JSON
 router.get('/facts', guard, asyncHandler(async (req, res) => {
-  res.json({ items: await scr.pendingFacts(req.user.restaurantId, { limit: Math.min(30, +req.query.limit || 10) }) });
+  res.json({ items: await scr.pendingFacts(req.user.restaurantId, { limit: Math.min(40, +req.query.limit || 10), redo: req.query.redo === '1' }) });
 }));
 // { items: [{ appId, score, exp, sched, reqs, reason, reqIdx, dataGap, summary }] } — settle bilan tekshirib yoziladi
 router.post('/score', guard, asyncHandler(async (req, res) => {

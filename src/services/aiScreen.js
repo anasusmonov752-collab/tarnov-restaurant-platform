@@ -231,7 +231,9 @@ async function saveResults(L, items, by) {
     if (!r) { await Application.updateOne({ _id: a._id }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': 'Javobda ariza yo\'q' } }); continue; }
     const s = settle(r, F, VF[i], { age: ageOf(L.c) });
     // HR qarori (final) qayta baholashda saqlanadi
-    await Application.updateOne({ _id: a._id, 'ai.actedAt': null }, { $set: {
+    // Gemini bahosi Claude bilan almashtirilsa — unga qo'yilgan vaqtinchalik "HR" (final) ham tozalanadi
+    const clear = by === 'claude' && a.ai && a.ai.at && a.ai.by !== 'claude' ? { 'ai.final': '', 'ai.finalBy': '' } : {};
+    await Application.updateOne({ _id: a._id, 'ai.actedAt': null }, { $set: { ...clear,
       'ai.score': s.score, 'ai.decision': s.decision, 'ai.reason': s.reason, 'ai.reqIdx': s.reqIdx,
       'ai.exp': s.exp, 'ai.sched': s.sched, 'ai.reqs': s.reqs, 'ai.summary': s.summary, 'ai.guard': s.guard,
       'ai.at': now, 'ai.ver': VER, 'ai.err': '', 'ai.by': by } });
@@ -259,16 +261,18 @@ async function screenCandidate(agencyId, candidateId, { force = false } = {}) {
 // ── Lokal baholash (2026-12-02, Anas: "API ulamaymiz, sen o'zing baholayverasan") ──
 // Claude Code (Anasning Max tarifi) panel API orqali: /api/screen/facts — navbatdagi nomzodlar faktlari (AI ko'radigan
 // aynan shu JSON), /api/screen/score — ballar. Qaror va faktga ziddiyat tekshiruvi (settle) server tomonida bir xil.
-async function pendingIds(agencyId, limit) {
+// redo — Gemini baholagan (ai.by claude emas) arizalarni qayta baholash uchun
+async function pendingIds(agencyId, limit, redo = false) {
   const openV = await Vacancy.find({ agencyId, status: { $ne: 'closed' }, listed: { $ne: false } }, 'id').lean();
-  const pend = await Application.find({ agencyId, state: { $in: OPEN }, 'ai.at': null, 'ai.actedAt': null,
-    vacancyId: { $in: openV.map(v => v.id) } }, 'candidateId').sort({ createdAt: 1 }).limit(limit * 8).lean();
+  const q = { agencyId, state: { $in: OPEN }, 'ai.actedAt': null, vacancyId: { $in: openV.map(v => v.id) } };
+  Object.assign(q, redo ? { 'ai.at': { $ne: null }, 'ai.by': { $ne: 'claude' } } : { 'ai.at': null });
+  const pend = await Application.find(q, 'candidateId').sort({ createdAt: 1 }).limit(limit * 8).lean();
   return [...new Set(pend.map(a => a.candidateId))].slice(0, limit);
 }
-async function pendingFacts(agencyId, { limit = 10 } = {}) {
+async function pendingFacts(agencyId, { limit = 10, redo = false } = {}) {
   const out = [];
-  for (const cid of await pendingIds(agencyId, limit)) {
-    const L = await loadFor(agencyId, cid);
+  for (const cid of await pendingIds(agencyId, limit, redo)) {
+    const L = await loadFor(agencyId, cid, { force: redo });
     if (L) out.push({ candidateId: cid, name: L.c.fullName || '', candidate: L.F, applications: L.VF });
   }
   return out;

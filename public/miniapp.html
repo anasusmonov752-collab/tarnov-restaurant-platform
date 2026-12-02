@@ -974,6 +974,10 @@ body.vp-lock{overflow:hidden}
 .vt3 button{flex:none;position:relative;padding:10px 0 11px;border:none;background:none;font:inherit;font-size:15.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .vt3 button b{font-weight:600;margin-left:5px;color:var(--muted);opacity:.75}
 .vt3 button.on{color:var(--ink)}
+.vt3 button span{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.vt3.fix{gap:0;margin:0 0 12px;padding:0}
+.vt3.fix button{flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:baseline;padding-left:4px;padding-right:4px}
+.vt3.fix button span{max-width:none;min-width:0}
 .vt3 button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:2px;background:var(--blue)}
 /* Rezyume kartasi — qaror qilinadigan ro'yxatda (Yangi, tajribali nomzodlar): bir qarashda tajriba, ish joylari, til, maosh */
 .rcs{display:flex;flex-direction:column;gap:10px}
@@ -3167,8 +3171,13 @@ function vacTabsHtml(vacs, all){
   if (vacs.length < 2) return '';
   const n = v => all.filter(r => r.seg === (CD_SEG || 'new') && !(r.of && r.seg === 'new') && (!v || r.vac === v)).length;
   const sorted = vacs.slice().sort((a, b) => vacRank(a) - vacRank(b));
-  return `<div class="vt3">${['', ...sorted].map(v => { const k = n(v);
-    return `<button class="${CD_VAC === v ? 'on' : ''}" data-vt="${esc(v)}">${esc(v || t('cd.vacAll2'))}${k ? `<b>${k}</b>` : ''}</button>`; }).join('')}</div>`;
+  // Tabda qisqa nom ("Xostess (lounge, kechki smena)" -> "Xostess"): uzun nom qolgan vakansiyalarni ekrandan chiqarib
+  // yuborardi (2026-12-02). Qisqargan nomlar bir xil bo'lib qolsa — to'liq nom. To'liq nom guruh sarlavhasida qoladi.
+  const short = v => String(v).replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+[—–-]\s.*$/, '').replace(/,.*$/, '').trim() || v;
+  const lab = Object.fromEntries(sorted.map(v => [v, sorted.filter(x => short(x) === short(v)).length > 1 ? v : short(v)]));
+  // 2 tagacha vakansiya (+ "Hammasi") — tablar ekran kengligiga teng bo'linadi; ko'p bo'lsa — suriladi
+  return `<div class="vt3${sorted.length <= 2 ? ' fix' : ''}">${['', ...sorted].map(v => { const k = n(v);
+    return `<button class="${CD_VAC === v ? 'on' : ''}" data-vt="${esc(v)}"><span>${esc(v ? lab[v] : t('cd.vacAll2'))}</span>${k ? `<b>${k}</b>` : ''}</button>`; }).join('')}</div>`;
 }
 // "Tajribali nomzodlarni ko'rish" — arizachilar ostidagi kirish kartasi. Yuzlar (rasm yoki bosh harf) —
 // "yana odamlar bor" ni so'zsiz ko'rsatadi; son bazadan (ofRows), to'qima emas.

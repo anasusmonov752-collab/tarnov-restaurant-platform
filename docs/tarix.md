@@ -2189,3 +2189,6 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   BITTA qoida `vacancy.byOpened` (birinchi ochilgan vakansiya — asosiy e'lon — birinchi): `/api/ma/applications`
   `vacOrder`, bot salomi, taklif matni, sinov nusxasi (createdAt tartibi saqlanadi). "Eng ko'p ariza" rad etildi:
   30-noyabrda TETTO'da Ofitsiantga 14, Xostessga 9 ariza — teskari natija berardi. Test `leadtest` (325).
+- **Tablar qisqa (2026-12-02):** "Xostess (lounge, kechki smena)" tabi Ofitsiantni ekrandan chiqarib yubordi (Anas skrinshoti).
+  Tabda qisqa nom (qavs, vergul, tire keyingisi olib tashlanadi; to'qnashsa — to'liq), 2 vakansiyagacha tablar teng
+  kenglikda (`.vt3.fix`). To'liq nom — guruh sarlavhasida. `.preview/vt-qisqa.png`.

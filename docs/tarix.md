@@ -2192,3 +2192,14 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
 - **Tablar qisqa (2026-12-02):** "Xostess (lounge, kechki smena)" tabi Ofitsiantni ekrandan chiqarib yubordi (Anas skrinshoti).
   Tabda qisqa nom (qavs, vergul, tire keyingisi olib tashlanadi; to'qnashsa — to'liq), 2 vakansiyagacha tablar teng
   kenglikda (`.vt3.fix`). To'liq nom — guruh sarlavhasida. `.preview/vt-qisqa.png`.
+
+## Nomzod sahifasi: katta rasm, vaqt chizig'i (2026-12-02)
+
+- Anas: "A-8SAC kodlari kerakmi? Rasmni katta qil, tajribani qiziqarliroq ko'rsat — hozir yuzaki".
+- `showCand`: bosh qism `.cx-hero` — rasm butun kenglikda (`.xph`, balandligi ~360px, pastida qoraytirilgan qatlam
+  ustida lavozim/ism va kontekst), rasm yo'q bo'lsa `.xnp` (yumshoq fon, lavozim belgisi). Nomzod kodi olib tashlandi.
+  Ostida `.cx-stats`: tajriba · yosh · yashaydi.
+- Ish tajribasi — vaqt chizig'i `.tl` (muddat ko'k, lavozim, joy, vazifalar); vakansiya nomining birinchi so'zi
+  lavozimda bo'lsa — "Shu lavozimda ishlagan".
+- Tuzoq: `.ph` klassi band (qidiruv kartasidagi rasm, 68px) — hero modifikatorlari `xph`/`xnp`.
+- Lokal `.preview/cx-1..3`. Testlar 325. **Telegramda HALI SINALMAGAN.**

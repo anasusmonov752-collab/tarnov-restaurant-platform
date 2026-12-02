@@ -1082,6 +1082,36 @@ body.vp-lock{overflow:hidden}
 .ivpv small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .msg3{padding:40px 20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
 /* Nomzod sahifasi */
+/* Nomzod sahifasi boshi (2026-12-02, Anas: "rasmni katta qilib qo'y, kodlar kerak emas") — katta rasm, ustida
+   lavozim/ism; rasm bo'lmasa — yumshoq fon va lavozim belgisi. Ostida 3 raqam: tajriba, yosh, tuman */
+.cx-hero{position:relative;border-radius:22px;overflow:hidden;background:var(--th-brand-soft);margin-top:2px}
+.cx-hero.xph{height:min(92vw,360px)}
+.cx-hero.xph img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.cx-hero.xph::after{content:'';position:absolute;inset:auto 0 0 0;height:58%;background:linear-gradient(to top,rgba(10,14,24,.78),rgba(10,14,24,0));pointer-events:none}
+.cx-hcap{position:absolute;left:18px;right:18px;bottom:16px;z-index:1;color:#fff}
+.cx-hcap h1{font-size:27px;font-weight:var(--th-fw-h);letter-spacing:calc(-.5px * var(--th-lsk));line-height:1.15;margin:0}
+.cx-hcap p{font-size:14px;margin-top:5px;opacity:.88;line-height:1.35}
+.cx-hero.xnp{display:flex;flex-direction:column;align-items:center;padding:26px 18px 20px;text-align:center}
+.cx-hero.xnp .cx-hic{width:76px;height:76px;border-radius:50%;background:var(--card);color:var(--blue);display:grid;place-items:center;font-size:26px;font-weight:700}
+.cx-hero.xnp .cx-hic .role-ic{width:36px;height:36px}
+.cx-hero.xnp .cx-hcap{position:static;color:var(--ink);margin-top:12px}
+.cx-hero.xnp .cx-hcap p{color:var(--muted);opacity:1}
+.cx-stats{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:10px}
+.cx-stats div{background:var(--card);border-radius:16px;padding:11px 12px;min-width:0}
+.cx-stats b{display:block;font-size:18px;font-weight:var(--th-fw-h);letter-spacing:calc(-.3px * var(--th-lsk));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-stats span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+/* Ish tajribasi — vaqt chizig'i: muddat, lavozim, joy, vazifalar; vakansiya lavozimidagi ish — belgi bilan */
+.tl{padding:16px 16px 4px 42px}
+.tl-i{position:relative;padding-bottom:18px}
+.tl-i::before{content:'';position:absolute;left:-27px;top:3px;width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:2.5px solid var(--blue);background:var(--card)}
+.tl-i:first-child::before{background:var(--blue)}
+.tl-i::after{content:'';position:absolute;left:-22px;top:19px;bottom:1px;width:2px;border-radius:1px;background:var(--line)}
+.tl-i:last-child::after{display:none}
+.tl-p{display:block;font-size:12.5px;font-weight:600;color:var(--blue);letter-spacing:.1px}
+.tl-i b{display:block;font-size:16.5px;font-weight:var(--th-fw-h);letter-spacing:calc(-.3px * var(--th-lsk));margin-top:3px;line-height:1.25}
+.tl-c{display:block;font-size:14.5px;color:var(--ink-2);margin-top:2px}
+.tl-d{font-size:14px;color:var(--muted);margin-top:7px;line-height:1.45;white-space:pre-line}
+.tl-s{display:inline-block;margin-top:7px;padding:3px 8px;border-radius:7px;background:var(--th-ok-soft);color:var(--ok);font-size:12px;font-weight:600}
 .cx-hd{text-align:center;padding:6px 6px 2px}
 .cx-av{width:88px;height:88px;border-radius:50%;margin:0 auto;overflow:hidden;display:grid;place-items:center;background:var(--th-brand-soft);color:var(--blue);font-size:30px;font-weight:700}
 .cx-av img{width:100%;height:100%;object-fit:cover}
@@ -3349,10 +3379,14 @@ async function showCand(key){
   // Qo'shimcha nomzod ariza bermagan — "bazamizdan tanlandi", vakansiya nomi guruh sarlavhasidan emas (offerVac)
   const ctx = r.it && r.it.offer ? t('of.ctx', { v: r.it.offerVac || '' })
     : r.k === 'ap' ? t('cx.from', { v: r.vac }) : r.vac ? t('cx.forVac', { v: r.vac }) : t('cd.fromSearch');
-  const facts = [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : '', c.location].filter(Boolean).join(' · ');
-  let html = `<div class="cx-hd"><div class="cx-av">${ph ? `<img src="${esc(ph)}" alt="">` : w.avatar}</div>
-      <h1>${esc(w.title)}</h1><p>${esc([w.sub, ctx].filter(Boolean).join(' · '))}</p>
-      <p>${esc(facts)}</p></div>
+  // Bosh qism: katta rasm (bosilsa — to'liq ko'rinish), ustida lavozim yoki ism; nomzod kodi ko'rsatilmaydi (mijozga
+  // ma'nosiz, 2026-12-02). Ostida 3 raqam — menejer birinchi qaraydigan: tajriba, yosh, qayerda yashaydi
+  const sub = w.open ? [w.sub, ctx] : [ctx];
+  const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
+  const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
+  let html = `<div class="cx-hero ${ph ? 'xph' : 'xnp'}">${ph ? `<img src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}
+      <div class="cx-hcap"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
+    <div class="cx-stats">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
 
   // Holat: tanlov elementi — bosqichlar chizig'i (Kontakt → Suhbat → Ishga olindi);
@@ -3440,11 +3474,16 @@ async function showCand(key){
   if (!voiceApp && rz.voice) mountVoice($('cxVoice'), `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice.m4a`, rz.voiceDur,
     `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice`);
   // Ish tajribasi: qayerda, qaysi lavozimda, qancha — tanlovning asosi
-  const jobs = rz.workHistory || [];
-  const work = jobs.map(x => `<div class="cx-job"><b>${esc(x.position || t('rz.pos'))}</b>
-      <span>${esc([x.company, x.period].filter(Boolean).join(' · '))}</span>${x.description ? `<p>${esc(x.description)}</p>` : ''}</div>`).join('');
+  // Vaqt chizig'i: eng oxirgi ish tepada (to'la nuqta). Vakansiya lavozimidagi ish — "Shu lavozimda" belgisi
+  // (vakansiya nomining birinchi so'zi lavozim matnida bo'lsa: "Xostess (lounge...)" ↔ "Xostess")
+  const jobs = (rz.workHistory || []).filter(x => x && (x.position || x.company));
+  const vw = String((it && it.offer ? it.offerVac : r.vac) || '').toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').trim().split(/\s+/)[0] || '';
+  const same = x => vw.length >= 4 && String(x.position || '').toLowerCase().includes(vw.slice(0, Math.max(4, vw.length - 2)));
+  const work = jobs.map(x => `<div class="tl-i">${x.period ? `<span class="tl-p">${esc(x.period)}</span>` : ''}
+      <b>${esc(x.position || t('rz.pos'))}</b>${x.company ? `<span class="tl-c">${esc(x.company)}</span>` : ''}
+      ${same(x) ? `<span class="tl-s">${esc(t('cx.sameRole'))}</span>` : ''}${x.description ? `<div class="tl-d">${esc(x.description)}</div>` : ''}</div>`).join('');
   $('cxWork').innerHTML = `<div class="gh3"><span>${esc(t('rz.work'))}</span>${jobs.length ? `<span>${esc(t('cx.jobsN', { n: jobs.length }))}</span>` : ''}</div>
-    <div class="bx">${work || `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
+    <div class="bx">${work ? `<div class="tl">${work}</div>` : `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
   const about = rz.experienceSummary || rz.summary || '';
   $('cxRz').innerHTML = (about ? cxSec(t(rz.experienceSummary ? 'rz.about' : 'rz.summary'), `<div class="cx-tx">${esc(about)}</div>`) : '')
     + (!w.open ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t('rz.locked'))}</div>` : '');

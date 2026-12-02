@@ -2247,3 +2247,10 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   "Yandex/Google xaritada". Telegram "Orqaga" avval xaritani yopadi.
 - Bot: vakansiya kartasida (kanal havolasi, tayyor profil) "📍 Xaritada ko'rish" -> `vl:<id>` -> `tg.sendVenue`.
 - Test `geo.test.js` (329). `.preview/geo-1..3`. **Telegramda HALI SINALMAGAN.**
+- **Jonli: c3e4ca6.** @horeca_ishlari 111–120 (Anas tanlovi) dan maoshi RAQAM bilan berilgan 5 ish beruvchi panel API
+  orqali joylandi (mijoz izohi "Tashqi manba (tg): <post>" — isManaged taniydi; vakansiya listed, geo bilan):
+  Bukhara Plov (Ofitsiant), MALICA (Ofitsiant), Ravza milliy taomlari (Ofitsiant), Jumanji (Ofitsiant, Xostess),
+  CHOY_POY (Ofitsiant). Koordinatalar 2GIS kartochkalaridan (Ravza — o'rtacha ishonch). Vazifalar postlarda yo'q —
+  lavozimning standart vazifalari; Jumanji ofitsiantida talab yo'q — "Talablar suhbatda aytiladi".
+- **Joylanmadi (maosh raqami yo'q, to'qima raqam yozilmaydi):** МЯТА/GAO GAO, Maris, CAMILO'S, Chavandoz, AILE —
+  ish beruvchiga qo'ng'iroq qilib maoshni bilish kerak. CAMILO'S nuqtasi taxminiy (2GIS/OSM'da yo'q).

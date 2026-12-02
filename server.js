@@ -147,6 +147,7 @@ app.use('/api/agency', require('./src/routes/agency'));          // Bugun sahifa
 app.use('/api/shortlists', require('./src/routes/shortlists'));
 app.use('/api/vacancies', require('./src/routes/vacancies'));
 app.use('/api/ext', require('./src/routes/ext'));              // tashqi vakansiyalar: yig'ish, kutish ro'yxati, qo'shish
+app.use('/api/screen', require('./src/routes/screen'));        // AI saralash: ariza x vakansiya baho, bitta javob
 app.use('/api/tg', require('./src/routes/telegram'));
 app.use('/api/clients', require('./src/routes/clients'));
 app.use('/api/chats', require('./src/routes/chats'));
@@ -219,6 +220,7 @@ async function startServer() {
     ['PL', () => require('./src/services/placements').tick()],   // ishga olingandan keyin 1/7/30-kun
     ['SH', () => require('./src/services/shifts').tick()],       // smena bozori
     ['SLA', () => require('./src/services/slaAlert').tick()],    // "HR 24 soatda qo'ng'iroq qiladi"
+    ['AIS', () => require('./src/services/aiScreen').tick()],    // AI saralash: yangi arizalarni baholash (+ avtomatik bajarish)
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
     // Tashqi vakansiya manbada hali ochiqmi (3 soatda 15 ta). Kutilmaydi: tarmoq so'rovlari boshqa qadamlarni to'smasin

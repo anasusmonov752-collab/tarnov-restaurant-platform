@@ -55,6 +55,31 @@ const ApplicationSchema = new mongoose.Schema({
     doneAt:   { type: Date, default: null }
   },
 
+  // AI saralash (services/aiScreen) — ariza SHU vakansiya talablari bo'yicha baholanadi (1–10).
+  // decision: fit (7+, mijozga) | reserve (5–6) | reject (1–4, sabab bilan) | review (ma'lumot yetmaydi yoki
+  // AI xulosasi faktlarga zid — HR hal qiladi). final — HR o'zgartirgan qaror (bo'lsa shu bajariladi).
+  // actedAt — qaror bajarildi va nomzodga javob ketdi (takror bajarilmaydi).
+  ai: {
+    score:    { type: Number, default: null },
+    decision: { type: String, default: '' },
+    reason:   { type: String, default: '' },      // exp | sched | req | role (rad sababi — nomzodga shablon matn)
+    reqIdx:   { type: Number, default: -1 },      // reason=req: vakansiya talablaridan qaysi biri
+    exp:      { v: { type: String, default: '' }, note: { type: String, default: '' } },
+    sched:    { v: { type: String, default: '' }, note: { type: String, default: '' } },
+    reqs:     { v: { type: String, default: '' }, note: { type: String, default: '' } },
+    summary:  { type: String, default: '' },
+    guard:    { type: String, default: '' },      // server nega "review"ga o'tkazdi
+    final:    { type: String, default: '' },
+    finalBy:  { type: String, default: '' },
+    at:       { type: Date, default: null },
+    ver:      { type: Number, default: 0 },
+    tries:    { type: Number, default: 0 },
+    err:      { type: String, default: '' },
+    actedAt:  { type: Date, default: null },
+    acted:    { type: String, default: '' }
+  },
+  reserveAt: { type: Date, default: null },     // zaxira ro'yxatida (nomzodga xabar ketgan)
+
   createdAt: { type: Date, default: Date.now },
   seenAt:    { type: Date, default: null },      // mijoz ko'rdi
   decidedAt: { type: Date, default: null },
@@ -75,5 +100,7 @@ ApplicationSchema.index({ agencyId: 1, candidateId: 1, createdAt: -1 });
 // Taymerlar (har 2 daqiqa): SLA nazorati va botdagi tekshiruv eslatmasi — kolleksiyani to'liq o'qimasin
 ApplicationSchema.index({ state: 1, contactedAt: 1, createdAt: 1 });
 ApplicationSchema.index({ 'screen.step': 1, 'screen.startedAt': 1 });
+// AI saralash taymeri: baholanmagan qaror kutayotgan arizalar
+ApplicationSchema.index({ agencyId: 1, state: 1, 'ai.at': 1, createdAt: 1 });
 
 module.exports = mongoose.model('Application', ApplicationSchema);

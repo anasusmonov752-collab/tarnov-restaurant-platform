@@ -216,6 +216,52 @@ async function notifyRejected(cand, vacs, why, { appBase = '' } = {}) {
   }
 }
 
+// ── AI saralash qarorlari (services/aiScreen.act) — nomzodga BITTA xabar ──
+// items: [{ kind: fit|reserve|reject, v: Vacancy, client, why: exp|sched|req|role, req: talab matni }]
+// Ish beruvchi nomi — faqat nomzod kabinetda ham ko'radigan bo'lsa (Client.showName, vacancy.forCandidate qoidasi).
+// Rad etishni agentlik qiladi — "restoran rad etdi" deyilmaydi (ish beruvchi arizani ko'rmagan bo'lishi mumkin).
+function decisionsText(items, lang = 'uz') {
+  const vac = require('./vacancy');
+  const T = (k, x) => I18N.t(lang, k, x);
+  const label = d => '«' + vac.titleFor(d.v, lang) + '»' + (d.client && d.client.showName && d.client.name ? ', ' + d.client.name : '');
+  // Talab matni nomzod tilida (vacancy.tx — ruscha tarjima bo'lsa o'sha)
+  const reqOf = d => (d.reqIdx >= 0 ? ((vac.tx(d.v, 'requirements', lang) || [])[d.reqIdx] || (d.v.requirements || [])[d.reqIdx] || '') : '');
+  const why = d => d.why === 'req' && reqOf(d) ? T('sc.w.req', { r: String(reqOf(d)).trim().replace(/[.;]+$/, '') })
+    : T('sc.w.' + (['exp', 'sched', 'role'].includes(d.why) ? d.why : 'unfit'));
+  if (items.length === 1) {
+    const d = items[0];
+    if (d.kind === 'fit') return T('sc.fit1', { v: label(d) });
+    if (d.kind === 'reserve') return T('sc.res1', { v: label(d) });
+    return T('sc.rej1', { v: label(d), w: why(d) });
+  }
+  const part = (kind, head, fmt) => {
+    const xs = items.filter(d => d.kind === kind);
+    return xs.length ? T(head) + '\n' + xs.map(fmt).join('\n') : '';
+  };
+  const blocks = [
+    part('fit', 'sc.fitL', d => '• ' + label(d)),
+    part('reserve', 'sc.resL', d => '• ' + label(d)),
+    part('reject', 'sc.rejL', d => '• ' + label(d) + ' — ' + why(d))
+  ].filter(Boolean);
+  const tail = [items.some(d => d.kind === 'fit') ? T('sc.fitT') : '', items.some(d => d.kind === 'reserve') ? T('sc.resT') : '',
+    items.some(d => d.kind === 'reject') ? T('sc.rejT') : ''].filter(Boolean);
+  return [T('sc.head'), ...blocks, tail.join(' ')].join('\n\n');
+}
+async function notifyDecisions(cand, items, { appBase = '' } = {}) {
+  try {
+    if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState) || !items.length) return false;
+    const lang = I18N.resolve(cand.lang, cand.tgLang);
+    const fit = items.some(d => d.kind === 'fit');
+    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+      { text: I18N.t(lang, fit ? 'al.bApps' : 'al.bJobs'), web_app: { url: `${appBase}/profil.html#${fit ? 'apps' : 'jobs'}` } }]] } } : {};
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, decisionsText(items, lang), opts);
+    return true;
+  } catch (e) {
+    console.error('[APP] saralash xabari ketmadi:', e.message);
+    return false;
+  }
+}
+
 // Bir nechta ariza ish beruvchilarga yuborildi — bitta xabar (ish stoli, /applications/bulk)
 async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
   try {
@@ -233,4 +279,4 @@ async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, notifyRejected, notifyProposedMany, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+module.exports = { stepsFor, notify, notifyRejected, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

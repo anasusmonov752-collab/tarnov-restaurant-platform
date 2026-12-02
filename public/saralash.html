@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TalentHub — AI saralash</title>
+<!-- AI saralash (2026-12-02, Anas): hamma arizalar bitta navbatda. AI har arizani O'Z vakansiyasi bo'yicha
+     baholaydi (1–10): tajriba, grafik (talaba / aytgan vaqti), vakansiya talablari. Yo'l, maosh, yosh — baholanmaydi.
+     7+ — mijozga tavsiya, 5–6 — zaxira, 1–4 — rad (sabab bilan), ma'lumot yetmasa yoki AI faktga zid — "HR hal qiladi".
+     "Bajarish" — avval har nomzodga boradigan matn ko'rinadi, keyin tasdiq. API: /api/screen (services/aiScreen). -->
+<link rel="icon" href="/img/talenthub-mark.svg" type="image/svg+xml">
+<script src="/js/th-i18n.js"></script>
+<link rel="stylesheet" href="/css/th.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=2">
+<script src="/js/th-shell.js?v=9" defer></script>
+<script src="/js/th-resume.js" defer></script>
+<style>
+:root{
+  --paper:#F3F5F9; --card:#FFFFFF; --ink:#16233A; --ink2:#41506A; --mute:#738199; --line:#E3E8F0; --line2:#EEF1F6;
+  --acc:#2563EB; --accb:#EEF4FF; --ok:#157347; --okb:#E9F5EE; --warn:#9A5B06; --warnb:#FDF4E4; --bad:#B42318; --badb:#FDEEEC;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);font-feature-settings:'tnum' 1}
+button,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 24px 110px}
+.hd{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.hd .t{flex:1;min-width:260px}
+.hd h1{font-size:22px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1))}
+.hd p{font-size:13px;color:var(--mute);margin-top:4px;max-width:640px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--paper)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn-p:hover{background:#1D4FD7}
+.auto{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 12px}
+.auto b{color:var(--ink)}
+.sw{position:relative;width:36px;height:20px;border-radius:20px;background:#CBD3DF;border:0;cursor:pointer;flex:none}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ok)} .sw.on::after{left:18px}
+
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.st:hover{border-color:#C9D3E2}
+.st.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.st .n{font-size:24px;font-weight:700;line-height:1.1}
+.st .l{font-size:12.5px;color:var(--mute);margin-top:3px}
+.st .bar{height:3px;border-radius:3px;margin-top:9px;background:var(--line2)}
+.st.fit .bar{background:var(--ok)} .st.reserve .bar{background:#D98E2B} .st.reject .bar{background:var(--bad)}
+.st.review .bar{background:var(--acc)} .st.pending .bar{background:#94A3B8} .st.done .bar{background:#16233A}
+
+.grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+.side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.side h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:10px 10px 6px;font-weight:600}
+.vi{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink)}
+.vi:hover{background:var(--paper)}
+.vi.on{background:var(--accb)}
+.vi .vt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vi .vs{font-size:12px;color:var(--mute);margin-top:2px;display:flex;gap:8px}
+.vi .vs i{font-style:normal}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.lh{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2);padding:0 4px}
+.lh label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.lh .sp{flex:1}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:22px 52px 1fr 190px;gap:14px;align-items:start}
+.row.sel{border-color:var(--acc)}
+.row input[type=checkbox]{width:16px;height:16px;margin-top:4px;cursor:pointer}
+.sc{width:52px;height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;line-height:1}
+.sc small{font-size:10px;font-weight:600;opacity:.75;margin-top:3px}
+.sc.g{background:var(--okb);color:var(--ok)} .sc.y{background:var(--warnb);color:var(--warn)} .sc.r{background:var(--badb);color:var(--bad)} .sc.n{background:var(--line2);color:var(--mute)}
+.who{min-width:0}
+.who .nm{font-size:15px;font-weight:650;cursor:pointer}
+.who .nm:hover{color:var(--acc)}
+.who .mt{font-size:12.5px;color:var(--mute);margin-top:2px}
+.who .vac{font-size:13px;color:var(--ink2);margin-top:6px}
+.who .vac b{color:var(--ink)}
+.crit{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:10px;font-size:13px}
+.crit .k{color:var(--mute);white-space:nowrap}
+.crit .v{color:var(--ink2)}
+.crit .v::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#CBD3DF}
+.crit .v.ok::before{background:var(--ok)} .crit .v.part::before{background:#D98E2B} .crit .v.bad::before{background:var(--bad)}
+.sum{font-size:13px;color:var(--ink);margin-top:10px;line-height:1.45}
+.gd{margin-top:8px;font-size:12.5px;color:var(--acc);background:var(--accb);border-radius:7px;padding:6px 9px;display:inline-block}
+.dec{display:flex;flex-direction:column;gap:6px}
+.dec select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:13px;background:#fff;color:var(--ink)}
+.dec .why{font-size:12px;color:var(--mute);line-height:1.4}
+.dec .ch{font-size:11.5px;color:var(--acc)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center;color:var(--mute);font-size:14px;line-height:1.6}
+
+.bar-act{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 24px;display:none;align-items:center;gap:14px;z-index:20;box-shadow:0 -6px 20px rgba(22,35,58,.06)}
+.bar-act.on{display:flex}
+.bar-act .tx{flex:1;font-size:13.5px;color:var(--ink2)}
+.bar-act .tx b{color:var(--ink)}
+
+.dlg{position:fixed;inset:0;background:rgba(22,35,58,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlg.on{display:flex}
+.box{background:var(--card);border-radius:14px;max-width:720px;width:100%;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.box .bh{padding:18px 20px 10px}
+.box .bh h2{font-size:18px;font-weight:var(--th-fw-h,700)}
+.box .bh p{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.5}
+.box .bb{padding:4px 20px;overflow:auto;flex:1}
+.box .bf{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.msg{border:1px solid var(--line2);border-radius:10px;padding:12px;margin-bottom:10px}
+.msg .mh{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.msg .mh span{font-weight:500;color:var(--mute)}
+.msg pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--ink2);background:#F7F9FC;border-radius:8px;padding:10px;line-height:1.5}
+.tag{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--line2);color:var(--ink2)}
+.tag.w{background:var(--warnb);color:var(--warn)}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#16233A;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;display:none;z-index:60}
+
+.row{grid-template-columns:22px 52px minmax(0,1fr) 180px}
+/* Panel menyusi joy oladi: vakansiyalar tepada gorizontal qator bo'lib turadi */
+@media (max-width:1360px){
+  .grid{grid-template-columns:1fr}
+  .side{position:static;display:flex;gap:6px;overflow-x:auto;max-height:none;padding:6px}
+  .side h3{display:none}
+  .vi{flex:none;width:auto;max-width:280px}
+}
+@media (max-width:1000px){ .stats{grid-template-columns:repeat(3,1fr)} }
+@media (max-width:640px){
+  .wrap{padding:14px 16px 120px} .stats{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:22px 44px 1fr} .row .dec{grid-column:2 / -1} .sc{width:44px;height:44px;font-size:17px}
+  .bar-act{padding:10px 16px;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div class="t">
+      <h1>AI saralash</h1>
+      <p>Har ariza o'z vakansiyasi bo'yicha baholanadi: shu lavozimdagi tajriba, grafik (talabami, qachon ishlay oladi) va vakansiya talablari.
+         Yo'l, maosh va yosh baholanmaydi. 7 va undan yuqori — mijozga tavsiya, 5–6 — zaxira, 4 va past — rad (sabab bilan).</p>
+    </div>
+    <div class="auto" id="autoBox" title="Yoqilsa, yangi baholangan arizalar bo'yicha qaror va nomzodga xabar o'zi ketadi"></div>
+    <button class="btn" id="bRun">Navbatni hozir baholash</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="grid">
+    <aside class="side" id="side"></aside>
+    <section class="list" id="list"><div class="empty">Yuklanmoqda…</div></section>
+  </div>
+</div>
+<div class="bar-act" id="barAct">
+  <div class="tx" id="barTx"></div>
+  <button class="btn" id="bClear">Bekor qilish</button>
+  <button class="btn btn-p" id="bAct">Ko'rib chiqish va bajarish</button>
+</div>
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/js/utils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3500); };
+const fmtPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d; return d.length === 12 ? `+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}` : String(p || ''); };
+
+const TABS = [
+  ['fit', 'Mos — mijozga', 'var(--ok)'],
+  ['reserve', 'Zaxira', '#D98E2B'],
+  ['reject', 'Rad', 'var(--bad)'],
+  ['review', 'HR hal qiladi', 'var(--acc)'],
+  ['pending', 'Baholanmoqda', '#94A3B8']
+];
+const DEC_TX = { fit: 'Mijozga tavsiya', reserve: 'Zaxira', reject: 'Rad etish', review: 'HR hal qiladi' };
+const WHY_TX = { exp: 'Tajriba yo\'q (vakansiya talab qiladi)', sched: 'Grafik to\'g\'ri kelmaydi', req: 'Talab bajarilmagan', role: 'Lavozimga mos emas' };
+const EXP_TX = { ok: 'ok', part: 'part', none: 'bad', unk: '' }, SCH_TX = { ok: 'ok', conflict: 'bad', unk: '' }, REQ_TX = { ok: 'ok', miss: 'bad', unk: '' };
+let D = null, TAB = 'fit', VID = '', SEL = new Set(), BUSY = false;
+
+async function load(){
+  try { D = await api('/api/screen'); }
+  catch (e) { $('list').innerHTML = `<div class="empty">Yuklanmadi: ${esc(e.message || e)}</div>`; return; }
+  const ids = new Set(D.items.map(x => x.appId));
+  [...SEL].forEach(id => { if (!ids.has(id)) SEL.delete(id); });
+  render();
+}
+
+function render(){
+  const s = D.sum, done7 = Object.values(D.acted7 || {}).reduce((a, b) => a + b, 0);
+  $('stats').innerHTML = TABS.map(([k, l]) => `<button class="st ${k}${TAB === k ? ' on' : ''}" data-tab="${k}"><div class="n">${s[k] || 0}</div><div class="l">${l}</div><div class="bar"></div></button>`).join('')
+    + `<div class="st done" style="cursor:default"><div class="n">${done7}</div><div class="l">Javob berildi (7 kun)</div><div class="bar"></div></div>`;
+  $('autoBox').innerHTML = `<button class="sw${D.auto ? ' on' : ''}" id="swAuto" aria-label="Avtomatik bajarish"></button><span>Avtomatik: <b>${D.auto ? 'yoqilgan' : 'o\'chiq'}</b></span>`;
+  if (!D.aiReady) $('bRun').disabled = true;
+
+  const vs = D.vacancies.filter(v => (v[TAB] || 0) > 0 || v.id === VID);
+  $('side').innerHTML = `<h3>Vakansiyalar</h3><button class="vi${!VID ? ' on' : ''}" data-v=""><div class="vt">Hammasi</div><div class="vs">${s[TAB] || 0} ta ariza</div></button>`
+    + vs.map(v => `<button class="vi${VID === v.id ? ' on' : ''}" data-v="${esc(v.id)}"><div class="vt">${esc(v.client)} · ${esc(v.title)}</div>
+      <div class="vs">${TABS.filter(t => v[t[0]]).map(t => `<i><span class="dot" style="background:${t[2]}"></span>${v[t[0]]}</i>`).join('')}</div></button>`).join('');
+
+  const rows = shown();
+  const sel = rows.filter(x => SEL.has(x.appId)).length;
+  let html = '';
+  if (TAB !== 'pending' && rows.length) html += `<div class="lh"><label><input type="checkbox" id="cAll"${sel && sel === rows.filter(canAct).length ? ' checked' : ''}> Hammasini belgilash</label><span class="sp"></span><span>${rows.length} ta</span></div>`;
+  if (!rows.length) html += `<div class="empty">${emptyTx()}</div>`;
+  html += rows.map(rowHtml).join('');
+  $('list').innerHTML = html;
+  bar();
+}
+const emptyTx = () => TAB === 'pending'
+  ? 'Baholanmagan ariza yo\'q. Yangi ariza tushgach 15 daqiqada AI baholaydi.'
+  : TAB === 'review' ? 'HR qarori kutayotgan ariza yo\'q.' : 'Bu bo\'limda ariza yo\'q.';
+const shown = () => D.items.filter(x => x.decision === TAB && (!VID || x.vacancyId === VID))
+  .sort((a, b) => ((b.ai && b.ai.score) || 0) - ((a.ai && a.ai.score) || 0) || new Date(a.at) - new Date(b.at));
+const canAct = x => ['fit', 'reserve', 'reject'].includes(x.decision);
+
+function rowHtml(x){
+  const a = x.ai;
+  const sc = a ? a.score : null;
+  const cls = sc == null ? 'n' : sc >= 7 ? 'g' : sc >= 5 ? 'y' : 'r';
+  const crit = a ? `<div class="crit">
+      <div class="k">Tajriba</div><div class="v ${EXP_TX[a.exp.v] || ''}">${esc(a.exp.note || 'ma\'lumot yo\'q')}</div>
+      <div class="k">Grafik</div><div class="v ${SCH_TX[a.sched.v] || ''}">${esc(a.sched.note || 'ma\'lumot yo\'q')}</div>
+      <div class="k">Talablar</div><div class="v ${REQ_TX[a.reqs.v] || ''}">${esc(a.reqs.note || '—')}</div></div>
+      ${a.summary ? `<div class="sum">${esc(a.summary)}</div>` : ''}
+      ${a.guard ? `<div class="gd">Nega HR: ${esc(a.guard)}</div>` : ''}` : (x.err ? `<div class="gd">AI xatosi: ${esc(x.err)}</div>` : '<div class="crit"><div class="k">Holat</div><div class="v">navbatda</div></div>');
+  const why = x.decision === 'reject' && a ? (a.reason === 'req' && a.req ? 'Talab: ' + a.req : WHY_TX[a.reason] || '') : '';
+  const dec = a ? `<div class="dec">
+      <select data-dec="${esc(x.appId)}">${['fit', 'reserve', 'reject', 'review'].map(k => `<option value="${k}"${x.decision === k ? ' selected' : ''}>${DEC_TX[k]}</option>`).join('')}</select>
+      ${why ? `<div class="why">Sabab: ${esc(why)}</div>` : ''}
+      ${a.final && a.final !== a.decision ? `<div class="ch">Siz o'zgartirdingiz (AI: ${esc(DEC_TX[a.decision] || a.decision)})</div>` : ''}
+      ${x.contacted ? '<div class="why">HR bog\'langan</div>' : ''}</div>` : '<div></div>';
+  return `<div class="row${SEL.has(x.appId) ? ' sel' : ''}">
+    ${canAct(x) ? `<input type="checkbox" data-sel="${esc(x.appId)}"${SEL.has(x.appId) ? ' checked' : ''}>` : '<span></span>'}
+    <div class="sc ${cls}">${sc == null ? '…' : sc}<small>${sc == null ? '' : '/10'}</small></div>
+    <div class="who">
+      <div class="nm" data-resume="${esc(x.candidateId)}">${esc(x.name || 'Nomsiz')}${x.age ? `, ${x.age}` : ''}${x.test ? ' <span class="tag">sinov</span>' : ''}</div>
+      <div class="mt">${esc(fmtPhone(x.phone))}${x.inBot ? ' · botda' : ' · <span class="tag w">botda yo\'q — xabar bormaydi</span>'}${x.wanted ? ' · ' + esc(x.wanted) : ''}</div>
+      <div class="vac"><b>${esc(x.client)}</b> · ${esc(x.vacancy)}${x.managed ? ' <span class="tag">potensial</span>' : ''}</div>
+      ${crit}
+    </div>
+    ${dec}
+  </div>`;
+}
+
+function bar(){
+  const n = SEL.size;
+  $('barAct').classList.toggle('on', n > 0);
+  if (!n) return;
+  const sel = D.items.filter(x => SEL.has(x.appId));
+  const c = k => sel.filter(x => x.decision === k).length;
+  const people = new Set(sel.map(x => x.candidateId)).size;
+  $('barTx').innerHTML = `Belgilangan: <b>${n}</b> ariza, <b>${people}</b> nomzod — mijozga ${c('fit')}, zaxira ${c('reserve')}, rad ${c('reject')}`;
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { TAB = t.dataset.tab; VID = ''; render(); return; }
+  const v = e.target.closest('[data-v]');
+  if (v) { VID = v.dataset.v; render(); return; }
+  if (e.target.id === 'swAuto') return toggleAuto();
+  if (e.target.id === 'bClear') { SEL.clear(); render(); return; }
+  if (e.target.id === 'bAct') return preview();
+  if (e.target.id === 'bRun') return runNow();
+  if (e.target.id === 'dlg') closeDlg();
+});
+document.addEventListener('change', async e => {
+  const s = e.target.closest('[data-sel]');
+  if (s) { s.checked ? SEL.add(s.dataset.sel) : SEL.delete(s.dataset.sel); render(); return; }
+  if (e.target.id === 'cAll') { shown().filter(canAct).forEach(x => e.target.checked ? SEL.add(x.appId) : SEL.delete(x.appId)); render(); return; }
+  const d = e.target.closest('[data-dec]');
+  if (d) return decide(d.dataset.dec, d.value, d);
+});
+
+async function decide(appId, decision, el){
+  const x = D.items.find(i => i.appId === appId);
+  const body = { appId, decision };
+  if (decision === 'reject' && !(x.ai && x.ai.reason)) {
+    const r = await pickReason();
+    if (!r) { el.value = x.decision; return; }
+    body.reason = r;
+  }
+  try {
+    const r = await api('/api/screen/decide', { method: 'POST', body: JSON.stringify(body) });
+    x.decision = r.decision; x.ai.final = decision; if (r.reason) x.ai.reason = r.reason;
+    if (!canAct(x)) SEL.delete(appId);
+    recount(); render(); toastMsg('Qaror o\'zgardi: ' + DEC_TX[decision]);
+  } catch (err) { el.value = x.decision; toastMsg(err.message || 'Saqlanmadi'); }
+}
+function recount(){
+  const s = { pending: 0, fit: 0, reserve: 0, reject: 0, review: 0, failed: 0 };
+  D.vacancies.forEach(v => TABS.forEach(([k]) => v[k] = 0));
+  D.items.forEach(x => { s[x.decision] = (s[x.decision] || 0) + 1; const v = D.vacancies.find(y => y.id === x.vacancyId); if (v) v[x.decision] = (v[x.decision] || 0) + 1; });
+  D.sum = s;
+}
+function pickReason(){
+  return new Promise(res => {
+    $('dlgBox').innerHTML = `<div class="bh"><h2>Rad sababi</h2><p>Nomzodga shu sabab yoziladi.</p></div>
+      <div class="bb">${['exp', 'sched', 'role'].map(k => `<label class="msg" style="display:flex;gap:10px;cursor:pointer"><input type="radio" name="rw" value="${k}"> ${esc(WHY_TX[k])}</label>`).join('')}</div>
+      <div class="bf"><button class="btn" id="rwNo">Bekor</button><button class="btn btn-p" id="rwOk">Tanlash</button></div>`;
+    $('dlg').classList.add('on');
+    $('rwNo').onclick = () => { closeDlg(); res(''); };
+    $('rwOk').onclick = () => { const c = document.querySelector('input[name=rw]:checked'); closeDlg(); res(c ? c.value : ''); };
+  });
+}
+const closeDlg = () => $('dlg').classList.remove('on');
+
+async function preview(){
+  if (BUSY) return;
+  BUSY = true;
+  let r;
+  try { r = await api('/api/screen/act', { method: 'POST', body: JSON.stringify({ appIds: [...SEL], apply: false }) }); }
+  catch (e) { BUSY = false; return toastMsg(e.message || 'Xato'); }
+  BUSY = false;
+  const off = r.items.filter(p => !p.inBot).length;
+  $('dlgBox').innerHTML = `<div class="bh"><h2>${r.people} nomzodga javob</h2>
+      <p>${r.apps} ariza bo'yicha qaror bajariladi. Har nomzodga bitta xabar — quyidagi matn aynan shunday boradi.${off ? ` ${off} nomzod botda yo'q — qaror yoziladi, xabar bormaydi (telefon qiling).` : ''}</p></div>
+    <div class="bb">${r.items.map(p => `<div class="msg"><div class="mh">${esc(p.name || 'Nomsiz')} <span>${p.apps.map(a => esc(DEC_TX[a.kind]) + ': ' + esc(a.vacancy)).join(' · ')}</span>${p.inBot ? '' : ' <span class="tag w">botda yo\'q</span>'}</div><pre>${esc(p.text)}</pre></div>`).join('')}</div>
+    <div class="bf"><button class="btn" id="dNo">Orqaga</button><button class="btn btn-p" id="dGo">Tasdiqlash va yuborish</button></div>`;
+  $('dlg').classList.add('on');
+  $('dNo').onclick = closeDlg;
+  $('dGo').onclick = async () => {
+    $('dGo').disabled = true; $('dGo').textContent = 'Yuborilmoqda…';
+    try {
+      const x = await api('/api/screen/act', { method: 'POST', body: JSON.stringify({ appIds: [...SEL], apply: true }) });
+      closeDlg(); SEL.clear();
+      toastMsg(`Bajarildi: ${x.apps} ariza, ${x.items.filter(p => p.sent).length} nomzodga xabar ketdi` + (x.clientsNotified ? `, ${x.clientsNotified} mijozga xabar` : ''));
+      load();
+    } catch (e) { $('dGo').disabled = false; $('dGo').textContent = 'Tasdiqlash va yuborish'; toastMsg(e.message || 'Xato'); }
+  };
+}
+
+async function toggleAuto(){
+  const on = !D.auto;
+  if (on && !confirm('Avtomatik rejim: bundan keyin baholangan arizalar bo\'yicha qaror (mijozga / zaxira / rad) va nomzodga xabar o\'zi ketadi. "HR hal qiladi" bo\'limi har doim sizni kutadi. Yoqilsinmi?')) return;
+  try { await api('/api/screen/auto', { method: 'POST', body: JSON.stringify({ on }) }); D.auto = on; render(); toastMsg(on ? 'Avtomatik rejim yoqildi' : 'Avtomatik rejim o\'chirildi'); }
+  catch (e) { toastMsg(e.message || 'Xato'); }
+}
+async function runNow(){
+  const b = $('bRun'); b.disabled = true; b.textContent = 'Baholanmoqda…';
+  try { const r = await api('/api/screen/run', { method: 'POST', body: '{}' }); toastMsg(r.skipped ? 'Hozir boshqa baholash ketyapti — birozdan keyin' : `Baholandi: ${r.screened || 0} ariza`); await load(); }
+  catch (e) { toastMsg(e.message || 'Xato'); }
+  b.disabled = false; b.textContent = 'Navbatni hozir baholash';
+}
+load();
+</script>
+</body>
+</html>

@@ -317,6 +317,28 @@ router.post('/closed-sweep', guard, asyncHandler(async (req, res) => {
     { appBase: publicBase(req), apply: !!(req.body && req.body.apply) }));
 }));
 
+// ── Bir nechta vakansiyani yopish — har nomzodga BITTA xabar (2026-12-02) ──
+// PATCH bilan bittalab yopilsa har ariza alohida xabar oladi (call-markazlarga bot 4–5 tadan ariza yuborgan —
+// 88 kishiga 292 xabar ketardi). { ids, apply:false } — kimga nechta o'rin bo'yicha xabar ketishini ko'rsatadi.
+router.post('/close-many', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(String).slice(0, 100);
+  if (!ids.length) return res.status(400).json({ error: 'Vakansiya tanlanmagan' });
+  const vs = await Vacancy.find({ agencyId, id: { $in: ids }, status: { $ne: 'closed' } }, 'id title clientId').lean();
+  const apply = req.body.apply === true;
+  if (!apply) {
+    const apps = await Application.find({ agencyId, vacancyId: { $in: vs.map(v => v.id) }, state: { $in: ['new', 'seen'] } }, 'candidateId').lean();
+    const per = {};
+    apps.forEach(a => { per[a.candidateId] = (per[a.candidateId] || 0) + 1; });
+    return res.json({ apply, vacancies: vs.map(v => v.title), apps: apps.length, people: Object.keys(per).length,
+      perPerson: Object.values(per).sort((a, b) => b - a) });
+  }
+  // Holat to'g'ridan-to'g'ri — closeForVacancy'ni bittalab chaqirmaslik uchun; xabarni closedSweep odam bo'yicha jamlaydi
+  await Vacancy.updateMany({ agencyId, id: { $in: vs.map(v => v.id) } }, { $set: { status: 'closed', updatedAt: new Date() } });
+  const r = await appLife.closedSweep(agencyId, { appBase: publicBase(req), apply: true });
+  res.json(Object.assign({ closedVacancies: vs.length }, r));
+}));
+
 // ── Ruschaga tarjima (AI) — faqat formani to'ldiradi, saqlamaydi ──
 router.post('/translate', guard, asyncHandler(async (req, res) => {
   let ru = null;

@@ -30,6 +30,8 @@
     { g: 'Ish', items: [
       // Ish stoli: bitta odam — bitta karta (ariza + anketa, navbat services/callQueue). Qo'ng'iroqlar shu yerga birlashdi
       { href: '/arizalar.html', also: ['/qongiroq.html'], l: 'Arizalar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
+      // AI saralash: har ariza o'z vakansiyasi bo'yicha 1–10, qaror va nomzodga bitta javob (services/aiScreen)
+      { href: '/saralash.html', l: 'AI saralash', ic: 'form' },
       // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
       { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Anketadan', ic: 'inbox',
         n: 'anketaUnseen', nTitle: 'ko\'rilmagan anketalar', hot: true },

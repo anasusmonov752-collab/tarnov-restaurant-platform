@@ -2254,3 +2254,32 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   lavozimning standart vazifalari; Jumanji ofitsiantida talab yo'q — "Talablar suhbatda aytiladi".
 - **Joylanmadi (maosh raqami yo'q, to'qima raqam yozilmaydi):** МЯТА/GAO GAO, Maris, CAMILO'S, Chavandoz, AILE —
   ish beruvchiga qo'ng'iroq qilib maoshni bilish kerak. CAMILO'S nuqtasi taxminiy (2GIS/OSM'da yo'q).
+
+## AI saralash: har ariza o'z vakansiyasi bo'yicha 1–10, qaror va nomzodga bitta javob (2026-12-02)
+Anas: "har bitta nomzodga javob berish kerak, to'g'ri kelmaganiga sabab bilan; rad / zaxira bosilsa botdan xabar;
+keyin avtomatlashtirish — tushgan arizalarni AI kriteriya bo'yicha saralasin (tajriba, talabami — grafik to'g'ri
+keladimi; uzoqlik kirmaydi), 7 balldan o'tganlar mijozning saralangan ro'yxatiga. Bitta xato pul turadi."
+- **Vakansiyalar tozalandi (jonli, Anas buyrug'i):** restoran bo'lmagan 18 ta (call-markazlar, o'quv markazlar, mehmonxona,
+  xostel, market, bog'cha, Ustores, Bauhause) `listed:false` — nomzodga ko'rinmaydi, xabar ketmagan. Ularda 292 ochiq ariza,
+  88 kishi (42 tasida 4 tadan — bot o'zi yuborgan). PATCH bilan yopish har arizaga alohida xabar yuborardi — shuning uchun
+  `POST /api/vacancies/close-many {ids, apply}`: holat to'g'ridan-to'g'ri, xabar `closedSweep` bilan odam bo'yicha bitta.
+  Qoldi: Tarnov (call operator ham), restoranlar/kafelar, Domino's; SHOSH HOTELS oshpaz — Anas hal qiladi.
+- **`services/aiScreen.js`**: faktlar serverda (`matchScore.jobsOf`, anketadagi "Talabamisiz?", "Qaysi kunlari...", smena,
+  rus tili, bot javoblari); bitta nomzodning hamma ochiq arizalari BITTA AI chaqiruvida, har biri o'z vakansiyasi bo'yicha.
+  Mezon faqat 3 ta: shu lavozimdagi tajriba, grafik, tekshiriladigan talablar. Yo'l, maosh, yosh — yo'q.
+  Qaror BALLdan (7+ fit, 5–6 reserve, 1–4 reject). `settle` — AI xulosasi faktga zid bo'lsa "review": vakansiya tajriba
+  so'ramaydi-yu "tajriba" sababi; grafik sababi, lekin talaba emas va smena farqi yo'q; talab indeksi noto'g'ri; tajriba
+  ham grafik ham noma'lum; tajriba talab va nomzod "tajribam yo'q" — 7+ bo'lsa ham mijozga ketmaydi. `needsExp`:
+  "tajriba shart emas / o'rgatamiz" talab EMAS. `Application.ai` (ball, mezonlar, xulosa, guard, final — HR qarori).
+- **Bajarish `act`**: fit — `recommendedAt` (potensial mijoz botni ochgan bo'lsa vakansiya bo'yicha bitta xabar), reserve —
+  `reserveAt`, reject — `rejectWhy` = sabab kodi. Nomzodga BITTA xabar (`appLife.decisionsText`, `sc.*` uz/ru): tavsiya /
+  zaxira / o'tmadi + sabab shablondan (AI matni nomzodga bormaydi). Ish beruvchi nomi faqat `showName` bo'lsa. Rad etuvchi
+  — agentlik ("restoran rad etdi" deyilmaydi). Takror bajarilmaydi (`ai.actedAt`).
+- **Taymer** `AIS` (2 daqiqa): ariza tushgach 15 daqiqa kutadi, 4 nomzod/tick, 3 urinish; yashirilgan vakansiyalar o'tkaziladi.
+  `Restaurant.aiScreenAuto` — standart O'CHIQ; yoqilsa faqat yoqilgandan keyin baholanganlar o'zi bajariladi, HR
+  qo'ng'iroq qilgani (`contactedAt`) hech qachon avtomatik emas.
+- **Panel `/saralash.html`** (menyu "AI saralash"): Mos / Zaxira / Rad / HR hal qiladi / Baholanmoqda, vakansiya bo'yicha
+  sanoq, har qatorda ball, uch mezon izohi, xulosa, "Nega HR", qaror tanlash; "Ko'rib chiqish va bajarish" — har nomzodga
+  boradigan matn AYNAN ko'rinadi, keyin tasdiq. `/api/screen` (GET, act, decide, rescore, run, auto).
+- Testlar `aiscreen.test.js` (7), jami 337. Lokal ko'rinish (soxta ma'lumot) bosildi. **Jonli emas** — deploy kutmoqda.
+  Haqiqiy AI sifati jonli bazada birinchi baholangan to'plamda tekshirilishi kerak (avtomatik rejim undan keyin).

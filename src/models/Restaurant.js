@@ -406,6 +406,10 @@ const RestaurantSchema = new mongoose.Schema({
   // Tashqi vakansiyalar (services/extVacancies): tayyor qoralama o'zi platformaga qo'shilsinmi
   // (kontakti bor, AI rad etmagan, dublikat emas). Anas, 2026-11-29: "tayyor bo'lganlarni avtomat joylayversin"
   extAuto: { type: Boolean, default: false },
+  // AI saralash (services/aiScreen): baholash har doim ishlaydi; auto — qarorni (mijozga / zaxira / rad + nomzodga
+  // xabar) o'zi bajaradi. Standart o'chiq: Anas birinchi to'plamni ko'rib tasdiqlagach yoqiladi (2026-12-02)
+  aiScreenAuto: { type: Boolean, default: false },
+  aiScreenAutoAt: { type: Date, default: null },   // yoqilgan vaqt — undan oldin baholanganlar o'zi bajarilmaydi
   location: { type: String, default: '', trim: true },
   active: { type: Boolean, default: true },
   plan: { type: String, default: 'basic', enum: ['basic', 'pro', 'enterprise'] },

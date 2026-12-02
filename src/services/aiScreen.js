@@ -328,7 +328,9 @@ async function tick({ perTick = 4 } = {}) {
     for (const ag of ags) {
       // Yashirilgan (listed:false) vakansiya — yopilishi kutilmoqda, AI kvotasi unga sarflanmaydi
       const openV = await Vacancy.find({ agencyId: ag.id, status: { $ne: 'closed' }, listed: { $ne: false } }, 'id').lean();
-      const pend = await Application.find({ agencyId: ag.id, state: { $in: OPEN }, 'ai.at': null, 'ai.tries': { $lt: MAX_TRIES },
+      const pend = await Application.find({ agencyId: ag.id, state: { $in: OPEN }, 'ai.at': null,
+        // $not — eski arizalarda `ai` maydoni umuman yo'q ($lt yo'q maydonga mos kelmaydi: 2026-12-02 jonli 0 ta olardi)
+        'ai.tries': { $not: { $gte: MAX_TRIES } },
         'ai.actedAt': null, vacancyId: { $in: openV.map(v => v.id) },
         createdAt: { $lte: new Date(Date.now() - WAIT_MIN * 60e3) } }, 'candidateId').sort({ createdAt: 1 }).limit(80).lean();
       const cids = [...new Set(pend.map(a => a.candidateId))].slice(0, perTick);

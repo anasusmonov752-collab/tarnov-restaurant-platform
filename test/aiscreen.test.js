@@ -81,6 +81,8 @@ test('baholash: bitta nomzodning hamma arizalari BITTA chaqiruvda, har biri o\'z
     ? { appId: a.appId, score: 3, exp: crit('none', 'tajribasiz'), sched: crit('conflict', 'kunduzgi talaba, ish kunduzi'), reqs: crit('miss'), reason: 'sched', reqIdx: -1, dataGap: false, summary: 'Kunduzgi talaba' }
     : { appId: a.appId, score: 8, exp: crit('none', 'tajribasiz, talab yo\'q'), sched: crit('ok', 'kechki ish — mos'), reqs: crit('ok'), reason: '', reqIdx: -1, dataGap: false, summary: 'Kechki smena mos' }) });
   aiCalls = 0;
+  // Eski ariza: `ai` maydoni bazada umuman yo'q (jonli bazadagi shakl)
+  await M.Application.collection.updateOne({ id: 'a3' }, { $unset: { ai: '' } });
   const r = await scr().tick();
   assert.equal(r.screened, 3);
   assert.equal(aiCalls, 2, 'k1 (2 ariza) — bitta chaqiruv, k2 — bitta');

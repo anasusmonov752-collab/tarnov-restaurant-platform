@@ -119,7 +119,7 @@ Score 1-10 (integer):
 
 For each application return:
  exp: {v: ok|part|none|unk, note}, sched: {v: ok|conflict|unk, note}, reqs: {v: ok|miss|unk, note}
- reason (only when score <= 4, else ""): exp | sched | req | role — the MAIN failed criterion
+ reason (only when score <= 4, else "none"): exp | sched | req | role — the MAIN failed criterion
  reqIdx: index in the vacancy requirements array of the failed requirement when reason=req, else -1
  dataGap: true if experience AND schedule are both unknown from the facts
  summary: ONE sentence in Uzbek (latin), max 160 chars, for the recruiter — concrete facts (e.g. "Ofitsiant 1,5 yil (Rayhon); kechki talaba — 18:00 dan keyin ishlay oladi").
@@ -138,7 +138,8 @@ const SCHEMA = {
           exp: { type: 'object', properties: { v: { type: 'string', enum: ['ok', 'part', 'none', 'unk'] }, note: { type: 'string' } }, required: ['v', 'note'] },
           sched: { type: 'object', properties: { v: { type: 'string', enum: ['ok', 'conflict', 'unk'] }, note: { type: 'string' } }, required: ['v', 'note'] },
           reqs: { type: 'object', properties: { v: { type: 'string', enum: ['ok', 'miss', 'unk'] }, note: { type: 'string' } }, required: ['v', 'note'] },
-          reason: { type: 'string', enum: ['', 'exp', 'sched', 'req', 'role'] },
+          // Gemini bo'sh enum qiymatini qabul qilmaydi (400) — 'none'
+          reason: { type: 'string', enum: ['none', 'exp', 'sched', 'req', 'role'] },
           reqIdx: { type: 'integer' },
           dataGap: { type: 'boolean' },
           summary: { type: 'string' }

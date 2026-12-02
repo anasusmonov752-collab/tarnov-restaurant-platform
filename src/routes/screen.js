@@ -106,8 +106,15 @@ router.post('/rescore', guard, asyncHandler(async (req, res) => {
 }));
 
 // Navbatni hozir baholash (taymerni kutmasdan): 8 nomzodgacha
+// { reset:true } — AI xatosi (masalan sxema) tufayli urinishi tugaganlarni qayta navbatga (faqat ai.* maydonlari)
 router.post('/run', guard, asyncHandler(async (req, res) => {
-  res.json(await scr.tick({ perTick: 8 }));
+  let reset = 0;
+  if (req.body && req.body.reset === true) {
+    const r = await Application.updateMany({ agencyId: req.user.restaurantId, 'ai.at': null, 'ai.tries': { $gt: 0 } },
+      { $set: { 'ai.tries': 0, 'ai.err': '' } });
+    reset = r.modifiedCount || 0;
+  }
+  res.json(Object.assign({ reset }, await scr.tick({ perTick: 8 })));
 }));
 
 // Avtomatik bajarish: { on } — yoqilgan vaqtdan keyin baholanganlar o'zi bajariladi

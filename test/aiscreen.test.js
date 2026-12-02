@@ -156,3 +156,8 @@ test('bir nechta vakansiyani yopish: har nomzodga bitta xabar', async () => {
   assert.equal(sent.filter(m => m.chat === '502').length, 1, 'ikki o\'rin — bitta xabar');
   assert.equal((await M.Application.findOne({ id: 'ca1' }).lean()).reason, 'vac_closed');
 });
+
+test('AI sxemasi: bo\'sh enum qiymati yo\'q (Gemini 400 beradi)', () => {
+  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.enum)) assert.ok(o.enum.every(x => x !== ''), JSON.stringify(o.enum)); Object.values(o).forEach(walk); };
+  walk(scr().SCHEMA);
+});

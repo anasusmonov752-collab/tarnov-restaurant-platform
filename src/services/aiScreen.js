@@ -158,7 +158,15 @@ const VAL = { exp: ['ok', 'part', 'none', 'unk'], sched: ['ok', 'conflict', 'unk
  * AI javobini faktlar bilan tekshirib qarorga aylantiradi. Qaror — ball bo'yicha; zid yoki yetarsiz bo'lsa 'review'.
  * @param r  AI elementi   @param F  candFacts   @param V  vacFacts (+ months — kerakli tajriba oyda)
  */
-function settle(r = {}, F = {}, V = {}) {
+// Yosh — faqat qonun himoyasi uchun (18 dan kichik — HR tekshiradi); AI'ga BERILMAYDI, bahoga kirmaydi
+function ageOf(c = {}) {
+  const m = /Tug'ilgan sanangiz:\s*(\d{4})-(\d{2})-(\d{2})/.exec(String(c.rawText || ''));
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : (c.birthDate ? new Date(c.birthDate) : null);
+  if (d && !isNaN(d)) return Math.floor((Date.now() - d.getTime()) / (365.25 * 864e5));
+  return c.age || null;
+}
+
+function settle(r = {}, F = {}, V = {}, meta = {}) {
   const score = Math.max(1, Math.min(10, Math.round(+r.score || 0))) || 1;
   const crit = k => ({ v: VAL[k].includes(r[k] && r[k].v) ? r[k].v : 'unk', note: cut(r[k] && r[k].note, 120) });
   const out = { score, exp: crit('exp'), sched: crit('sched'), reqs: crit('reqs'), reason: '', reqIdx: -1,
@@ -168,7 +176,13 @@ function settle(r = {}, F = {}, V = {}) {
     (F.shiftPreference && !['any', 'unknown'].includes(F.shiftPreference) && V.shift && V.shift !== 'ikkalasi');
 
   let guard = '';
-  if (r.dataGap || (out.exp.v === 'unk' && out.sched.v === 'unk')) guard = 'Tajriba va grafik bo\'yicha ma\'lumot yetarli emas';
+  const noWork = !(F.workHistory || []).length && !F.resumeExcerpt;
+  const LANG_RE = /(rus|рус|ingliz|англ)/i;
+  // 2026-12-02 jonli tekshiruvda Gemini: 14 yoshli nomzodga 9 ball; "Tajribasiz" anketaga "6 oy tajriba" deb yozgan;
+  // kunduzgi talabani 13 soatlik smenaga "mos" degan; 5 yillik ofitsiantni rus tili bir daraja past deb rad etgan
+  if (meta.age != null && meta.age < 18) guard = `Nomzod ${meta.age} yoshda (18 ga to'lmagan) — HR tekshiradi`;
+  else if (['ok', 'part'].includes(out.exp.v) && noWork) guard = 'Tajriba yozilgan, lekin anketada ish tarixi yo\'q';
+  else if (r.dataGap || (out.exp.v === 'unk' && out.sched.v === 'unk')) guard = 'Tajriba va grafik bo\'yicha ma\'lumot yetarli emas';
   else if (out.decision === 'reject') {
     const reason = REASONS.includes(r.reason) ? r.reason : '';
     out.reason = reason;
@@ -179,10 +193,13 @@ function settle(r = {}, F = {}, V = {}) {
     else if (reason === 'req') {
       const i = Number.isInteger(r.reqIdx) ? r.reqIdx : -1;
       if (!(V.requirements || [])[i]) guard = 'Qaysi talab bajarilmagani aniq emas';
+      else if (LANG_RE.test(V.requirements[i]) && F.russian && !['none', 'unknown'].includes(F.russian)) guard = 'Til darajasi talabdan past, lekin biladi — HR hal qiladi';
       else out.reqIdx = i;
     }
   } else if (out.decision === 'fit' && V.experienceRequired && F.declaredNoExperience) {
     guard = 'Vakansiya tajriba talab qiladi, nomzod «tajribam yo\'q» deb belgilagan';
+  } else if (out.decision !== 'reject' && F.study === 'day' && out.sched.v !== 'ok') {
+    guard = 'Kunduzgi talaba — ish vaqtiga to\'g\'ri kelishi tasdiqlanmagan';
   }
   if (guard) { out.decision = 'review'; out.guard = guard; }
   return out;
@@ -205,13 +222,14 @@ async function loadFor(agencyId, candidateId, { force = false } = {}) {
 }
 
 // Baholash natijasini faktlar bilan tekshirib (settle) yozadi. by: 'gemini' | 'claude' — kim baholagani
-async function saveResults({ list, F, VF }, items, by) {
+async function saveResults(L, items, by) {
+  const { list, F, VF } = L;
   const now = new Date();
   let n = 0;
   for (const [i, a] of list.entries()) {
     const r = (items || []).find(x => x && x.appId === a.id);
     if (!r) { await Application.updateOne({ _id: a._id }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': 'Javobda ariza yo\'q' } }); continue; }
-    const s = settle(r, F, VF[i]);
+    const s = settle(r, F, VF[i], { age: ageOf(L.c) });
     // HR qarori (final) qayta baholashda saqlanadi
     await Application.updateOne({ _id: a._id, 'ai.actedAt': null }, { $set: {
       'ai.score': s.score, 'ai.decision': s.decision, 'ai.reason': s.reason, 'ai.reqIdx': s.reqIdx,
@@ -392,5 +410,5 @@ async function tick({ perTick = 4 } = {}) {
   } finally { busy = false; }
 }
 
-module.exports = { tick, screenCandidate, pendingFacts, saveScores, act, settle, candFacts, vacFacts, studyOf, needsExp, effective,
+module.exports = { ageOf, tick, screenCandidate, pendingFacts, saveScores, act, settle, candFacts, vacFacts, studyOf, needsExp, effective,
   SYSTEM, SCHEMA, PASS, RESERVE, REASONS, VER };

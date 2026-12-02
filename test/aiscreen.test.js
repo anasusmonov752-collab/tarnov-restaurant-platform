@@ -184,3 +184,17 @@ test('lokal baholash: faktlar navbati, ball settle bilan tekshiriladi; lokal rej
   assert.equal(aiCalls, 0, 'lokal rejim — AI chaqirilmaydi');
   await M.Restaurant.updateOne({ id: A }, { $set: { aiScreenLocal: false } });
 });
+
+test('server tekshiruvi: 18 dan kichik, faktda yo\'q tajriba, kunduzgi talaba, til bir daraja past — review', () => {
+  const s = scr();
+  const base = { exp: { v: 'ok', note: '' }, sched: { v: 'ok', note: '' }, reqs: { v: 'ok', note: '' }, reqIdx: -1, dataGap: false, summary: '', reason: '' };
+  const F = { workHistory: [{ role: 'Ofitsiant', roleKey: 'ofitsiant', months: 60 }], study: 'no', russian: 'basic' };
+  const V = { roleKey: 'ofitsiant', experienceRequired: true, minExpYears: 1, requirements: ['Rus tili — o\'rta daraja'] };
+  assert.match(s.settle({ ...base, score: 9 }, F, V, { age: 14 }).guard, /18 ga to'lmagan/);
+  assert.equal(s.settle({ ...base, score: 9 }, F, V, { age: 20 }).decision, 'fit');
+  assert.match(s.settle({ ...base, score: 7 }, { workHistory: [], study: 'no' }, V).guard, /ish tarixi yo'q/);
+  assert.match(s.settle({ ...base, score: 7, sched: { v: 'unk', note: '' }, exp: { v: 'none', note: '' } }, { workHistory: [], study: 'day' }, { ...V, experienceRequired: false }).guard, /Kunduzgi talaba/);
+  assert.match(s.settle({ ...base, score: 4, reason: 'req', reqIdx: 0 }, F, V).guard, /Til darajasi/);
+  assert.equal(s.settle({ ...base, score: 4, reason: 'req', reqIdx: 0 }, { ...F, russian: 'none' }, V).decision, 'reject');
+  assert.equal(s.ageOf({ rawText: 'Tug\'ilgan sanangiz: 2012-11-17' }) < 18, true);
+});

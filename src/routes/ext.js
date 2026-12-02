@@ -200,7 +200,7 @@ router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
   const people = new Set(apps.map(a => a.candidateId)).size;
   const vids = [...new Set(apps.map(a => a.vacancyId))];
   const [vs, allApps] = await Promise.all([
-    Vacancy.find({ agencyId, id: { $in: vids } }, 'id title role shift ru').lean(),
+    Vacancy.find({ agencyId, id: { $in: vids } }, 'id title role shift ru createdAt').lean().then(vac.byOpened),
     Application.find({ agencyId, clientId: c.id, vacancyId: { $in: vids }, state: { $ne: 'rejected' }, isTest: { $ne: true } }, 'vacancyId').lean()
   ]);
   const applied = id => allApps.filter(a => a.vacancyId === id).length;
@@ -339,11 +339,12 @@ router.post('/leads/:clientId/test', guard, asyncHandler(async (req, res) => {
   const vids = [...new Set(recs.map(a => a.vacancyId))];
   const offered = await Offer.find({ agencyId, clientId: c.id, state: 'offered' }).lean();
   const vs = await Vacancy.find({ agencyId, clientId: c.id, id: { $in: [...new Set(vids.concat(offered.map(o => o.vacancyId)))] } }).lean();
-  const map = {};
-  for (const v of vs) {
+  // Vakansiyalar tartibi (birinchi ochilgani birinchi — vacancy.byOpened) nusxada ham saqlanadi
+  const map = {}, t0 = Date.now();
+  for (const [i, v] of vac.byOpened(vs).entries()) {
     const { _id, __v, id, clientId, createdAt, updatedAt, ...rest } = v;
     map[id] = uuidv4();
-    await Vacancy.create(Object.assign(rest, { id: map[id], clientId: t.id, agencyId, source: 'manual', listed: false }));
+    await Vacancy.create(Object.assign(rest, { id: map[id], clientId: t.id, agencyId, source: 'manual', listed: false, createdAt: new Date(t0 + i * 1000) }));
   }
   const rows = recs.filter(a => map[a.vacancyId]).map(a => ({ vacancyId: map[a.vacancyId], candidateId: a.candidateId, kind: 'app' }))
     .concat(offered.filter(o => map[o.vacancyId]).map(o => ({ vacancyId: map[o.vacancyId], candidateId: o.candidateId, kind: '' })));

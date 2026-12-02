@@ -3137,6 +3137,7 @@ function renderCands(){
     if (!gBy[g]) { gBy[g] = { title: g, rows: [] }; groups.push(gBy[g]); }
     gBy[g].rows.push(r);
   }
+  groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
   const one = groups.length === 1;
   $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t(MANAGED && s === 'work' ? 'cd.workM' : 'cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
@@ -3155,11 +3156,17 @@ function renderCands(){
   wireSxEntry($('apList'));
   wireRows($('apList'));
 }
+// Vakansiya tartibi — server (miniapp.js /applications vacOrder): mijozning eng ko'p arizali (asosiy) e'loni birinchi
+function vacRank(v){
+  let r = 999;
+  for (const a of AP_ROWS) if ((a.offer ? a.offerVac : a.vacancyTitle) === v && a.vacOrder != null && a.vacOrder < r) r = a.vacOrder;
+  return r;
+}
 // Vakansiya tablari: "Hammasi · Ofitsiant 3 · Xostess 1" — son shu bo'limdagi (Yangi, Suhbat...) nomzodlar
 function vacTabsHtml(vacs, all){
   if (vacs.length < 2) return '';
   const n = v => all.filter(r => r.seg === (CD_SEG || 'new') && !(r.of && r.seg === 'new') && (!v || r.vac === v)).length;
-  const sorted = vacs.slice().sort((a, b) => n(b) - n(a));
+  const sorted = vacs.slice().sort((a, b) => vacRank(a) - vacRank(b));
   return `<div class="vt3">${['', ...sorted].map(v => { const k = n(v);
     return `<button class="${CD_VAC === v ? 'on' : ''}" data-vt="${esc(v)}">${esc(v || t('cd.vacAll2'))}${k ? `<b>${k}</b>` : ''}</button>`; }).join('')}</div>`;
 }
@@ -3177,7 +3184,7 @@ function ofCtaHtml(ofRows, alone){
 function closeOffers(){ CD_OF = false; renderCands(); window.scrollTo(0, 0); syncBack(); }
 // Tajribali nomzodlar ko'rinishi: "‹ Arizachilar", sarlavha, bitta izoh, ro'yxat (bir nechta vakansiya — guruhlab)
 function renderOffers(ofRows){
-  const vacs = [...new Set(ofRows.map(r => r.vac))];
+  const vacs = [...new Set(ofRows.map(r => r.vac))].sort((a, b) => vacRank(a) - vacRank(b));
   const groups = vacs.map(v => ({ v, rows: ofRows.filter(r => r.vac === v) }));
   $('apList').innerHTML = `<button class="of-back" id="ofBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>${esc(t('of.back'))}</button>
     <div class="of-hd"><h2>${esc(t('of.head'))}</h2>

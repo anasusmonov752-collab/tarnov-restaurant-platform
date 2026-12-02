@@ -2184,3 +2184,8 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   vaqti", `interviews.agencySchedule`) — suhbat vaqti. Tushuntirish oynasi (`ap.invitedOk`) faqat birinchi marta.
 - Qarordan keyin keyingi rezyume avtomatik ochiladi (`CD_ORDER`), ro'yxat tugasa — ro'yxat.
 - Lokal: `.preview/rc-1..3`. Testlar 324. **Telegramda HALI SINALMAGAN.**
+- **Vakansiya tartibi (2026-12-02, Anas: TETTO'da "birinchi hostess, keyin ofitsiant"):** Mini App tablari va guruhlari
+  ballga/songa qarab tartiblanardi — Ofitsiant oldinga chiqardi, bot salomida esa Xostess birinchi. Endi hammasi
+  BITTA qoida `vacancy.byOpened` (birinchi ochilgan vakansiya — asosiy e'lon — birinchi): `/api/ma/applications`
+  `vacOrder`, bot salomi, taklif matni, sinov nusxasi (createdAt tartibi saqlanadi). "Eng ko'p ariza" rad etildi:
+  30-noyabrda TETTO'da Ofitsiantga 14, Xostessga 9 ariza — teskari natija berardi. Test `leadtest` (325).

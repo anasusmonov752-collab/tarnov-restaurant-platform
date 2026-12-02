@@ -1215,15 +1215,19 @@ router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const ofItems = pseudo.length ? await appsView(agencyId, req.client.id, pseudo, req.lang) : [];
   // Sinov nusxasida arizachi o'rnidagi yozuvlar (kind 'app') — oddiy arizadek ko'rinadi (id 'of_' — amallar baribir offers.decide)
   const asApp = new Set(pseudo.filter(o => o.kind === 'app').map(o => o.id));
+  // Vakansiyalar tartibi (tablar va guruhlar, 2026-12-02 Anas: TETTO'da "birinchi hostess"): birinchi ochilgani —
+  // mijozning asosiy e'loni — birinchi. Bot salomi va taklif matni ham shu tartibda (vacancy.byOpened)
+  const ord = Object.fromEntries(vac.byOpened(await Vacancy.find({ agencyId, clientId: req.client.id }, 'id createdAt').lean())
+    .map((v, i) => [v.id, i]));
   const plain = it => Object.assign(it, {
     vacancyTitle: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : tl(req, 'vacancy.default'),
-    vacancyStatus: (vBy[it.vacancyId] || {}).status || ''
+    vacancyStatus: (vBy[it.vacancyId] || {}).status || '', vacOrder: ord[it.vacancyId] ?? 999
   });
   res.json(items.map(plain).concat(ofItems.filter(it => asApp.has(it.id)).map(it => Object.assign(plain(it), { instant: false })))
     .concat(ofItems.filter(it => !asApp.has(it.id)).map(it => Object.assign(it, {
     offer: true, instant: false, why: '', offerVac: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '',
     vacancyTitle: tl(req, 'of.group', { v: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '' }),
-    vacancyStatus: (vBy[it.vacancyId] || {}).status || ''
+    vacancyStatus: (vBy[it.vacancyId] || {}).status || '', vacOrder: ord[it.vacancyId] ?? 999
   }))));
 }));
 

@@ -104,3 +104,20 @@ test('sinov nusxasi: admin ochadi, mijoz ko\'radigan hamma narsa; nomzodlarga xa
   assert.equal(await M.Offer.countDocuments({ clientId: copy.id, state: 'offered' }), 3);
   assert.equal(await M.Client.countDocuments({ isTest: true, managed: true }), 1, 'nusxa bitta');
 });
+
+test('vakansiya tartibi: birinchi ochilgani (asosiy e\'lon) birinchi — arizasi kam bo\'lsa ham; nusxada ham', async () => {
+  const VX = '77777777-7777-4777-8777-777777777777';
+  await M.Vacancy.create({ id: VX, agencyId: A, clientId: 'cl1', title: 'Xostess', role: 'xostess', status: 'open', createdAt: new Date(Date.now() - 864e5),
+    salaryFrom: 300000, salaryPeriod: 'day', schedule: '6/1', location: 'Yunusobod', requirements: ['Rus tili'], duties: ['Kutib olish'] });
+  await M.Candidate.create({ id: 'x1', restaurantId: A, fullName: 'X1', phone: '+998902220001', role: 'xostess' });
+  await M.Application.create({ id: 'ax1', agencyId: A, clientId: 'cl1', candidateId: 'x1', vacancyId: VX, state: 'new', recommendedAt: new Date() });
+  const real = await M.Client.findOne({ id: 'cl1' });
+  const rows = (await call(R.list, { client: real })).j;
+  const ordOf = title => Math.min(...rows.filter(x => (x.offer ? x.offerVac : x.vacancyTitle) === title).map(x => x.vacOrder));
+  assert.ok(ordOf('Xostess') < ordOf('Ofitsiant'), 'Xostess (avval ochilgan, 1 ariza) Ofitsiantdan (2 ariza) oldin');
+  await call(R.test, { params: { clientId: 'cl1' } });
+  const copy = await M.Client.findOne({ agencyId: A, isTest: true, managed: true });
+  const cr = (await call(R.list, { client: copy })).j;
+  const cOrd = title => Math.min(...cr.filter(x => (x.offer ? x.offerVac : x.vacancyTitle) === title).map(x => x.vacOrder));
+  assert.ok(cOrd('Xostess') < cOrd('Ofitsiant'), 'nusxada ham shu tartib');
+});

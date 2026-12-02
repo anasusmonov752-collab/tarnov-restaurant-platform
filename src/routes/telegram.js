@@ -218,7 +218,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           // Hamma vakansiya nomi (taklif matni bilan bir xil) va ODAMLAR soni. Vakansiya bitta bo'lsa — Mini App shu
           // vakansiyada, bir nechta bo'lsa — filtrsiz (ilgari eng ko'p arizali vakansiyaga ochilib, qolganlari yashirin qolardi)
           const vids = [...new Set(apps.map(a => a.vacancyId))];
-          const vs = vids.length ? await Vacancy.find({ agencyId: cl.agencyId, id: { $in: vids } }, 'id title role shift ru').lean() : [];
+          const vs = vids.length ? vac.byOpened(await Vacancy.find({ agencyId: cl.agencyId, id: { $in: vids } }, 'id title role shift ru createdAt').lean()) : [];
           const people = new Set(apps.map(a => a.candidateId)).size;
           const fresh = await Client.findOne({ _id: cl._id }, 'credits').lean();
           const text = T(lang, vs.length > 1 ? 'inv.helloRecN' : vs.length ? 'inv.helloRec' : 'inv.helloNoApps', { n: people, name: cl.name,

@@ -370,6 +370,10 @@ async function fillRu(v) {
   }
 }
 
-module.exports = { clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+// Mijoz vakansiyalari tartibi (2026-12-02): birinchi ochilgani — asosiy e'lon — birinchi. Mini App tablari va guruhlari,
+// bot salomi, taklif matni — hammasi shu tartibda (ilgari salomda "Xostess", Mini App'da "Ofitsiant" birinchi edi)
+const byOpened = vs => vs.slice().sort((a, b) => (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)) || String(a.id).localeCompare(String(b.id)));
+
+module.exports = { byOpened, clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

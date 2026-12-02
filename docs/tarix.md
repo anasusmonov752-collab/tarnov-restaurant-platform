@@ -2226,3 +2226,9 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
 - Yangi uslub `umumiy` (th-story.js): to'q ko'k fon, "Toshkentda / *ish bor*", raqamlar qatori, lavozimlar katta harfda
   navbatma-navbat to'liq/konturli (birinchisi oltin), o'ngda har lavozimga nechta vakansiya, "+ yana N ta lavozim",
   klassik CTA. Videoda qatorlar o'ngdan kiradi. `.preview/story-umumiy.jpg`.
+- **Qayta (shu kuni, Anas):** sonlar (ish beruvchi/vakansiya) yozilmasin — jalb qiluvchi bo'lsin; lavozimlar xohlagancha;
+  bitta umumiy oylik "...dan ...gacha"; **1:1 Telegram post**. `umumiy` endi 1080×1080 (`d.square`, render/renderVideo
+  canvas balandligi): "Ish izlayapsizmi? / *Bizda bor*", oltin maosh qatori (`payRange`: oylikka keltirilgan eng kichik
+  va eng katta, kunlik × 26, dollar hisobga olinmaydi — "3,9 dan 13 mln gacha" / "от 3,9 до 13 млн"), lavozimlar —
+  yorliqlar oqimi, sig'guncha kichrayadi (cheklov yo'q), birinchi 3 tasi oq. Oynada "Lavozimlar" (har qatorda bittasi,
+  bazadan to'ldiriladi) va "Oylik maosh" maydonlari. `.preview/post-umumiy-1x1.jpg`.

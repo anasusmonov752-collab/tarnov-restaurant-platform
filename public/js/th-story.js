@@ -221,7 +221,7 @@
   async function render(d) {
     await fonts();
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    cv.width = W; cv.height = d && d.square ? W : H;   // umumiy post — 1:1
     paint(cv.getContext('2d'), d, Infinity);
     return cv;
   }
@@ -921,54 +921,80 @@
     });
   }
 
-  // ── 5. UMUMIY — "lavozimlar devori" (2026-12-02, Anas: "manba post uchun rasm umumiy bo'lsin: vakansiyalar har xil
-  // ish beruvchilardan, oylik har xil — yozmaylik"). Kompaniya nomi va maosh YO'Q. Raqamlar bazadan: nechta ish
-  // beruvchi, nechta vakansiya, har lavozimga nechta. Lavozimlar katta harfda, navbatma-navbat to'liq va konturli —
-  // plakat kabi; videoda qatorlar o'ngdan kirib keladi.
+  // ── 5. UMUMIY — Telegram post, 1:1 (2026-12-02, Anas: "umumiy bo'lsin — vakansiyalar har xil ish beruvchilardan;
+  // nechta ish beruvchi/vakansiya — yozmaymiz, jalb qiluvchi bo'lsin; lavozimlar xohlagancha; bitta umumiy maosh
+  // 'dan ... gacha'; 1:1 format"). Kompaniya nomi yo'q. Lavozimlar — yorliqlar (sig'guncha kichrayadi, cheklovsiz),
+  // maosh — bitta oltin qator. Videoda yorliqlar birin-ketin chiqadi.
+  const SQ = 1080;
   function umumiy(ctx, d, F, A) {
-    const P = PAD, NAVY = ['#0B1E47', '#071434', '#040B20'], GOLD = '#FFC53D', SUB = '#BFD0EE', MUTE = '#7F96C2';
-    let g = ctx.createLinearGradient(760, 0, 300, H);
-    g.addColorStop(0, NAVY[0]); g.addColorStop(.5, NAVY[1]); g.addColorStop(1, NAVY[2]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    g = ctx.createRadialGradient(W - 60, 260, 0, W - 60, 260, 640);
-    g.addColorStop(0, 'rgba(47,139,255,.30)'); g.addColorStop(1, 'rgba(47,139,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 1000);
-    // Brend va shahar
-    wordmark(ctx, F, P, 128, 60, '#fff', '#6FAEFF');
-    ctx.font = F(600, 26); ctx.letterSpacing = '1px';
-    const cw = ctx.measureText(d.city).width + 44;
-    ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(ctx, W - P - cw, 130, cw, 56, 28); ctx.fill();
-    put(ctx, d.city, W - P - cw + 22, 159, F(600, 26), '#fff', { ls: 1, base: 'middle' });
-    // Sarlavha va raqamlar
-    let y = heads(ctx, d, F, A, { y: 262, maxS: 150, ink: '#fff', accent: GOLD, lh: .92 });
-    A.show(A.at(.55, .5), { dy: 30 }, () => { if (d.sub) fitPut(ctx, d.sub, P, y + 58, F, 600, 38, W - P * 2, SUB, -0.005); });
-    y += 120;
-    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(P, y, W - P * 2, 2);
-    // Devor: CTA'dan yuqoridagi joyga sig'adigan qatorlar (sig'masa — shrift kichrayadi, ko'pi bilan 7 qator)
-    const roles = d.roles || [], top = y + 34, bottom = CTA_Y - 160 - 60;
-    const more = Math.max(0, roles.length - 7), list = roles.slice(0, more ? 6 : 7);
-    const rows = list.length + (more ? 1 : 0);
-    const rh = Math.min(132, (bottom - top) / Math.max(rows, 1)), fs = Math.round(rh * .78);
-    list.forEach((r, i) => {
-      const ly = top + rh * i + fs * .86;
-      A.show(A.at(.8 + i * .13, .55), { dx: 160 }, () => {
-        const cnt = String(r.n), maxW = W - P * 2 - 130;
-        // Konturli qatorda harflar orasi ochiqroq — chiziqlar bir-birining ustiga tushmasin
-        const ls = i % 2 ? 0.01 : -0.035;
-        const s = fit(ctx, r.role, F(800, '{s}'), fs, maxW, ls);
-        ctx.font = F(800, s); ctx.letterSpacing = (ls * s) + 'px';
-        if (i % 2) { ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = Math.max(2, s / 44); ctx.lineJoin = 'round'; ctx.strokeText(r.role, P, ly); }
-        else { ctx.fillStyle = i === 0 ? GOLD : '#fff'; ctx.fillText(r.role, P, ly); }
-        ctx.letterSpacing = '0px';
-        // Shu lavozimga nechta vakansiya — o'ngda, kichik
-        put(ctx, cnt, W - P, ly - s * .34, F(800, Math.round(fs * .42)), i === 0 ? GOLD : '#fff', { align: 'right' });
-        put(ctx, r.w || '', W - P, ly - s * .34 + Math.round(fs * .30), F(600, Math.round(fs * .2)), MUTE, { align: 'right' });
-      });
+    const P = 80, NAVY = ['#0C2150', '#08163A', '#050E26'], GOLD = '#FFC53D', SUB = '#BFD0EE';
+    let g = ctx.createLinearGradient(SQ, 0, 0, SQ);
+    g.addColorStop(0, NAVY[0]); g.addColorStop(.55, NAVY[1]); g.addColorStop(1, NAVY[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, SQ, SQ);
+    g = ctx.createRadialGradient(SQ - 40, 120, 0, SQ - 40, 120, 560);
+    g.addColorStop(0, 'rgba(47,139,255,.32)'); g.addColorStop(1, 'rgba(47,139,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, SQ, SQ);
+    // Brend, shahar
+    wordmark(ctx, F, P, 68, 54, '#fff', '#6FAEFF');
+    ctx.font = F(600, 24); ctx.letterSpacing = '1px';
+    const cw = ctx.measureText(d.city).width + 40;
+    ctx.fillStyle = 'rgba(255,255,255,.09)'; rr(ctx, SQ - P - cw, 70, cw, 50, 25); ctx.fill();
+    put(ctx, d.city, SQ - P - cw + 20, 96, F(600, 24), '#fff', { ls: 1, base: 'middle' });
+    // Sarlavha
+    let y = heads(ctx, d, F, A, { y: 170, maxS: 112, ink: '#fff', accent: GOLD, x: P, maxW: SQ - P * 2, lh: .95 });
+    // Maosh — bitta umumiy qator: "Oylik maosh" + "4–15 mln so'm"
+    if (d.pay) A.show(A.at(.5, .5), { dy: 24 }, () => {
+      const py = y + 26, ph = 104;
+      ctx.font = F(800, 50); ctx.letterSpacing = '-1px';
+      const vw = ctx.measureText(d.pay).width;
+      ctx.font = F(600, 24); ctx.letterSpacing = '0px';
+      const lw = Math.max(ctx.measureText(d.payLbl).width, ctx.measureText(d.payUnit).width);
+      const bw = Math.min(SQ - P * 2, vw + lw + 84);
+      ctx.fillStyle = 'rgba(255,197,61,.12)'; rr(ctx, P, py, bw, ph, 26); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,197,61,.45)'; ctx.lineWidth = 2; ctx.stroke();
+      put(ctx, d.payLbl, P + 28, py + 44, F(600, 24), SUB);
+      put(ctx, d.payUnit, P + 28, py + 76, F(600, 24), SUB);
+      fitPut(ctx, d.pay, P + 28 + lw + 28, py + 70, F, 800, 50, bw - lw - 84, GOLD, -0.02);
     });
-    if (more) A.show(A.at(.8 + list.length * .13, .5), { dx: 160 }, () =>
-      put(ctx, d.moreTxt, P, top + rh * list.length + fs * .62, F(700, Math.round(fs * .46)), SUB, { ls: -0.5 }));
-    // CTA (klassik bilan bir xil oq blok)
-    A.show(A.at(2.5, .55), { dy: 140 }, () => cta(ctx, d, F, A.t, A.live, THEMES.tungi));
+    y += d.pay ? 26 + 104 + 40 : 30;
+    // Lavozimlar — yorliqlar oqimi; CTA tepasigacha sig'guncha shrift kichrayadi (lavozim soni cheklanmaydi)
+    const roles = (d.roles || []).filter(Boolean), ctaY = SQ - 80 - 96, top = y, bottom = ctaY - 34;
+    const layout = fs => {
+      ctx.font = F(700, fs); ctx.letterSpacing = (-0.01 * fs) + 'px';
+      const padX = fs * .62, h = fs * 1.9, gap = fs * .36, out = [];
+      let x = P, yy = top;
+      for (const r of roles) {
+        const full = ctx.measureText(r).width + padX * 2, w = Math.min(full, SQ - P * 2);
+        if (x > P && x + w > SQ - P) { x = P; yy += h + gap; }
+        out.push({ r, x, y: yy, w, cut: full > w });
+        x += w + gap;
+      }
+      return { out, fs, h, end: yy + h };
+    };
+    let L = layout(46);
+    for (let fs = 46; fs >= 20 && L.end > bottom; fs -= 2) L = layout(fs);
+    L.out.forEach((c, i) => A.show(A.at(.8 + i * .07, .4), { dy: 24 }, () => {
+      const hot = i < 3;
+      ctx.fillStyle = hot ? '#fff' : 'rgba(255,255,255,.08)'; rr(ctx, c.x, c.y, c.w, L.h, L.h / 2); ctx.fill();
+      if (!hot) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.font = F(700, L.fs); ctx.letterSpacing = (-0.01 * L.fs) + 'px';
+      ctx.fillStyle = hot ? '#0B1E47' : '#fff'; ctx.textBaseline = 'middle';
+      // Faqat butun qatorga sig'magan juda uzun nom qisqaradi
+      let s = c.r; if (c.cut) while (s.length > 3 && ctx.measureText(s).width > c.w - L.fs * 1.24) s = s.slice(0, -2) + '…';
+      ctx.fillText(s, c.x + L.fs * .62, c.y + L.h / 2 + 1); ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = '0px';
+    }));
+    // CTA — oq qator: samolyot, bot, qisqa izoh, o'q
+    A.show(A.at(2.2, .5), { dy: 60 }, () => {
+      const cx = P, cW = SQ - P * 2, ch = 96;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 16;
+      ctx.fillStyle = '#fff'; rr(ctx, cx, ctaY, cW, ch, 28); ctx.fill(); ctx.restore();
+      g = ctx.createLinearGradient(cx + 18, ctaY + 16, cx + 82, ctaY + 80); g.addColorStop(0, '#3A92FF'); g.addColorStop(1, '#0050C8');
+      ctx.fillStyle = g; rr(ctx, cx + 18, ctaY + 16, 64, 64, 18); ctx.fill();
+      ctx.save(); ctx.translate(cx + 18 + 14, ctaY + 16 + 14); ctx.scale(36 / 24, 36 / 24); ctx.fillStyle = '#fff'; ctx.fill(new Path2D(PLANE)); ctx.restore();
+      fitPut(ctx, '@' + d.bot, cx + 102, ctaY + 50, F, 800, 40, cW - 420, '#0050C8', -0.02);
+      fitPut(ctx, d.cta || '', cx + 102, ctaY + 80, F, 600, 22, cW - 200, '#4A5D80');
+      arrowIn(ctx, cx + cW - 52, ctaY + ch / 2, 30, '#EEF4FF', '#0050C8', nudgeAt(A));
+    });
   }
 
   const STYLE_FN = { afisha, chipta, blok, chat, umumiy };
@@ -989,7 +1015,7 @@
     if (!type) throw new Error('Bu brauzer video yoza olmaydi — Chrome yoki Safari kerak');
     await fonts();
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    cv.width = W; cv.height = d && d.square ? W : H;   // umumiy post — 1:1
     const ctx = cv.getContext('2d');
     paint(ctx, d, 0);
     const stream = cv.captureStream(fps);
@@ -1037,14 +1063,24 @@
     return { blob: new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', mp4 };
   }
 
-  // ── Umumiy post: HAMMA ish beruvchilarning ochiq vakansiyalaridan (nom va maoshsiz) ──
-  // Lavozim — vakansiya nomining asosiy qismi ("Xostess (lounge...)" -> "Xostess"), bir xillari birlashadi; soni bazadan.
+  // ── Umumiy post: HAMMA ish beruvchilarning ochiq vakansiyalaridan — nomsiz, sonlarsiz, 1:1 ──
+  // Lavozim — vakansiya nomining asosiy qismi ("Xostess (lounge...)" -> "Xostess"), bir xillari bitta; ko'p uchraydigani
+  // oldin. Maosh — oylikka keltirilgan eng kichik va eng katta (kunlik × 26), dollar hisobga olinmaydi.
   const ALL_TXT = {
-    uz: { lines: ['Toshkentda', '*ish bor*'], sub: (e, v) => `${e} ta ish beruvchi · ${v} ta vakansiya`, vw: n => 'vakansiya',
-      more: n => `+ yana ${n} ta lavozim`, cta: 'Rezyume shart emas · ariza — 2 daqiqa' },
-    ru: { lines: ['В Ташкенте', '*есть работа*'], sub: (e, v) => `Работодателей: ${e} · вакансий: ${v}`, vw: n => (n % 10 === 1 && n % 100 !== 11 ? 'вакансия' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'вакансии' : 'вакансий'),
-      more: n => `+ ещё должностей: ${n}`, cta: 'Без резюме · отклик — 2 минуты' }
+    uz: { lines: ['Ish izlayapsizmi?', '*Bizda bor*'], payLbl: 'Oylik maosh', payUnit: "so'm", cta: 'Rezyume shart emas · ariza — 2 daqiqa' },
+    ru: { lines: ['Ищете работу?', '*У нас есть*'], payLbl: 'Зарплата', payUnit: 'сум / мес', cta: 'Без резюме · отклик — 2 минуты' }
   };
+  function payRange(rows, lang) {
+    const k = v => (v.salaryPeriod === 'day' || v.salaryPeriod === 'shift' ? 26 : 1);
+    const ok = rows.filter(v => v.salaryCurrency !== 'usd' && (v.salaryFrom || v.salaryTo));
+    if (!ok.length) return '';
+    const lo = Math.min(...ok.map(v => (v.salaryFrom || v.salaryTo) * k(v)));
+    const hi = Math.max(...ok.map(v => (v.salaryTo || v.salaryFrom) * k(v)));
+    // "3,9 dan 13 mln gacha" / "от 3,9 до 13 млн" (Anas: "...dan ...gacha, от и до")
+    const m = x => (x / 1e6).toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    if (lo === hi) return money(lo, null, lang);
+    return lang === 'ru' ? `от ${m(lo)} до ${m(hi)} млн` : `${m(lo)} dan ${m(hi)} mln gacha`;
+  }
   function fromAll(rows, { lang = 'uz' } = {}) {
     const T = TXT[lang] || TXT.uz, A2 = ALL_TXT[lang] || ALL_TXT.uz;
     const by = {};
@@ -1054,10 +1090,9 @@
       const k = role.toLowerCase();
       (by[k] = by[k] || { role, n: 0 }).n++;
     });
-    const roles = Object.values(by).sort((a, b) => b.n - a.n || a.role.localeCompare(b.role)).map(x => Object.assign(x, { w: A2.vw(x.n) }));
-    const emp = new Set(rows.map(v => v.clientId).filter(Boolean)).size;
-    return { lang, style: 'umumiy', lines: A2.lines.slice(), sub: A2.sub(emp, rows.length), roles,
-      moreTxt: A2.more(Math.max(0, roles.length - 6)), cta: A2.cta, city: T.city, bot: 'TalentHubUzBot', tiles: [], loc: '', emp, vac: rows.length };
+    const roles = Object.values(by).sort((a, b) => b.n - a.n || a.role.localeCompare(b.role)).map(x => x.role);
+    return { lang, style: 'umumiy', square: true, lines: A2.lines.slice(), roles, pay: payRange(rows, lang),
+      payLbl: A2.payLbl, payUnit: A2.payUnit, cta: A2.cta, city: T.city, bot: 'TalentHubUzBot', tiles: [], sub: '', loc: '' };
   }
 
   window.thStory = { render, renderVideo, videoType, paint, fromVacancies, fromAll, money, TXT, THEMES, STYLES, LIB, photoGroup, photoUrl, loadPhoto, W, H, VIDEO_SECONDS };

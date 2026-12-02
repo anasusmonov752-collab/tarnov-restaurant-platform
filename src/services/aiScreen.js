@@ -334,10 +334,13 @@ async function act(agencyId, appIds, { apply = false, appBase = '' } = {}) {
       done.push({ kind, v, client: CB[v.clientId] || null, why: a.ai.reason, reqIdx: a.ai.reason === 'req' ? a.ai.reqIdx : -1 });
     }
     if (!done.length) continue;
+    // "Mos" nomzodga xabar YO'Q — u faqat mijozning ro'yxatiga tushadi, qarorni mijoz qiladi (Anas, 2026-12-02).
+    // Javob faqat rad etilgan va zaxiradagilarga
+    const told = done.filter(d => d.kind !== 'fit');
     const lang = I18N.resolve(cand && cand.lang, cand && cand.tgLang);
-    const text = appLife.decisionsText(done, lang);
+    const text = told.length ? appLife.decisionsText(told, lang) : '';
     let sent = false;
-    if (apply) sent = await appLife.notifyDecisions(cand, done, { appBase });
+    if (apply && told.length) sent = await appLife.notifyDecisions(cand, told, { appBase });
     people.push({ candidateId: cid, name: (cand && cand.fullName) || '', inBot: !!(cand && cand.tgChatId && !['blocked', 'stopped'].includes(cand.tgState)),
       apps: done.map(d => ({ kind: d.kind, vacancy: d.v.title })), text, sent });
   }

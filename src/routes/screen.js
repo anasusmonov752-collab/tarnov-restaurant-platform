@@ -31,7 +31,7 @@ router.get('/', guard, asyncHandler(async (req, res) => {
     { $group: { _id: '$ai.acted', n: { $sum: 1 } } }]);
   const todo = apps.filter(a => !(a.ai && a.ai.actedAt));
   const cands = await Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(todo.map(a => a.candidateId))] } },
-    'id fullName phone tgChatId tgState desiredPosition age location isTest').lean();
+    'id fullName phone tgChatId tgState desiredPosition age location isTest hasPhoto photoAt source').lean();
   const KB = Object.fromEntries(cands.map(c => [c.id, c]));
   const eff = a => scr.effective(a);
   const sum = { pending: 0, fit: 0, reserve: 0, reject: 0, review: 0, failed: 0 };
@@ -46,6 +46,7 @@ router.get('/', guard, asyncHandler(async (req, res) => {
     const v = VB[a.vacancyId] || {};
     items.push({ appId: a.id, decision: d, candidateId: a.candidateId, name: c.fullName || '', phone: c.phone || '',
       inBot: !!(c.tgChatId && !['blocked', 'stopped'].includes(c.tgState)), wanted: c.desiredPosition || '', age: c.age || null,
+      photo: !!c.hasPhoto, photoAt: c.photoAt || null, location: c.location || '', source: c.source || '',
       vacancyId: a.vacancyId, vacancy: v.title || '', client: (CB[v.clientId] || {}).name || '', managed: require('../services/vacancy').isManaged(CB[v.clientId]),
       at: a.createdAt, contacted: !!a.contactedAt, test: !!a.isTest,
       ai: a.ai && a.ai.at ? { score: a.ai.score, decision: a.ai.decision, final: a.ai.final || '', reason: a.ai.reason, reqIdx: a.ai.reqIdx,

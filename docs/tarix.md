@@ -2283,3 +2283,13 @@ keladimi; uzoqlik kirmaydi), 7 balldan o'tganlar mijozning saralangan ro'yxatiga
   boradigan matn AYNAN ko'rinadi, keyin tasdiq. `/api/screen` (GET, act, decide, rescore, run, auto).
 - Testlar `aiscreen.test.js` (7), jami 337. Lokal ko'rinish (soxta ma'lumot) bosildi. **Jonli emas** — deploy kutmoqda.
   Haqiqiy AI sifati jonli bazada birinchi baholangan to'plamda tekshirilishi kerak (avtomatik rejim undan keyin).
+- **Qayta (2026-12-02 kechqurun, Anas):** (1) "Mos" nomzodga xabar YO'Q — faqat mijozning ro'yxatiga tushadi, qarorni mijoz
+  qiladi; javob faqat rad va zaxiraga (`act`: `told`). (2) Baholashni Gemini emas, Claude Code (Anasning Max tarifi) qiladi:
+  `Restaurant.aiScreenLocal`, `/api/screen/facts` (AI ko'radigan aynan shu JSON), `/score` (settle bilan), `/mode`. Max
+  obunasini serverga API qilib bo'lmaydi (Anthropic shartlari) — shuning uchun lokal. (3) Gemini jonli xatolari: 14 yoshliga
+  9 ball, "Tajribasiz"ga "6 oy tajriba", kunduzgi talabani 13 soatlik smenaga "mos", 5 yillik ofitsiantni rus tili bir daraja
+  past deb rad -> `settle` qo'shimcha tekshiruvlari: 18 yoshga to'lmagan (`ageOf`, AI'ga berilmaydi), faktda yo'q tajriba,
+  kunduzgi talaba + grafik tasdiqlanmagan, til talabdan past lekin biladi -> HR. Gemini'ning 24 bahosi HR'ga o'tkazildi.
+  Birinchi 12 nomzod (29 ariza) Claude tomonidan baholandi. (4) Panel qayta qurildi: chapda ro'yxat (rasm, ball), o'ngda
+  nomzod — rasm, baho va qaror tugmalari, nomzodga boradigan javob (server `act apply:false`), ish tajribasi, anketa
+  javoblari, boshqa arizalari; har panel o'zi aylanadi (ilgari `.th-page` overflow:hidden — scroll yo'q edi).

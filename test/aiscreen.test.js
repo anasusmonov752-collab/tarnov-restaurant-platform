@@ -98,15 +98,22 @@ test('bajarish: apply:false hech narsa o\'zgartirmaydi; apply:true — har nomzo
   assert.equal(dry.people, 2); assert.equal(sent.length, 0);
   assert.equal((await M.Application.findOne({ id: 'a1' }).lean()).state, 'new');
   const k1 = dry.items.find(p => p.candidateId === 'k1');
-  assert.match(k1.text, /Ish beruvchiga tavsiya qildik/);
-  assert.match(k1.text, /«Ofitsiant», TETTO/, 'showName — nomi bor');
-  assert.match(k1.text, /Bu safar o'tmadi:\n• «Ofitsiant» — ish vaqti/, 'SEZAM nomi yo\'q (showName yo\'q), sabab bor');
+  // "Mos" (TETTO) haqida nomzodga xabar yo'q — faqat rad (SEZAM nomisiz: showName yo'q)
+  assert.doesNotMatch(k1.text, /tavsiya|TETTO/);
+  assert.match(k1.text, /^«Ofitsiant» — arizangizni ko'rib chiqdik, bu safar o'tmadi\.\nSabab: ish vaqti/);
   assert.doesNotMatch(k1.text, /SEZAM/);
+  assert.equal(dry.items.find(p => p.candidateId === 'k2').text, '', 'faqat mos — xabar yo\'q');
+  // ko'p arizali odam: showName bo'lsa ish beruvchi nomi
+  const t = require('../src/services/appLife').decisionsText([
+    { kind: 'reserve', v: { title: 'Xostess', role: 'xostess' }, client: { showName: true, name: 'TETTO' } },
+    { kind: 'reject', v: { title: 'Ofitsiant', role: 'ofitsiant' }, client: null, why: 'exp', reqIdx: -1 }], 'uz');
+  assert.match(t, /Zaxira ro'yxatida[^\n]*\n• «Xostess», TETTO/);
+  assert.match(t, /Bu safar o'tmadi:\n• «Ofitsiant» — ish beruvchi/);
 
   const r = await scr().act(A, ['a1', 'a2', 'a3'], { apply: true, appBase: 'https://t.uz' });
   assert.equal(r.apps, 3);
   const toCand = sent.filter(m => ['501', '502'].includes(m.chat));
-  assert.equal(toCand.length, 2, 'har nomzodga bitta');
+  assert.equal(toCand.length, 1, 'faqat rad etilgan k1 ga; mos k2 ga xabar yo\'q');
   const a1 = await M.Application.findOne({ id: 'a1' }).lean(), a2 = await M.Application.findOne({ id: 'a2' }).lean();
   assert.equal(a1.state, 'rejected'); assert.equal(a1.rejectWhy, 'sched');
   assert.ok(a2.recommendedAt, 'mos — mijozga tavsiya');

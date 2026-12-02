@@ -116,6 +116,15 @@ async function sendMessage(token, chatId, text, opts = {}) {
   });
 }
 
+// Joy (xaritali kartochka): Telegram o'zi xarita ko'rsatadi, kattalashtiriladi, yo'l topiladi
+async function sendVenue(token, chatId, { lat, lng, title, address }, opts = {}) {
+  return call(token, 'sendVenue', {
+    chat_id: chatId, latitude: lat, longitude: lng,
+    title: String(title || '').slice(0, 64) || 'Ish joyi', address: String(address || '').slice(0, 120) || 'Toshkent',
+    ...opts
+  });
+}
+
 // Rasm + izoh (izoh ≤ 1024 belgi). photo — URL yoki file_id. firstTouch: brendli birinchi xabar
 async function sendPhoto(token, chatId, photo, caption, opts = {}) {
   return call(token, 'sendPhoto', { chat_id: chatId, photo, caption: String(caption || '').slice(0, 1024), ...opts });
@@ -346,7 +355,7 @@ async function platformUsername() {
 }
 
 module.exports = {
-  call, getMe, getChat, getChatMember, sendMessage, sendVoice, sendPhoto, editMessageCaption, editMessageMedia,
+  call, getMe, getChat, getChatMember, sendMessage, sendVoice, sendPhoto, sendVenue, editMessageCaption, editMessageMedia,
   sendLocalPhoto, editLocalPhoto, answerCallback, editMessageText, setChatMenuButton, resetChatMenuButton, sendChatAction,
   setWebhook, ensureWebhook, deleteWebhook, getWebhookInfo, getFileBase64,
   deepLink, TelegramError, MAX_LEN,

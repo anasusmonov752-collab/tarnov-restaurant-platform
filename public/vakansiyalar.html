@@ -11,8 +11,21 @@
 <link rel="stylesheet" href="/css/th-app.css?v=2">
 <script src="/js/th-shell.js?v=4" defer></script>
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=27"></script>
-<script src="/js/th-story.js?v=6" defer></script>  <!-- afzalliklar ro'yxati serverniki bilan bir xil (PERK_KEYS) -->
+<script src="/js/th-i18n.js?v=28"></script>
+<script src="/js/th-story.js?v=6" defer></script>
+<script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi: xaritadan nuqta tanlash -->
+<style>
+.geo-row{display:flex;gap:8px}
+.geo-row input{flex:1;min-width:0}
+.geo-map{height:260px;border-radius:10px;border:1px solid var(--line);margin-top:8px;background:#EEF3FB;overflow:hidden}
+.geo-hint{font-size:12px;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.geo-hint a{color:var(--danger);cursor:pointer}
+.geo-res{border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}
+.geo-res button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line)}
+.geo-res button:last-child{border-bottom:none}
+.geo-res button:hover{background:#F3F7FD}
+.thm-pin{background:none;border:none}
+</style>  <!-- afzalliklar ro'yxati serverniki bilan bir xil (PERK_KEYS) -->
 <style>
 :root{
   --bg:#EEF3FB; --ink:#16233A; --green:#0F2747; --green2:#0A1B33;
@@ -424,6 +437,13 @@ function form(v){
     <div class="sec">Nomzod uchun tavsif — restoran NOMISIZ</div>
     <div class="fld"><label>Joy tavsifi</label><input type="text" id="fVn" value="${esc(d.venue)}" maxlength="80" placeholder="Uyg'ur oshxonasi restorani, 3 filial"></div>
     <div class="fld"><label>Mo'ljal</label><input type="text" id="fLm" value="${esc(d.landmark)}" maxlength="80" placeholder="Bodomzor metrosi yonida"></div>
+    <div class="fld"><label>Aniq manzil — xaritada <span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">nomzod kabinetda xaritani ko'radi, botda lokatsiya oladi</span></label>
+      <div class="geo-row"><input type="text" id="fGa" value="${esc((d.geo && d.geo.address) || '')}" maxlength="120" placeholder="Ko'cha, uy: Yusuf Xos Hojib ko'chasi, 62/2">
+        <button type="button" class="btn btn-sm" id="fGs" style="flex:none">Qidirish</button></div>
+      <div id="fGr"></div>
+      <input type="text" id="fGc" style="margin-top:8px" value="${d.geo ? esc(d.geo.lat + ', ' + d.geo.lng) : ''}" placeholder="Koordinata yoki Yandex/Google/2GIS havolasi: 41.2956, 69.2553">
+      <div id="fGm" class="geo-map"></div>
+      <div class="geo-hint"><span>Xaritani bosing yoki pinni suring.</span><a id="fGx">Nuqtani olib tashlash</a></div></div>
     <div class="fld"><label>Bir qatorli jalb (e'londagi haqiqiy fakt)</label><input type="text" id="fHk" value="${esc(d.hook)}" maxlength="160" placeholder="Yangi filial: jamoa noldan yig'ilmoqda"></div>
     <div class="fld"><label>Vazifalar (har qatorda bittadan)</label><textarea id="fDu" rows="3">${esc((d.duties || []).join('\n'))}</textarea></div>
     <div class="fld"><label>Talablar (har qatorda bittadan)</label><textarea id="fRq" rows="3">${esc((d.requirements || []).join('\n'))}</textarea></div>
@@ -456,6 +476,26 @@ function form(v){
   $('fRo').onchange = syncT;
   $('fSh').onchange = syncT;
 
+  // ── Aniq joy (js/th-map.js): xaritani bosish, pinni surish, koordinata/havola qo'yish yoki manzil qidirish ──
+  let GEO = d.geo && d.geo.lat != null ? { lat: d.geo.lat, lng: d.geo.lng } : null, PK = null;
+  const showC = () => { $('fGc').value = GEO ? GEO.lat.toFixed(6) + ', ' + GEO.lng.toFixed(6) : ''; };
+  if (window.thMap) thMap.picker($('fGm'), GEO, p => { GEO = p; showC(); }).then(x => { PK = x; })
+    .catch(e => { $('fGm').outerHTML = `<div class="geo-hint">${esc(e.message)} — koordinatani qo'lda yozing</div>`; });
+  $('fGc').onchange = () => { const p = thMap.parse($('fGc').value); if (!p) { if ($('fGc').value.trim()) toast('Koordinata yoki havola tushunilmadi', 'error'); return; }
+    GEO = p; showC(); PK && PK.set(p.lat, p.lng); };
+  $('fGx').onclick = () => { GEO = null; showC(); PK && PK.clear(); };
+  $('fGs').onclick = async () => {
+    const q = $('fGa').value.trim(); if (!q) return toast('Manzilni yozing', 'error');
+    const b = $('fGs'); b.disabled = true;
+    try {
+      const r = await thMap.search(q + ', Toshkent');
+      $('fGr').innerHTML = r.length ? `<div class="geo-res">${r.map((x, i) => `<button type="button" data-gi="${i}">${esc(x.label)}</button>`).join('')}</div>`
+        : '<div class="geo-hint">Topilmadi — xaritada o\'zingiz bosing yoki Yandex/2GIS havolasini qo\'ying</div>';
+      $('fGr').querySelectorAll('[data-gi]').forEach(el => el.onclick = () => { const x = r[+el.dataset.gi]; GEO = { lat: x.lat, lng: x.lng }; showC(); PK && PK.set(x.lat, x.lng); $('fGr').innerHTML = ''; });
+    } catch (e) { toast(e.message, 'error'); }
+    b.disabled = false;
+  };
+
   // Ruscha maydonlar: [forma id, kalit, ro'yxatmi]
   const RU_F = [['rTi','title'],['rVn','venue'],['rLm','landmark'],['rHk','hook'],['rSc','schedule'],
     ['rDu','duties',1],['rRq','requirements',1],['rCo','conditions']];
@@ -487,6 +527,7 @@ function form(v){
       perks: [...document.querySelectorAll('[data-pk]:checked')].map(x => x.dataset.pk),
       venue: $('fVn').value.trim(), landmark: $('fLm').value.trim(), hook: $('fHk').value.trim(),
       duties: $('fDu').value, requirements: $('fRq').value,
+      geo: GEO ? { lat: GEO.lat, lng: GEO.lng, address: $('fGa').value.trim() } : null,
       ru: ruBody()
     };
     if (!v) body.clientId = $('fCl').value;

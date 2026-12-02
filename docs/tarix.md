@@ -2232,3 +2232,18 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   va eng katta, kunlik × 26, dollar hisobga olinmaydi — "3,9 dan 13 mln gacha" / "от 3,9 до 13 млн"), lavozimlar —
   yorliqlar oqimi, sig'guncha kichrayadi (cheklov yo'q), birinchi 3 tasi oq. Oynada "Lavozimlar" (har qatorda bittasi,
   bazadan to'ldiriladi) va "Oylik maosh" maydonlari. `.preview/post-umumiy-1x1.jpg`.
+
+## Vakansiyaning aniq joyi xaritada (2026-12-02)
+
+- Anas: "Karta bo'lishi kerak — nomzod bosib, kattaligini ko'rsin, aniq manzil". Ogohlantirildi: aniq nuqta nomzodni
+  to'g'ridan-to'g'ri ish beruvchiga olib boradi (kimlik qoidasi — routes/candidate.js); Anas "Aniq nuqta" ni tanladi.
+  Ish beruvchi NOMI baribir kontaktgacha yashirin.
+- `Vacancy.geo {lat,lng,address}`; `vacancy.cleanGeo` (O'zbekiston chegarasi, aks holda bo'sh), `geoOf`; `full` va
+  `forCandidate` beradi.
+- `public/js/th-map.js`: Leaflet 1.9.4 (cdnjs, kerak bo'lganda yuklanadi) + OSM qatlami; `picker` (panel: bosish,
+  pinni surish), `view`, `parse` (koordinata yoki Yandex/Google/2GIS havolasi), `search` (Nominatim), `links`.
+- Panel vakansiya formasi: "Aniq manzil — xaritada" (ko'cha/uy, qidirish, koordinata/havola, xarita).
+- Kabinet (profil.html): vakansiya sahifasida "Manzil" — kichik xarita -> to'liq ekran (barmoq bilan kattalashadi),
+  "Yandex/Google xaritada". Telegram "Orqaga" avval xaritani yopadi.
+- Bot: vakansiya kartasida (kanal havolasi, tayyor profil) "📍 Xaritada ko'rish" -> `vl:<id>` -> `tg.sendVenue`.
+- Test `geo.test.js` (329). `.preview/geo-1..3`. **Telegramda HALI SINALMAGAN.**

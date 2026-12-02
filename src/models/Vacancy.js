@@ -43,6 +43,13 @@ const VacancySchema = new mongoose.Schema({
   // o'xshardi. Hammasi ixtiyoriy: eski vakansiyalar o'zgarishsiz ishlaydi.
   venue:        { type: String, default: '' },   // joy tavsifi NOMSIZ: "Uyg'ur oshxonasi restorani, 3 filial"
   landmark:     { type: String, default: '' },   // mo'ljal: "Bodomzor metrosi yonida"
+  // Aniq joy xaritada (2026-12-02, Anas: "nomzod bosib, kattalashtirib aniq manzilni ko'rsin" — aniq nuqta,
+  // taxminiy hudud emas, uning qarori). Panelda xaritadan tanlanadi; nomzodga — kabinetda xarita, botda lokatsiya.
+  geo: {
+    lat:     { type: Number, default: null },
+    lng:     { type: Number, default: null },
+    address: { type: String, default: '' }       // ko'cha, uy: "Yusuf Xos Hojib ko'chasi, 62/2"
+  },
   salaryPeriod: { type: String, default: 'month' }, // month | day | shift — salaryFrom/To nimaga
   // uzs | usd — top lavozimlarda maosh dollarda aytiladi ("1000 $ dan", 2026-11-17).
   // usd vakansiya so'mli hisoblarga (bozor maoshi, moslik bali, maosh oralig'i) KIRMAYDI.

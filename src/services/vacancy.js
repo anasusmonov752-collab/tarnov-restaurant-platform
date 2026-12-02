@@ -97,6 +97,15 @@ function isStale(v) {
 // uchun YAGONA jadval (bu yerda eksport qolgan: vac.guessRole chaqiruvlari).
 
 /** Foydalanuvchi yuborgan ma'lumotni tozalaydi. */
+// { lat, lng, address } -> toza; O'zbekiston chegarasidan tashqari yoki noto'g'ri — bo'sh (xarita ko'rsatilmaydi)
+function cleanGeo(g) {
+  const lat = g && Number(g.lat), lng = g && Number(g.lng);
+  const ok = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 37 && lat <= 46 && lng >= 55 && lng <= 74;
+  return ok ? { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, address: String(g.address || '').trim().slice(0, 120) }
+    : { lat: null, lng: null, address: '' };
+}
+const geoOf = v => (v && v.geo && v.geo.lat != null && v.geo.lng != null ? { lat: v.geo.lat, lng: v.geo.lng, address: v.geo.address || '' } : null);
+
 function clean(b, prev = {}) {
   const num = (x, lo, hi) => {
     const n = parseInt(x, 10);
@@ -128,6 +137,8 @@ function clean(b, prev = {}) {
   if (b.venue !== undefined)      out.venue = String(b.venue).trim().slice(0, 80);
   if (b.landmark !== undefined)   out.landmark = String(b.landmark).trim().slice(0, 80);
   if (b.hook !== undefined)       out.hook = String(b.hook).trim().slice(0, 160);
+  // Xaritadagi nuqta: O'zbekiston chegarasida bo'lmasa (yoki null) — o'chiriladi
+  if (b.geo !== undefined) out.geo = cleanGeo(b.geo);
   if (b.salaryPeriod !== undefined) out.salaryPeriod = PERIODS.includes(b.salaryPeriod) ? b.salaryPeriod : 'month';
   if (b.payout !== undefined)     out.payout = PAYOUTS.includes(b.payout) ? b.payout : '';
   if (b.perks !== undefined) {
@@ -235,7 +246,7 @@ function full(v, extra = {}, lang) {
     schedule: v.schedule,
     // "Ovqat · Forma" — ma'lum so'zlar o'quvchi tilida (th-i18n.perksText)
     conditions: lang ? I18N.perksText(v.conditions, lang) : v.conditions,
-    venue: v.venue || '', landmark: v.landmark || '', hook: v.hook || '',
+    venue: v.venue || '', landmark: v.landmark || '', hook: v.hook || '', geo: geoOf(v),
     salaryPeriod: v.salaryPeriod || 'month', payout: v.payout || '', payoutText: payoutText(v, lang || 'uz'),
     perks: v.perks || [], perkLabels: perkLabels(v, lang || 'uz'),
     duties: v.duties || [], requirements: v.requirements || [],
@@ -278,6 +289,7 @@ function forCandidate(v, client, lang = 'uz') {
     employer: (client && client.showName && client.name) ? String(client.name) : '',
     venue: tx(v, 'venue', lang),
     landmark: tx(v, 'landmark', lang),
+    geo: geoOf(v),                                        // aniq nuqta (bo'lsa) — kabinetda xarita
     hook: tx(v, 'hook', lang),
     salaryText: salaryText(v, lang),
     payoutText: payoutText(v, lang),
@@ -374,6 +386,6 @@ async function fillRu(v) {
 // bot salomi, taklif matni — hammasi shu tartibda (ilgari salomda "Xostess", Mini App'da "Ofitsiant" birinchi edi)
 const byOpened = vs => vs.slice().sort((a, b) => (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)) || String(a.id).localeCompare(String(b.id)));
 
-module.exports = { byOpened, clean, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+module.exports = { byOpened, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

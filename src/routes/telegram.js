@@ -777,6 +777,8 @@ async function startSurvey(msg, chatId, ank, appBase) {
         T(L, 'ft.vKnown')
       ].join('\n').replace(/\n{3,}/g, '\n\n'), { parse_mode: 'HTML', reply_markup: { inline_keyboard: [
         [{ text: T(L, 'ft.vApply1'), callback_data: 'ft:ap:' + v.id }],
+        // Aniq joy bor bo'lsa — Telegram lokatsiyasi (o'zi kattalashtiriladi, yo'l topiladi)
+        ...(vac.geoOf(v) ? [[{ text: T(L, 'cb.mapBtn'), callback_data: 'vl:' + v.id }]] : []),
         [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }]
       ] } });
       track('view', { agencyId: v.agencyId, tgUserId, ref: v.id, channel: ank.channel || 'bot', name: msg.from && msg.from.first_name, isTest });
@@ -1104,6 +1106,19 @@ async function handleCallbackInner(cq, appBase, st) {
     if (r && r.ok && msgId) {
       await tg.editMessageText(token, chatId, msgId, (cq.message.text || '') + '\n\n✅ ' + r.edit).catch(() => {});
     }
+    return;
+  }
+
+  // ── Vakansiyaning aniq joyi: Telegram lokatsiyasi (2026-12-02) — ish beruvchi NOMI yo'q, faqat lavozim va manzil ──
+  if (data.startsWith('vl:')) {
+    const v = await Vacancy.findOne({ id: data.slice(3), status: 'open' }).lean();
+    const g = vac.geoOf(v);
+    const cand = await Candidate.findOne({ tgChatId: chatId }, 'lang tgLang').lean();
+    const L = I18N.resolve(cand && cand.lang, (cand && cand.tgLang) || (cq.from && cq.from.language_code));
+    if (!g) return done(T(L, 'bot.stale'), true);
+    await done('');
+    await tg.sendVenue(token, chatId, { lat: g.lat, lng: g.lng, title: vac.titleFor(v, L),
+      address: [g.address, vac.tx(v, 'landmark', L)].filter(Boolean).join(' · ') || I18N.place(v.location, L) || 'Toshkent' }).catch(e => console.error('[TG] sendVenue:', e.message));
     return;
   }
 

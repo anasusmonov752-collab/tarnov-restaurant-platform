@@ -9,6 +9,7 @@
 <script src="/js/th-i18n.js?v=33"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
+<script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
 <style>
 /* Ranglar — dizayn tizimidan (css/th.css); kunduz/tun Telegram'dan (applyTheme).
    Brend (ko'k) ikkala rejimda o'zimizniki — Telegram ranglari olinmaydi. */
@@ -519,6 +520,21 @@ body.vp-lock{overflow:hidden}
 .vp-facts span{display:block;font-size:12px;color:var(--muted);font-weight:600}
 .vp-facts b{display:block;font-size:15px;font-weight:700;margin-top:3px;line-height:1.3;word-break:break-word}
 .vp-sec{background:var(--card);border-radius:18px;padding:15px 16px;margin-bottom:12px}
+/* Aniq joy xaritada (2026-12-02): kichik ko'rinish -> to'liq ekran */
+.vp-map{position:relative;display:block;width:100%;height:170px;border:none;padding:0;border-radius:14px;overflow:hidden;background:#E8EEF6;cursor:pointer}
+.vp-map #vpMapIn{position:absolute;inset:0;pointer-events:none}
+.vp-map-cta{position:absolute;right:10px;top:10px;z-index:500;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.vp-addr{font-size:14.5px;color:var(--ink);margin-top:10px;line-height:1.4}
+.vp-mapl{display:flex;gap:8px;margin-top:10px}
+.vp-mapl button{flex:1;padding:10px;border:none;border-radius:12px;background:var(--th-brand-soft,#EEF4FF);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mapfs{position:fixed;inset:0;z-index:80;background:#E8EEF6;visibility:hidden;opacity:0;transition:opacity .2s}
+.mapfs.on{visibility:visible;opacity:1}
+.mapfs #mapFsIn{position:absolute;inset:0}
+.mapfs-x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:1100;width:42px;height:42px;border-radius:50%;border:none;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.mapfs-x svg{width:22px;height:22px}
+.mapfs-f{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:600;display:flex;gap:8px}
+.mapfs-f .btn{flex:1;width:auto;background:#fff;color:var(--blue);box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.thm-pin{background:none;border:none}
 .vp-sec h3{font-size:17px;font-weight:var(--th-fw-h);letter-spacing:calc(-.2px * var(--th-lsk));margin-bottom:10px}
 .vp-ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
 .vp-ul li{display:flex;gap:10px;font-size:15px;line-height:1.45}
@@ -822,6 +838,13 @@ body.vp-lock{overflow:hidden}
   </div>
   <div class="vp-b" id="vpBody"></div>
   <div class="vp-f"><button class="btn" id="vpAp" data-t="cb.apply">Ariza berish</button></div>
+</div>
+
+<!-- Vakansiya joyi — to'liq ekranli xarita (openMapFs): barmoq bilan kattalashtiriladi -->
+<div class="mapfs" id="mapFs" aria-hidden="true">
+  <div id="mapFsIn"></div>
+  <button class="mapfs-x" id="mapFsX" data-tal="cb.back" aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  <div class="mapfs-f"><button class="btn s" id="mapFsY" data-t="cb.mapY">Yandex xaritada</button><button class="btn s" id="mapFsG" data-t="cb.mapG">Google xaritada</button></div>
 </div>
 
 <div class="sheet" id="sheet">
@@ -1534,6 +1557,10 @@ function vacPageHtml(v){
     </div>
     ${v.hook ? `<div class="vp-hook">${esc(v.hook)}</div>` : ''}
     ${facts.length ? `<div class="vp-facts">${facts.map(([k, val]) => `<div><span>${esc(t(k))}</span><b>${esc(val)}</b></div>`).join('')}</div>` : ''}
+    ${v.geo ? `<div class="vp-sec"><h3>${esc(t('cb.addr'))}</h3>
+      <button type="button" class="vp-map" id="vpMap" aria-label="${esc(t('cb.mapBig'))}"><div id="vpMapIn"></div><span class="vp-map-cta">${esc(t('cb.mapBig'))}</span></button>
+      ${[v.geo.address, v.landmark].filter(Boolean).length ? `<p class="vp-addr">${esc([v.geo.address, v.landmark].filter(Boolean).join(' · '))}</p>` : ''}
+      <div class="vp-mapl"><button type="button" data-ml="yandex">${esc(t('cb.mapY'))}</button><button type="button" data-ml="google">${esc(t('cb.mapG'))}</button></div></div>` : ''}
     ${(v.duties || []).length ? `<div class="vp-sec"><h3>${esc(t('cb.duties'))}</h3>${list(v.duties, true)}</div>` : ''}
     ${(v.requirements || []).length ? `<div class="vp-sec"><h3>${esc(t('cb.reqs'))}</h3>${list(v.requirements)}</div>` : ''}
     ${pk.chips.length ? `<div class="vp-sec"><h3>${esc(t('cb.perks'))}</h3><div class="vp-chips">${pk.chips.map(p => `<span>${esc(p)}</span>`).join('')}</div></div>` : ''}
@@ -1562,8 +1589,36 @@ function showJob(v){
   $('vpBody').scrollTop = 0;
   document.body.classList.add('vp-lock');
   syncBack();
+  if (v.geo) wireVacMap(v.geo);
+}
+// ── Aniq joy xaritada (js/th-map.js, 2026-12-02): sahifada kichik ko'rinish; bosilsa — to'liq ekran,
+// barmoq bilan kattalashtiriladi; Yandex/Google xaritada ochish (yo'l topish) ──
+function openOut(u){ try { TG && TG.openLink ? TG.openLink(u) : window.open(u, '_blank'); } catch(e){ location.href = u; } }
+function wireVacMap(g){
+  const L = window.thMap ? thMap.links(g) : null;
+  $('vpBody').querySelectorAll('[data-ml]').forEach(b => b.onclick = () => L && openOut(L[b.dataset.ml]));
+  if (!window.thMap) { const m = $('vpMap'); if (m) m.remove(); return; }
+  thMap.view($('vpMapIn'), g).catch(() => { const m = $('vpMap'); if (m) m.remove(); });
+  $('vpMap').onclick = () => openMapFs(g);
+}
+let MAP_FS = null;
+function openMapFs(g){
+  $('mapFs').classList.add('on'); $('mapFs').setAttribute('aria-hidden', 'false');
+  const L = thMap.links(g);
+  $('mapFsY').onclick = () => openOut(L.yandex);
+  $('mapFsG').onclick = () => openOut(L.google);
+  if (MAP_FS) { MAP_FS.remove(); MAP_FS = null; }
+  $('mapFsIn').innerHTML = '';
+  thMap.view($('mapFsIn'), g, { interactive: true, zoom: 17 }).then(m => { MAP_FS = m; }).catch(() => closeMapFs());
+  syncBack();
+}
+function closeMapFs(){
+  $('mapFs').classList.remove('on'); $('mapFs').setAttribute('aria-hidden', 'true');
+  if (MAP_FS) { MAP_FS.remove(); MAP_FS = null; }
+  syncBack();
 }
 function closeJob(){
+  if ($('mapFs').classList.contains('on')) closeMapFs();
   $('vp').classList.remove('on');
   $('vp').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('vp-lock');
@@ -1575,10 +1630,11 @@ function syncBack(){
     if (!TG || !TG.BackButton || !(TG.isVersionAtLeast && TG.isVersionAtLeast('6.1'))) return;
     // + ish o'rinlarining 2-qavati (lavozim ichi): "Orqaga" lavozim kartalariga qaytaradi
     const inList = !$('vJ').classList.contains('hide') && typeof jobsInList === 'function' && jobsInList();
-    if ($('sheet').classList.contains('on') || $('vp').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
+    if ($('sheet').classList.contains('on') || $('vp').classList.contains('on') || $('mapFs').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
   } catch(e){}
 }
 function onBack(){
+  if ($('mapFs').classList.contains('on')) { closeMapFs(); return; }      // to'liq ekranli xarita — eng ustida
   if ($('sheet').classList.contains('on')) { if (shBack) shBack(); else closeSheet(); return; }
   if ($('vp').classList.contains('on')) { closeJob(); return; }
   if (!$('vJ').classList.contains('hide') && jobsInList()) jobsGoHome();
@@ -1586,6 +1642,7 @@ function onBack(){
 try { TG && TG.BackButton && TG.BackButton.onClick(onBack); } catch(e){}
 new MutationObserver(syncBack).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
 $('vpBack').onclick = closeJob;
+$('mapFsX').onclick = closeMapFs;
 $('vpBody').addEventListener('scroll', () => $('vp').classList.toggle('scrolled', $('vpBody').scrollTop > 90), { passive: true });
 // Havola bilan to'g'ridan-to'g'ri vakansiya: profil.html#v=<id> (bot xabarlari uchun)
 let OPEN_VAC = (location.hash.match(/^#v=([0-9a-f-]{36})$/) || [])[1] || null;

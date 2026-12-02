@@ -921,7 +921,57 @@
     });
   }
 
-  const STYLE_FN = { afisha, chipta, blok, chat };
+  // ── 5. UMUMIY — "lavozimlar devori" (2026-12-02, Anas: "manba post uchun rasm umumiy bo'lsin: vakansiyalar har xil
+  // ish beruvchilardan, oylik har xil — yozmaylik"). Kompaniya nomi va maosh YO'Q. Raqamlar bazadan: nechta ish
+  // beruvchi, nechta vakansiya, har lavozimga nechta. Lavozimlar katta harfda, navbatma-navbat to'liq va konturli —
+  // plakat kabi; videoda qatorlar o'ngdan kirib keladi.
+  function umumiy(ctx, d, F, A) {
+    const P = PAD, NAVY = ['#0B1E47', '#071434', '#040B20'], GOLD = '#FFC53D', SUB = '#BFD0EE', MUTE = '#7F96C2';
+    let g = ctx.createLinearGradient(760, 0, 300, H);
+    g.addColorStop(0, NAVY[0]); g.addColorStop(.5, NAVY[1]); g.addColorStop(1, NAVY[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W - 60, 260, 0, W - 60, 260, 640);
+    g.addColorStop(0, 'rgba(47,139,255,.30)'); g.addColorStop(1, 'rgba(47,139,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 1000);
+    // Brend va shahar
+    wordmark(ctx, F, P, 128, 60, '#fff', '#6FAEFF');
+    ctx.font = F(600, 26); ctx.letterSpacing = '1px';
+    const cw = ctx.measureText(d.city).width + 44;
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(ctx, W - P - cw, 130, cw, 56, 28); ctx.fill();
+    put(ctx, d.city, W - P - cw + 22, 159, F(600, 26), '#fff', { ls: 1, base: 'middle' });
+    // Sarlavha va raqamlar
+    let y = heads(ctx, d, F, A, { y: 262, maxS: 150, ink: '#fff', accent: GOLD, lh: .92 });
+    A.show(A.at(.55, .5), { dy: 30 }, () => { if (d.sub) fitPut(ctx, d.sub, P, y + 58, F, 600, 38, W - P * 2, SUB, -0.005); });
+    y += 120;
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(P, y, W - P * 2, 2);
+    // Devor: CTA'dan yuqoridagi joyga sig'adigan qatorlar (sig'masa — shrift kichrayadi, ko'pi bilan 7 qator)
+    const roles = d.roles || [], top = y + 34, bottom = CTA_Y - 160 - 60;
+    const more = Math.max(0, roles.length - 7), list = roles.slice(0, more ? 6 : 7);
+    const rows = list.length + (more ? 1 : 0);
+    const rh = Math.min(132, (bottom - top) / Math.max(rows, 1)), fs = Math.round(rh * .78);
+    list.forEach((r, i) => {
+      const ly = top + rh * i + fs * .86;
+      A.show(A.at(.8 + i * .13, .55), { dx: 160 }, () => {
+        const cnt = String(r.n), maxW = W - P * 2 - 130;
+        // Konturli qatorda harflar orasi ochiqroq — chiziqlar bir-birining ustiga tushmasin
+        const ls = i % 2 ? 0.01 : -0.035;
+        const s = fit(ctx, r.role, F(800, '{s}'), fs, maxW, ls);
+        ctx.font = F(800, s); ctx.letterSpacing = (ls * s) + 'px';
+        if (i % 2) { ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = Math.max(2, s / 44); ctx.lineJoin = 'round'; ctx.strokeText(r.role, P, ly); }
+        else { ctx.fillStyle = i === 0 ? GOLD : '#fff'; ctx.fillText(r.role, P, ly); }
+        ctx.letterSpacing = '0px';
+        // Shu lavozimga nechta vakansiya — o'ngda, kichik
+        put(ctx, cnt, W - P, ly - s * .34, F(800, Math.round(fs * .42)), i === 0 ? GOLD : '#fff', { align: 'right' });
+        put(ctx, r.w || '', W - P, ly - s * .34 + Math.round(fs * .30), F(600, Math.round(fs * .2)), MUTE, { align: 'right' });
+      });
+    });
+    if (more) A.show(A.at(.8 + list.length * .13, .5), { dx: 160 }, () =>
+      put(ctx, d.moreTxt, P, top + rh * list.length + fs * .62, F(700, Math.round(fs * .46)), SUB, { ls: -0.5 }));
+    // CTA (klassik bilan bir xil oq blok)
+    A.show(A.at(2.5, .55), { dy: 140 }, () => cta(ctx, d, F, A.t, A.live, THEMES.tungi));
+  }
+
+  const STYLE_FN = { afisha, chipta, blok, chat, umumiy };
 
   // ── Video: 1080×1920, ~9 s, brauzerning o'zi yozadi (MediaRecorder) ──
   // Server va tashqi kutubxona yo'q. Chrome 126+ va Safari — MP4 (H.264) — Telegram va
@@ -987,5 +1037,28 @@
     return { blob: new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', mp4 };
   }
 
-  window.thStory = { render, renderVideo, videoType, paint, fromVacancies, money, TXT, THEMES, STYLES, LIB, photoGroup, photoUrl, loadPhoto, W, H, VIDEO_SECONDS };
+  // ── Umumiy post: HAMMA ish beruvchilarning ochiq vakansiyalaridan (nom va maoshsiz) ──
+  // Lavozim — vakansiya nomining asosiy qismi ("Xostess (lounge...)" -> "Xostess"), bir xillari birlashadi; soni bazadan.
+  const ALL_TXT = {
+    uz: { lines: ['Toshkentda', '*ish bor*'], sub: (e, v) => `${e} ta ish beruvchi · ${v} ta vakansiya`, vw: n => 'vakansiya',
+      more: n => `+ yana ${n} ta lavozim`, cta: 'Rezyume shart emas · ariza — 2 daqiqa' },
+    ru: { lines: ['В Ташкенте', '*есть работа*'], sub: (e, v) => `Работодателей: ${e} · вакансий: ${v}`, vw: n => (n % 10 === 1 && n % 100 !== 11 ? 'вакансия' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'вакансии' : 'вакансий'),
+      more: n => `+ ещё должностей: ${n}`, cta: 'Без резюме · отклик — 2 минуты' }
+  };
+  function fromAll(rows, { lang = 'uz' } = {}) {
+    const T = TXT[lang] || TXT.uz, A2 = ALL_TXT[lang] || ALL_TXT.uz;
+    const by = {};
+    rows.forEach(v => {
+      const role = cap(mainTitle((lang === 'ru' && v.ru && v.ru.title) || v.title).replace(/\s*[,—–].*$/, '').trim());
+      if (!role) return;
+      const k = role.toLowerCase();
+      (by[k] = by[k] || { role, n: 0 }).n++;
+    });
+    const roles = Object.values(by).sort((a, b) => b.n - a.n || a.role.localeCompare(b.role)).map(x => Object.assign(x, { w: A2.vw(x.n) }));
+    const emp = new Set(rows.map(v => v.clientId).filter(Boolean)).size;
+    return { lang, style: 'umumiy', lines: A2.lines.slice(), sub: A2.sub(emp, rows.length), roles,
+      moreTxt: A2.more(Math.max(0, roles.length - 6)), cta: A2.cta, city: T.city, bot: 'TalentHubUzBot', tiles: [], loc: '', emp, vac: rows.length };
+  }
+
+  window.thStory = { render, renderVideo, videoType, paint, fromVacancies, fromAll, money, TXT, THEMES, STYLES, LIB, photoGroup, photoUrl, loadPhoto, W, H, VIDEO_SECONDS };
 })();

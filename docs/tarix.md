@@ -2215,3 +2215,14 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   (ochdimi, N/M), qaror (suhbatga / kerak emas). Panel `/tashqi.html` kartasida chiziq (`leadStepsHtml`).
 - Yo'lda topildi: `/leads` `credits` ni o'qimasdi — kartada "balans 0" ko'rinardi. Tuzatildi.
 - Test `leadtest` (326). **Telegramda HALI SINALMAGAN.**
+- **Jonli: 6fe2258** (qadamlar analitikasi; `/api/ma/lead/offers` himoyalangan — 401). Telegramda HALI SINALMAGAN.
+
+## Umumiy story — "lavozimlar devori" (2026-12-02)
+
+- Anas: manba post uchun rasm umumiy bo'lsin — vakansiyalar har xil ish beruvchilardan, oylik har xil, yozmaylik; kreativroq.
+- Story oynasida (vakansiyalar.html) "Mijoz" ro'yxatida birinchi va standart: **"Hamma ish beruvchilar"** (`byCl['*']`).
+  Bu rejimda uslub/rang/maosh/nom/filial/lavozim qo'shish yashiriladi; `thStory.fromAll` — lavozimlar (nomning asosiy
+  qismi, bir xillari birlashadi, soni bazadan), ish beruvchilar va vakansiyalar soni.
+- Yangi uslub `umumiy` (th-story.js): to'q ko'k fon, "Toshkentda / *ish bor*", raqamlar qatori, lavozimlar katta harfda
+  navbatma-navbat to'liq/konturli (birinchisi oltin), o'ngda har lavozimga nechta vakansiya, "+ yana N ta lavozim",
+  klassik CTA. Videoda qatorlar o'ngdan kiradi. `.preview/story-umumiy.jpg`.

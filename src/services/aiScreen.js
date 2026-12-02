@@ -188,43 +188,81 @@ function settle(r = {}, F = {}, V = {}) {
   return out;
 }
 
-/** Bitta nomzodning baholanmagan ochiq arizalari — bitta AI chaqiruvi. @returns baholangan arizalar soni */
-async function screenCandidate(agencyId, candidateId, { force = false } = {}) {
+// Nomzodning baholanadigan ochiq arizalari + faktlar (AI ham, lokal baholash ham shu bir xil faktlarni ko'radi)
+async function loadFor(agencyId, candidateId, { force = false } = {}) {
   const q = { agencyId, candidateId, state: { $in: OPEN }, 'ai.actedAt': null };
   if (!force) q['ai.at'] = null;
   const apps = await Application.find(q).lean();
-  if (!apps.length) return 0;
+  if (!apps.length) return null;
   const [c, vs] = await Promise.all([
     Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean(),
     Vacancy.find({ agencyId, id: { $in: apps.map(a => a.vacancyId) } }).lean()
   ]);
   const VB = Object.fromEntries(vs.map(v => [v.id, v]));
-  const list = apps.filter(a => VB[a.vacancyId] && VB[a.vacancyId].status !== 'closed');
-  if (!c || !list.length) return 0;
-  const F = candFacts(c);
-  const VF = list.map(a => vacFacts(VB[a.vacancyId], a));
-  let res;
-  try {
-    res = await ai.complete({ system: SYSTEM, json: true, schema: SCHEMA, tier: 'smart', maxTokens: 400 + 450 * list.length,
-      restaurantId: agencyId,
-      messages: [{ role: 'user', content: JSON.stringify({ candidate: F, applications: VF }) }] });
-  } catch (e) {
-    await Application.updateMany({ _id: { $in: list.map(a => a._id) } }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': cut(e.message, 200) } });
-    throw e;
-  }
-  const items = Array.isArray(res && res.items) ? res.items : [];
+  const list = apps.filter(a => VB[a.vacancyId] && VB[a.vacancyId].status !== 'closed' && VB[a.vacancyId].listed !== false);
+  if (!c || !list.length) return null;
+  return { c, list, F: candFacts(c), VF: list.map(a => vacFacts(VB[a.vacancyId], a)) };
+}
+
+// Baholash natijasini faktlar bilan tekshirib (settle) yozadi. by: 'gemini' | 'claude' — kim baholagani
+async function saveResults({ list, F, VF }, items, by) {
   const now = new Date();
   let n = 0;
   for (const [i, a] of list.entries()) {
-    const r = items.find(x => x && x.appId === a.id);
-    if (!r) { await Application.updateOne({ _id: a._id }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': 'AI javobida ariza yo\'q' } }); continue; }
+    const r = (items || []).find(x => x && x.appId === a.id);
+    if (!r) { await Application.updateOne({ _id: a._id }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': 'Javobda ariza yo\'q' } }); continue; }
     const s = settle(r, F, VF[i]);
     // HR qarori (final) qayta baholashda saqlanadi
     await Application.updateOne({ _id: a._id, 'ai.actedAt': null }, { $set: {
       'ai.score': s.score, 'ai.decision': s.decision, 'ai.reason': s.reason, 'ai.reqIdx': s.reqIdx,
       'ai.exp': s.exp, 'ai.sched': s.sched, 'ai.reqs': s.reqs, 'ai.summary': s.summary, 'ai.guard': s.guard,
-      'ai.at': now, 'ai.ver': VER, 'ai.err': '' } });
+      'ai.at': now, 'ai.ver': VER, 'ai.err': '', 'ai.by': by } });
     n++;
+  }
+  return n;
+}
+
+/** Bitta nomzodning baholanmagan ochiq arizalari — bitta AI chaqiruvi. @returns baholangan arizalar soni */
+async function screenCandidate(agencyId, candidateId, { force = false } = {}) {
+  const L = await loadFor(agencyId, candidateId, { force });
+  if (!L) return 0;
+  let res;
+  try {
+    res = await ai.complete({ system: SYSTEM, json: true, schema: SCHEMA, tier: 'smart', maxTokens: 400 + 450 * L.list.length,
+      restaurantId: agencyId,
+      messages: [{ role: 'user', content: JSON.stringify({ candidate: L.F, applications: L.VF }) }] });
+  } catch (e) {
+    await Application.updateMany({ _id: { $in: L.list.map(a => a._id) } }, { $inc: { 'ai.tries': 1 }, $set: { 'ai.err': cut(e.message, 200) } });
+    throw e;
+  }
+  return saveResults(L, Array.isArray(res && res.items) ? res.items : [], 'gemini');
+}
+
+// ── Lokal baholash (2026-12-02, Anas: "API ulamaymiz, sen o'zing baholayverasan") ──
+// Claude Code (Anasning Max tarifi) panel API orqali: /api/screen/facts — navbatdagi nomzodlar faktlari (AI ko'radigan
+// aynan shu JSON), /api/screen/score — ballar. Qaror va faktga ziddiyat tekshiruvi (settle) server tomonida bir xil.
+async function pendingIds(agencyId, limit) {
+  const openV = await Vacancy.find({ agencyId, status: { $ne: 'closed' }, listed: { $ne: false } }, 'id').lean();
+  const pend = await Application.find({ agencyId, state: { $in: OPEN }, 'ai.at': null, 'ai.actedAt': null,
+    vacancyId: { $in: openV.map(v => v.id) } }, 'candidateId').sort({ createdAt: 1 }).limit(limit * 8).lean();
+  return [...new Set(pend.map(a => a.candidateId))].slice(0, limit);
+}
+async function pendingFacts(agencyId, { limit = 10 } = {}) {
+  const out = [];
+  for (const cid of await pendingIds(agencyId, limit)) {
+    const L = await loadFor(agencyId, cid);
+    if (L) out.push({ candidateId: cid, name: L.c.fullName || '', candidate: L.F, applications: L.VF });
+  }
+  return out;
+}
+async function saveScores(agencyId, items, { by = 'claude' } = {}) {
+  const byCand = {};
+  const apps = await Application.find({ agencyId, id: { $in: (items || []).map(x => String(x.appId)) } }, 'id candidateId').lean();
+  apps.forEach(a => { (byCand[a.candidateId] = byCand[a.candidateId] || []).push(a.id); });
+  let n = 0;
+  for (const cid of Object.keys(byCand)) {
+    const L = await loadFor(agencyId, cid, { force: true });
+    if (L) n += await saveResults(L, items, by);
   }
   return n;
 }
@@ -324,7 +362,7 @@ async function tick({ perTick = 4 } = {}) {
   busy = true;
   try {
     const Restaurant = require('../models/Restaurant');
-    const ags = await Restaurant.find({ kind: 'agency' }, 'id aiScreenAuto aiScreenAutoAt').lean();
+    const ags = await Restaurant.find({ kind: 'agency' }, 'id aiScreenAuto aiScreenAutoAt aiScreenLocal').lean();
     const out = { screened: 0, acted: 0 };
     for (const ag of ags) {
       // Yashirilgan (listed:false) vakansiya — yopilishi kutilmoqda, AI kvotasi unga sarflanmaydi
@@ -334,7 +372,8 @@ async function tick({ perTick = 4 } = {}) {
         'ai.tries': { $not: { $gte: MAX_TRIES } },
         'ai.actedAt': null, vacancyId: { $in: openV.map(v => v.id) },
         createdAt: { $lte: new Date(Date.now() - WAIT_MIN * 60e3) } }, 'candidateId').sort({ createdAt: 1 }).limit(80).lean();
-      const cids = [...new Set(pend.map(a => a.candidateId))].slice(0, perTick);
+      // Lokal rejim (Restaurant.aiScreenLocal): baholashni Claude Code qiladi — Gemini chaqirilmaydi
+      const cids = ag.aiScreenLocal ? [] : [...new Set(pend.map(a => a.candidateId))].slice(0, perTick);
       for (const cid of cids) {
         try { out.screened += await screenCandidate(ag.id, cid); }
         catch (e) { console.error('[AIS] baholash:', e.message); if (ai.isBusy(e)) break; }
@@ -353,5 +392,5 @@ async function tick({ perTick = 4 } = {}) {
   } finally { busy = false; }
 }
 
-module.exports = { tick, screenCandidate, act, settle, candFacts, vacFacts, studyOf, needsExp, effective,
+module.exports = { tick, screenCandidate, pendingFacts, saveScores, act, settle, candFacts, vacFacts, studyOf, needsExp, effective,
   SYSTEM, SCHEMA, PASS, RESERVE, REASONS, VER };

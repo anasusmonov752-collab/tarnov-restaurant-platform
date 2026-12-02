@@ -50,7 +50,7 @@ router.get('/', guard, asyncHandler(async (req, res) => {
       at: a.createdAt, contacted: !!a.contactedAt, test: !!a.isTest,
       ai: a.ai && a.ai.at ? { score: a.ai.score, decision: a.ai.decision, final: a.ai.final || '', reason: a.ai.reason, reqIdx: a.ai.reqIdx,
         req: a.ai.reqIdx >= 0 ? (v.requirements || [])[a.ai.reqIdx] || '' : '',
-        exp: a.ai.exp, sched: a.ai.sched, reqs: a.ai.reqs, summary: a.ai.summary, guard: a.ai.guard, at: a.ai.at } : null,
+        exp: a.ai.exp, sched: a.ai.sched, reqs: a.ai.reqs, summary: a.ai.summary, guard: a.ai.guard, at: a.ai.at, by: a.ai.by || '' } : null,
       err: (a.ai && a.ai.err) || '' });
   }
   const ag = await Restaurant.findOne({ id: agencyId }, 'aiScreenAuto aiScreenAutoAt').lean();
@@ -115,6 +115,22 @@ router.post('/run', guard, asyncHandler(async (req, res) => {
     reset = r.modifiedCount || 0;
   }
   res.json(Object.assign({ reset }, await scr.tick({ perTick: 8 })));
+}));
+
+// Lokal baholash (Claude Code): navbatdagi nomzodlar faktlari — AI ko'radigan aynan shu JSON
+router.get('/facts', guard, asyncHandler(async (req, res) => {
+  res.json({ items: await scr.pendingFacts(req.user.restaurantId, { limit: Math.min(30, +req.query.limit || 10) }) });
+}));
+// { items: [{ appId, score, exp, sched, reqs, reason, reqIdx, dataGap, summary }] } — settle bilan tekshirib yoziladi
+router.post('/score', guard, asyncHandler(async (req, res) => {
+  const items = Array.isArray(req.body && req.body.items) ? req.body.items.slice(0, 200) : [];
+  res.json({ ok: true, saved: await scr.saveScores(req.user.restaurantId, items, { by: 'claude' }) });
+}));
+// { local:true } — Gemini baholamaydi, Claude Code baholaydi
+router.post('/mode', guard, asyncHandler(async (req, res) => {
+  const local = !!(req.body && req.body.local === true);
+  await Restaurant.updateOne({ id: req.user.restaurantId }, { $set: { aiScreenLocal: local } });
+  res.json({ ok: true, local });
 }));
 
 // Avtomatik bajarish: { on } — yoqilgan vaqtdan keyin baholanganlar o'zi bajariladi

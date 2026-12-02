@@ -161,3 +161,26 @@ test('AI sxemasi: bo\'sh enum qiymati yo\'q (Gemini 400 beradi)', () => {
   const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.enum)) assert.ok(o.enum.every(x => x !== ''), JSON.stringify(o.enum)); Object.values(o).forEach(walk); };
   walk(scr().SCHEMA);
 });
+
+test('lokal baholash: faktlar navbati, ball settle bilan tekshiriladi; lokal rejimda Gemini chaqirilmaydi', async () => {
+  await M.Application.create({ id: 'L1', agencyId: A, clientId: 'cT', candidateId: 'k1', vacancyId: 'vS' }).catch(() => {});
+  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Lola', role: 'xostess', tgChatId: '509', shift: 'kechki' });
+  await M.Application.create({ id: 'L9', agencyId: A, clientId: 'cT', candidateId: 'k9', vacancyId: 'vT', createdAt: new Date(Date.now() - 3600e3) });
+  const f = await scr().pendingFacts(A, { limit: 10 });
+  const k9 = f.find(x => x.candidateId === 'k9');
+  assert.ok(k9, 'k9 navbatda');
+  assert.equal(k9.applications[0].appId, 'L9');
+  assert.equal(k9.applications[0].experienceRequired, false);
+  // Vakansiya tajriba so'ramaydi — "exp" sababi bilan rad -> review (server tekshiruvi)
+  const n = await scr().saveScores(A, [{ appId: 'L9', score: 3, exp: { v: 'none', note: 'tajribasiz' }, sched: { v: 'ok', note: 'kechki' },
+    reqs: { v: 'ok', note: '' }, reason: 'exp', reqIdx: -1, dataGap: false, summary: 'x' }]);
+  assert.equal(n, 1);
+  const a = await M.Application.findOne({ id: 'L9' }).lean();
+  assert.equal(a.ai.decision, 'review'); assert.equal(a.ai.by, 'claude');
+  await M.Restaurant.updateOne({ id: A }, { $set: { aiScreenLocal: true } });
+  await M.Application.updateOne({ id: 'L9' }, { $set: { 'ai.at': null } });
+  aiCalls = 0;
+  await scr().tick();
+  assert.equal(aiCalls, 0, 'lokal rejim — AI chaqirilmaydi');
+  await M.Restaurant.updateOne({ id: A }, { $set: { aiScreenLocal: false } });
+});

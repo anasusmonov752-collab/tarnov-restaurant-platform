@@ -73,6 +73,7 @@ const ApplicationSchema = new mongoose.Schema({
     finalBy:  { type: String, default: '' },
     at:       { type: Date, default: null },
     ver:      { type: Number, default: 0 },
+    by:       { type: String, default: '' },      // gemini | claude (lokal baholash, Claude Code)
     tries:    { type: Number, default: 0 },
     err:      { type: String, default: '' },
     actedAt:  { type: Date, default: null },

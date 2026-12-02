@@ -409,7 +409,9 @@ const RestaurantSchema = new mongoose.Schema({
   // AI saralash (services/aiScreen): baholash har doim ishlaydi; auto — qarorni (mijozga / zaxira / rad + nomzodga
   // xabar) o'zi bajaradi. Standart o'chiq: Anas birinchi to'plamni ko'rib tasdiqlagach yoqiladi (2026-12-02)
   aiScreenAuto: { type: Boolean, default: false },
-  aiScreenAutoAt: { type: Date, default: null },   // yoqilgan vaqt — undan oldin baholanganlar o'zi bajarilmaydi
+  aiScreenAutoAt: { type: Date, default: null },
+  // Lokal baholash: arizalarni Claude Code (Anasning Max tarifi) baholaydi, server Gemini'ni chaqirmaydi (2026-12-02)
+  aiScreenLocal: { type: Boolean, default: false },   // yoqilgan vaqt — undan oldin baholanganlar o'zi bajarilmaydi
   location: { type: String, default: '', trim: true },
   active: { type: Boolean, default: true },
   plan: { type: String, default: 'basic', enum: ['basic', 'pro', 'enterprise'] },

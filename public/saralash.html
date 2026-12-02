@@ -47,7 +47,7 @@ button,select{font-family:inherit;color:inherit}
 .tab.on{color:var(--ink);border-bottom-color:var(--ink)}
 .tab.on b{background:var(--ink);color:#fff}
 .tabs .sp{flex:1}
-.vsel{margin-bottom:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;max-width:300px}
+.vsel{margin-bottom:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;max-width:260px;min-width:0;flex-shrink:1}
 
 .work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr)}
 .list{min-height:0;overflow-y:auto;background:var(--card);border-right:1px solid var(--line)}
@@ -151,6 +151,20 @@ h3{font-size:15px;font-weight:650;margin:34px 0 12px}
 .rw{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2);cursor:pointer;font-size:14px}
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;display:none;z-index:60}
 
+.tabs{scrollbar-width:none} .tabs::-webkit-scrollbar{display:none}
+.work{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}
+.pane{container-type:inline-size}
+.dec-h .what{min-width:180px}
+/* O'ng panel tor bo'lsa (kichik noutbuk, menyu ochiq) — bloklar ustma-ust */
+@container (max-width:680px){
+  .pin{padding:22px 20px 120px}
+  .ph{flex-wrap:wrap;gap:16px} .ph .av{width:64px;height:64px}
+  .ph .btns{margin-left:0;width:100%}
+  .dec-h{flex-wrap:wrap} .seg{width:100%} .seg button{flex:1;padding:9px 4px}
+  .crit{grid-template-columns:96px 1fr} .crit > div{padding:10px 14px}
+  .kv{grid-template-columns:1fr} .kv .k{border-bottom:0;padding-bottom:0}
+  .job{grid-template-columns:1fr} .job .d{text-align:left}
+}
 @media (max-width:900px){
   .work{grid-template-columns:1fr}
   .pane{display:none}

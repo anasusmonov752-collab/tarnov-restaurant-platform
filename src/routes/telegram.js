@@ -193,6 +193,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         cl.tgLang      = (msg.from && msg.from.language_code) || '';
         cl.tgLinkToken = '';                    // bir martalik
         cl.lastSeenAt  = new Date();
+        if (vac.isManaged(cl) && !(cl.lead && cl.lead.linkedAt)) cl.set('lead.linkedAt', new Date());   // panel qadamlari
         if (cl.status === 'pending') cl.status = 'active';
         await cl.save();
         const lang = langOf(cl, msg.from);

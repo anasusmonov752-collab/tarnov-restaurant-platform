@@ -66,6 +66,15 @@ const ClientSchema = new mongoose.Schema({
   // Eski yozuvlar uchun — services/vacancy.isManaged (note "Tashqi manba" bo'yicha ham taniydi).
   managed:   { type: Boolean, default: false },
   invitedAt: { type: Date, default: null },     // potensial mijozga taklif havolasi tayyorlangan payt
+  // Potensial mijoz qadamlari (2026-12-02, Anas: "analitikasi qadamlari bo'yicha"): botni ochdi -> Mini App -> rezyumelar
+  // (Application/Offer seenAt) -> "Tajribali nomzodlar" -> qaror. Panel /tashqi.html kartasida chiziq bo'lib ko'rinadi.
+  lead: {
+    linkedAt: { type: Date, default: null },    // taklif havolasidan botga kirdi (Start)
+    appAt:    { type: Date, default: null },    // Mini App'ni birinchi ochgani
+    appLast:  { type: Date, default: null },    // oxirgi ochgani
+    appOpens: { type: Number, default: 0 },     // necha marta ochgan (30 daqiqa ichidagisi bitta)
+    ofAt:     { type: Date, default: null }     // "Tajribali nomzodlarni ko'rish" ni birinchi bosgani
+  },
 
   // Kontakt krediti. Haqiqiy manba — CreditLedger; bu tezlik uchun nusxa.
   credits: { type: Number, default: 0 },

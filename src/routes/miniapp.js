@@ -627,6 +627,28 @@ const CLIENT_STATE = {
   hired: 'hired', not_fit: 'no', refunded: 'refunded'
 };
 
+// ── Potensial mijoz qadamlari (Client.lead, panel /tashqi.html): Mini App ochildi — /me har ochilishda keladi
+// (qarorlardan keyin ham), shuning uchun 30 daqiqa ichidagisi bitta ochilish. Birinchi ochilishda agentlikka xabar —
+// HR shu payt qo'ng'iroq qilishi mumkin ("ko'ryapti" — eng issiq lahza).
+async function leadOpened(client) {
+  const now = new Date(), L = client.lead || {};
+  const fresh = !L.appLast || now - new Date(L.appLast) > 30 * 60000;
+  const set = { 'lead.appLast': now };
+  if (!L.appAt) set['lead.appAt'] = now;
+  const r = await Client.updateOne({ _id: client._id }, fresh ? { $set: set, $inc: { 'lead.appOpens': 1 } } : { $set: set });
+  if (L.appAt || !r.modifiedCount) return;
+  const agm = await Restaurant.findOne({ id: client.agencyId }, 'telegram').lean();
+  const chat = agm && agm.telegram && agm.telegram.adminChatId;
+  if (chat && tg.isPlatformReady()) await tg.sendMessage(tg.platformToken(), chat,
+    `${client.isTest ? '🧪 SINOV · ' : ''}👀 ${client.name} nomzodlarni ko'ryapti (Mini App birinchi marta ochildi)`).catch(() => {});
+}
+// "Tajribali nomzodlarni ko'rish" bosildi (ilmoq ishladimi — panelda ko'rinadi)
+router.post('/lead/offers', clientGuard, asyncHandler(async (req, res) => {
+  if (!vac.isManaged(req.client)) return res.json({ ok: true });
+  await Client.updateOne({ _id: req.client._id, 'lead.ofAt': null }, { $set: { 'lead.ofAt': new Date() } });
+  res.json({ ok: true });
+}));
+
 // ── Mijoz haqida: balans va qisqa statistika ──
 router.get('/me', clientGuard, asyncHandler(async (req, res) => {
   // /me har qaror, to'lov va til almashishidan keyin chaqiriladi — faqat sanoq uchun kerakli maydonlar
@@ -644,6 +666,7 @@ router.get('/me', clientGuard, asyncHandler(async (req, res) => {
     }
   }
   const avg = hours.length ? hours.reduce((a, b) => a + b, 0) / hours.length : null;
+  if (vac.isManaged(req.client)) leadOpened(req.client).catch(e => console.error('[lead] app:', e.message));
 
   res.json({
     name: req.client.name,
@@ -1323,6 +1346,11 @@ router.post('/applications/:id/voice', clientGuard, asyncHandler(async (req, res
 
 // ── Ariza ko'rildi — mijoz nomzod sahifasini ochdi (nomzod "Ko'rildi" ni ko'radi) ──
 router.post('/applications/:id/seen', clientGuard, asyncHandler(async (req, res) => {
+  // Qo'shimcha nomzod (Offer) — faqat analitika uchun (panel: "rezyumelarni ko'rdi N/M")
+  if (offers.isOfferId(req.params.id)) {
+    const o = await Offer.updateOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, seenAt: null }, { $set: { seenAt: new Date() } });
+    return res.json({ ok: true, changed: !!o.modifiedCount });
+  }
   const r = await Application.updateOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client), state: 'new' },
     { $set: { state: 'seen', seenAt: new Date() } });
   res.json({ ok: true, changed: !!r.modifiedCount });

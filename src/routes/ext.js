@@ -99,9 +99,11 @@ const shortlistSvc = require('../services/shortlist');
 router.get('/leads', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const clients = (await Client.find({ agencyId, status: { $ne: 'blocked' }, isTest: { $ne: true } },
-    'id name phone note status managed tgChatId invitedAt').lean()).filter(c => vac.isManaged(c));
+    'id name phone note status managed tgChatId invitedAt credits lead').lean()).filter(c => vac.isManaged(c));
   const ids = clients.map(c => c.id);
-  const apps = await Application.find({ agencyId, clientId: { $in: ids }, isTest: { $ne: true } }, 'clientId vacancyId state recommendedAt').lean();
+  const apps = await Application.find({ agencyId, clientId: { $in: ids }, isTest: { $ne: true } }, 'clientId vacancyId state recommendedAt seenAt').lean();
+  // Qo'shimcha nomzodlar (Offer) — qadamlar uchun: nechtasi ko'rsatildi, ochildi, qaror
+  const ofs = await require('../models/Offer').find({ agencyId, clientId: { $in: ids } }, 'clientId state seenAt').lean();
   const vacs = await Vacancy.find({ agencyId, clientId: { $in: ids } }, 'id clientId title status').lean();
   // Mijoz "Suhbatga chaqirish" bosgan nomzodlar — HR bilan gaplashadi va vaqtni shu yerda kiritadi
   const sls = await Shortlist.find({ agencyId, clientId: { $in: ids } }, 'id clientId vacancyId summary items').lean();
@@ -129,12 +131,29 @@ router.get('/leads', guard, asyncHandler(async (req, res) => {
       picked: a.filter(x => x.state === 'shortlisted').length,
       recommended: a.filter(x => x.recommendedAt && x.state !== 'rejected').length,
       todo: picks.filter(p => LEAD_TODO.includes(p.state)).length, picks,
-      vacancies: vacs.filter(v => v.clientId === c.id && v.status === 'open').map(v => v.title)
+      vacancies: vacs.filter(v => v.clientId === c.id && v.status === 'open').map(v => v.title),
+      steps: leadSteps(c, a, ofs.filter(o => o.clientId === c.id))
     };
   }).filter(r => r.apps > 0 || r.picks.length)
     .sort((x, y) => (y.todo - x.todo) || (y.waiting - x.waiting) || (y.apps - x.apps));
   res.json({ items: rows });
 }));
+
+// Potensial mijoz qadamlari (2026-12-02, Anas): taklif -> botni ochdi -> Mini App -> rezyumelar -> "Tajribali" -> qaror.
+// Mijoz ko'radigan arizalar — faqat tavsiya qilinganlar (vacancy.clientAppFilter); qaror qilingani ko'rilgan hisoblanadi.
+function leadSteps(c, apps, ofs) {
+  const L = c.lead || {};
+  const rec = apps.filter(x => x.recommendedAt);
+  const seen = x => !!x.seenAt || ['shortlisted', 'rejected'].includes(x.state);
+  return {
+    invitedAt: c.invitedAt || null, linkedAt: L.linkedAt || null, linked: !!c.tgChatId,
+    appAt: L.appAt || null, appLast: L.appLast || null, appOpens: L.appOpens || 0,
+    shown: rec.length, seen: rec.filter(seen).length,
+    ofShown: ofs.length, ofAt: L.ofAt || null, ofSeen: ofs.filter(o => o.seenAt || o.state !== 'offered').length,
+    picked: rec.filter(x => x.state === 'shortlisted').length + ofs.filter(o => o.state === 'picked').length,
+    declined: rec.filter(x => x.state === 'rejected').length + ofs.filter(o => o.state === 'declined').length
+  };
+}
 
 // Tanlangan nomzod holatlari tartibi: avval HR qilishi kerak bo'lganlar
 const LEAD_TODO = ['selected', 'contacting', 'candidate_ok'];

@@ -17,6 +17,7 @@ const OfferSchema = new mongoose.Schema({
   kind:        { type: String, default: '' },
   shortlistId: { type: String, default: '' },
   createdAt:   { type: Date, default: Date.now },
+  seenAt:      { type: Date, default: null },     // mijoz rezyumeni ochdi (analitika — panel qadamlari)
   decidedAt:   { type: Date, default: null }
 });
 OfferSchema.index({ clientId: 1, vacancyId: 1, candidateId: 1 }, { unique: true });

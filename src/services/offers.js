@@ -46,7 +46,8 @@ async function setOffered({ agencyId, client, vacancyId, candidateIds, on, appBa
 async function pseudoApps(client) {
   const rows = await Offer.find({ agencyId: client.agencyId, clientId: client.id }).sort({ createdAt: 1 }).lean();
   return rows.map(o => ({ id: o.id, vacancyId: o.vacancyId, candidateId: o.candidateId, offer: true, kind: o.kind || '',
-    state: o.state === 'picked' ? 'shortlisted' : o.state === 'declined' ? 'rejected' : 'new', createdAt: o.createdAt, shortlistId: o.shortlistId }));
+    // ochilgan rezyume (seenAt) — ko'k "yangi" nuqtasiz, arizadagi 'seen' kabi
+    state: o.state === 'picked' ? 'shortlisted' : o.state === 'declined' ? 'rejected' : o.seenAt ? 'seen' : 'new', createdAt: o.createdAt, shortlistId: o.shortlistId }));
 }
 
 /** Mijoz qarori: pick — tanlovga (HR qo'ng'iroq qiladi), reject — "Kerak emas". Atomik: ikki bosish ikki tanlov yaratmaydi */

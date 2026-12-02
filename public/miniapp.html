@@ -3186,7 +3186,8 @@ function renderCands(){
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
   $('apList').querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { CD_VAC = b.dataset.vt; haptic('sel'); renderCands(); });
   CD_ORDER = list.map(r => r.key);
-  if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack(); };
+  if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack();
+    api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
   wireSxEntry($('apList'));
   wireRows($('apList'));
 }

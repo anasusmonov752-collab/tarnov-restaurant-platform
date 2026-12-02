@@ -2203,3 +2203,15 @@ arizachini ko'radi, oqimi boshqa), Anasning Telegrami Tarnovga ulangan bo'lsa ha
   lavozimda bo'lsa — "Shu lavozimda ishlagan".
 - Tuzoq: `.ph` klassi band (qidiruv kartasidagi rasm, 68px) — hero modifikatorlari `xph`/`xnp`.
 - Lokal `.preview/cx-1..3`. Testlar 325. **Telegramda HALI SINALMAGAN.**
+
+## Potensial mijoz qadamlari — analitika (2026-12-02)
+
+- Anas: "TETTO'ga xabar yozamiz — analitikasi qadamlari bo'yicha tayyormi?" Yo'q edi: `track.js` faqat nomzodlarni yozadi.
+- `Client.lead` {linkedAt, appAt, appLast, appOpens, ofAt}, `Offer.seenAt`. Yoziladi: botga taklif havolasidan kirdi
+  (telegram `client_`), Mini App ochildi (`/me`, 30 daqiqada bitta — /me qarorlardan keyin ham chaqiriladi; birinchi
+  ochilishda agentlikka "👀 ... nomzodlarni ko'ryapti"), "Tajribali nomzodlar" bosildi (`POST /api/ma/lead/offers`),
+  qo'shimcha nomzod rezyumesi ochildi (`/applications/of_.../seen`).
+- `/api/ext/leads` -> `steps` (`leadSteps`): taklif, bot, Mini App (necha marta, oxirgi), rezyumelar N/M, tajribali
+  (ochdimi, N/M), qaror (suhbatga / kerak emas). Panel `/tashqi.html` kartasida chiziq (`leadStepsHtml`).
+- Yo'lda topildi: `/leads` `credits` ni o'qimasdi — kartada "balans 0" ko'rinardi. Tuzatildi.
+- Test `leadtest` (326). **Telegramda HALI SINALMAGAN.**

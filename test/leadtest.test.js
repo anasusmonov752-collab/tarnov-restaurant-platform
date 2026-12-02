@@ -121,3 +121,29 @@ test('vakansiya tartibi: birinchi ochilgani (asosiy e\'lon) birinchi — arizasi
   const cOrd = title => Math.min(...cr.filter(x => (x.offer ? x.offerVac : x.vacancyTitle) === title).map(x => x.vacOrder));
   assert.ok(cOrd('Xostess') < cOrd('Ofitsiant'), 'nusxada ham shu tartib');
 });
+
+test('mijoz qadamlari (panel): Mini App ochildi (30 daqiqada bitta), rezyume ko\'rildi, "Tajribali" bosildi, qaror', async () => {
+  const ma = require('../src/routes/miniapp'), ext = require('../src/routes/ext');
+  const h = (r, m, p) => { const l = r.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
+  const me = h(ma, 'get', '/me'), ofs = h(ma, 'post', '/lead/offers'), seen = h(ma, 'post', '/applications/:id/seen'), leads = h(ext, 'get', '/leads');
+  sent = [];
+  let cl = await M.Client.findOne({ id: 'cl1' });
+  await call(me, { client: cl });
+  await new Promise(r => setTimeout(r, 50));
+  cl = await M.Client.findOne({ id: 'cl1' });
+  await call(me, { client: cl });                                   // darhol qayta — yangi ochilish emas
+  await new Promise(r => setTimeout(r, 50));
+  assert.ok(sent.some(x => x.chat === '900' && /nomzodlarni ko'ryapti/.test(x.text)), 'agentlikka birinchi ochilish xabari');
+  assert.equal(sent.filter(x => /nomzodlarni ko'ryapti/.test(x.text)).length, 1, 'xabar bir marta');
+  cl = await M.Client.findOne({ id: 'cl1' });
+  await call(seen, { client: cl, params: { id: 'a1' } });
+  await call(seen, { client: cl, params: { id: 'of_x1' } });
+  await call(ofs, { client: cl });
+  const row = (await call(leads, {})).j.items.find(x => x.id === 'cl1');
+  const st = row.steps;
+  assert.ok(st.appAt && st.ofAt);
+  assert.equal(st.appOpens, 1);
+  assert.equal(st.ofShown, 1); assert.equal(st.ofSeen, 1);
+  assert.ok(st.shown >= 2 && st.seen >= 1);
+  assert.equal(typeof st.picked, 'number');
+});

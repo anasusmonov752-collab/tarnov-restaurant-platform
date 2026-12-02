@@ -43,6 +43,16 @@ button,input,textarea,select{font-family:inherit}
 .bar{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:13px;color:var(--muted)}
 .bar label{display:flex;align-items:center;gap:7px;cursor:pointer}
 
+/* Potensial mijoz qadamlari (2026-12-02): taklif -> bot -> Mini App -> rezyumelar -> tajribali -> qaror */
+.lst{display:flex;flex-wrap:wrap;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.lst > div{flex:1 1 120px;min-width:0;padding:8px 11px;border-right:1px solid var(--line);position:relative}
+.lst > div:last-child{border-right:none}
+.lst b{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.lst b i{flex:none;width:14px;height:14px;border-radius:50%;border:1.5px solid #C5D0DF;box-sizing:border-box}
+.lst .on b{color:var(--ink)}
+.lst .on b i{border:none;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/9px no-repeat}
+.lst span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.lst .hot{background:#fff}
 .vc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
 .vc.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .vh{display:flex;gap:12px;align-items:flex-start}
@@ -154,6 +164,29 @@ const HINT = {
 let DATA = { items: [], counts: {}, job: {} }, TAB = 'leads', SEL = new Set(), POLL = null, CF = 'has', LEADS = [];
 HINT.leads = 'Arizasi bor tashqi ish beruvchilar. Avval «Nomzodlarni tanlash» — mijoz faqat siz belgilaganlarni ko\'radi. Keyin «Taklif matni»ni o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 3 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas». Mijoz tanlagan nomzodga qo\'ng\'iroq qiling va «Suhbat vaqti»ni kiriting — kontakt ochiladi, vaqt nomzodga ham, mijozga ham boradi.';
 
+// ── Potensial mijoz qadamlari: qayergacha yetdi va qayerda to'xtadi (ma'lumot — /api/ext/leads steps) ──
+function whenTx2(d){
+  if (!d) return '';
+  const x = new Date(d), now = new Date(), hm = x.toTimeString().slice(0, 5);
+  const days = Math.floor((new Date(now.toDateString()) - new Date(x.toDateString())) / 864e5);
+  return days <= 0 ? 'bugun ' + hm : days === 1 ? 'kecha ' + hm : days + ' kun oldin';
+}
+function leadStepsHtml(st){
+  if (!st) return '';
+  const step = (on, title, sub, hot) => `<div class="${on ? 'on' : ''}${hot ? ' hot' : ''}"><b><i></i>${esc(title)}</b><span>${esc(sub)}</span></div>`;
+  const linked = !!(st.linkedAt || st.linked);
+  const NO = 'hali yo’q', SAW = ' ko’rdi';
+  const out = [
+    step(!!st.invitedAt, 'Taklif', st.invitedAt ? whenTx2(st.invitedAt) : 'yuborilmagan'),
+    step(linked, 'Botni ochdi', st.linkedAt ? whenTx2(st.linkedAt) : linked ? 'ha' : NO),
+    step(!!st.appAt, 'Nomzodlarni ochdi', st.appAt ? st.appOpens + ' marta · oxirgi ' + whenTx2(st.appLast) : NO),
+    step(st.seen > 0, 'Rezyumelar', st.shown ? st.seen + ' / ' + st.shown + SAW : 'tanlanmagan')
+  ];
+  if (st.ofShown) out.push(step(!!st.ofAt, 'Tajribali nomzodlar', st.ofAt ? 'ochdi · ' + st.ofSeen + ' / ' + st.ofShown + SAW : st.ofShown + ' ta · bosmagan'));
+  out.push(step(st.picked + st.declined > 0, 'Qaror', st.picked + st.declined ? 'suhbatga ' + st.picked + ' · kerak emas ' + st.declined : NO, st.picked > 0));
+  return `<div class="lst">${out.join('')}</div>`;
+}
+
 // ── Potensial mijozlar ──
 function renderLeads(){
   $('bar').innerHTML = ''; SEL.clear(); foot();
@@ -170,6 +203,7 @@ function renderLeads(){
       </div></div>
       <div class="emp">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>` : '<span>Telefon yo\'q</span>'}
         ${r.telegram ? `<a href="https://t.me/${esc(r.telegram.slice(1))}" target="_blank" rel="noopener">${esc(r.telegram)}</a>` : ''}${st}</div>
+      ${leadStepsHtml(r.steps)}
       ${(r.picks || []).length ? `<div class="pk"><h4>Suhbatga chaqirilganlar</h4>${r.picks.map(p => pickRow(r, p)).join('')}</div>` : ''}
       <div class="acts">
         <button class="btn ${!r.recommended && !r.todo ? 'btn-p' : ''}" data-rec="${esc(r.id)}">${r.recommended ? 'Tanlovni o\'zgartirish' : 'Nomzodlarni tanlash'}</button>

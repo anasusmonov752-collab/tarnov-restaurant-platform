@@ -672,6 +672,7 @@ router.get('/me', clientGuard, asyncHandler(async (req, res) => {
 
   res.json({
     name: req.client.name,
+    showName: !!req.client.showName,     // nomzodga nom ko'rinadimi (rad xabari ko'rinishi uchun)
     credits: req.client.credits,
     // Agentlik boshqaradi: arizada faqat "Suhbatga chaqirish / Kerak emas" (kontaktni HR kelishadi)
     managed: vac.isManaged(req.client),
@@ -1374,6 +1375,26 @@ router.post('/applications/:id/seen', clientGuard, asyncHandler(async (req, res)
   res.json({ ok: true, changed: !!r.modifiedCount });
 }));
 
+// ── Arizani boshqa vakansiyaga o'tkazish (2026-12-03, Anas: "ofitsiantlikka yozgan, call-operatorlikka mos — o'tkazay") ──
+// Faqat shu mijozning ochiq vakansiyasiga, qaror qilinmagan ariza. Nomzod shu vakansiyaga allaqachon yozgan bo'lsa —
+// rad (bitta odam bitta vakansiyaga bitta ariza). AI bahosi eski vakansiyaga edi — tozalanadi. Nomzodga ijobiy xabar.
+router.post('/applications/:id/move', clientGuard, asyncHandler(async (req, res) => {
+  const agencyId = req.client.agencyId;
+  const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) });
+  if (!a) return res.status(404).json({ error: tl(req, 'mv.noApp') });
+  if (['shortlisted', 'rejected'].includes(a.state)) return res.status(400).json({ error: tl(req, 'mv.decided') });
+  const to = String((req.body || {}).vacancyId || '');
+  if (!to || to === a.vacancyId) return res.status(400).json({ error: tl(req, 'mv.pick') });
+  const v = await Vacancy.findOne({ agencyId, clientId: req.client.id, id: to, status: 'open' }).lean();
+  if (!v) return res.status(404).json({ error: tl(req, 'mv.noVac') });
+  if (await Application.exists({ vacancyId: to, candidateId: a.candidateId })) return res.status(400).json({ error: tl(req, 'mv.dup') });
+  const from = a.vacancyId;
+  await Application.updateOne({ _id: a._id }, { $set: { vacancyId: to, movedFrom: from, movedAt: new Date(), updatedAt: new Date() }, $unset: { ai: '' } });
+  const rc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
+  await appLife.notifyMoved(rc, { vacancy: v, client: req.client, appBase: publicBase(req) });
+  res.json({ ok: true, vacancyId: to, vacancyTitle: v.title });
+}));
+
 // ── Arizachini tanlash yoki rad etish ──
 router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, res) => {
   const agencyId = req.client.agencyId;
@@ -1419,14 +1440,17 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   if (!lock) return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
 
   if (act === 'reject') {
+    // Sabab (2026-12-03): Mini App ro'yxatdan tanlaydi (appLife.RJ_KEYS) — nomzodga shu sabab bilan muloyim xabar
+    const why = String((req.body || {}).reason || '').slice(0, 60);
     a.state = 'rejected';
-    a.reason = String((req.body || {}).reason || '').slice(0, 60);
+    a.reason = why;
     a.decidedAt = new Date();
     await a.save();
-    // Nomzodga yumshoq xabar (appLife) — "Arizalarim"da ham ko'rinadi
-    const rv = await Vacancy.findOne({ agencyId, id: a.vacancyId }, 'title role shift').lean();
+    const rv = await Vacancy.findOne({ agencyId, id: a.vacancyId }, 'title role shift ru').lean();
     const rc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
-    await appLife.notify(rc, 'rejected', { vacancy: rv, vacTitle: rv && rv.title, appBase: publicBase(req) });
+    if (appLife.RJ_KEYS.includes(why)) await appLife.notifyClientReject(rc, { vacancy: rv, client: req.client, why, appBase: publicBase(req) });
+    // Sababsiz (eski ilova) — avvalgidek umumiy yumshoq xabar
+    else await appLife.notify(rc, 'rejected', { vacancy: rv, vacTitle: rv && rv.title, appBase: publicBase(req) });
     return res.json({ ok: true, state: a.state });
   }
 

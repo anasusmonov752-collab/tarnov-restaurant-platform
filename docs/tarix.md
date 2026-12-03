@@ -2465,3 +2465,17 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   soatning birinchi bo'sh vaqti (11:00 band -> 11:20). `POST /api/ma/interview-prefs {dur}` — davomiylikni saqlash.
 - Mini App `ivPicker`: har soat — qator, ichida 3 (20 daq) / 4 (15) / 2 (30) vaqt; tepada "15 / 20 / 30 daq" tanlovi;
   band vaqt o'chiq va ostida kimniki. Telegramsiz nomzod oynasi ham band vaqtlarni ko'radi. Test: `test/ivdur.test.js`.
+
+## Mini App: sababli rad etish va boshqa vakansiyaga o'tkazish (2026-12-03)
+
+- Anas: "rad etishda sabablar — tajribasi yetarli emas, talablarga mos emas, grafikka to'g'ri kelmaydi (talaba)...;
+  nomzodga muloyimlik bilan — shu sababga ko'ra Tarnov sizga rad javobini berdi"; "ofitsiantlikka yozgan, call-operatorlikka
+  mos — boshqa vakansiyaga o'tkazish bo'lsin".
+- Rad: `rejSheet` — 6 sabab (`RJ_KEYS`: exp, req, sched, salary, filled, other), tanlanganda nomzod oladigan xabarning o'zi
+  ko'rinadi; sababsiz yuborilmaydi. Server `POST /api/ma/applications/:id/reject {reason}` -> `appLife.notifyClientReject`
+  (`rj.msg` + `rj.w.*`, nomzod tilida; ish beruvchi nomi faqat `showName`). Sababsiz (eski ilova) — avvalgi umumiy xabar.
+  Agentlik taklifi ("Kerak emas") va agentlik boshqaradigan mijoz — eskicha.
+- O'tkazish: `mvSheet` (nomzod sahifasi pastida "Boshqa vakansiyaga o'tkazish") -> `POST /api/ma/applications/:id/move
+  {vacancyId}`: faqat shu mijozning ochiq vakansiyasi, qaror qilinmagan ariza, nomzod u yerga yozmagan bo'lsa;
+  `movedFrom/movedAt`, AI bahosi tozalanadi; nomzodga `mv.msg` ("mosroq deb topdi — arizangiz o'tkazildi").
+  `/api/ma/me` -> `showName` (Mini App'dagi xabar ko'rinishi uchun). Test: `test/clientdecide.test.js`.

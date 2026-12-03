@@ -103,6 +103,45 @@ async function notify(cand, kind, { vacancy = null, vacTitle = '', appBase = '',
   }
 }
 
+// ── Mijoz arizani SABAB bilan rad etdi (2026-12-03, Anas: "rad etishda sabab tanlansin, nomzodga muloyimlik bilan
+// — shu sababga ko'ra Tarnov sizga rad javobini berdi") ──
+// Ish beruvchi nomi faqat Client.showName ochiq bo'lsa (aks holda "Ish beruvchi"). Sabab — tayyor shablon (rj.w.*),
+// mijoz matn yozmaydi (nomzodga qo'pol/shaxsiy so'z ketmasin).
+const RJ_KEYS = ['exp', 'req', 'sched', 'salary', 'filled', 'other'];
+async function notifyClientReject(cand, { vacancy = null, client = null, why = 'other', appBase = '' } = {}) {
+  try {
+    if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState)) return false;
+    const lang = I18N.resolve(cand.lang, cand.tgLang);
+    const title = vacancy && vacancy.title ? require('./vacancy').titleFor(vacancy, lang) : '';
+    const who = client && client.showName && client.name ? `«${client.name}»` : I18N.t(lang, 'rj.emp');
+    const text = I18N.t(lang, 'rj.msg', { who, v: title, w: I18N.t(lang, 'rj.w.' + (RJ_KEYS.includes(why) ? why : 'other')) });
+    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+      { text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] } } : {};
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
+    return true;
+  } catch (e) {
+    console.error('[APP] rad (sabab) xabari ketmadi:', e.message);
+    return false;
+  }
+}
+
+// ── Ariza boshqa vakansiyaga o'tkazildi (mijoz: "ofitsiantga yozgan, call-operatorga mos") — nomzodga ijobiy xabar ──
+async function notifyMoved(cand, { vacancy = null, client = null, appBase = '' } = {}) {
+  try {
+    if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState)) return false;
+    const lang = I18N.resolve(cand.lang, cand.tgLang);
+    const title = vacancy && vacancy.title ? require('./vacancy').titleFor(vacancy, lang) : '';
+    const who = client && client.showName && client.name ? `«${client.name}»` : I18N.t(lang, 'rj.emp');
+    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+      { text: I18N.t(lang, 'al.bApps'), web_app: { url: `${appBase}/profil.html#apps` } }]] } } : {};
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, I18N.t(lang, 'mv.msg', { who, v: title }), opts);
+    return true;
+  } catch (e) {
+    console.error('[APP] o\'tkazish xabari ketmadi:', e.message);
+    return false;
+  }
+}
+
 // Nomzodga ko'rinadigan ochiq ishlar soni — nomzod kabineti ro'yxati qoidasi
 async function openJobsCount(agencyId) {
   const Vacancy = require('../models/Vacancy');
@@ -276,4 +315,4 @@ async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, notifyRejected, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+module.exports = { stepsFor, notify, notifyRejected, notifyClientReject, notifyMoved, RJ_KEYS, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

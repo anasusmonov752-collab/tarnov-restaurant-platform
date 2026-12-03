@@ -27,8 +27,11 @@ const ApplicationSchema = new mongoose.Schema({
 
   // Nomzodning qisqa xati (ixtiyoriy)
   message: { type: String, default: '' },
-  // Mijozning rad sababi
+  // Mijozning rad sababi (Mini App: exp | req | sched | salary | filled | other — appLife.RJ_KEYS)
   reason:  { type: String, default: '' },
+  // Mijoz arizani boshqa vakansiyasiga o'tkazdi (2026-12-03): qaysi vakansiyadan, qachon
+  movedFrom: { type: String, default: '' },
+  movedAt:   { type: Date, default: null },
   // Agentlik rad sababi (applications.REJECT_WHY): nomzodga boradigan matn shunga qarab tanlanadi
   rejectWhy: { type: String, default: '' },
 

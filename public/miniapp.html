@@ -1362,6 +1362,26 @@ body.vp-lock{overflow:hidden}
 .op-call.hide{display:none !important}
 .op-call svg{width:17px;height:17px}
 .nx-go:disabled{opacity:.6;box-shadow:none}
+/* Rad etish sababi / boshqa vakansiyaga o'tkazish oynalari */
+.rj-l{display:flex;flex-direction:column;gap:8px}
+.rj-o{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);
+  font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+.rj-o i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);position:relative}
+.rj-o.on{border-color:var(--blue);background:var(--soft-blue)}
+.rj-o.on i{border-color:var(--blue)}
+.rj-o.on i::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--blue)}
+.rj-o span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rj-o small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.rj-pv{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--bg);font-size:13.5px;line-height:1.45;color:var(--ink);white-space:pre-line}
+.rj-pv small{display:block;margin-bottom:5px;font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.rj-go{width:100%;margin-top:14px;background:var(--danger) !important}
+.rj-go:disabled{opacity:.45}
+.mv-cur{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:10px 14px;border-radius:12px;background:var(--bg);
+  font-size:14px;font-weight:600;color:var(--muted)}
+.mv-cur svg{width:18px;height:18px;color:var(--blue);display:block}
+#cxFoot .cx-mv{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;padding:9px;border:0;background:none;
+  font:inherit;font-size:14px;font-weight:600;color:var(--blue);cursor:pointer}
+#cxFoot .cx-mv svg{width:17px;height:17px}
 #cxFoot .btn.s{flex:0 0 34%;background:var(--th-fill);color:var(--ink);box-shadow:none}
 #cxFoot .btn svg{width:19px;height:19px;vertical-align:-4px;margin-right:6px}
 .vr{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;position:relative;cursor:pointer}
@@ -2019,7 +2039,7 @@ async function submit(){
 // Joriy balans — arizadan kontakt ochishda tasdiq matni va oldindan tekshiruv uchun
 let CREDITS = null;
 // Agentlik boshqaradigan ish beruvchi (tashqi manbadan): arizada faqat "Suhbatga chaqirish / Kerak emas"
-let MANAGED = false;
+let MANAGED = false, ME_SHOWN = '';
 async function loadMe(){
   try{
     const m = await api('/api/ma/me');
@@ -2027,6 +2047,7 @@ async function loadMe(){
     $('cName').textContent = m.name || t('cab.client');
     CREDITS = m.credits;                 // "Kontaktni ochish" tasdig'ida balans
     MANAGED = !!m.managed;
+    ME_SHOWN = m.showName && m.name ? m.name : '';   // rad xabarining ko'rinishi: «Tarnov» yoki "Ish beruvchi"
     ME_PLAN = m.plan || null;            // Bugun: balans qatori
     const s = m.stats || {};
     $('cStats').innerHTML = `
@@ -2327,6 +2348,66 @@ function ivDoneSheet(it, { slots = [], tg = true } = {}){
     <button class="btn" id="ivdOk" style="width:100%;margin-top:16px">${esc(t('ivd.ok'))}</button>`);
   $('ivdOk').onclick = closeSheet;
 }
+// ── Rad etish — sabab bilan (2026-12-03, Anas: "rad etishda sabablar: tajriba, talablar, grafik...; nomzodga
+// muloyimlik bilan") ──
+// Sababni tanlaydi -> pastda nomzod oladigan xabarning o'zi ko'rinadi (server appLife.notifyClientReject bilan bir xil
+// matn) -> "Rad etish". Sababsiz yuborib bo'lmaydi.
+const RJ_KEYS = ['exp', 'req', 'sched', 'salary', 'filled', 'other'];
+function rejSheet(id, vac, refresh){
+  closeSheet();
+  let sel = '';
+  const who = ME_SHOWN ? `«${ME_SHOWN}»` : t('rj.emp');
+  openSheet(t('rj.title'), `<div class="hint" style="margin:2px 0 12px">${esc(t('rj.sub'))}</div>
+    <div class="rj-l">${RJ_KEYS.map(k => `<button type="button" class="rj-o" data-rk="${k}"><i></i><span>${esc(t('rj.l.' + k))}</span></button>`).join('')}</div>
+    <div class="rj-pv hide" id="rjPv"><small>${esc(t('rj.pv'))}</small><div id="rjPvT"></div></div>
+    <button class="btn rj-go" id="rjGo" disabled>${esc(t('rj.go'))}</button>`);
+  $('shB').querySelectorAll('[data-rk]').forEach(b => b.onclick = () => {
+    sel = b.dataset.rk; haptic('sel');
+    $('shB').querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('on', x === b));
+    $('rjPv').classList.remove('hide');
+    $('rjPvT').textContent = t('rj.msg', { who, v: vac, w: t('rj.w.' + sel) });
+    $('rjGo').disabled = false;
+  });
+  $('rjGo').onclick = async () => {
+    if (!sel) return;
+    $('rjGo').disabled = true;
+    try {
+      await api(`/api/ma/applications/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({ reason: sel }) });
+      closeSheet(); refresh();
+    } catch(e){ showMsg(e.message); $('rjGo').disabled = false; }
+  };
+}
+
+// ── Boshqa vakansiyaga o'tkazish (2026-12-03, Anas: "ofitsiantlikka yozgan, call-operatorlikka mos — o'tkazay") ──
+const MV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>';
+async function mvSheet(it, curVac, refresh){
+  closeSheet();
+  openSheet(t('mv.title'), `<div class="msg">${esc(t('common.loading'))}</div>`);
+  try { VACS = await api('/api/ma/vacancies'); } catch(_){}
+  const list = (VACS || []).filter(v => v.status === 'open' && v.id !== it.vacancyId);
+  let sel = '';
+  $('shB').innerHTML = `<div class="hint" style="margin:2px 0 12px">${esc(t('mv.sub'))}</div>
+    ${curVac ? `<div class="mv-cur">${esc(curVac)}<span>${MV_SVG}</span></div>` : ''}
+    ${list.length ? `<div class="rj-l">${list.map(v => `<button type="button" class="rj-o" data-vk="${esc(v.id)}"><i></i>
+        <span>${esc(v.title)}${v.salaryText ? `<small>${esc(v.salaryText)}</small>` : ''}</span></button>`).join('')}</div>
+      <button class="btn" id="mvGo" disabled style="width:100%;margin-top:14px">${esc(t('mv.btn'))}</button>`
+      : `<div class="msg">${esc(t('mv.none'))}</div>`}`;
+  $('shB').querySelectorAll('[data-vk]').forEach(b => b.onclick = () => {
+    sel = b.dataset.vk; haptic('sel');
+    $('shB').querySelectorAll('[data-vk]').forEach(x => x.classList.toggle('on', x === b));
+    $('mvGo').disabled = false;
+  });
+  if ($('mvGo')) $('mvGo').onclick = async () => {
+    if (!sel) return;
+    $('mvGo').disabled = true;
+    try {
+      const r = await api(`/api/ma/applications/${encodeURIComponent(it.id)}/move`, { method: 'POST', body: JSON.stringify({ vacancyId: sel }) });
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
+      closeSheet(); showMsg(t('mv.ok', { v: r.vacancyTitle || '' })); refresh();
+    } catch(e){ showMsg(e.message); $('mvGo').disabled = false; }
+  };
+}
+
 // Taklif yuborilishi bilan elementni joyida "chaqirilgan" qilamiz — ro'yxat yangilanguncha ham tugma qayta chiqmasin
 // (2026-12-03, Anas: "yana bossam, yana o'sha davom ketyapti")
 function markInvited(it, { slots = [], fixed = false, tg = true } = {}){
@@ -3334,6 +3415,8 @@ function wireApps(root, refresh){
     catch(e){ showMsg(e.message); b.disabled = false; }
   });
   root.querySelectorAll('[data-rej]').forEach(b => b.onclick = async () => {
+    // Haqiqiy ariza — sabab oynasi (nomzodga shu sabab bilan muloyim xabar); agentlik taklifi ("Kerak emas") — eskicha
+    if (b.dataset.rr) { rejSheet(b.dataset.rej, b.dataset.rv || '', refresh); return; }
     // Bir bosishda qaytarib bo'lmaydigan amal (nomzodga xabar ketadi) — tasdiq
     if (!(await askConfirm(t('ap.rejectQ')))) return;
     b.disabled = true;
@@ -4009,12 +4092,16 @@ async function showCand(key){
   if (undecided) {
     // Agentlik boshqaradigan mijoz: "Kerak emas" / "Suhbatga chaqirish" — kontaktni HR kelishadi
     const inst = it.instant && !MANAGED;
-    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}">${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+    // Haqiqiy ariza (agentlik taklifi emas): rad — sabab bilan; boshqa vakansiyaga o'tkazish (mijozda 2+ ochiq vakansiya)
+    const realApp = !it.offer && !MANAGED;
+    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
         ${inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
           : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
+      ${realApp ? `<button class="cx-mv" id="cxMv">${MV_SVG}${esc(t('mv.btn'))}</button>` : ''}
       ${MANAGED ? `<div class="cx-g">${CX_IC.shield}${esc(t('ap.managedHint').replace(/^ · /, ''))}</div>`
         : inst ? `<div class="cx-g">${CX_IC.shield}${esc(t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
     foot.classList.remove('hide');
+    if ($('cxMv')) $('cxMv').onclick = () => { haptic(); mvSheet(it, r.vac || '', () => { closeCand(); loadCab(); }); };
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)
     const lbl = () => t(SX_SEL.has(r.cid) ? 'sx.unsel' : 'sx.sel');

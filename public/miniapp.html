@@ -1083,6 +1083,74 @@ body.vp-lock{overflow:hidden}
 .rc-f span{padding:4px 9px;border-radius:8px;background:var(--bg);font-size:13px;color:var(--ink);line-height:1.3}
 .gh3:first-child{padding-top:4px}
 .bx{background:var(--card);border-radius:18px;overflow:hidden}
+/* ── Bugun: kun tartibi (2026-12-03) ── */
+/* Natijasi belgilanmagan suhbatlar — sariq urg'u, Keldi/Kelmadi shu yerda */
+.td-ask{margin-bottom:12px;box-shadow:inset 0 0 0 1.5px rgba(245,158,11,.45)}
+.td-ask-h{display:flex;gap:12px;align-items:flex-start;padding:15px 16px 6px}
+.td-ask-h b{display:block;font-size:16px;font-weight:var(--th-fw-h,700);color:var(--ink)}
+.td-ask-h small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:var(--muted)}
+.td-ask-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(245,158,11,.15);color:#B45309}
+.td-ask-i svg{width:21px;height:21px}
+/* Navbatdagi suhbat — sahifaning asosiy kartasi (brend fon) */
+.nxh{position:relative;margin-bottom:12px;padding:18px 18px 16px;border-radius:22px;color:#fff;cursor:pointer;overflow:hidden;
+  background:linear-gradient(150deg,#2563EB 0%,#1D4ED8 55%,#1E3A8A 100%);box-shadow:0 10px 28px rgba(29,78,216,.28)}
+.nxh::after{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.nxh-k{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.85}
+.nxh-k i{width:8px;height:8px;border-radius:50%;background:#7DD3FC;box-shadow:0 0 0 4px rgba(125,211,252,.25)}
+.nxh.soon .nxh-k i{background:#FBBF24;box-shadow:0 0 0 4px rgba(251,191,36,.3);animation:nxhP 1.6s ease-in-out infinite}
+@keyframes nxhP{50%{box-shadow:0 0 0 8px rgba(251,191,36,0)}}
+.nxh-tm{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}
+.nxh-tm b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.nxh-tm>span{display:inline-block;font-size:15px;font-weight:600;opacity:.9}
+.nxh-tm>span::first-letter{text-transform:uppercase}
+.nxh.soon .nxh-tm [data-cd]{color:#FDE68A}
+.nxh-p{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,.12)}
+.nxh-av{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.2);color:#fff;font-weight:700}
+.nxh-av img{width:100%;height:100%;object-fit:cover}
+.nxh-av .role-ic{width:22px;height:22px}
+.nxh-n{flex:1;min-width:0}
+.nxh-n b{display:block;font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxh-n small{display:block;margin-top:2px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxh-st{flex:none;margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff}
+.nxh-st.g{background:#DCFCE7;color:#166534}
+.nxh-a{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13.5px;opacity:.9}
+.nxh-a svg{flex:none;width:16px;height:16px}
+.nxh-b{display:flex;gap:8px;margin-top:12px}
+.nxh-b:empty{display:none}
+.nxh-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px;border:0;border-radius:14px;
+  background:#fff;color:#1D4ED8;font:inherit;font-size:14.5px;font-weight:650;text-decoration:none;cursor:pointer}
+.nxh-btn svg{width:18px;height:18px}
+/* Hafta tasmasi va kun jadvali */
+.wkb{padding:12px 0 4px}
+.wk3s{display:flex;gap:6px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+.wk3{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;border:0;border-radius:14px;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.wk3 small{text-transform:capitalize;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wk3 b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.wk3 i{height:16px;min-width:16px;padding:0 4px;border-radius:8px;font-style:normal;font-size:11px;font-weight:700;line-height:16px;color:transparent}
+.wk3.has i{background:var(--soft-blue);color:var(--blue)}
+.wk3.on{background:var(--blue);color:#fff}
+.wk3.on small{color:rgba(255,255,255,.8)}
+.wk3.on.has i{background:rgba(255,255,255,.25);color:#fff}
+.ag3{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ag3:last-child{border-bottom:0}
+.ag3-t{flex:none;width:50px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ag3-l{flex:none;align-self:stretch;width:3px;border-radius:2px;background:var(--blue);opacity:.35}
+.ag3-m{flex:1;min-width:0}
+.ag3-m b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag3-m small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag3-0{padding:16px;text-align:center;font-size:14px;color:var(--muted)}
+.ag3-tbd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-size:14px;font-weight:600;color:var(--blue);cursor:pointer;text-align:left}
+.ag3-tbd span{flex:1}
+.ag3-tbd svg{flex:none;width:18px;height:18px}
+.td-nudge{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:12px;padding:14px 16px;border:0;border-radius:18px;background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.td-nudge>span:nth-child(2){flex:1;min-width:0}
+.td-nudge b{display:block;font-size:15px;font-weight:650}
+.td-nudge small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.td-nudge .td-ask-i{background:var(--soft-blue);color:var(--blue)}
+.td-nudge>svg{flex:none;width:18px;height:18px;color:var(--muted)}
+/* "Bugun" tabidagi nuqta — bugun suhbat bor yoki natija kutilmoqda */
+.tb.dot3 .ic{position:relative}
+.tb.dot3 .ic::after{content:'';position:absolute;top:-1px;right:-3px;width:9px;height:9px;border-radius:50%;background:#F59E0B;box-shadow:0 0 0 2px var(--card)}
 .td-hero{padding:18px 16px 16px}
 .td-k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--warn);text-transform:uppercase;letter-spacing:.3px}
 .td-k i{width:8px;height:8px;border-radius:50%;background:#FF9500;display:block}
@@ -3655,6 +3723,62 @@ function ivRow3(r){
     ${iv.canAnswer ? `<div class="iv3-yn"><button class="ok" data-ivo="${esc(iv.id)}" data-came="1">${esc(t('ivm.came'))}</button>
       <button class="no" data-ivo="${esc(iv.id)}" data-came="">${esc(t('ivm.noShowBtn'))}</button></div>` : ''}`;
 }
+// ══ BUGUN: KUN TARTIBI (2026-12-03, Anas: "suhbatlar bo'limi glavniyroq — har kirganda eslatib tursin") ══
+// Tartib: (1) natijasi belgilanmagan suhbatlar — Keldi/Kelmadi shu yerda; (2) "Navbatdagi suhbat" — katta karta,
+// vaqt va jonli hisob; (3) 7 kunlik tasma + tanlangan kun jadvali; suhbat yo'q bo'lsa — ixcham eslatma.
+let TD_DAY = null, TD_TIMER = null;
+const ivAt = r => { const s = (r.it.iv && r.it.iv.at) || r.it.interviewAt; return s ? new Date(s) : null; };
+function cdTxt(d){
+  const m = Math.round((d.getTime() - Date.now()) / 60e3);
+  if (m <= 0) return t('td.cdNow');
+  if (m < 60) return t('td.cdM', { m });
+  if (m < 24 * 60) return t('td.cdHM', { h: Math.floor(m / 60), m: m % 60 });
+  return t('td.cdD', { n: Math.round(m / 1440) });
+}
+function tdTick(){
+  document.querySelectorAll('#tdBody [data-cd]').forEach(el => {
+    const d = new Date(el.dataset.cd); el.textContent = cdTxt(d);
+    const h = el.closest('.nxh'); if (h) h.classList.toggle('soon', d.getTime() - Date.now() < 60 * 60e3);
+  });
+}
+const ivStatus = it => {
+  const iv = it.iv;
+  if (iv && iv.status === 'confirmed') return iv.onWay ? ['g', 'ivs.onway'] : ['g', 'ivs.confirmed'];
+  if (iv && iv.status === 'scheduled') return ['b', 'ivs.scheduled'];
+  return ['g', 'ivs.set'];
+};
+function nextIvHtml(r){
+  const it = r.it, w = whoOf(it), ph = photoOf(r), d = ivAt(r), st = ivStatus(it);
+  const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
+  const addr = (it.iv && it.iv.address) || '';
+  const soon = d.getTime() - Date.now() < 60 * 60e3;
+  return `<div class="nxh${soon ? ' soon' : ''}" data-cx="${esc(r.key)}" role="button">
+      <div class="nxh-k"><i></i><span>${esc(t('td.next'))}</span><span class="nxh-st ${st[0]}">${esc(t(st[1]))}</span></div>
+      <div class="nxh-tm"><b>${esc(hhmm(d))}</b><span>${esc(dayWord(d))} · <span data-cd="${esc(d.toISOString())}">${esc(cdTxt(d))}</span></span></div>
+      <div class="nxh-p"><span class="nxh-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+        <span class="nxh-n"><b>${esc(w.title)}</b><small>${esc(r.vac || w.sub || '')}</small></span></div>
+      ${addr ? `<div class="nxh-a">${PIN_SVG}<span>${esc(addr)}</span></div>` : ''}
+      <div class="nxh-b">${tel ? `<a class="nxh-btn" href="tel:${esc(tel)}" data-stop>${IC.phone}${esc(t('act.call'))}</a>` : ''}
+        ${it.threadId ? `<button class="nxh-btn" data-wch="${esc(it.candidateId)}">${IC.chat}${esc(t('act.write'))}</button>` : ''}</div>
+    </div>`;
+}
+function weekHtml(up, tbd){
+  const WD = t('ivx.wd').split(',');
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const on = i => up.filter(([, d]) => dayDiff(d) === -i);
+  if (TD_DAY == null || TD_DAY > 6) { const f = days.findIndex((_, i) => on(i).length); TD_DAY = f < 0 ? 0 : f; }
+  const strip = days.map((d, i) => { const n = on(i).length;
+    return `<button class="wk3${TD_DAY === i ? ' on' : ''}${n ? ' has' : ''}" data-tdd="${i}"><small>${esc(i === 0 ? t('td.dToday') : i === 1 ? t('td.dTom') : WD[(d.getDay() + 6) % 7])}</small>
+      <b>${d.getDate()}</b><i>${n || ''}</i></button>`; }).join('');
+  const rows = on(TD_DAY);
+  const agenda = rows.length ? rows.map(([r, d]) => { const w = whoOf(r.it), st = ivStatus(r.it);
+      return `<button class="ag3" data-cx="${esc(r.key)}"><span class="ag3-t">${esc(hhmm(d))}</span><span class="ag3-l"></span>
+        <span class="ag3-m"><b>${esc(w.title)}</b><small>${esc(r.vac || '')}</small></span><span class="ivk-st ${st[0]}">${esc(t(st[1]))}</span></button>`; }).join('')
+    : `<div class="ag3-0">${esc(t('td.dayNone'))}</div>`;
+  return `<div class="gh3"><span>${esc(t('td.week'))}</span><button data-go="iv">${esc(t('td.all'))}</button></div>
+    <div class="bx wkb"><div class="wk3s">${strip}</div><div class="ag3s">${agenda}</div>
+      ${tbd.length ? `<button class="ag3-tbd" data-go="iv">${NX_IC.cal}<span>${esc(t('td.tbd', { n: tbd.length }))}</span>${NX_IC.go}</button>` : ''}</div>`;
+}
 function renderToday(){
   const all = candRows();
   const wait = all.filter(r => r.seg === 'new' && !r.of).sort(byScore);   // qo'shimcha nomzodlar — Nomzodlar bo'limida, tugma ortida
@@ -3681,8 +3805,22 @@ function renderToday(){
       <span class="cr-m"><b>${esc(t('td.bal', { n: CREDITS == null ? '—' : CREDITS }))}</b><span>${esc(planTxt)}</span></span>
       <svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>`;
 
-  $('tdBody').innerHTML = sxEntryHtml() + hero
-    + (ivs.length ? sec(t('td.iv'), ivs.slice(0, 4).map(ivRow3).join(''), ivs.length > 4 ? 'work' : '') : '')
+  // Kun tartibi: natija so'ralganlar, navbatdagi suhbat, hafta jadvali (suhbat bo'lsa — sahifa tepasida)
+  const ivRows = all.filter(r => r.k === 'sl' && r.seg === 'iv');
+  const ask = ivs.filter(r => r.it.iv.canAnswer);
+  const up = ivRows.map(r => [r, ivAt(r)])
+    .filter(([r, d]) => d && d.getTime() > Date.now() - 15 * 60e3 && !(r.it.iv && r.it.iv.canAnswer)).sort((a, b) => a[1] - b[1]);
+  const tbd = ivRows.filter(r => !ivAt(r));
+  const askHtml = ask.length ? `<div class="bx td-ask"><div class="td-ask-h"><span class="td-ask-i">${NX_IC.cal}</span>
+      <span><b>${esc(t('td.askT', { n: ask.length }))}</b><small>${esc(t('td.askS'))}</small></span></div>${ask.map(ivRow3).join('')}</div>` : '';
+  const ivBlock = askHtml + (up.length ? nextIvHtml(up[0][0]) : '') + (up.length || tbd.length ? weekHtml(up, tbd) : '')
+    + (!ask.length && !up.length && !tbd.length && calls.length
+      ? `<button class="td-nudge" data-go="work"><span class="td-ask-i">${NX_IC.cal}</span><span><b>${esc(t('td.ivNone'))}</b>
+          <small>${esc(t('td.ivNudge', { n: calls.length }))}</small></span>${NX_IC.go}</button>` : '');
+  // Pastki menyu: bugun suhbat bor — "Bugun" yonida nuqta
+  $('tTD').classList.toggle('dot3', up.some(([, d]) => dayDiff(d) === 0) || ask.length > 0);
+
+  $('tdBody').innerHTML = sxEntryHtml() + ivBlock + hero
     + (calls.length ? sec(t('td.call'), calls.slice(0, 4).map(callRow3).join(''), calls.length > 4 ? 'work' : '') : '')
     + (hired.length ? sec(t('td.hired'), hired.slice(0, 3).map(rowHtml3).join(''), hired.length > 3 ? 'hired' : '') : '')
     + bal;
@@ -3698,6 +3836,10 @@ function renderToday(){
     CD_SEG = g; CD_VAC = ''; pickTab('tAP');
   });
   wireCards(root, loadToday);                    // Keldi / Kelmadi (data-ivo)
+  root.querySelectorAll('[data-tdd]').forEach(b => b.onclick = () => { haptic('sel'); TD_DAY = +b.dataset.tdd; renderToday(); });
+  root.querySelectorAll('[data-wch]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic(); openChatWith(b.dataset.wch); });
+  if (TD_TIMER) clearInterval(TD_TIMER);
+  TD_TIMER = up.length ? setInterval(() => { if (!$('vTD').classList.contains('hide') && !document.hidden) tdTick(); }, 30e3) : null;
 }
 
 // ── NOMZOD SAHIFASI ──

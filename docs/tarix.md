@@ -2445,3 +2445,12 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   "✓ Suhbatga chaqirildi · vaqt · Taklif: sana", faqat "Vaqtni o'zgartirish". `slSeg` -> 'iv' (stage interview yoki faol
   taklif), `CD_SEGS` ga "Suhbatlar"; `ivCard` — suhbat vaqti katta + holat belgisi, taklif sanasi (`view.offeredAt`),
   manzil; harakat: Keldi/Kelmadi -> Ishga oldim -> Vaqtni o'zgartirish + yozish/qo'ng'iroq. `ivm.offered` "Vaqt kelishilmoqda".
+
+## Mini App "Bugun": kun tartibi — suhbatlar tepada (2026-12-03)
+
+- Anas: "Bugun sahifasidagi suhbatlar bo'limi juda yuzaki — glavniyroq qo'yish kerak, har kirganda eslatib tursin".
+- `renderToday` tartibi: (1) natijasi belgilanmagan suhbatlar — sariq karta, Keldi/Kelmadi shu yerda (`ivRow3`);
+  (2) `nextIvHtml` — "Navbatdagi suhbat": katta vaqt, jonli hisob (`cdTxt`, 30 s da `tdTick`), nomzod, holat, manzil,
+  Qo'ng'iroq/Yozish; 1 soatdan kam qolsa `.soon` (sariq); (3) `weekHtml` — 7 kunlik tasma (soni bilan) + tanlangan kun
+  jadvali (`TD_DAY`), "Vaqti kelishilmoqda: n"; suhbat yo'q va kontakt ochilganlar bor — `td-nudge`. Keyin yangi
+  arizalar, qo'ng'iroq, ishga olinganlar, balans. Bugun suhbat yoki natija kutilsa — "Bugun" tabida nuqta (`.tb.dot3`).

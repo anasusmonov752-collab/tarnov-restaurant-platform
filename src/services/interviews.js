@@ -651,7 +651,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
 // ── Mini App uchun ko'rinish ──
 function view(iv) {
   if (!iv) return null;
-  return { id: iv.id, status: iv.status, mode: iv.mode, at: iv.at, slots: (iv.slots || []).length,
+  return { id: iv.id, status: iv.status, mode: iv.mode, at: iv.at, offeredAt: iv.offeredAt || iv.createdAt || null, slots: (iv.slots || []).length,
     confirmed: !!iv.confirmedAt, onWay: !!iv.onWayAt, clientSaid: iv.clientSaid || '', candSaid: iv.candSaid || '',
     refunded: !!iv.refundedAt, address: iv.address || '',
     canAnswer: ['scheduled', 'confirmed'].includes(iv.status) && !iv.clientSaid && !!iv.at && new Date(iv.at).getTime() <= Date.now() + 15 * MIN };

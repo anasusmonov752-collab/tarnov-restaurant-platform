@@ -2438,3 +2438,10 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - Qarordan keyin keyingi rezyume (shu kuni, Anas: "Rad etish / Suhbatga chaqirish bosilganda bir zum Nomzodlar ro'yxati
   ko'rinadi — bittada o'tsin"): `showCand` ichidagi `refresh` endi `#cx` ni yopmaydi — keyingi rezyume eski `CD_ORDER`
   dan darhol shu joyda chiziladi, `loadCands()` fonda. Sinov: sahifa bir marta ham yopilmadi, `left` 0 da qoldi.
+- "Suhbatlar" bo'limi va "chaqirildi" belgisi (shu kuni, Anas: taklifdan keyingi xabar juda uzun; qayta bosilsa yana
+  o'sha oqim; tugma o'rnida ptichka "Suhbatga chaqirildi"; chaqirilganlar uchun alohida bo'lim, katta kartalar, sana):
+  `ivDoneSheet` qisqa (sarlavha + 1 jumla + kim/qachon). `markInvited` — taklif yuborilishi bilan element joyida
+  "chaqirilgan" (ro'yxat yangilanguncha ham tugma qaytmaydi). `stepsHtml`: faol taklif / oldindagi suhbat — `.nx-inv`
+  "✓ Suhbatga chaqirildi · vaqt · Taklif: sana", faqat "Vaqtni o'zgartirish". `slSeg` -> 'iv' (stage interview yoki faol
+  taklif), `CD_SEGS` ga "Suhbatlar"; `ivCard` — suhbat vaqti katta + holat belgisi, taklif sanasi (`view.offeredAt`),
+  manzil; harakat: Keldi/Kelmadi -> Ishga oldim -> Vaqtni o'zgartirish + yozish/qo'ng'iroq. `ivm.offered` "Vaqt kelishilmoqda".

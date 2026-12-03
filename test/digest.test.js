@@ -56,6 +56,18 @@ test('apply:false: faqat ish qidirayotgan, xabar olishga rozi, botdagi va shu la
   assert.match(noName.text, /^Siz uchun 4 ta yangi ish bor/);
 });
 
+test('firstName: familiya va otasining ismi tashlanadi; ism topilmasa — bo\'sh (familiya bilan murojaat yo\'q)', () => {
+  const f = jp.firstName;
+  assert.equal(f('Ergasheva Malika Rustamovna'), 'Malika');
+  assert.equal(f('Karimov Javohir'), 'Javohir');
+  assert.equal(f('Saidova Dilnoza Akmal qizi'), 'Dilnoza');
+  assert.equal(f('Rahimov Rustam Akmal o\'g\'li'), 'Rustam');
+  assert.equal(f('Кадирова Нилуфар Бахтиёровна'), 'Нилуфар');
+  assert.equal(f('Кадирова'), '');
+  assert.equal(f('Marina Sokolova'), 'Marina');
+  assert.equal(f('12345'), '');
+});
+
 test('apply:true: yuboradi, tugma lavozim ro\'yxatiga; bloklagan — belgilanadi; 20 soatda takror yo\'q', async () => {
   const r = await jp.digest(A, { apply: true, appBase: 'https://t.uz', gapMs: 0 });
   assert.equal(r.started, true);

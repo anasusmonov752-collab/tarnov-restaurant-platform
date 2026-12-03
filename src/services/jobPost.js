@@ -226,9 +226,14 @@ const DIGEST = { running: false, sent: 0, failed: 0, total: 0, finishedAt: null 
 // news — xabar oxirida platforma yangiliklari (story, videotanishuv) va videosi yo'qlarga "Videotanishuv yozish" tugmasi
 // "Shu bot orqali ish topganlar allaqachon ishlayapti" (jp.dgHired) — SONSIZ (Anas, 2026-12-03): bazada ishga olish
 // hali to'liq qayd qilinmaydi (Tarnov bot nomzodlarini o'zi oladi), son yozilsa — taxmin bo'lardi.
+// Ism: bazada odatda "Familiya Ism Otasining ismi" — familiya (-ov/-ova/-yev...) va otasining ismi (-ovna/-qizi...)
+// tashlanadi; ism topilmasa — ismsiz murojaat ("Ergasheva, siz uchun..." — jonli ko'rinishda topilgan, 2026-12-03)
+const SURNAME = /(ov|ev|yev|ova|eva|yeva|ов|ев|ёв|ова|ева|ёва|skiy|skaya|ский|ская|enko|енко)$/i;
+const PATRON = /(ovna|evna|ovich|evich|qizi|o['ʻ‘’]?g['ʻ‘’]?li|овна|евна|ович|евич|кизи|қизи|угли|ўғли)$/i;
 const firstName = s => {
-  const w = String(s || '').trim().split(/\s+/)[0] || '';
-  return /^[\p{L}'ʼ‘’-]{2,20}$/u.test(w) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
+  const w = String(s || '').trim().split(/\s+/)
+    .find(x => /^[\p{L}'ʼʻ‘’-]{2,20}$/u.test(x) && !SURNAME.test(x) && !PATRON.test(x)) || '';
+  return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
 };
 async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60, news = false } = {}) {
   const base = String(appBase || '').replace(/\/+$/, '');
@@ -330,4 +335,4 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
   return out;
 }
 
-module.exports = { post, markClosed, alertCandidates, alertsOff, digest, DIGEST, tick, checkChannel, normChannel, postText, channelOf };
+module.exports = { post, markClosed, alertCandidates, alertsOff, digest, firstName, DIGEST, tick, checkChannel, normChannel, postText, channelOf };

@@ -234,3 +234,12 @@ test('TOP status: faol TOP birinchi, lavozimda ko\'pi bilan 3 ta, muddati o\'tga
   assert.notDeepEqual([...vac.topIds(L, 0)].sort(), [...vac.topIds(L, 1)].sort());
   assert.equal(vac.isTop({ topUntil: past }), false);
 });
+
+test('maosh "kelishiladi" (salaryNego) — vakansiya to\'liq hisoblanadi, matni bor', () => {
+  const vac = require('../src/services/vacancy');
+  const v = { title: 'Ofitsiant', schedule: '6/1, 10:00–22:00', location: 'Yunusobod', requirements: ['Xushmuomala'], duties: ['Mehmon kutish'] };
+  assert.deepEqual(vac.missing(v, 'Kafe'), ['maosh']);
+  assert.deepEqual(vac.missing(Object.assign({ salaryNego: true }, v), 'Kafe'), []);
+  assert.equal(vac.salaryText({ salaryNego: true }, 'uz'), 'Maosh kelishiladi');
+  assert.equal(vac.clean({ salaryNego: true }).salaryNego, true);
+});

@@ -51,6 +51,7 @@ const VacancySchema = new mongoose.Schema({
     address: { type: String, default: '' }       // ko'cha, uy: "Yusuf Xos Hojib ko'chasi, 62/2"
   },
   salaryPeriod: { type: String, default: 'month' }, // month | day | shift — salaryFrom/To nimaga
+  salaryNego: { type: Boolean, default: false },    // raqamsiz "maosh kelishiladi" (e'londa aniq yozilgan) — to'liq hisoblanadi
   // uzs | usd — top lavozimlarda maosh dollarda aytiladi ("1000 $ dan", 2026-11-17).
   // usd vakansiya so'mli hisoblarga (bozor maoshi, moslik bali, maosh oralig'i) KIRMAYDI.
   salaryCurrency: { type: String, default: 'uzs' },

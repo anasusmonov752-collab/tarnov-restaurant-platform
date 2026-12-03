@@ -35,11 +35,10 @@ const FRESH_DAYS = 21;            // bundan eski e'lon olinmaydi
 const DAY = 864e5;
 
 const CLOZ = 'https://cloz.uz';
+// 2026-12-03 (Anas: "aniq yozilgan, restoran yo'nalishidagi manbalar"): o'lchov — restoranlar bo'limida restoran ishlari 62%;
+// call-markaz, ma'muriy, HR bo'limlari (restoran ishi 0–9%) olib tashlandi
 const CLOZ_CATS = [               // [bo'lim, sahifalar soni, faqat bizning lavozimlarmi]
-  ['restoranlar-kafelar-barlar-6', 6, false],
-  ['sotuv-savdo-call-markaz-1', 4, true],
-  ['mamuriy-xodimlar-24', 2, true],
-  ['menejment-hr-9', 2, true]
+  ['restoranlar-kafelar-barlar-6', 6, false]
 ];
 const TOZA = 'https://tozaish.uz';
 
@@ -217,7 +216,10 @@ async function collectToza(seen, push, log) {
 // ── Telegram ish kanallari (t.me/s/ ommaviy sahifa) ──
 // Tanlov 2026-11-29 o'lchovi: Toshkent e'lonlari ko'p va ish beruvchi kontakti postda ochiq (20 postdan 17-20 tasida).
 // @headhunter_uz, @clozjobs — kontaktsiz (sayt havolasi), olinmaydi. @toza_ish — tozaish.uz orqali olinadi.
-const TG_CHANNELS = ['ishchi_bormi_ishbor', 'jobsgo', 'ishtopuz_rasmiy', 'manavakansiya_uz', 'rabota_uz', 'joblinkuz'];
+// 2026-12-03 o'lchov (438 e'lon): to'liq e'lon (nom, talab, vaqt, grafik, maosh) — manavakansiya_uz 69%, qolganlari 10–36%.
+// Faqat manavakansiya_uz qoldi va undan faqat restoran lavozimlari (TG_ROLES). @horeca_ishlari — qo'lda.
+const TG_CHANNELS = ['manavakansiya_uz'];
+const TG_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir'];
 const CONTACT_RE = /\+?998[\s\d()-]{9,}|(?:^|\D)(?:9[0-9]|33|50|55|77|88|20)[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)|@[A-Za-z][\w]{3,}/;
 const TASHKENT_RE = /toshkent|ташкент|tashkent|chilonzor|yunusobod|mirzo|yakkasaroy|shayxontohur|olmazor|uchtepa|sergeli|yashnobod|bektemir|mirobod|yangihayot|чиланзар|юнусабад|мирзо|яккасарай|шайхантахур|алмазар|учтепа|сергели|яшнабад|бектемир|мирабад/i;
 function tgPosts(html) {
@@ -247,7 +249,7 @@ async function collectTg(seen, push, log, { channels = TG_CHANNELS, pages = 3 } 
         if (x.text.length < 60 || !CONTACT_RE.test(x.text) || !TASHKENT_RE.test(x.text)) continue;
         const first = x.text.split('\n').find(l => l.trim()) || '';
         const role = guessRole(first) || guessRole(x.text.slice(0, 300));
-        if (!isValidRole(role)) continue;
+        if (!isValidRole(role) || !TG_ROLES.includes(role)) continue;
         await push({ source: 'tg', sourceId: `${ch}/${x.id}`, url: `https://t.me/${ch}/${x.id}`, category: ch, role,
           // Telefon — dublikat tekshiruvi uchun darhol (bir e'lon bir nechta kanalga tashlanadi); AI keyin aniqlaydi
           raw: { title: first.replace(/[^\p{L}\p{N}\s,.()'‘’ʻ-]/gu, '').trim().slice(0, 100), org: '', district: '', text: x.text.slice(0, 4000),
@@ -275,6 +277,7 @@ const DRAFT_SCHEMA = {
     salaryFrom:   { type: 'integer', nullable: true },
     salaryTo:     { type: 'integer', nullable: true },
     salaryPeriod: { type: 'string', nullable: true },
+    salaryNego:   { type: 'boolean', nullable: true },
     payout:       { type: 'string', nullable: true },
     schedule:     { type: 'string', nullable: true },
     venue:        { type: 'string', nullable: true },
@@ -317,7 +320,8 @@ MAYDONLAR — FAQAT e'londa bor fakt. Yo'q bo'lsa null (massivlar []):
   "Kassir, kechki smena", "Pitsa ustasi", "Call-markaz operatori". Katta harflar bilan YOZMA.
 - shift: "kunduzgi" | "kechki" | "ikkalasi" | null.
 - salaryFrom/salaryTo: butun so'm. "3 000 000 – 5 000 000" -> 3000000 va 5000000; "3,5 mln dan" -> salaryFrom=3500000.
-  "Suhbat asosida", "kelishiladi" -> null. Dollarda bo'lsa null.
+  "Suhbat asosida", "kelishiladi" -> null, LEKIN salaryNego=true. Dollarda bo'lsa null.
+- salaryNego: true — maosh raqamsiz, "kelishiladi" / "suhbat asosida" / "договорная" deb ANIQ yozilgan bo'lsa; aks holda false.
   HISOB-KITOB QILMA: faqat e'londa AYNAN yozilgan raqam. Haftalik maoshni oylikka ko'paytirma, fiksa va bonusni qo'shma.
   "2 mln fiksa + bonus 2-15 mln" -> salaryFrom=2000000, salaryTo=15000000. "Haftasiga 1-6 mln" -> salaryFrom/To=null
   (bizda hafta davri yo'q), buni hook'ga yoz: "Haftalik daromad 1–6 mln so'm".
@@ -394,7 +398,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[«»"'`’‘()]/g, ''
 // ── Yig'ish ishi (fonda; holat xotirada) ──
 const JOB = { running: false, startedAt: null, finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] };
 
-async function collect(agencyId, { sources = ['tg', 'tozaish', 'cloz'] } = {}) {
+async function collect(agencyId, { sources = ['tg', 'cloz'] } = {}) {     // tozaish.uz 2026-12-03 dan chiqdi (to'liq e'lon 10%)
   if (JOB.running) return { already: true };
   Object.assign(JOB, { running: true, startedAt: new Date(), finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] });
   const log = s => { JOB.log.push(s); if (JOB.log.length > 30) JOB.log.shift(); };

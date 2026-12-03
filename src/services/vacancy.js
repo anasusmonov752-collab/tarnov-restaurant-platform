@@ -60,7 +60,7 @@ function missing(v, company) {
   return [
     company !== undefined && !String(company || '').trim() && 'kompaniya',
     !String(v.title || '').trim() && 'nomi',
-    !(v.salaryFrom || v.salaryTo) && 'maosh',
+    !(v.salaryFrom || v.salaryTo || v.salaryNego) && 'maosh',      // "kelishiladi" ham yetarli (Anas, 2026-12-03)
     !(String(v.schedule || '').trim() || v.shift) && 'grafik',
     !String(v.location || '').trim() && 'manzil',
     !((v.requirements || []).filter(x => String(x || '').trim()).length) && 'talablar',
@@ -130,6 +130,7 @@ function clean(b, prev = {}) {
   if (b.salaryFrom !== undefined) out.salaryFrom = num(b.salaryFrom, 0, 1e9);
   if (b.salaryTo !== undefined)   out.salaryTo = num(b.salaryTo, 0, 1e9);
   if (b.salaryCurrency !== undefined) out.salaryCurrency = b.salaryCurrency === 'usd' ? 'usd' : 'uzs';
+  if (b.salaryNego !== undefined) out.salaryNego = !!b.salaryNego;
   if (b.schedule !== undefined)   out.schedule = String(b.schedule).trim().slice(0, 120);
   if (b.conditions !== undefined) out.conditions = String(b.conditions).trim().slice(0, 400);
   if (b.notes !== undefined)      out.notes = String(b.notes).trim().slice(0, 600);
@@ -203,7 +204,7 @@ function salaryText(v, lang = 'uz') {
   else if (v.salaryFrom && v.salaryTo) s = t(lang, k + 'range', { a: money(v.salaryFrom), b: money(v.salaryTo) });
   else if (v.salaryFrom) s = t(lang, k + 'from', { a: money(v.salaryFrom) });
   else if (v.salaryTo)   s = t(lang, k + 'to', { a: money(v.salaryTo) });
-  if (!s) return '';
+  if (!s) return v.salaryNego ? t(lang, 'sal.nego') : '';
   // "250 000 – 300 000 so'm / smena" — oylik (odatiy) bo'lsa qo'shimchasiz
   if (v.salaryPeriod === 'day' || v.salaryPeriod === 'shift') s += ' ' + t(lang, 'sal.per.' + v.salaryPeriod);
   return s;

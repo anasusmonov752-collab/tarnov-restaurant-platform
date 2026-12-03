@@ -650,6 +650,7 @@
       'reason.other': 'Boshqa sabab',
 
       // ── SERVER: maosh (vacancy.salaryText) ──
+      'sal.nego': 'Maosh kelishiladi',
       'sal.eq': '{a} so\'m',
       'sal.range': '{a} – {b} so\'m',
       'sal.from': '{a} so\'mdan',
@@ -2083,6 +2084,7 @@
       'reason.salary_ask': 'Высокие зарплатные ожидания',
       'reason.other': 'Другая причина',
 
+      'sal.nego': 'Зарплата по договорённости',
       'sal.eq': '{a} сум',
       'sal.range': '{a} – {b} сум',
       'sal.from': 'от {a} сум',

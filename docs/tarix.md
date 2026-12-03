@@ -2348,3 +2348,12 @@ Anas: "Instagram'dagidek story — nomzod tomonga ham, mijoz tomonga ham; profes
   birinchi turing" tugmasi. (3) Vakansiya story'si — 4 slaydli hikoya: ilgak (katta maosh), ish kuni (smena vaqt chizig'i,
   kunlar, joy, qulayliklar), siz uchun (nega mos, vazifalar, talablar), ishonch (faqat bazadan: ariza bergan soni,
   TalentHub tekshirgan, ishchilar tasdiqlagan) — ma'lumot yo'q slayd chiqmaydi; matn qatorlari ketma-ket chiqadi.
+
+## Vakansiya manbalari qisqartirildi, "maosh kelishiladi" qabul qilinadi (2026-12-03)
+Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maoshi yoki kelishiladi; aniqlarini ko'proq qoldirish".
+- O'lchov (438 tashqi e'lon, matndan 5 belgi): to'liq — manavakansiya_uz 69%, joblinkuz 36%, ishtopuz 35%, cloz restoranlar 33%,
+  tozaish 10%, rabota_uz 12%, jobsgo 10%; restoran ishlari — cloz restoranlar 62%, boshqalar 0–32%.
+- Qoldi: cloz.uz restoranlar bo'limi, @manavakansiya_uz (faqat `TG_ROLES`: ofitsiant, xostess, oshpaz, barmen, kassir),
+  @horeca_ishlari (qo'lda). Chiqdi: tozaish (standart `collect` manbasidan), boshqa 5 TG kanal, cloz call-markaz/ma'muriy/HR.
+- `Vacancy.salaryNego` — raqamsiz "kelishiladi" e'londa aniq yozilgan bo'lsa (AI qoralama `salaryNego`); `vac.missing` uni
+  maosh bor deb hisoblaydi, `salaryText` — "Maosh kelishiladi" / "Зарплата по договорённости".

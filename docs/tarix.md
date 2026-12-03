@@ -2293,3 +2293,8 @@ keladimi; uzoqlik kirmaydi), 7 balldan o'tganlar mijozning saralangan ro'yxatiga
   Birinchi 12 nomzod (29 ariza) Claude tomonidan baholandi. (4) Panel qayta qurildi: chapda ro'yxat (rasm, ball), o'ngda
   nomzod — rasm, baho va qaror tugmalari, nomzodga boradigan javob (server `act apply:false`), ish tajribasi, anketa
   javoblari, boshqa arizalari; har panel o'zi aylanadi (ilgari `.th-page` overflow:hidden — scroll yo'q edi).
+- **Hamma navbat baholandi (2026-12-03, Claude Code, lokal):** 875 ariza — mos 188 (105 kishi), zaxira 87, rad 500
+  (tajriba 259, grafik 193, til 48), HR 100 (til bir daraja past 47, 18 yoshga to'lmagan 37, kunduzgi talaba 9, ...).
+  Gemini'ning 24 bahosi qayta baholandi (`facts?redo=1`). Tuzatish: Suyunboyev Elbek profilida haqiqatan "ranner 6 oy"
+  bor — Gemini to'qimagan (anketaning eski "Tajribasiz" qatori chalg'itgan). GUNAYDIN ofitsiantiga 0 mos — asosiy sabab
+  "rus tili erkin" talabi. Nomzodlarga hali hech narsa yuborilmagan.

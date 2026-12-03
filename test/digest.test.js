@@ -27,7 +27,7 @@ before(async () => {
     { id: 'o1', agencyId: A, clientId: 'cl', title: 'Oshpaz', role: 'oshpaz', status: 'open', confirmedAt: new Date() }
   ]);
   await M.Candidate.create([
-    { id: 'k1', restaurantId: A, role: 'xostess', tgChatId: 'c1', tgState: 'linked', lang: 'uz' },
+    { id: 'k1', restaurantId: A, fullName: 'DILNOZA karimova', role: 'xostess', tgChatId: 'c1', tgState: 'linked', lang: 'uz' },
     { id: 'k2', restaurantId: A, role: 'xostess', tgChatId: 'c2', tgState: 'linked', jobAlertsOff: true },
     { id: 'k3', restaurantId: A, role: 'xostess', tgChatId: 'c3', tgState: 'linked', jobStatus: 'not_looking' },
     { id: 'k4', restaurantId: A, role: 'xostess', tgChatId: 'c4', tgState: 'blocked' },
@@ -45,10 +45,16 @@ test('apply:false: faqat ish qidirayotgan, xabar olishga rozi, botdagi va shu la
   assert.equal(r.newJobs, 5, 'yangi va ochiq (eski va to\'xtatilgan emas)');
   assert.equal(r.recipients, 2, 'k1 va k7 (k8 — oshpaz ishiga ariza bergan)');
   assert.equal(sent.length, 0, 'ko\'rinishda yuborilmaydi');
-  const s = r.samples.find(x => x.role === 'xostess');
-  assert.match(s.text, /Xostess lavozimi bo'yicha yangi ishlar qo'shildi — 4 ta/);
+  const s = r.samples.find(x => /Dilnoza/.test(x.text));
+  assert.match(s.text, /^Dilnoza, siz uchun 4 ta yangi ish bor — Xostess lavozimi bo'yicha\./, 'ism — birinchi so\'z, bosh harf');
   assert.match(s.text, /…va yana 1 ta/);
+  assert.match(s.text, /vakansiya yopiladi/);
+  assert.doesNotMatch(s.text, /ishga joylashdi/, 'son berilmasa — qator yo\'q (taxmin qilinmaydi)');
   assert.equal(s.button, 'Ish o\'rinlarini ko\'rish');
+  const noName = r.samples.find(x => !/Dilnoza/.test(x.text));
+  assert.match(noName.text, /^Siz uchun 4 ta yangi ish bor/);
+  const h = await jp.digest(A, { appBase: 'https://t.uz', hired: 6 });
+  assert.match(h.samples.find(x => /Dilnoza/.test(x.text)).text, /Bot orqali allaqachon 6 kishi ishga joylashdi/);
 });
 
 test('apply:true: yuboradi, tugma lavozim ro\'yxatiga; bloklagan — belgilanadi; 20 soatda takror yo\'q', async () => {

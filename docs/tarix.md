@@ -2357,3 +2357,12 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   @horeca_ishlari (qo'lda). Chiqdi: tozaish (standart `collect` manbasidan), boshqa 5 TG kanal, cloz call-markaz/ma'muriy/HR.
 - `Vacancy.salaryNego` — raqamsiz "kelishiladi" e'londa aniq yozilgan bo'lsa (AI qoralama `salaryNego`); `vac.missing` uni
   maosh bor deb hisoblaydi, `salaryText` — "Maosh kelishiladi" / "Зарплата по договорённости".
+
+## Yangi ishlar xabari — kreativroq matn (2026-12-03)
+
+- Anas: "xabarni kreativroq qil, nomzod qaytib kirsin; bot orqali 5-6 kishini oldim — shuni ayt".
+- `jobPost.digest`: nomzod ismi (birinchi so'z, `firstName`; ism yo'q/g'alati bo'lsa ismsiz `jp.dgH0`), "Sizga eng moslari"
+  (matchScore bo'yicha 3 ta), `jp.dgSoon` ("o'rin to'lishi bilan vakansiya yopiladi"), `hired` berilsa `jp.dgHired`
+  ("bot orqali allaqachon N kishi ishga joylashdi"). `POST /api/agency/job-digest {hired}`.
+- Son BAZADAN emas, agentlik beradi: bazada ishga olish 0 ta qayd qilingan (Tarnov bot nomzodlarini o'zi oladi,
+  shortlist `hired` belgilanmagan). Son berilmasa qator chiqmaydi — taxmin yozilmaydi (7-qoida).

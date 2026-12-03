@@ -224,7 +224,14 @@ async function alertsOff(chatId) {
 // 20 soatda bittadan ko'p emas (jobAlertAt); ariza bergan ishi ro'yxatga kirmaydi. apply:false — faqat son va namuna.
 const DIGEST = { running: false, sent: 0, failed: 0, total: 0, finishedAt: null };
 // news — xabar oxirida platforma yangiliklari (story, videotanishuv) va videosi yo'qlarga "Videotanishuv yozish" tugmasi
-async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60, news = false } = {}) {
+// hired — bot orqali ishga kirganlar soni (agentlik aniq beradi; 0 — qator chiqmaydi). Bazada ishga olish hali
+// to'liq qayd qilinmaydi (Tarnov bot nomzodlarini o'zi oladi), shuning uchun son taxmin qilinmaydi.
+const firstName = s => {
+  const w = String(s || '').trim().split(/\s+/)[0] || '';
+  return /^[\p{L}'ʼ‘’-]{2,20}$/u.test(w) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
+};
+async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60, news = false, hired = 0 } = {}) {
+  hired = Math.max(0, Math.min(parseInt(hired, 10) || 0, 10000));
   const base = String(appBase || '').replace(/\/+$/, '');
   const fresh = new Date(now.getTime() - vac.STALE_DAYS * 864e5);
   const since = new Date(now.getTime() - Math.max(1, Math.min(+days || 3, 14)) * 864e5);
@@ -236,7 +243,7 @@ async function digest(agencyId, { days = 3, apply = false, appBase = process.env
     restaurantId: agencyId, tgChatId: { $nin: ['', null] }, tgState: { $nin: ['blocked', 'stopped'] },
     jobAlertsOff: { $ne: true }, jobStatus: { $ne: 'not_looking' }, isTest: { $ne: true },
     $or: [{ jobAlertAt: null }, { jobAlertAt: { $lt: new Date(now.getTime() - ALERT_GAP) } }]
-  }, 'id role desiredPosition experienceYears experienceMonths salaryExpectation shift location tgChatId lang tgLang videoIntro.fileId').lean();
+  }, 'id fullName role desiredPosition experienceYears experienceMonths salaryExpectation shift location tgChatId lang tgLang videoIntro.fileId').lean();
   const apps = await Application.find({ agencyId, vacancyId: { $in: vacs.map(v => v.id) } }, 'candidateId vacancyId').lean();
   const appSet = new Set(apps.map(a => a.candidateId + ':' + a.vacancyId));
   const clients = Object.fromEntries((await Client.find({ agencyId, id: { $in: [...new Set(vacs.map(v => v.clientId))] } },
@@ -255,7 +262,9 @@ async function digest(agencyId, { days = 3, apply = false, appBase = process.env
     });
     if (jobs.length > 3) lines.push(T(L, 'jp.dgMore', { n: jobs.length - 3 }));
     const hasVideo = !!(c.videoIntro && c.videoIntro.fileId);
-    const text = T(L, 'jp.dg', { role: T(L, 'role.' + role), n: jobs.length, x: lines.join('\n') })
+    const name = firstName(c.fullName);
+    const text = T(L, name ? 'jp.dgHi' : 'jp.dgH0', { name, role: T(L, 'role.' + role), n: jobs.length, x: lines.join('\n') })
+      + '\n\n' + [hired ? T(L, 'jp.dgHired', { h: hired }) : '', T(L, 'jp.dgSoon')].filter(Boolean).join('\n')
       + (news ? '\n\n' + T(L, hasVideo ? 'jp.dgNewsV' : 'jp.dgNews') : '');
     const kb = [];
     if (base) kb.push([{ text: T(L, 'jp.dgOpen'), web_app: { url: `${base}/profil.html#r=${role}` } }]);

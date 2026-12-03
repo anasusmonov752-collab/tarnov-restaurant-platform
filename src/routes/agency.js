@@ -96,7 +96,10 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     activeClients: active.length,
     candidates: candTotal, candidatesWeek: candWeek, anketaUnseen, baseWeek, appsUnseen, ordersPending,
     openJobs, staleJobs,
-    unreadChats: (unread[0] || {}).n || 0,
+    // + nomzodlar agentlikka yozgan o'qilmagan xabarlar (Suhbatlar -> "Nomzod ↔ Agentlik", BotMessage / tgUnread)
+    unreadChats: ((unread[0] || {}).n || 0) + ((await Candidate.aggregate([
+      { $match: { restaurantId: agencyId, tgUnread: { $gt: 0 } } }, { $group: { _id: null, n: { $sum: '$tgUnread' } } }
+    ]))[0] || {}).n || 0,
     queue: queue.slice(0, 20)
   });
 }));

@@ -2389,3 +2389,14 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   o'rinlari"); ro'yxatda "Yangi ish o'rinlari" / "Boshqa ish o'rinlari" sarlavhalari; karta `.jc2.nw` (ko'k chegara, yengil
   fon) + `.nwb` "Yangi" belgisi. "Yangi ishlar" xabaridagi havola (`#r=`) shu tartibda ochiladi — yangilari tepada.
 - Bot (`firstTouch.openJobs/jobBlocks`) tartibi o'zgartirilmadi.
+
+## Suhbatlar: nomzod <-> agentlik yozishmasi panelda (2026-12-03)
+
+- Anas: "nomzodlar botga/chatga yozgan, men panelda ko'rmaganman". Tekshiruv: 7 kunda 20 nomzod yozgan, 19 tasi javobsiz —
+  yozishma (BotMessage) faqat nomzodlar bazasidagi alohida chat oynasida edi, Suhbatlar sahifasi va yon menyu sanog'ida yo'q edi.
+- `routes/chats.js`: `kind:'nb'` suhbatlar — `tgLastMsgAt` bor nomzodlar, oxirgi xabar BotMessage'dan; id `nb:<candidateId>`
+  (yo'l regex `NB_RX` — brauzer `nb%3A` qilib kodlaydi). O'qish `tgUnread` ni 0 qiladi; javob `botRelay.sendToCandidate`
+  (bot chatiga va kabinetdagi "TalentHub" chatiga). Ro'yxatda javob kutayotganlar tepada.
+- `suhbatlar.html`: "Nomzod ↔ Agentlik" filtri, "Rezyume" tugmasi (th-resume), yetmagan xabar sababi, bloklagan belgisi.
+- Yon menyu "Suhbatlar" sanog'i (`/api/agency/today` `unreadChats`) + nomzodlarning `tgUnread` yig'indisi. Test: `test/chats-nb.test.js`.
+- Bot o'zi javob bergan yozishmalar (agent, oxirgi 6 gap, 7 kunda o'chadi) bu yerda YO'Q — to'liq jurnal alohida ish.

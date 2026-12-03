@@ -335,6 +335,13 @@ router.post('/close-many', guard, asyncHandler(async (req, res) => {
   }
   // Holat to'g'ridan-to'g'ri — closeForVacancy'ni bittalab chaqirmaslik uchun; xabarni closedSweep odam bo'yicha jamlaydi
   await Vacancy.updateMany({ agencyId, id: { $in: vs.map(v => v.id) } }, { $set: { status: 'closed', updatedAt: new Date() } });
+  // quiet — "o'rin yopildi" xabari yo'q (Anas, 2026-12-03: "xabar bilan yo'q, yangi vakansiyalarni reklama qilamiz"):
+  // arizalar yakunlanadi (vac_closed), nomzodga hech narsa ketmaydi
+  if (req.body.quiet === true) {
+    let closed = 0;
+    for (const v of vs) closed += (await appLife.closeForVacancy(agencyId, v, { quiet: true })).closed;
+    return res.json({ closedVacancies: vs.length, closed, notified: 0, quiet: true });
+  }
   const r = await appLife.closedSweep(agencyId, { appBase: publicBase(req), apply: true });
   res.json(Object.assign({ closedVacancies: vs.length }, r));
 }));

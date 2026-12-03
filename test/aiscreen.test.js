@@ -205,3 +205,19 @@ test('server tekshiruvi: 18 dan kichik, faktda yo\'q tajriba, kunduzgi talaba, t
   assert.equal(s.settle({ ...base, score: 4, reason: 'req', reqIdx: 0 }, { ...F, russian: 'none' }, V).decision, 'reject');
   assert.equal(s.ageOf({ rawText: 'Tug\'ilgan sanangiz: 2012-11-17' }) < 18, true);
 });
+
+test('vakansiyalarni xabarsiz yopish (quiet): arizalar yakunlanadi, xabar yo\'q', async () => {
+  const vr = require('../src/routes/vacancies');
+  const l = vr.stack.find(x => x.route && x.route.path === '/close-many');
+  const h = l.route.stack[l.route.stack.length - 1].handle;
+  await M.Vacancy.create({ id: 'q1', agencyId: A, clientId: 'cS', title: 'Market kassiri', role: 'kassir', status: 'open' });
+  await M.Application.create({ id: 'qa1', agencyId: A, clientId: 'cS', candidateId: 'k2', vacancyId: 'q1' });
+  sent = [];
+  const r = await new Promise((resolve, reject) => {
+    const res = { code: 200, status(c) { this.code = c; return this; }, json(j) { resolve(j); } };
+    h({ user: { restaurantId: A }, body: { ids: ['q1'], apply: true, quiet: true }, get: () => 'test.local', protocol: 'https', headers: {} }, res, e => (e ? reject(e) : resolve(null)));
+  });
+  assert.equal(r.closed, 1); assert.equal(sent.length, 0);
+  assert.equal((await M.Application.findOne({ id: 'qa1' }).lean()).reason, 'vac_closed');
+  assert.equal((await M.Vacancy.findOne({ id: 'q1' }).lean()).status, 'closed');
+});

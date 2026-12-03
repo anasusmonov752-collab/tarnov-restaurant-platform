@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=30"></script>
+<script src="/js/th-i18n.js?v=36"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -29,7 +29,12 @@
 body{font-family:var(--th-font);
   background:var(--bg);color:var(--ink);font-size:15px;
   padding-bottom:calc(96px + env(safe-area-inset-bottom));   /* suzuvchi panel ostida qolmasin */
-  -webkit-text-size-adjust:100%}
+  -webkit-text-size-adjust:100%;
+  /* 2026-12-03 (Anas, iPhone): ekran yon tomonga surilib yurardi — biror qator ekrandan kengroq bo'lsa ham
+     sahifa gorizontal siljimaydi (clip — scroll konteyner yaratmaydi, sticky buzilmaydi) */
+  overflow-x:clip}
+/* iOS "rezina" cho'zilishi: tepadagi sarlavha va tablar pastga suzib ketardi */
+html,body{overscroll-behavior-y:none}
 .wrap{padding:12px}
 .hide{display:none !important}
 
@@ -242,6 +247,29 @@ body{font-family:var(--th-font);
 .sp-ln.done{background:var(--blue)}
 .sp-ln.win{background:var(--ok)}
 .cd-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+/* "Keyingi qadam" (stepsHtml, 2026-12-03): yo'l — faqat holat; harakat — aniq tugma */
+.sp.cur{color:var(--blue)}
+.sp.cur i{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.nx{margin-top:14px}
+.nx-k{font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.nx-go{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px 13px 13px;border:0;border-radius:16px;
+  background:var(--blue);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.22)}
+.nx-go.ok{background:var(--ok);box-shadow:0 6px 18px rgba(30,158,87,.22)}
+.nx-go:active{transform:scale(.985)}
+.nx-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.nx-ic svg{width:21px;height:21px}
+.nx-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nx-t b{font-size:15.5px;font-weight:650}
+.nx-t small{font-size:12.5px;opacity:.85;line-height:1.3}
+.nx-ar{flex:none;opacity:.8}
+.nx-ar svg{width:18px;height:18px;display:block}
+.nx-when{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.nx-when svg{width:17px;height:17px;color:var(--blue);flex:none}
+.nx-alt{display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:14px;background:var(--bg);color:var(--blue);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.nx-when.big{padding:12px 13px;border-radius:14px;background:var(--soft-blue);font-size:14.5px;margin-bottom:0}
+.nx-alt.ok{color:var(--ok)}
+.nx-done{font-size:13.5px;font-weight:600;color:var(--ok)}
+.nx-nf{display:block;margin:10px auto 0}
 .cd-foot span{flex:1}
 .cd-nf{border:0;background:none;color:var(--danger);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0}
 .cd-box:empty{display:none}
@@ -970,7 +998,8 @@ body.vp-lock{overflow:hidden}
 .of-hd h2{margin:0;font-size:22px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));color:var(--ink)}
 .of-hd p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.42}
 /* Vakansiya tablari (2026-12-01, Anas: "Ofitsiantni bossa — faqat ofitsiantlar") — segmentlardan farqli: matn + ostki chiziq */
-.vt3{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px;border-bottom:1px solid var(--line)}
+/* margin = .wrap padding (12px): -16px edi — qator ekrandan 4px chiqib, butun sahifa yon tomonga surilardi (2026-12-03) */
+.vt3{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 12px;padding:0 12px;border-bottom:1px solid var(--line)}
 .vt3::-webkit-scrollbar{display:none}
 .vt3 button{flex:none;position:relative;padding:10px 0 11px;border:none;background:none;font:inherit;font-size:15.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .vt3 button b{font-weight:600;margin-left:5px;color:var(--muted);opacity:.75}
@@ -1051,7 +1080,7 @@ body.vp-lock{overflow:hidden}
 .bal3 span{font-size:13px;color:var(--muted)}
 .chev3{flex:none;width:18px;height:18px;color:var(--th-tertiary)}
 /* Nomzodlar: segment va vakansiya filtri */
-.seg3{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px}
+.seg3{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px 4px}
 .seg3::-webkit-scrollbar{display:none}
 .seg3 button{flex:none;border:none;border-radius:99px;padding:8px 13px;font:inherit;font-size:14px;font-weight:600;background:var(--card);color:var(--ink);white-space:nowrap;cursor:pointer}
 .seg3 button b{color:var(--muted);margin-left:4px;font-weight:700}
@@ -1063,6 +1092,19 @@ body.vp-lock{overflow:hidden}
 .vf3 svg{width:16px;height:16px;flex:none;color:var(--muted)}
 /* Bugun: qatordagi qo'ng'iroq tugmasi */
 .cr-call{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--th-ok-soft);color:var(--ok)}
+/* Qo'ng'iroq oynasi (callSheet): katta raqam va uch yo'l */
+.cl-hd{text-align:center;padding:6px 0 16px}
+.cl-n{font-size:26px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1));font-variant-numeric:tabular-nums;color:var(--ink)}
+.cl-w{margin-top:4px;font-size:14px;color:var(--muted)}
+.cl-b{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;margin-top:8px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cl-b.p{background:var(--ok);color:#fff}
+.cl-i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ok)}
+.cl-b.p .cl-i{background:rgba(255,255,255,.22);color:#fff}
+.cl-i.tg{color:#2AABEE}
+.cl-i svg{width:19px;height:19px}
+.cl-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cl-t b{font-size:15.5px;font-weight:650}
+.cl-t small{font-size:12.5px;opacity:.75;line-height:1.3}
 .cr-call svg{width:19px;height:19px}
 /* Suhbat oynasi (2026-11-28): kun va soat tugmalari, nomzod oladigan xabar */
 .ivq{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 8px}
@@ -1570,6 +1612,10 @@ function applyTheme(){
 }
 applyTheme();
 if (TG) { TG.ready(); TG.expand(); try { TG.onEvent('themeChanged', applyTheme); } catch(e){} }
+// Ro'yxatni yuqoriga aylantirganda Telegram butun oynani pastga tortib yig'ardi — sarlavha va tablar "suzib"
+// yurardi (2026-12-03, Anas). Pastga surib yopish o'chiriladi; oyna "X" bilan yopiladi (Bot API 7.7+)
+const SWIPES_OFF = !!(TG && TG.isVersionAtLeast && TG.isVersionAtLeast('7.7'));
+if (SWIPES_OFF) { try { TG.disableVerticalSwipes(); } catch(e){} }
 
 // ── Til ──
 // Hamma matn t('kalit') orqali — lug'at public/js/th-i18n.js da, server
@@ -1902,24 +1948,43 @@ function ivLine(iv){
 }
 const IV_LIVE = ['offered', 'scheduled', 'confirmed'];
 
+const NX_IC = {
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9.5 15 1.8 1.8 3.6-3.6"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
+  go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
+};
 function stepsHtml(it){
   const st = it.stage, sl = esc(it.shortlistId), id = esc(it.candidateId);
   const ivDone = st === 'interview' || st === 'hired', hired = st === 'hired';
   const iv = it.iv;
   // Keyingi qadam bosiladi: kontaktdan keyin suhbat yoki darhol ishga olish.
   // Faol suhbat bo'lsa ham bosiladi — vaqtni o'zgartirish / bekor qilish.
-  const ivAttr = !hired && (!ivDone || (iv && IV_LIVE.includes(iv.status))) ? `data-iv="${id}" data-sl="${sl}"` : '';
-  const hrAttr = !hired ? `data-hire="${id}" data-sl="${sl}"` : '';
+  const ivLive = !!(iv && IV_LIVE.includes(iv.status));
+  const ivAttr = `data-iv="${id}" data-sl="${sl}"`, hrAttr = `data-hire="${id}" data-sl="${sl}"`;
+  // 2026-12-03 (Anas): aylanalarni bosish kerakligi tushunilmasdi. Endi yo'l — faqat holat (bosilmaydi), harakat —
+  // pastdagi "Keyingi qadam" kartasida aniq tugma bilan: suhbatga chaqirish -> (vaqt kelishilgan) -> ishga oldim
+  const when = iv ? ivLine(iv) : it.interviewAt ? t('foot.interviewAt', { d: dTime(it.interviewAt) }) : '';
+  let next = '';
+  if (hired) next = `<div class="nx-done">${esc(plLine(it.pl))}</div>`;
+  else if (!ivDone) next = `<button class="nx-go" ${ivAttr}><span class="nx-ic">${NX_IC.cal}</span>
+      <span class="nx-t"><b>${esc(t('nx.iv'))}</b><small>${esc(t(it.tg ? 'nx.ivSubTg' : 'nx.ivSub'))}</small></span><span class="nx-ar">${NX_IC.go}</span></button>`;
+  // Suhbat hali oldinda (taklif / tasdiqlangan, natija so'ralmagan) — asosiysi vaqt; "Ishga oldim" ikkinchi darajali
+  else if (ivLive && !iv.canAnswer) next = `<div class="nx-when big">${NX_IC.cal}<span>${esc(when)}</span></div>
+      <button class="nx-alt" ${ivAttr}>${esc(t('nx.ivChange'))}</button>
+      <button class="nx-alt ok" ${hrAttr}>${esc(t('nx.hire'))}</button>`;
+  else next = `${when ? `<div class="nx-when">${NX_IC.cal}<span>${esc(when)}</span></div>` : ''}
+      <button class="nx-go ok" ${hrAttr}><span class="nx-ic">${NX_IC.ok}</span>
+      <span class="nx-t"><b>${esc(t('nx.hire'))}</b><small>${esc(t('nx.hireSub'))}</small></span><span class="nx-ar">${NX_IC.go}</span></button>
+      ${ivLive ? `<button class="nx-alt" ${ivAttr}>${esc(t('nx.ivChange'))}</button>` : ''}`;
   return `<div class="cd-steps">
       <div class="sp done${hired ? ' hiredone' : ''}"><i>&#10003;</i>${esc(t('step.contact'))}</div>
       <div class="sp-ln ${hired ? 'win' : ivDone ? 'done' : ''}"></div>
-      <button class="sp ${ivDone ? 'done' + (hired ? ' hiredone' : '') : 'next'}" ${ivAttr}><i>${ivDone ? '&#10003;' : ''}</i>${esc(t('step.interview'))}</button>
+      <div class="sp ${ivDone ? 'done' + (hired ? ' hiredone' : '') : 'cur'}"><i>${ivDone ? '&#10003;' : ''}</i>${esc(t('step.interview'))}</div>
       <div class="sp-ln ${hired ? 'win' : ''}"></div>
-      <button class="sp ${hired ? 'done hiredone' : 'next'}" ${hrAttr}><i>${hired ? '&#10003;' : ''}</i>${esc(t('step.hired'))}</button>
+      <div class="sp ${hired ? 'done hiredone' : ivDone ? 'cur' : ''}"><i>${hired ? '&#10003;' : ''}</i>${esc(t('step.hired'))}</div>
     </div>
-    <div class="cd-foot">
-      <span>${esc(hired ? plLine(it.pl) : iv ? ivLine(iv) : it.interviewAt ? t('foot.interviewAt', { d: dTime(it.interviewAt) }) : t('foot.next'))}</span>
-      ${!hired ? `<button class="cd-nf" data-nf="${id}" data-sl="${sl}">${esc(t('nf.btn'))}</button>` : ''}
+    <div class="nx">${!hired ? `<div class="nx-k">${esc(t('nx.title'))}</div>` : ''}${next}
+      ${!hired ? `<button class="cd-nf nx-nf" data-nf="${id}" data-sl="${sl}">${esc(t('nf.btn'))}</button>` : ''}
     </div>
     ${iv && iv.canAnswer && !hired ? `<div class="iv-ans">
       <button class="sbtn p" data-ivo="${esc(iv.id)}" data-came="1">${esc(t('ivm.came'))}</button>
@@ -2273,6 +2338,49 @@ function openSheet(title, html){ $('shT').textContent = title; $('shB').innerHTM
 function closeSheet(){ stopVoice(); $('sheet').classList.remove('on'); $('shB').innerHTML = ''; SH_STACK = []; SH_CUR = null; syncBack(); }
 $('shX').onclick = closeSheet;
 $('shBack').onclick = sheetBack;
+
+// ── Qo'ng'iroq (2026-12-03, Anas: "Qo'ng'iroq tugmasi ishlamayapti") ──
+// Telegram iOS WebView'da tel: havolasi hech narsa qilmaydi. Har qanday tel: havolasi shu oynani ochadi:
+// (1) Telefon orqali — tashqi brauzerda /call.html (u tel: ni ochadi, telefon raqam teradi);
+// (2) Telegram orqali — t.me/+raqam (raqam Telegramga ulangan va maxfiylik ruxsat bersa — chat, u yerdan qo'ng'iroq);
+// (3) Raqamni nusxalash. Har yo'l ishlamay qolsa ham keyingisi bor.
+const CALL_IC = {
+  tg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.4 1.8 11.9c-1-.3-1-1 .2-1.5l18.4-7.1c.9-.3 1.6.2 1.5 1.3z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>'
+};
+const telPretty = n => { const d = String(n).replace(/\D/g, '');
+  return d.length === 12 && d.startsWith('998') ? `+998 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : (String(n).startsWith('+') ? n : '+' + d); };
+function callSheet(tel, name){
+  const d = String(tel || '').replace(/\D/g, '');
+  if (d.length < 7) return;
+  const num = '+' + d;
+  closeSheet();
+  sheetEnter('call:' + d, () => callSheet(tel, name));
+  openSheet(t('call.title'), `<div class="cl-hd"><div class="cl-n">${esc(telPretty(num))}</div>${name ? `<div class="cl-w">${esc(name)}</div>` : ''}</div>
+    <button class="cl-b p" id="clTel"><span class="cl-i">${IC.phone}</span><span class="cl-t"><b>${esc(t('call.phone'))}</b><small>${esc(t('call.phoneSub'))}</small></span></button>
+    <button class="cl-b" id="clTg"><span class="cl-i tg">${CALL_IC.tg}</span><span class="cl-t"><b>${esc(t('call.tg'))}</b><small>${esc(t('call.tgSub'))}</small></span></button>
+    <button class="cl-b" id="clCp"><span class="cl-i">${CALL_IC.copy}</span><span class="cl-t"><b id="clCpT">${esc(t('call.copy'))}</b></span></button>`);
+  const ext = url => { try { if (TG && TG.openLink) { TG.openLink(url); return; } } catch(e){} location.href = url; };
+  $('clTel').onclick = () => { haptic(); ext(location.origin + '/call.html?n=' + encodeURIComponent(num)); };
+  $('clTg').onclick = () => { haptic(); const u = 'https://t.me/' + num;
+    try { if (TG && TG.openTelegramLink) { TG.openTelegramLink(u); return; } } catch(e){} ext(u); };
+  $('clCp').onclick = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(num); ok = true; } catch(e) {
+      try { const x = document.createElement('textarea'); x.value = num; x.style.cssText = 'position:fixed;opacity:0;font-size:16px';
+        document.body.appendChild(x); x.select(); ok = document.execCommand('copy'); x.remove(); } catch(_){}
+    }
+    $('clCpT').textContent = ok ? t('call.copied') : num;
+    try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred(ok ? 'success' : 'warning'); } catch(_){}
+  };
+}
+// Ilovadagi BARCHA tel: havolalari (karta, rezyume, Bugun qatori) — shu oyna orqali
+document.addEventListener('click', e => {
+  const a = e.target && e.target.closest && e.target.closest('a[href^="tel:"]');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  callSheet(a.getAttribute('href').slice(4), a.dataset.name || '');
+}, true);
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 // Telegram "Orqaga" — BITTA ishlovchi: ochiq oyna bo'lsa zanjir bo'yicha,
 // qidiruvda nomzod ochiq bo'lsa ro'yxatga. Ilgari qidiruv tafsiloti har
@@ -4965,7 +5073,8 @@ window.addEventListener('resize', moveLens);
     if (!TG || !TG.isVersionAtLeast || !TG.isVersionAtLeast('7.7')) return;
     on ? TG.enableVerticalSwipes() : TG.disableVerticalSwipes();
   } catch(e){} };
-  const restore = () => setTimeout(() => swipes(true), 60);
+  // Butun ilovada surib yopish o'chiq (SWIPES_OFF) — panel uni qayta yoqmasin
+  const restore = () => { if (!SWIPES_OFF) setTimeout(() => swipes(true), 60); };
   nav.addEventListener('touchstart', () => swipes(false), { passive: true });
   nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   nav.addEventListener('touchend', restore);

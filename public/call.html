@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qo'ng'iroq</title>
+<!-- Mini App'dan qo'ng'iroq (2026-12-03): Telegram iOS WebView tel: havolasini ochmaydi. Mini App bu sahifani
+     tashqi brauzerda ochadi (TG.openLink), sahifa tel: ga o'tadi — telefon raqam teradi. Ochilmasa — katta tugma. -->
+<style>
+:root{--bg:#F4F6FA;--ink:#16233A;--muted:#64748B;--ok:#1E9E57}
+@media (prefers-color-scheme: dark){:root{--bg:#0F1420;--ink:#EEF2F8;--muted:#94A3B8}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.n{font-size:30px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.s{margin-top:8px;color:var(--muted);font-size:15px}
+a{margin-top:28px;display:inline-flex;align-items:center;gap:10px;background:var(--ok);color:#fff;text-decoration:none;
+  font-size:18px;font-weight:650;padding:16px 34px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="n" id="n"></div>
+<div class="s">TalentHub</div>
+<a id="go" href="#">Qo'ng'iroq qilish</a>
+<script>
+(function(){
+  var raw = new URLSearchParams(location.search).get('n') || '';
+  var d = raw.replace(/\D/g, '');
+  if (d.length < 7 || d.length > 15) { document.getElementById('n').textContent = 'Raqam noto’g’ri'; document.getElementById('go').style.display = 'none'; return; }
+  var num = '+' + d;
+  document.getElementById('n').textContent = d.length === 12 && d.indexOf('998') === 0
+    ? '+998 ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10) : num;
+  document.getElementById('go').href = 'tel:' + num;
+  setTimeout(function(){ location.href = 'tel:' + num; }, 150);
+})();
+</script>
+</body>
+</html>

@@ -538,6 +538,14 @@ router.post('/:id/contacted', guard, asyncHandler(async (req, res) => {
 }));
 
 // ── O'chirish ──
+// Butunlay o'chirish (nomzod so'rovi bilan): arizalar, yozishma, anketa, suhbatlar, tanlovdagi yozuvlar ham
+// (services/candidatePurge). { apply:false } — nima o'chishini ko'rsatadi; { apply:true } — o'chiradi.
+router.post('/:id/purge', guard, asyncHandler(async (req, res) => {
+  const r = await require('../services/candidatePurge').purge(req.user.restaurantId, req.params.id,
+    { apply: !!(req.body && req.body.apply === true) });
+  res.status(r.ok ? 200 : 404).json(r);
+}));
+
 router.delete('/:id', guard, asyncHandler(async (req, res) => {
   const r = await Candidate.deleteOne({ restaurantId: req.user.restaurantId, id: req.params.id });
   if (!r.deletedCount) return res.status(404).json({ error: 'Nomzod topilmadi' });

@@ -2400,3 +2400,20 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - `suhbatlar.html`: "Nomzod ↔ Agentlik" filtri, "Rezyume" tugmasi (th-resume), yetmagan xabar sababi, bloklagan belgisi.
 - Yon menyu "Suhbatlar" sanog'i (`/api/agency/today` `unreadChats`) + nomzodlarning `tgUnread` yig'indisi. Test: `test/chats-nb.test.js`.
 - Bot o'zi javob bergan yozishmalar (agent, oxirgi 6 gap, 7 kunda o'chadi) bu yerda YO'Q — to'liq jurnal alohida ish.
+
+## Mini App (mijoz): yon tomonga surilish, suzish, qo'ng'iroq, "Keyingi qadam" (2026-12-03)
+
+- Anas (iPhone videosi): ekran yon tomonga surilib yuradi; tepadagi lavozim tablari pastga suzadi; "Qo'ng'iroq" ishlamaydi;
+  suhbatga chaqirish uchun aylanani bosish kerakligi tushunilmaydi.
+- Yon surilish sababi: `.vt3` (lavozim tablari) `margin:0 -16px`, `.wrap` esa 12px — qator ekrandan 4px chiqib turardi.
+  Endi -12px; `.seg3` ham. Kafolat: `body{overflow-x:clip}` (scroll konteyner yaratmaydi — sticky buzilmaydi).
+- Suzish: `html,body{overscroll-behavior-y:none}` + `TG.disableVerticalSwipes()` butun ilovada (`SWIPES_OFF`, Bot API 7.7+);
+  pastki panel uni endi qayta yoqmaydi. Oyna "X" bilan yopiladi.
+- Qo'ng'iroq: Telegram iOS WebView `tel:` ni ochmaydi. Barcha `a[href^="tel:"]` bosilishi ushlanadi -> `callSheet`:
+  (1) Telefon orqali — `TG.openLink(/call.html?n=)`, tashqi brauzer `tel:` ga o'tadi; (2) Telegram orqali — `t.me/+raqam`;
+  (3) nusxalash. `public/call.html` — kichik sahifa (raqam tekshiriladi, katta tugma zaxira).
+- `stepsHtml`: yo'l (Kontakt -> Suhbat -> Ishga olindi) endi faqat holat, bosilmaydi. Harakat — "Keyingi qadam" kartasida:
+  "Suhbatga chaqirish" (Telegramdagi nomzod: "qulay vaqtlarni belgilaysiz — nomzod botda tanlaydi"), suhbat oldinda — vaqt +
+  "Vaqtni o'zgartirish" + "Ishga oldim" (ikkinchi darajali), suhbatdan keyin — "Ishga oldim" asosiy. "Mos kelmadi" pastda.
+- Nomzodni butunlay o'chirish: `services/candidatePurge` + `POST /api/recruitment/:id/purge {apply}` — arizalar, yozishma,
+  chat, anketa javoblari, suhbatlar, hodisalar, tanlovdagi yozuvlar; pul jurnali (CreditLedger) qoladi. Marjona T. so'rovi.

@@ -218,8 +218,11 @@ async function collectToza(seen, push, log) {
 // @headhunter_uz, @clozjobs — kontaktsiz (sayt havolasi), olinmaydi. @toza_ish — tozaish.uz orqali olinadi.
 // 2026-12-03 o'lchov (438 e'lon): to'liq e'lon (nom, talab, vaqt, grafik, maosh) — manavakansiya_uz 69%, qolganlari 10–36%.
 // Faqat manavakansiya_uz qoldi va undan faqat restoran lavozimlari (TG_ROLES). @horeca_ishlari — qo'lda.
-const TG_CHANNELS = ['manavakansiya_uz'];
+// @horeca_ishlari (2026-12-03): faqat restoran/mehmonxona, har postda joy, lavozim, maosh ("договорная" ham), talab, grafik,
+// manzil, kontakt — eng to'liq manba; undan hamma lavozim olinadi. manavakansiya_uz'dan — faqat TG_ROLES.
+const TG_CHANNELS = ['horeca_ishlari', 'manavakansiya_uz'];
 const TG_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir'];
+const TG_ALL_ROLES = new Set(['horeca_ishlari']);
 const CONTACT_RE = /\+?998[\s\d()-]{9,}|(?:^|\D)(?:9[0-9]|33|50|55|77|88|20)[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)|@[A-Za-z][\w]{3,}/;
 const TASHKENT_RE = /toshkent|ташкент|tashkent|chilonzor|yunusobod|mirzo|yakkasaroy|shayxontohur|olmazor|uchtepa|sergeli|yashnobod|bektemir|mirobod|yangihayot|чиланзар|юнусабад|мирзо|яккасарай|шайхантахур|алмазар|учтепа|сергели|яшнабад|бектемир|мирабад/i;
 function tgPosts(html) {
@@ -249,7 +252,7 @@ async function collectTg(seen, push, log, { channels = TG_CHANNELS, pages = 3 } 
         if (x.text.length < 60 || !CONTACT_RE.test(x.text) || !TASHKENT_RE.test(x.text)) continue;
         const first = x.text.split('\n').find(l => l.trim()) || '';
         const role = guessRole(first) || guessRole(x.text.slice(0, 300));
-        if (!isValidRole(role) || !TG_ROLES.includes(role)) continue;
+        if (!isValidRole(role) || (!TG_ALL_ROLES.has(ch) && !TG_ROLES.includes(role))) continue;
         await push({ source: 'tg', sourceId: `${ch}/${x.id}`, url: `https://t.me/${ch}/${x.id}`, category: ch, role,
           // Telefon — dublikat tekshiruvi uchun darhol (bir e'lon bir nechta kanalga tashlanadi); AI keyin aniqlaydi
           raw: { title: first.replace(/[^\p{L}\p{N}\s,.()'‘’ʻ-]/gu, '').trim().slice(0, 100), org: '', district: '', text: x.text.slice(0, 4000),

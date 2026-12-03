@@ -2308,3 +2308,17 @@ keladimi; uzoqlik kirmaydi), 7 balldan o'tganlar mijozning saralangan ro'yxatiga
   (bepul/pullik so'raladi), "TOP'dan olish", ustunda "TOP · 10-dek gacha (bepul)". `POST /api/vacancies/:id/top`.
 - Qurilmagan (taklif): TOP vakansiyaga mos nomzodlarga shaxsiy xabar (haftasiga 1), kanalda birinchi qator, 48 soatda 3 nomzod
   kafolati, ish beruvchiga raqamli hisobot; narx — Anas qarori.
+
+## Story'lar: vakansiya story'lari (nomzod kabineti) — 1-qism (2026-12-03)
+Anas: "Instagram'dagidek story — nomzod tomonga ham, mijoz tomonga ham; professional, yuzaki emas; avval o'rgan".
+- **Tadqiqot (2026-12-03):** Instagram/Telegram boshqaruvi (o'ng — keyingi, chap — oldingi, ushlab turish — pauza, yon surish
+  — keyingi guruh, pastga — yopish, ko'rilmagan halqa rangli); LinkedIn profil videosi 2023-06-26 yopilgan, CareerBuilder
+  2008 — "kam ishtirok"; hh.ru video-rezyume 1 daqiqa, aniq savollar; video ichidagi yuz/stigma qarorga ta'sir qiladi (AI yuzga
+  baho bermaydi); Telegram iOS WebView avtoijroni e'tiborsiz qoldirishi mumkin — muted+playsinline+poster, qurilmada sinash.
+- **`public/js/th-stories.js`** — yagona ko'rsatgich (kabinet va keyin Mini App): halqalar qatori (ko'rilmagan — rangli, TOP —
+  oltin, ko'rilgan — kulrang), butun ekran, progress bo'laklari, karta 6 s / video haqiqiy uzunligi (60 s gacha), bitta asosiy
+  harakat pastda. Telegram BackButton story'ni yopadi.
+- **Kabinet "Ish o'rinlari"** tepasida halqalar: TOP birinchi, ko'rilmagani oldinda, ariza berilganlari yo'q, 15 tagacha.
+  Har vakansiya 2 slayd: (1) joy, lavozim, maosh, vaqt, "Sizga mos" sababi; (2) vazifalar, talablar, afzalliklar.
+  Tugmalar: "Batafsil" va "Ariza berish" (oddiy ariza oynasi — "bir bosishda" deb va'da qilinmaydi). Ko'rilgani localStorage.
+- Lokal ko'rinishda (`.preview/profil-stories.html`) bosildi. **Telegramda HALI SINALMAGAN.**

@@ -6,10 +6,11 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=33"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=34"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
+<script src="/js/th-stories.js?v=1"></script>  <!-- vakansiya story'lari (Instagram kabi) -->
 <style>
 /* Ranglar — dizayn tizimidan (css/th.css); kunduz/tun Telegram'dan (applyTheme).
    Brend (ko'k) ikkala rejimda o'zimizniki — Telegram ranglari olinmaydi. */
@@ -772,6 +773,29 @@ body.vp-lock{overflow:hidden}
 .jbk button svg{width:20px;height:20px}
 .jbk-t{margin:4px 2px 2px;font-size:22px;font-weight:var(--th-fw-h);letter-spacing:calc(-.4px * var(--th-lsk))}
 .jbk-s{margin:0 2px 4px;font-size:13px;color:var(--muted)}
+/* Vakansiya story'lari (js/th-stories.js, 2026-12-03): kartochka — to'q rang, katta matn; reklama yo'q */
+#jStories{margin:2px -2px 6px}
+.vs{position:absolute;inset:0;padding:calc(86px + env(safe-area-inset-top)) 26px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;overflow:hidden}
+.vs-ic{position:absolute;right:-36px;bottom:70px;width:230px;height:230px;opacity:.07;color:#fff}
+.vs-ic svg{width:100%;height:100%}
+.vs-ch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.vs-ch span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14)}
+.vs-ch .tp{background:#F2CE6B;color:#3B2A00;letter-spacing:.4px}
+.vs-pl{font-size:15px;opacity:.78;line-height:1.35}
+.vs-ti{font-size:34px;font-weight:var(--th-fw-h);letter-spacing:calc(-.8px * var(--th-lsk));line-height:1.08;margin-top:8px}
+.vs-nt{font-size:16px;opacity:.82;margin-top:8px;line-height:1.35}
+.vs-sp{flex:1}
+.vs-k{font-size:12.5px;opacity:.65;font-weight:600;margin-bottom:4px}
+.vs-sl{font-size:30px;font-weight:var(--th-fw-h);letter-spacing:calc(-.6px * var(--th-lsk));line-height:1.15;font-variant-numeric:tabular-nums}
+.vs-tm{margin-top:14px;font-size:15.5px;opacity:.9;display:flex;gap:8px;align-items:center}
+.vs-tm svg{width:18px;height:18px;flex:none;opacity:.8}
+.vs-why{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.1);line-height:1.4}
+.vs h4{font-size:13px;font-weight:700;opacity:.65;margin:0 0 8px;letter-spacing:.2px}
+.vs ul{margin:0 0 20px;padding:0;list-style:none}
+.vs li{font-size:16px;line-height:1.4;padding:6px 0 6px 20px;position:relative;border-bottom:1px solid rgba(255,255,255,.1)}
+.vs li::before{content:'';position:absolute;left:2px;top:14px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+.vs-pk{display:flex;gap:8px;flex-wrap:wrap}
+.vs-pk span{font-size:13.5px;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.12)}
 .jall{display:block;width:100%;margin:12px 0 4px;border:0;background:none;color:var(--blue);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
 </style>
 </head>
@@ -1633,10 +1657,12 @@ function syncBack(){
     if (!TG || !TG.BackButton || !(TG.isVersionAtLeast && TG.isVersionAtLeast('6.1'))) return;
     // + ish o'rinlarining 2-qavati (lavozim ichi): "Orqaga" lavozim kartalariga qaytaradi
     const inList = !$('vJ').classList.contains('hide') && typeof jobsInList === 'function' && jobsInList();
-    if ($('sheet').classList.contains('on') || $('vp').classList.contains('on') || $('mapFs').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
+    const story = window.thStories && thStories.isOpen();
+    if (story || $('sheet').classList.contains('on') || $('vp').classList.contains('on') || $('mapFs').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
   } catch(e){}
 }
 function onBack(){
+  if (window.thStories && thStories.isOpen()) { thStories.close(); return; }   // story — eng ustida
   if ($('mapFs').classList.contains('on')) { closeMapFs(); return; }      // to'liq ekranli xarita — eng ustida
   if ($('sheet').classList.contains('on')) { if (shBack) shBack(); else closeSheet(); return; }
   if ($('vp').classList.contains('on')) { closeJob(); return; }
@@ -1860,7 +1886,7 @@ function jobsHome(){
   const groups = {};
   JOBS.forEach(v => { (groups[roleKey(v)] = groups[roleKey(v)] || []).push(v); });
   const keys = Object.keys(groups).sort((a, b) => (b === myRole) - (a === myRole) || groups[b].length - groups[a].length || (a === 'boshqa') - (b === 'boshqa'));
-  let html = '';
+  let html = '<div id="jStories"></div>';
   if (top.length) {
     html += `<div class="jsec2"><b>${esc(t(mos.length ? 'cb.fit2' : 'cb.secMain'))}</b>${mos.length > 3 ? `<button id="jMos">${esc(t('cb.seeAllN', { n: mos.length }))}</button>` : ''}</div>`;
     html += top.map(([v, i]) => JOB_CARD([v, i], 1)).join('');
@@ -1882,7 +1908,69 @@ function jobsHome(){
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
   if ($('jMos')) $('jMos').onclick = () => jobsOpen({ mos: true });
   $('jAll').onclick = () => jobsOpen({ all: true });
+  drawStories();
   syncBack();
+}
+
+// ══ VAKANSIYA STORY'LARI (2026-12-03, Anas) ══
+// Halqalar: TOP birinchi (server tartibi: top > asosiy mijoz > mos), ko'rilmagani oldinda, 15 tagacha.
+// Har vakansiya — 2 slayd: (1) lavozim, joy, maosh, vaqt; (2) vazifalar, talablar, qulayliklar. Pastda BITTA asosiy
+// harakat — "Ariza berish" (oddiy ariza oynasini ochadi, boshqa joydagidek) va "Batafsil".
+const VS_DARK = { ofitsiant: '#14306A', oshpaz: '#5E2E0E', xostess: '#3A2170', barmen: '#5E1733', kassir: '#114A2C',
+  menejer: '#20354B', administrator: '#2B2873', operator: '#0D4553', sotuvchi: '#5A3A0A', boshqa: '#243040' };
+const SV_KEY = 'th_sv_seen';
+const svSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SV_KEY) || '[]')); } catch(e) { return new Set(); } };
+const svMark = id => { try { const s = svSeen(); s.add(id); localStorage.setItem(SV_KEY, JSON.stringify([...s].slice(-300))); } catch(e){} };
+function vsCards(v){
+  const k = roleKey(v), [main, note] = splitT(v.title), bg = VS_DARK[k] || VS_DARK.boshqa;
+  const ic = `<div class="vs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></div>`;
+  const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
+  const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
+  const s1 = `<div class="vs" style="background:${bg}">${ic}
+    <div class="vs-ch">${v.top ? `<span class="tp">${esc(t('cb.top'))}</span>` : ''}${v.match ? `<span>${esc(t('cb.fit2'))}</span>` : ''}${v.applied ? `<span>${esc(t('cb.applied'))}</span>` : ''}</div>
+    ${where ? `<div class="vs-pl">${esc(where)}</div>` : ''}
+    <div class="vs-ti">${esc(main)}</div>${note ? `<div class="vs-nt">${esc(note)}</div>` : ''}
+    <div class="vs-sp"></div>
+    <div class="vs-k">${esc(t('cb.vSal'))}</div><div class="vs-sl">${salShort(v) || esc(t('cb.noSal'))}</div>
+    ${jobTime(v) ? `<div class="vs-tm">${JF_IC.clock}<span>${esc(jobTime(v))}</span></div>` : ''}
+    ${why ? `<div class="vs-why">${esc(why)}</div>` : ''}</div>`;
+  const pk = perksOf(v), du = (v.duties || []).slice(0, 4), rq = (v.requirements || []).slice(0, 3);
+  if (!du.length && !rq.length && !pk.chips.length) return [s1];
+  const s2 = `<div class="vs" style="background:${bg}">${ic}
+    ${du.length ? `<h4>${esc(t('cb.duties'))}</h4><ul>${du.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${rq.length ? `<h4>${esc(t('cb.reqs'))}</h4><ul>${rq.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${pk.chips.length ? `<h4>${esc(t('cb.perks'))}</h4><div class="vs-pk">${pk.chips.slice(0, 6).map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}</div>`;
+  return [s1, s2];
+}
+function storyGroups(){
+  const seen = svSeen();
+  const list = JOBS.slice(0, 40).filter(v => !v.applied);
+  const ord = list.map((v, i) => [v, i]).sort((a, b) => (!!b[0].top - !!a[0].top) || (seen.has(a[0].id) - seen.has(b[0].id)) || (a[1] - b[1]))
+    .slice(0, 15).map(x => x[0]);
+  return ord.map(v => {
+    const k = roleKey(v), [main] = splitT(v.title);
+    return { id: v.id, top: !!v.top, title: main, ringLabel: main,
+      sub: [v.employer, placeOf(v)].filter(Boolean).join(' · '),
+      tint: RC_TINT[k] || RC_TINT.boshqa,
+      avatar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg>`,
+      slides: vsCards(v).map(html => ({ html })),
+      actions: [
+        { label: t('cb.more'), onClick: ({ close }) => { close(); showJob(v); } },
+        { label: t('cb.apply'), primary: true, onClick: ({ close }) => { close(); openApply(v); } }
+      ] };
+  });
+}
+function drawStories(){
+  const el = $('jStories');
+  if (!el || !window.thStories) return;
+  const groups = storyGroups();
+  if (groups.length < 2) { el.innerHTML = ''; return; }
+  thStories.ring(el, groups, { seen: svSeen(), onOpen: i => {
+    haptic();
+    thStories.open(groups, i, { onSeen: id => { svMark(id); api(`/api/cand/vacancies/${encodeURIComponent(id)}/view`, { method: 'POST', body: '{"via":"story"}' }).catch(() => {}); },
+      onClose: () => { drawStories(); syncBack(); } });
+    syncBack();
+  } });
 }
 // 2-qavat sarlavhasi: "‹ Lavozimlar", nomi va soni
 function jobsHeadHtml(n){

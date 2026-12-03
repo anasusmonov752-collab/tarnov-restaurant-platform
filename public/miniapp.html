@@ -3766,13 +3766,15 @@ async function showCand(key){
 
   // Qaror ("Suhbatga chaqirish" / "Kerak emas") — keyingi rezyume darhol ochiladi (ro'yxatga qaytib-qaytib
   // kirish shart emas); ro'yxat tugasa — ro'yxatning o'zi
+  // 2026-12-03 (Anas): "Rad etish / Suhbatga chaqirish bosilganda bir zum Nomzodlar ro'yxati ko'rinib, keyin keyingi
+  // nomzodga o'tyapti — bittada o'tsin". Endi sahifa YOPILMAYDI: keyingi rezyume darhol shu joyda chiziladi (eski
+  // ro'yxat tartibidan — u hali qaror qilinmagan, ma'lumoti to'g'ri), ro'yxat esa fonda yangilanadi.
   const refresh = async () => {
     const order = CD_ORDER.slice(), i = order.indexOf(key);
-    closeCand();
-    if (!undecided || i < 0 || $('vAP').classList.contains('hide')) { loadCab(); return; }
-    await loadCands();
-    const nx = order.slice(i + 1).find(k => CD_ORDER.includes(k));
-    if (nx) showCand(nx);
+    if (!undecided || i < 0 || $('vAP').classList.contains('hide')) { closeCand(); loadCab(); return; }
+    const nx = order.slice(i + 1).find(k => ROW_BY[k] && k !== key);
+    if (nx) showCand(nx); else closeCand();
+    loadCands();                                         // fonda: sanoqlar, ro'yxat, CD_ORDER
   };
   wireApps($('cx'), refresh);
   wireCards($('cxBody'), refresh);

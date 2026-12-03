@@ -2435,3 +2435,6 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - Kontakt ochilganda: mijozga `nc.opened2/nc.next` + "📅 Suhbatga chaqirish" tugmasi (`miniapp.html?open=cand&c=`);
   nomzodga `ncK.*` (o'z tilida: "«Restoran» arizangizni ko'rib chiqdi, tanishmoqchi; keyingi qadam — suhbat").
   Chatdagi tizim xabari bazada bitta (dalil), ko'rsatishda `chat.sysText(text, side, lang)` — mijoz/nomzodga o'zicha.
+- Qarordan keyin keyingi rezyume (shu kuni, Anas: "Rad etish / Suhbatga chaqirish bosilganda bir zum Nomzodlar ro'yxati
+  ko'rinadi — bittada o'tsin"): `showCand` ichidagi `refresh` endi `#cx` ni yopmaydi — keyingi rezyume eski `CD_ORDER`
+  dan darhol shu joyda chiziladi, `loadCands()` fonda. Sinov: sahifa bir marta ham yopilmadi, `left` 0 da qoldi.

@@ -1025,10 +1025,15 @@ router.post('/shortlists/:id/items/:candidateId', clientGuard, asyncHandler(asyn
       if (adminChat) {
         const c = await Candidate.findOne(
           { restaurantId: req.client.agencyId, id: req.params.candidateId },
-          'fullName publicCode').lean();
+          'fullName publicCode phone').lean();
         const who = (c && (c.fullName || c.publicCode)) || 'Nomzod';
+        // Suhbat (nomzod Telegramda emas — Mini App vaqtni shu yo'l bilan saqlaydi): mijozga "TalentHub nomzodga
+        // qo'ng'iroq qilib vaqtni kelishadi" deyiladi (2026-12-03, Anas) — jamoaga aniq vazifa: kim, telefon, qachon
+        const when = b.interviewAt && !isNaN(new Date(b.interviewAt)) ? new Date(b.interviewAt).toLocaleString('uz-UZ',
+          { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
         const txt = b.state === 'hired' ? `✅ ${req.client.name}: ${who} ISHGA OLINDI`
-                  : b.state === 'interview' ? `📅 ${req.client.name}: ${who} suhbatga chaqirildi`
+                  : b.state === 'interview' ? `📅 ${req.client.name}: ${who} suhbatga chaqirildi${when ? ' — ' + when : ''}\n` +
+                    `📞 Nomzodga qo'ng'iroq qilib vaqtni tasdiqlang${c && c.phone ? ': ' + c.phone : ''}`
                   : `❌ ${req.client.name}: ${who} mos kelmadi` +
                     (b.reason ? ` — ${pipeline.reasonLabel(b.reason)}` : '');
         await tg.sendMessage(tg.platformToken(), adminChat, txt);
@@ -1623,7 +1628,7 @@ router.post('/trial', clientGuard, asyncHandler(async (req, res) => {
 
 router.get('/chats', clientGuard, asyncHandler(async (req, res) => {
   const agencyId = req.client.agencyId;
-  const rows = await chat.inboxForClient(agencyId, req.client.id);
+  const rows = await chat.inboxForClient(agencyId, req.client.id, req.lang);
 
   // Kontakt ochilgan nomzod — ISM va foto bilan (contactView qoidasi).
   // Kredit qaytarilgan bo'lsa kod qoladi: kontakt ham qaytarilgan.
@@ -1788,7 +1793,7 @@ router.get('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) => 
   const th = await ChatThread.findOne({ agencyId, id: req.params.id, clientId: req.client.id });
   if (!th) return res.status(404).json({ error: 'Suhbat topilmadi' });
 
-  const msgs = await chat.messages({ agencyId, threadId: th.id });
+  const msgs = await chat.messages({ agencyId, threadId: th.id, side: 'client', lang: req.lang });
   await chat.markRead({ agencyId, threadId: th.id, side: 'client' });
   res.json({ id: th.id, kind: th.kind, state: th.state, messages: msgs });
 }));

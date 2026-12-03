@@ -631,7 +631,7 @@ router.get('/chats', guard, asyncHandler(async (req, res) => {
     seenAt = new Date();
     await Candidate.updateOne({ restaurantId: agencyId, id: req.cand.id }, { $set: { supportSeenAt: seenAt } });
   }
-  const rows = await chat.inboxForCandidate(agencyId, req.cand.id, seenAt);
+  const rows = await chat.inboxForCandidate(agencyId, req.cand.id, seenAt, req.lang);
 
   // Mijozni NOMI bilan ko'rsatamiz: kontakt ochilgan, ya'ni tanishish
   // allaqachon bo'lgan. Anonimlik faqat kontaktgacha amal qiladi.
@@ -734,7 +734,7 @@ router.get('/chats/:id/messages', guard, asyncHandler(async (req, res) => {
   const th = await ChatThread.findOne({ agencyId, id: req.params.id, candidateId: req.cand.id });
   if (!th) return res.status(404).json({ error: 'Suhbat topilmadi' });
 
-  const msgs = await chat.messages({ agencyId, threadId: th.id });
+  const msgs = await chat.messages({ agencyId, threadId: th.id, side: 'candidate', lang: req.lang });
   await chat.markRead({ agencyId, threadId: th.id, side: 'candidate' });
   res.json({ id: th.id, kind: th.kind, state: th.state, messages: msgs });
 }));

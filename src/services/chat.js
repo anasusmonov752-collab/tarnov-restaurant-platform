@@ -202,18 +202,29 @@ const AGENCY_THREAD = 'agency';
 const CANDIDATE_VISIBLE = (agencyId, candidateId) =>
   ({ restaurantId: agencyId, candidateId, kind: { $ne: 'system' } });
 
-function row(t, side) {
+// ── Tizim xabari — har tomonga o'z tilida (2026-12-03, Anas: "Kontakt ochildi" ni ikkala tomon ham tushunmaydi) ──
+// Bazada matn bitta va o'zgarmaydi (dalil sifatida — onReveal izohi). Ko'rsatishda tomonga qarab almashtiriladi:
+// mijoz — "siz kontaktni ochdingiz, shu yerda yozing"; nomzod — "«Restoran» arizangizni ko'rib chiqdi". Agentlik — xom.
+const REVEAL_RX = /^Kontakt ochildi — «(.*)» va .+ endi bevosita yozisha oladi\.$/;
+function sysText(text, side, lang = 'uz') {
+  const m = REVEAL_RX.exec(String(text || ''));
+  if (!m || !['client', 'candidate'].includes(side)) return text;
+  return I18N.t(lang, side === 'client' ? 'chs.revC' : 'chs.revK', { c: m[1] || '' });
+}
+
+function row(t, side, lang) {
   const unread = { client: t.unreadClient, candidate: t.unreadCandidate, agency: t.unreadAgency }[side] || 0;
   return {
     id: t.id, kind: t.kind, state: t.state,
     candidateId: t.candidateId, clientId: t.clientId,
-    lastMsgAt: t.lastMsgAt, lastMsgText: t.lastMsgText, lastMsgFrom: t.lastMsgFrom,
+    lastMsgAt: t.lastMsgAt, lastMsgText: t.lastMsgFrom === 'system' ? sysText(t.lastMsgText, side, lang) : t.lastMsgText,
+    lastMsgFrom: t.lastMsgFrom,
     unread, pinned: false
   };
 }
 
 // Mijoz inboxi: qadalgan agentlik + kontakt ochilgan nomzodlar
-async function inboxForClient(agencyId, clientId) {
+async function inboxForClient(agencyId, clientId, lang = 'uz') {
   await backfill({ agencyId, clientId });
   const [pin, threads] = await Promise.all([
     ensureThread({ agencyId, clientId, kind: 'ca' }),
@@ -223,7 +234,7 @@ async function inboxForClient(agencyId, clientId) {
     pinned: true, title: 'TalentHub', verified: true,
     subtitle: pin.lastMsgText || 'Yordam chati — savolingizni yozing'
   });
-  return [head, ...threads.map(t => row(t, 'client'))];
+  return [head, ...threads.map(t => row(t, 'client', lang))];
 }
 
 // Qadalgan "TalentHub" suhbatida o'qilmaganlar: agentlik xabarlari nomzod
@@ -237,7 +248,7 @@ async function supportUnread(agencyId, candidateId, seenAt) {
 }
 
 // Nomzod inboxi: qadalgan agentlik (BotMessage'dan) + uni ochgan mijozlar
-async function inboxForCandidate(agencyId, candidateId, seenAt = null) {
+async function inboxForCandidate(agencyId, candidateId, seenAt = null, lang = 'uz') {
   await backfill({ agencyId, candidateId });
   const [last, threads] = await Promise.all([
     BotMessage.findOne(CANDIDATE_VISIBLE(agencyId, candidateId)).sort({ createdAt: -1 }).lean(),
@@ -251,13 +262,13 @@ async function inboxForCandidate(agencyId, candidateId, seenAt = null) {
     lastMsgFrom: last ? (last.direction === 'in' ? 'candidate' : 'agency') : '',
     unread: await supportUnread(agencyId, candidateId, seenAt)
   };
-  return [head, ...threads.map(t => row(t, 'candidate'))];
+  return [head, ...threads.map(t => row(t, 'candidate', lang))];
 }
 
 // ── Xabarlar ─────────────────────────────────────────────────
 // Nomzodning qadalgan suhbati uchun BotMessage'ni bir xil shaklga
 // keltiramiz — UI ikkala manbani farqlamasin.
-async function messages({ agencyId, threadId, candidateId = '', limit = 200 }) {
+async function messages({ agencyId, threadId, candidateId = '', limit = 200, side = '', lang = 'uz' }) {
   if (threadId === AGENCY_THREAD) {
     const rows = await BotMessage.find(CANDIDATE_VISIBLE(agencyId, candidateId))
       .sort({ createdAt: -1 }).limit(limit).lean();
@@ -271,11 +282,11 @@ async function messages({ agencyId, threadId, candidateId = '', limit = 200 }) {
   const rows = await ChatMessage.find({ agencyId, threadId })
     .sort({ createdAt: -1 }).limit(limit).lean();
   return rows.reverse().map(m => ({
-    id: m.id, from: m.from, kind: m.kind, text: m.text, createdAt: m.createdAt
+    id: m.id, from: m.from, kind: m.kind, text: m.from === 'system' ? sysText(m.text, side, lang) : m.text, createdAt: m.createdAt
   }));
 }
 module.exports = {
-  ensureThread, post, markRead, onReveal, backfill,
+  ensureThread, post, markRead, onReveal, backfill, sysText,
   inboxForClient, inboxForCandidate, supportUnread, messages,
   PREVIEW, AGENCY_THREAD
 };

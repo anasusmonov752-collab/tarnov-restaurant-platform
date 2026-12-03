@@ -249,6 +249,10 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   Object.assign(doc, { status: 'offered', slots });
   const iv = await Interview.create(doc);
   await send(cand.tgChatId, slotsText(iv, client, lang), slotsKeyboard(iv, lang));
+  // Mijozga "TalentHub nomzod bilan bog'lanadi" deyiladi (2026-12-03) — jamoa ham bilsin: javob bo'lmasa qo'ng'iroq
+  await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} suhbatga chaqirildi — vaqtlar: ` +
+    slots.slice(0, 4).map(s => whenOf(s, 'uz')).join('; ') + (slots.length > 4 ? ` (+${slots.length - 4})` : '') +
+    `\nBot nomzodga yubordi. Javob bermasa — qo'ng'iroq qiling.`);
   return view(iv);
 }
 

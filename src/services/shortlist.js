@@ -244,7 +244,7 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
 
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();
   const client = await Client.findOne({ agencyId, id: claimed.clientId }).lean();
-  if (!quiet) await notifyClient({ agencyId, clientId: claimed.clientId, cand, balance, viaApplication });
+  if (!quiet) await notifyClient({ agencyId, clientId: claimed.clientId, cand, balance, viaApplication, appBase });
 
   // Suhbat ochish va nomzodga xabar — ikkalasi yiqilsa ham jim o'tadi:
   // kredit yechilgan, kontakt mijozda. Bular ustiga qo'shimcha qatlam.
@@ -338,7 +338,7 @@ async function refund({ agencyId, shortlistId, candidateId, reason }) {
 // ── Ochilgan kontaktni mijozga yuborish ──
 // Yiqilsa throw qilmaydi: kontakt ochilgan, kredit yechilgan — xabar
 // ketmagani butun amalni bekor qilishga asos emas.
-async function notifyClient({ agencyId, clientId, cand, balance, viaApplication = false }) {
+async function notifyClient({ agencyId, clientId, cand, balance, viaApplication = false, appBase = '' }) {
   try {
     const client = await Client.findOne({ agencyId, id: clientId }).lean();
     if (!client || !client.tgChatId || !cand) return;
@@ -348,21 +348,22 @@ async function notifyClient({ agencyId, clientId, cand, balance, viaApplication 
     // Lavozim — rol bo'yicha bir xil (Mini App kabi), xom rezyume matni emas
     const position = isValidRole(cand.role) ? T('role.' + cand.role) : (cand.desiredPosition || '');
 
+    // 2026-12-03 (Anas: "Kontakt ochildi — ikkala tomon ham tushunmaydi"): mijozga — kim, telefon va KEYINGI QADAM
+    // (suhbatga chaqirish — TalentHub nomzod bilan kelishadi), tugma to'g'ri shu nomzod sahifasiga
     const lines = [
-      T('nc.opened', { code: cand.publicCode || '' }),
-      '',
-      cand.fullName || T('nc.noName'),
-      position,
+      T('nc.opened2', { n: cand.fullName || T('nc.noName') }),
+      [position, cand.publicCode || ''].filter(Boolean).join(' · '),
       '',
       `📞 ${cand.phone || T('nc.noPhone')}`
     ];
     if (cand.email) lines.push(`✉️ ${cand.email}`);
-    lines.push('', T('nc.balance', { n: balance }));
-    // Arizadan ochilganda agentlik nomzod bilan gaplashmagan — yolg'on
-    // "biz gaplashdik" demaymiz
-    lines.push(T(viaApplication ? 'nc.viaApp' : 'nc.viaAgency'));
-
-    await tg.sendMessage(tg.platformToken(), client.tgChatId, lines.join('\n'));
+    // Arizadan ochilganda agentlik nomzod bilan gaplashmagan — yolg'on "biz gaplashdik" demaymiz
+    lines.push('', T(viaApplication ? 'nc.viaApp' : 'nc.viaAgency'), '', T('nc.next'), '', T('nc.balance', { n: balance }));
+    const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
+    const opts = base ? { reply_markup: { inline_keyboard: [[
+      { text: T('nc.btnIv'), web_app: { url: `${base}/miniapp.html?open=cand&c=${encodeURIComponent(cand.id)}` } }
+    ]] } } : {};
+    await tg.sendMessage(tg.platformToken(), client.tgChatId, lines.join('\n'), opts);
   } catch (e) {
     console.error('[SL] mijozga kontakt xabari ketmadi:', e.message);
   }
@@ -377,17 +378,15 @@ async function notifyClient({ agencyId, clientId, cand, balance, viaApplication 
 async function notifyCandidate({ cand, clientName, appBase, viaApplication = false }) {
   try {
     if (!cand || !cand.tgChatId) return;
-    const who = clientName || 'Ish beruvchi';
-    const lines = [
-      viaApplication
-        ? `🏢 «${who}» arizangizni ko'rib, kontaktingizni oldi.`
-        : `🏢 «${who}» sizning kontaktingizni oldi.`,
-      '',
-      'Ular tez orada bog\'lanadi. Siz ham ilovadagi yozishma orqali',
-      'savol bera olasiz.'
-    ];
-    const opts = appBase ? { reply_markup: { inline_keyboard: [[
-      { text: '💬 Yozishmani ochish', web_app: { url: `${appBase}/profil.html#chat` } }
+    // 2026-12-03 (Anas): "kontaktingizni oldi" — nomzod tushunmasdi. Endi: kim, nima bo'ldi (arizani ko'rib chiqdi,
+    // tanishmoqchi), keyingi qadam (suhbat — vaqtni kelishamiz, telefon yoqiq bo'lsin), yozish yo'li. Nomzod tilida.
+    const L = I18N.resolve(cand.lang, cand.tgLang);
+    const T = (k, v) => I18N.t(L, k, v);
+    const who = clientName || T('ncK.emp');
+    const lines = [T(viaApplication ? 'ncK.app' : 'ncK.base', { c: who }), '', T('ncK.next'), '', T('ncK.chat')];
+    const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
+    const opts = base ? { reply_markup: { inline_keyboard: [[
+      { text: T('ncK.btn'), web_app: { url: `${base}/profil.html#chat` } }
     ]]}} : {};
     await tg.sendMessage(tg.platformToken(), cand.tgChatId, lines.join('\n'), opts);
   } catch (e) {

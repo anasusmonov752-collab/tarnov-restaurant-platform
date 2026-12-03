@@ -2417,3 +2417,21 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   "Vaqtni o'zgartirish" + "Ishga oldim" (ikkinchi darajali), suhbatdan keyin — "Ishga oldim" asosiy. "Mos kelmadi" pastda.
 - Nomzodni butunlay o'chirish: `services/candidatePurge` + `POST /api/recruitment/:id/purge {apply}` — arizalar, yozishma,
   chat, anketa javoblari, suhbatlar, hodisalar, tanlovdagi yozuvlar; pul jurnali (CreditLedger) qoladi. Marjona T. so'rovi.
+
+## Mini App: suhbatga chaqirish — asosiy urg'u, "Kontakt ochildi" matnlari, Jarayonda kartalari (2026-12-03, kechqurun)
+
+- Anas: kontakt ochilgandan keyin keyingi oyna kech chiqadi; asosiy urg'u — Suhbatga chaqirish (TalentHub nomzod bilan
+  gaplashib kelishadi) yoki Mos kelmadi, qo'ng'iroq — zaxira; chat ham bor; "Kontakt ochildi" xabarini ikkala tomon
+  tushunmaydi; Jarayondagi kartalar juda kichik.
+- `openFromApp` -> `openedSheet`: "Kontakt ochildi" oynasi DARHOL (ma'lumot kutilmaydi), asosiy — Suhbatga chaqirish,
+  pastda Mos kelmadi / Yozish / Qo'ng'iroq; ostida nomzod sahifasi (`showCand` — `showResume` oynani yopardi).
+- Nomzod sahifasi pastki paneli (kontakt ochilgan, suhbat yo'q): [qo'ng'iroq][yozish] kichik + "Suhbatga chaqirish" katta;
+  kartadagi takror tugma olib tashlandi (`stepsHtml(it, {inCx})`).
+- `ivDoneSheet` — taklif yuborilgach alert o'rniga: kim / vaqt(lar) / manzil va "keyin nima bo'ladi" 3 qadam
+  (Telegramdagi nomzod: bot taklif yuboradi, javob bo'lmasa jamoa qo'ng'iroq qiladi; Telegramsiz: jamoa qo'ng'iroq qiladi).
+  Jamoaga Telegram xabar: pick rejimida ham (`interviews.offer` -> `adminSay`), Telegramsiz — telefon raqami bilan.
+- "Jarayonda" — `wkCard`: katta rasm, rangli holat, kartada "Suhbatga chaqirish" + yozish + qo'ng'iroq. `cd.callNow`
+  "qo'ng'iroq qiling" -> "suhbatga chaqiring".
+- Kontakt ochilganda: mijozga `nc.opened2/nc.next` + "📅 Suhbatga chaqirish" tugmasi (`miniapp.html?open=cand&c=`);
+  nomzodga `ncK.*` (o'z tilida: "«Restoran» arizangizni ko'rib chiqdi, tanishmoqchi; keyingi qadam — suhbat").
+  Chatdagi tizim xabari bazada bitta (dalil), ko'rsatishda `chat.sysText(text, side, lang)` — mijoz/nomzodga o'zicha.

@@ -141,4 +141,29 @@ router.post('/auto', guard, asyncHandler(async (req, res) => {
   res.json({ ok: true, auto: on });
 }));
 
+// ── Videotanishuvlar (services/videoIntro) — panel /video.html: tasdiqlash navbati ──
+router.get('/videos', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const status = ['pending', 'ok', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+  const rows = await Candidate.find({ restaurantId: agencyId, 'videoIntro.fileId': { $ne: '' }, 'videoIntro.status': status },
+    'id fullName phone age rawText birthDate desiredPosition location hasPhoto photoAt videoIntro tgChatId').sort({ 'videoIntro.at': -1 }).limit(200).lean();
+  const counts = Object.fromEntries(await Promise.all(['pending', 'ok', 'rejected'].map(async s =>
+    [s, await Candidate.countDocuments({ restaurantId: agencyId, 'videoIntro.fileId': { $ne: '' }, 'videoIntro.status': s })])));
+  const apps = await Application.aggregate([{ $match: { agencyId, candidateId: { $in: rows.map(c => c.id) } } },
+    { $group: { _id: '$candidateId', n: { $sum: 1 } } }]);
+  const AN = Object.fromEntries(apps.map(a => [a._id, a.n]));
+  const mediaToken = require('../utils/mediaToken');
+  res.json({ counts, items: rows.map(c => ({ id: c.id, name: c.fullName || '', phone: c.phone || '', age: scr.ageOf(c),
+    wanted: c.desiredPosition || '', location: c.location || '', photo: !!c.hasPhoto, photoAt: c.photoAt || null, apps: AN[c.id] || 0,
+    video: { dur: c.videoIntro.dur, at: c.videoIntro.at, status: c.videoIntro.status, rejectWhy: c.videoIntro.rejectWhy, kind: c.videoIntro.kind },
+    url: mediaToken.url(c.id, c.videoIntro.uniqueId || String(+new Date(c.videoIntro.at))) })) });
+}));
+router.post('/videos/:id/review', guard, asyncHandler(async (req, res) => {
+  const b = req.body || {};
+  const r = await require('../services/videoIntro').review({ agencyId: req.user.restaurantId, candidateId: req.params.id,
+    ok: b.ok === true, why: String(b.why || ''), by: req.user.email || req.user.id || 'hr' });
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  res.json({ ok: true });
+}));
+
 module.exports = router;

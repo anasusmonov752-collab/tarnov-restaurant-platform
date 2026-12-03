@@ -152,6 +152,14 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       const vi = require('../services/voiceIntake');
       if (!isClient && !isAdmin && await vi.onMessage({ msg, chatId, appBase: publicBase(req) })) return;
     }
+    // Videotanishuv: nomzodning dumaloq videosi (services/videoIntro). Mijoz va admin chati tushmaydi —
+    // admin videosi tugmali e'longa ketadi
+    if (msg.video_note || msg.video) {
+      const isClient = await Client.exists({ tgChatId: chatId, status: 'active' });
+      const isAdmin = !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
+        && (await testMode.modeOf(chatId)) === 'admin';
+      if (!isClient && !isAdmin && await require('../services/videoIntro').onMessage({ msg, chatId, appBase: publicBase(req) })) return;
+    }
     // Tugmali e'lon: admin rasm/video/forward yoki /elon dan keyingi matn yuborsa (services/announce)
     if (!text.startsWith('/start') && await require('../services/announce').onMessage({ msg, chatId })) return;
     if (!text && !voice) return;
@@ -401,6 +409,12 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           `${rest.name} · ${relay.displayName(cand)} Telegramga ulandi.`);
       }
       return;
+    }
+
+    // ── /video — videotanishuv yozish (services/videoIntro) ──
+    if (text === '/video') {
+      const cand = await Candidate.findOne({ tgChatId: chatId }).sort({ updatedAt: -1 });
+      if (cand) { await require('../services/videoIntro').start(cand); return; }
     }
 
     // ── /stop — yozishmadan chiqish ──
@@ -1096,6 +1110,13 @@ async function handleCallbackInner(cq, appBase, st) {
   if (data.startsWith('el:')) {
     st.answered = true;
     await require('../services/announce').onCallback(cq);
+    return;
+  }
+
+  // ── Videotanishuv: qayta yozish / o'chirish (services/videoIntro) ──
+  if (data.startsWith('vid:')) {
+    const r = await require('../services/videoIntro').onCallback({ data, chatId });
+    await done((r && r.text) || '');
     return;
   }
 

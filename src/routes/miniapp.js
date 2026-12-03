@@ -54,6 +54,8 @@ const reliability = require('../services/reliability');
 const placements = require('../services/placements');
 const Interview = require('../models/Interview');
 
+const videoIntro = require('../services/videoIntro');
+const mediaToken = require('../utils/mediaToken');
 const router = express.Router();
 // Sinov nomzodining arizasi (test rejimi, hh nomzod) haqiqiy mijozga ko'rinmaydi
 const noTestApps = client => (client && client.isTest ? {} : { isTest: { $ne: true } });
@@ -1308,6 +1310,8 @@ async function appsView(agencyId, clientId, apps, lang = 'uz') {
       instant: el.ok,
       why: el.ok ? '' : whyText(lang, el),
       candidate: ac,
+      // Videotanishuv (services/videoIntro): faqat agentlik tasdiqlagani; havola imzolangan (utils/mediaToken)
+      video: c && videoIntro.visible(c) ? { url: mediaToken.url(c.id, c.videoIntro.uniqueId || ''), dur: c.videoIntro.dur } : null,
       ...matchView(c, vacBy[a.vacancyId], a.screen, lang)
     };
   });

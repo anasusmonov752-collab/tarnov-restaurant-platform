@@ -207,9 +207,22 @@ router.get('/me', guard, asyncHandler(async (req, res) => {
     stats: { picked: rows.length, opened },
     completeness: completeness(c),
     ref: { code: c.refCode || '', invited, rewards: c.refRewards || 0, reward: +(process.env.REFERRAL_REWARD || 50000) },
+    // Videotanishuv holati (services/videoIntro) — fayl emas, faqat holat
+    video: c.videoIntro && c.videoIntro.fileId ? { status: c.videoIntro.status, dur: c.videoIntro.dur, why: c.videoIntro.rejectWhy || '' } : null,
     // Vakansiyani ulashish havolasi uchun (t.me/<bot>?start=v_<id>_ref)
     bot: (await require('../services/telegram').platformUsername().catch(() => '')) || 'TalentHubUzBot'
   }));
+}));
+
+// ── Videotanishuv: botga 3 savol yuboriladi, nomzod botda dumaloq video yozadi (services/videoIntro) ──
+router.post('/video/start', guard, asyncHandler(async (req, res) => {
+  if (!req.cand.tgChatId) return res.status(400).json({ error: 'Avval botga ulaning', code: 'no_bot' });
+  await require('../services/videoIntro').start(req.cand);
+  res.json({ ok: true });
+}));
+router.delete('/video', guard, asyncHandler(async (req, res) => {
+  await require('../services/videoIntro').remove(req.cand);
+  res.json({ ok: true });
 }));
 
 // ── Profilni tahrirlash ──

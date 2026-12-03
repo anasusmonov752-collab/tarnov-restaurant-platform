@@ -91,6 +91,22 @@ const CandidateSchema = new mongoose.Schema({
     fileId: { type: String, default: '' },
     dur:    { type: Number, default: 0 }
   },
+  // Videotanishuv (services/videoIntro, 2026-12-03): Telegram dumaloq videosi; agentlik tasdiqlagach (status ok)
+  // faqat nomzod ariza bergan/tavsiya qilingan mijozga ko'rinadi. Fayl Telegram'da (file_id), Atlas'da emas.
+  videoIntro: {
+    fileId:     { type: String, default: '' },
+    uniqueId:   { type: String, default: '' },
+    dur:        { type: Number, default: 0 },
+    size:       { type: Number, default: 0 },
+    kind:       { type: String, default: '' },   // note | video
+    at:         { type: Date, default: null },
+    status:     { type: String, default: '' },   // pending | ok | rejected
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: String, default: '' },
+    rejectWhy:  { type: String, default: '' },   // contact | quality | content | age | other
+    consentAt:  { type: Date, default: null }
+  },
+  videoAskAt: { type: Date, default: null },
   // Ovoz bilan muloqot qiladi (ovozli xabar yuborgan) — AI ovozli javob (services/tts)
   prefersVoice: { type: Boolean, default: false },
   // "Do'stingni olib kel" (services/placements): refCode — shaxsiy havola

@@ -9,7 +9,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=29"></script>
+<script src="/js/th-i18n.js?v=30"></script>
+<script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
    Telegram'ning --tg-theme-* RANGLARI olinmaydi (avval shunday edi va
@@ -1387,6 +1388,16 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cx-job b{font-size:15px}
 .cx-job p{font-size:13.5px}
 .cx-tx{padding:11px 14px;font-size:14px}
+/* Nomzod story'si ustidagi faktlar (th-stories.js video slaydi) */
+.cs-ov{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2;color:#fff;
+  text-shadow:0 1px 8px rgba(0,0,0,.55);pointer-events:none}
+.cs-ov::before{content:'';position:absolute;left:-16px;right:-16px;bottom:-90px;height:260px;z-index:-1;
+  background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,0))}
+.cs-t{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.cs-f{font-size:14.5px;opacity:.92;margin-top:4px}
+.cs-s{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.18)}
+.cs-v{font-size:13px;opacity:.75;margin-top:6px}
+#cdStories{margin:4px 0 2px}
 </style>
 </head>
 <body>
@@ -2253,7 +2264,8 @@ function syncBack(){
       const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on') || $('hx').classList.contains('on'));
       const inChat = !$('cv').classList.contains('hide');
       const inOf = CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide');
-      if ($('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
+      const inStory = !!(window.thStories && thStories.isOpen());
+      if (inStory || $('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
     }
   } catch(e){}
 }
@@ -2269,6 +2281,7 @@ $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 function onTgBack(){
   // Avval ochiq rasm (th-viewer) yopiladi — ilova yoki oyna emas
   if (window.thViewer && thViewer.consumeBack()) return;
+  if (window.thStories && thStories.isOpen()) { thStories.close(); return; }   // nomzod story'si
   if ($('sheet').classList.contains('on')) { sheetBack(); return; }
   if (!$('cv').classList.contains('hide')) { closeChatView(); return; }
   if (!$('searchMode').classList.contains('hide') && cur >= 0) { renderList(); return; }
@@ -3173,7 +3186,7 @@ function renderCands(){
   }
   groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
   const one = groups.length === 1;
-  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) +
+  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t(MANAGED && s === 'work' ? 'cd.workM' : 'cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
@@ -3190,6 +3203,42 @@ function renderCands(){
     api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
   wireSxEntry($('apList'));
   wireRows($('apList'));
+  if (CD_SEG === 'new') drawCandStories(list);
+}
+
+// ══ NOMZOD STORY'LARI (videotanishuv, 2026-12-03) ══
+// Agentlik tasdiqlagan dumaloq videolar (services/videoIntro) — "Yangi" bo'limi tepasida halqalar. Video ovozsiz
+// boshlanadi (iOS/Telegram avtoijro qoidasi), ovozni yoqish tugmasi bor; ustida faktlar — ovozsiz ham qaror qilsa bo'ladi.
+// Videosi yo'q nomzod ro'yxatda qoladi (video — filtr emas). Asosiy tugma nomzod kartasini ochadi (u yerda kontakt va suhbat).
+const CS_KEY = 'th_cs_seen';
+const csSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(CS_KEY) || '[]')); } catch(e) { return new Set(); } };
+const csMark = id => { try { const s = csSeen(); s.add(id); localStorage.setItem(CS_KEY, JSON.stringify([...s].slice(-300))); } catch(e){} };
+function drawCandStories(list){
+  const el = $('cdStories');
+  if (!el || !window.thStories) return;
+  const seen = csSeen();
+  const rows = list.filter(r => r.k === 'ap' && r.it && r.it.video)
+    .map((r, i) => [r, i]).sort((a, b) => (seen.has(a[0].key) - seen.has(b[0].key)) || (a[1] - b[1])).map(x => x[0]);
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const groups = rows.map(r => {
+    const c = candOf(r) || {}, w = whoOf(c), ph = photoOf(r), it = r.it;
+    const title = w.open ? w.title : (c.desiredPosition || w.title);
+    const facts = [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location)].filter(Boolean);
+    const overlay = `<div class="cs-ov"><div class="cs-t">${esc(title)}</div><div class="cs-f">${esc(facts.join(' · '))}</div>
+      ${it.score != null ? `<div class="cs-s">${esc(t('cs.match', { n: it.score }))}</div>` : ''}${r.vac ? `<div class="cs-v">${esc(r.vac)}</div>` : ''}</div>`;
+    return { id: r.key, title, sub: r.vac || '', ringLabel: title,
+      avatar: ph ? `<img src="${esc(ph)}" alt="">` : (w.avatar || ''),
+      slides: [{ video: it.video.url, poster: ph || '', overlay }],
+      actions: [
+        { label: t('cs.next'), onClick: ({ next }) => next() },
+        { label: t('cs.open'), primary: true, onClick: ({ close }) => { close(); showCand(r.key); } }
+      ] };
+  });
+  thStories.ring(el, groups, { seen, onOpen: i => {
+    haptic();
+    thStories.open(groups, i, { onSeen: csMark, onClose: () => { drawCandStories(list); syncBack(); } });
+    syncBack();
+  } });
 }
 // Vakansiya tartibi — server (miniapp.js /applications vacOrder): mijozning eng ko'p arizali (asosiy) e'loni birinchi
 function vacRank(v){

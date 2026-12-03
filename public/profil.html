@@ -991,6 +991,30 @@ function expText(p){
 // joyda; tizim yozuvi "O'zingiz haqingizda" bo'limida ko'rsatilmaydi.
 const autoSummary = p => !!(p && p.aboutAuto);
 
+// ── Videotanishuv kartasi (services/videoIntro, 2026-12-03) ──
+// Ixtiyoriy: yozish botda (dumaloq video); bu yerda holat va bitta harakat.
+function videoCard(p){
+  const v = p.video, st = v && v.status;
+  const txt = !v ? t('vc.none') : st === 'ok' ? t('vc.ok') : st === 'rejected' ? t('vc.no', { w: t('vi2.w.' + (v.why || 'other')) }) : t('vc.wait');
+  const btn = !v || st === 'rejected' ? `<button class="btn" id="vcRec">${esc(t(v ? 'vc.redo' : 'vc.rec'))}</button>`
+    : `<button class="ed" id="vcDel">${esc(t('vc.del'))}</button>`;
+  return `<div class="card vc"><div class="pad">
+    <div class="sec-h" style="padding:0;margin-bottom:6px"><b>${esc(t('vc.title'))}</b>${st === 'ok' || st === 'pending' ? btn : ''}</div>
+    <div class="need" style="margin:0 0 ${!v || st === 'rejected' ? 12 : 0}px">${esc(txt)}</div>
+    ${!v || st === 'rejected' ? btn : ''}</div></div>`;
+}
+function wireVideoCard(){
+  const go = () => { const u = `https://t.me/${(P && P.bot) || 'TalentHubUzBot'}`; try { TG && TG.openTelegramLink ? TG.openTelegramLink(u) : window.open(u, '_blank'); } catch(e){ location.href = u; } };
+  if ($('vcRec')) $('vcRec').onclick = async () => {
+    const b = $('vcRec'); b.disabled = true;
+    try { await api('/api/cand/video/start', { method: 'POST', body: '{}' }); go(); }
+    catch(e){ note(e.message); }
+    b.disabled = false;
+  };
+  if ($('vcDel')) $('vcDel').onclick = async () => {
+    try { await api('/api/cand/video', { method: 'DELETE' }); render(await api('/api/cand/me')); } catch(e){ note(e.message); }
+  };
+}
 function render(p){
   P = p;
   const ini = (p.fullName || '?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
@@ -1034,6 +1058,8 @@ function render(p){
       <div class="stat"><b>${st.picked}</b><span>${nl2br(t('cb.statPicked'))}</span></div>
       <div class="stat"><b>${st.opened}</b><span>${nl2br(t('cb.statOpened'))}</span></div>
     </div>` : `<div class="card"><div class="pad need">${esc(t('cb.statsEmpty'))}</div></div>`}
+
+    ${videoCard(p)}
 
     <div class="card">
       <div class="sec-h"><b>${esc(t('cb.secMain'))}</b><button class="ed" data-e="main">${esc(t('cb.edit'))}</button></div>
@@ -1096,6 +1122,7 @@ function render(p){
   // '.ed' (bo'lim sarlavhasi), '.gap' (yetishmagan maydon) va holat
   // chipi — hammasi data-e bilan bir xil oynani ochadi
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => openSheet(b.dataset.e));
+  wireVideoCard();
   if ($('bStyle')) $('bStyle').onclick = () => openStyle();
   if ($('bPhoto')) $('bPhoto').onclick = () => openSheet('photo');
 

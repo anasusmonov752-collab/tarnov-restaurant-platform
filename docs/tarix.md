@@ -2322,3 +2322,20 @@ Anas: "Instagram'dagidek story — nomzod tomonga ham, mijoz tomonga ham; profes
   Har vakansiya 2 slayd: (1) joy, lavozim, maosh, vaqt, "Sizga mos" sababi; (2) vazifalar, talablar, afzalliklar.
   Tugmalar: "Batafsil" va "Ariza berish" (oddiy ariza oynasi — "bir bosishda" deb va'da qilinmaydi). Ko'rilgani localStorage.
 - Lokal ko'rinishda (`.preview/profil-stories.html`) bosildi. **Telegramda HALI SINALMAGAN.**
+
+## Story'lar 2–3-qism: nomzod videotanishuvi va mijoz Mini App'ida nomzod story'lari (2026-12-03)
+- **Bot:** `/video` yoki kabinetdagi "Video yozish" (`POST /api/cand/video/start`) — 3 savol (ism va tajriba; qachon ishlay
+  oladi; nega shu ish), dumaloq video 60 s gacha, telefonni aytmaslik, kim ko'rishi va o'chirish yo'li. `services/videoIntro`:
+  `video_note`/`video` -> `Candidate.videoIntro` (status pending), agentlik chatiga xabar, nomzodga "Qayta yozish / O'chirish".
+  Mijoz va admin chati bu yo'lga tushmaydi (admin videosi — tugmali e'lon). Video IXTIYORIY, filtr emas.
+- **Panel `/video.html`** (menyu "Videotanishuvlar"): Tekshirish / Tasdiqlangan / Rad etilgan; video, yosh, telefon, arizalar
+  soni; "Tasdiqlashdan oldin tekshiring: yuz va ovoz aniq · kontakt aytilmagan · 3 savolga javob". 18 yoshdan kichik —
+  tasdiqlab bo'lmaydi (server ham rad etadi). Rad sababi shablon bilan nomzodga (`vi2.w.*`).
+- **Oqim** `routes/media.js` `GET /api/media/cv/:id?t=` — `utils/mediaToken` (faqat shu nomzod, 3 soat), Telegram getFile
+  (keshda 50 daq), Range sarlavhasi bilan uzatiladi (iOS). Atlas'ga fayl yozilmaydi.
+- **Mini App:** `appsView` arizaga `video` (faqat status ok, imzolangan havola) qo'shadi; "Yangi" bo'limi tepasida halqalar
+  (`drawCandStories`), video ovozsiz boshlanadi, ustida faktlar (tajriba, yosh, tuman, moslik) — ovozsiz ham qaror; "Keyingisi"
+  va "Nomzodni ochish" (kontakt va suhbat nomzod kartasida). BackButton story'ni yopadi.
+- **Kabinet:** profil sahifasida "Videotanishuv" kartasi (holat: yo'q / tekshirilmoqda / tasdiqlangan / rad + sabab).
+- Testlar `video.test.js` (4). Lokal ko'rinish: video slayd (`.preview/story-test.html`, ffmpeg namunasi). **Telegramda HALI
+  SINALMAGAN** — ayniqsa iPhone'da Telegram ichida video avtoijrosi (ochiq Telegram xatosi bor; o'ynamasa "bosing" chiqadi).

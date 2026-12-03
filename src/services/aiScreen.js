@@ -87,7 +87,8 @@ function vacFacts(v = {}, a = {}) {
     shift: v.shift || '',
     minExpYears: v.minExp || 0,
     experienceRequired: needsExp(v),
-    requirements: P.reqs.slice(0, 10),
+    // + "kunduzgi va kechki ta'lim talabalariga mos emas" (vac.studyClash) — nomzod ko'rgan ro'yxat bilan bir xil
+    requirements: vac.reqsFor(v, 'uz').map(s => String(s).trim()).filter(Boolean).slice(0, 10),
     duties: P.duties.slice(0, 6),
     botAnswers: { conditionsOk: (a.screen && a.screen.fit) || '', canStart: (a.screen && a.screen.start) || '' }
   };

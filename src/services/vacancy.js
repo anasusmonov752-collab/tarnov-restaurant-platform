@@ -273,6 +273,23 @@ function full(v, extra = {}, lang) {
  * `client` faqat hudud uchun kerak: "Chilonzorda restoran".
  * `lang` — nomzod tili (kabinet): sarlavha, maosh, to'lov, afzalliklar shu tilda.
  */
+// ── Talabalar (2026-12-03, Anas): ish vaqti aniq va kun bo'yi (masalan 10:00–23:00) bo'lsa — kunduzgi ham, kechki ta'lim
+// talabasi ham ishlay olmaydi; talablarga avtomatik qator qo'shiladi (sirtqi va masofaviy — mumkin). Grafikda bir nechta
+// variant bo'lsa ("10:00–23:00 yoki 17:00–23:00") — hammasi to'qnashgandagina. Vaqt yozilmagan bo'lsa — qo'shilmaydi.
+// Mezon: boshlanishi 13:00 gacha (kunduzgi dars) VA tugashi 19:00 dan keyin yoki yarim tundan o'tadi (kechki dars).
+function studyClash(v) {
+  const rx = /(\d{1,2})[:.](\d\d)\s*[–—-]\s*(\d{1,2})[:.](\d\d)/g;
+  const ranges = [...String((v && v.schedule) || '').matchAll(rx)].map(m => [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]]);
+  if (!ranges.length) return false;
+  return ranges.every(([s, e]) => s <= 13 * 60 && (e >= 19 * 60 || e < s));
+}
+// Talablar ro'yxati + talaba qatori (agar ro'yxatda talaba haqida gap bo'lmasa)
+function reqsFor(v, lang = 'uz') {
+  const list = tx(v, 'requirements', lang) || [];
+  if (!studyClash(v) || list.some(r => /talaba|студент/i.test(r))) return list;
+  return [...list, t(lang, 'vac.study')];
+}
+
 function forCandidate(v, client, lang = 'uz') {
   const where = I18N.place(v.location || (client && client.location) || '', lang);   // ruscha — kirillda
   // Ishonch belgisi faqat haqiqat bo'lsa: agentlik ish beruvchiga qo'ng'iroq
@@ -297,7 +314,7 @@ function forCandidate(v, client, lang = 'uz') {
     payoutText: payoutText(v, lang),
     perkLabels: perkLabels(v, lang),
     duties: tx(v, 'duties', lang),
-    requirements: tx(v, 'requirements', lang),
+    requirements: reqsFor(v, lang),
     trust,
     trustDays: Math.floor((Date.now() - new Date(since).getTime()) / 864e5),
     shift: v.shift,
@@ -406,6 +423,6 @@ function topIds(list, day = Math.floor(Date.now() / 864e5)) {
   return out;
 }
 
-module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, studyClash, reqsFor, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

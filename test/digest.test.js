@@ -49,12 +49,11 @@ test('apply:false: faqat ish qidirayotgan, xabar olishga rozi, botdagi va shu la
   assert.match(s.text, /^Dilnoza, siz uchun 4 ta yangi ish bor — Xostess lavozimi bo'yicha\./, 'ism — birinchi so\'z, bosh harf');
   assert.match(s.text, /…va yana 1 ta/);
   assert.match(s.text, /vakansiya yopiladi/);
-  assert.doesNotMatch(s.text, /ishga joylashdi/, 'son berilmasa — qator yo\'q (taxmin qilinmaydi)');
+  assert.match(s.text, /ish topganlar allaqachon ishlayapti/);
+  assert.doesNotMatch(s.text, /\d+ kishi/, 'son yozilmaydi (bazada qayd qilinmagan — taxmin bo\'lardi)');
   assert.equal(s.button, 'Ish o\'rinlarini ko\'rish');
   const noName = r.samples.find(x => !/Dilnoza/.test(x.text));
   assert.match(noName.text, /^Siz uchun 4 ta yangi ish bor/);
-  const h = await jp.digest(A, { appBase: 'https://t.uz', hired: 6 });
-  assert.match(h.samples.find(x => /Dilnoza/.test(x.text)).text, /Bot orqali allaqachon 6 kishi ishga joylashdi/);
 });
 
 test('apply:true: yuboradi, tugma lavozim ro\'yxatiga; bloklagan — belgilanadi; 20 soatda takror yo\'q', async () => {

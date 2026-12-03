@@ -50,7 +50,7 @@ router.get('/', guard, asyncHandler(async (req, res) => {
       vacancyId: a.vacancyId, vacancy: v.title || '', client: (CB[v.clientId] || {}).name || '', managed: require('../services/vacancy').isManaged(CB[v.clientId]),
       at: a.createdAt, contacted: !!a.contactedAt, test: !!a.isTest,
       ai: a.ai && a.ai.at ? { score: a.ai.score, decision: a.ai.decision, final: a.ai.final || '', reason: a.ai.reason, reqIdx: a.ai.reqIdx,
-        req: a.ai.reqIdx >= 0 ? (v.requirements || [])[a.ai.reqIdx] || '' : '',
+        req: a.ai.reqIdx >= 0 ? require('../services/vacancy').reqsFor(v, 'uz')[a.ai.reqIdx] || '' : '',
         exp: a.ai.exp, sched: a.ai.sched, reqs: a.ai.reqs, summary: a.ai.summary, guard: a.ai.guard, at: a.ai.at, by: a.ai.by || '' } : null,
       err: (a.ai && a.ai.err) || '' });
   }

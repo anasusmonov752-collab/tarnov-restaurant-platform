@@ -225,7 +225,7 @@ function decisionsText(items, lang = 'uz') {
   const T = (k, x) => I18N.t(lang, k, x);
   const label = d => '«' + vac.titleFor(d.v, lang) + '»' + (d.client && d.client.showName && d.client.name ? ', ' + d.client.name : '');
   // Talab matni nomzod tilida (vacancy.tx — ruscha tarjima bo'lsa o'sha)
-  const reqOf = d => (d.reqIdx >= 0 ? ((vac.tx(d.v, 'requirements', lang) || [])[d.reqIdx] || (d.v.requirements || [])[d.reqIdx] || '') : '');
+  const reqOf = d => (d.reqIdx >= 0 ? ((vac.reqsFor(d.v, lang) || [])[d.reqIdx] || (d.v.requirements || [])[d.reqIdx] || '') : '');
   const why = d => d.why === 'req' && reqOf(d) ? T('sc.w.req', { r: String(reqOf(d)).trim().replace(/[.;]+$/, '') })
     : T('sc.w.' + (['exp', 'sched', 'role'].includes(d.why) ? d.why : 'unfit'));
   if (items.length === 1) {

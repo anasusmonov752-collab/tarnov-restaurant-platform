@@ -264,7 +264,7 @@ router.post('/job-digest', guard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const { publicBase } = require('../utils/publicBase');
   res.json(await require('../services/jobPost').digest(req.user.restaurantId,
-    { days: b.days, apply: b.apply === true, news: b.news === true, hired: b.hired, appBase: process.env.APP_URL || publicBase(req) }));
+    { days: b.days, apply: b.apply === true, news: b.news === true, appBase: process.env.APP_URL || publicBase(req) }));
 }));
 router.get('/job-digest', guard, (req, res) => res.json(require('../services/jobPost').DIGEST));
 

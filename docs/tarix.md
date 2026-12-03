@@ -2366,3 +2366,15 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   ("bot orqali allaqachon N kishi ishga joylashdi"). `POST /api/agency/job-digest {hired}`.
 - Son BAZADAN emas, agentlik beradi: bazada ishga olish 0 ta qayd qilingan (Tarnov bot nomzodlarini o'zi oladi,
   shortlist `hired` belgilanmagan). Son berilmasa qator chiqmaydi — taxmin yozilmaydi (7-qoida).
+- Yangilandi (shu kuni, Anas: "aniq son shart emas, kreativ so'z"): son olib tashlandi, `jp.dgHired` doim —
+  "🤝 Shu bot orqali ish topganlar allaqachon ishlayapti. Navbatdagisi — siz." (`hired` parametri yo'q).
+
+## Kun bo'yi grafik — talabalar qatori (2026-12-03)
+
+- Anas: grafik aniq va kun bo'yi bo'lsa (masalan 10:00–23:00) kunduzgi ham, kechki ta'lim talabasi ham ishlay olmaydi —
+  talablarga yozilsin; sirtqi va masofaviy mustasno.
+- `vacancy.studyClash(v)`: grafikdagi HAR bir vaqt oralig'i 13:00 gacha boshlanib, 19:00 dan keyin (yoki yarim tundan
+  o'tib) tugasa. Variant bo'lsa ("10–23 yoki 17–23") — mos variant bor, qo'shilmaydi. Vaqt yozilmagan — qo'shilmaydi.
+- `vacancy.reqsFor(v, lang)` — talablar + `vac.study` (agar ro'yxatda "talaba/студент" bo'lmasa). Bazaga yozilmaydi,
+  ko'rsatishda qo'shiladi: `forCandidate` (kabinet, story, kanal posti, bot), AI saralash `vacFacts`, rad sababi
+  (`appLife.reqOf`, `screen` — `reqIdx` shu ro'yxat bo'yicha). Test: `test/studyclash.test.js`.

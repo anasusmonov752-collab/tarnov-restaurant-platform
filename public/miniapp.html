@@ -1256,6 +1256,40 @@ body.vp-lock{overflow:hidden}
 .ivaddr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .ivaddr svg{width:18px;height:18px;flex:none;color:var(--muted)}
 .ivaddr input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:16px;color:var(--ink);padding:12px 0;outline:none}
+/* Filiallar lokatsiyasi: taklifdagi tanlov va Hisob -> Filiallar manzili */
+.plc-ch{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.plc-ch button{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);
+  font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.plc-ch button svg{width:15px;height:15px;color:#FF3B30}
+.plc-ch button:last-child svg{display:none}
+.plc-ch button.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.plc-ch button.on svg{color:#fff}
+.plc-note{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ok)}
+.plc-note::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.plc-add{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:none;
+  font:inherit;font-size:13.5px;font-weight:600;color:var(--blue);text-align:left;cursor:pointer}
+.plc-add svg{flex:none;width:17px;height:17px;color:#FF3B30}
+.plc-l{display:flex;flex-direction:column;gap:8px}
+.plc-r{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:14px;background:var(--bg)}
+.plc-i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(255,59,48,.12);color:#FF3B30}
+.plc-i svg{width:19px;height:19px}
+.plc-m{flex:1;min-width:0}
+.plc-m b{display:block;font-size:15px;font-weight:650}
+.plc-m small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc-x{flex:none;border:0;background:var(--card);border-radius:9px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:600;color:var(--blue);cursor:pointer}
+.plc-x.del{color:var(--danger);padding:7px 9px}
+.plc-0{padding:18px;text-align:center;font-size:14px;color:var(--muted);border-radius:14px;background:var(--bg)}
+.plc-in{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);outline:none}
+.plc-in:focus{border-color:var(--blue)}
+.plc-here{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);
+  font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.plc-here svg{flex:none;width:22px;height:22px;color:#FF3B30}
+.plc-here span{display:flex;flex-direction:column;gap:2px}
+.plc-here b{font-size:15px;font-weight:650}
+.plc-here small{font-size:12.5px;color:var(--muted)}
+.plc-here.on{border-color:var(--ok);background:var(--th-ok-soft)}
+.plc-here.on small{color:var(--ok);font-weight:600}
+.plc-or{margin:10px 0;text-align:center;font-size:12.5px;color:var(--muted)}
 .ivpv{background:var(--th-fill);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px;line-height:1.45;color:var(--ink)}
 .ivpv small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .msg3{padding:40px 20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
@@ -2291,17 +2325,35 @@ async function ivSheet(it, refresh){
 
   openSheet(t('ivm.title'), `<div class="msg">${esc(t('common.loading'))}</div>`);
   let P;
-  try { P = await api('/api/ma/interview-prefs'); }
+  let PL = [];
+  try { [P, PL] = await Promise.all([api('/api/ma/interview-prefs'), api('/api/ma/places').catch(() => [])]); }
   catch(e){ $('shB').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+  // Filial (2026-12-03): saqlangan filial tanlansa — nomzodga xarita pini boradi; "Boshqa manzil" — eskicha matn
+  let selPl = '';
+  try { const last = localStorage.getItem('th_iv_pl'); if (PL.some(p => p.id === last)) selPl = last; } catch(_){}
+  if (!selPl && PL.length) selPl = PL[0].id;
   // Bitta soat — aniq vaqt (mode fixed), bir nechta — nomzod botda tanlaydi (mode pick + slots).
   // "Nomzod tanlasin / Aniq vaqt" tanlovi yo'q: tushuncha emas, soat tanlanadi.
   $('shB').innerHTML = `
     <div class="hint" style="margin:2px 0 0">${esc(t('ivm.remind'))}</div>
     <div id="ivPk"></div>
-    <div class="ivq">${esc(t('ivm.addr'))}</div>
-    <label class="ivaddr">${PIN_SVG}<input id="ivAddr" maxlength="200" value="${esc(P.address)}" placeholder="${esc(t('ivm.addrPh'))}"></label>
+    <div class="ivq">${esc(t(PL.length ? 'plc.pick' : 'ivm.addr'))}</div>
+    ${PL.length ? `<div class="plc-ch" id="ivPl">${PL.map(p => `<button type="button" data-pl="${esc(p.id)}">${PIN_SVG}${esc(p.name)}</button>`).join('')}
+      <button type="button" data-pl="">${esc(t('plc.other'))}</button></div>` : ''}
+    <label class="ivaddr" id="ivAddrW">${PIN_SVG}<input id="ivAddr" maxlength="200" value="${esc(P.address)}" placeholder="${esc(t('ivm.addrPh'))}"></label>
+    ${PL.length ? `<div class="plc-note" id="ivPinN">${esc(t('plc.pinNote'))}</div>`
+      : `<button type="button" class="plc-add" id="ivPlAdd">${PIN_SVG}${esc(t('plc.addFirst'))}</button>`}
     <div class="ivpv" id="ivPv"></div>
     <button class="btn" id="ivGo" style="width:100%;margin-top:14px">${esc(t('ivm.send'))}</button>`;
+  const drawPl = () => {
+    if (!$('ivPl')) return;
+    $('ivPl').querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', b.dataset.pl === selPl));
+    $('ivAddrW').classList.toggle('hide', !!selPl);
+    $('ivPinN').classList.toggle('hide', !selPl);
+  };
+  if ($('ivPl')) $('ivPl').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { selPl = b.dataset.pl; haptic('sel'); drawPl(); });
+  if ($('ivPlAdd')) $('ivPlAdd').onclick = () => showPlaces();
+  drawPl();
   const tOf = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const pk = ivPicker($('ivPk'), { busy: P.busy || [], self: it.candidateId, multi: true, dur: P.dur, onDur: saveIvDur, onChange: () => pv() });
   function pv(){
@@ -2316,8 +2368,9 @@ async function ivSheet(it, refresh){
     const s = pk.slots();
     if (!s.length) return showMsg(t('ivm.slotReq'));
     const body = s.length === 1
-      ? { mode: 'fixed', at: s[0].toISOString(), address: $('ivAddr').value.trim() }
-      : { mode: 'pick', slots: s.map(d => d.toISOString()), address: $('ivAddr').value.trim() };
+      ? { mode: 'fixed', at: s[0].toISOString(), address: $('ivAddr').value.trim(), place: selPl }
+      : { mode: 'pick', slots: s.map(d => d.toISOString()), address: $('ivAddr').value.trim(), place: selPl };
+    try { if (selPl) localStorage.setItem('th_iv_pl', selPl); } catch(_){}
     const label = $('ivGo').textContent;
     $('ivGo').disabled = true; $('ivGo').textContent = t('common.saving');
     try {
@@ -2348,6 +2401,82 @@ function ivDoneSheet(it, { slots = [], tg = true } = {}){
     <button class="btn" id="ivdOk" style="width:100%;margin-top:16px">${esc(t('ivd.ok'))}</button>`);
   $('ivdOk').onclick = closeSheet;
 }
+// ── Filiallar lokatsiyasi (2026-12-03, Anas: "suhbatga chaqirsam, lokatsiyam borsin") ──
+// Bir marta kiritiladi: nom + aniq nuqta ("Hozir shu yerdaman" — telefon GPS, yoki Google/Yandex havolasi).
+// Suhbat taklifida filial tanlanadi — nomzodga taklif va eslatmalar bilan Telegram xarita pini boradi.
+function getGeo(){
+  return new Promise((resolve, reject) => {
+    const viaBrowser = () => {
+      if (!navigator.geolocation) return reject(new Error('no'));
+      navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    };
+    const LM = TG && TG.LocationManager;
+    if (LM && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) {
+      const go = () => { try { LM.getLocation(d => d && d.latitude != null ? resolve({ lat: d.latitude, lng: d.longitude }) : viaBrowser()); } catch(e){ viaBrowser(); } };
+      try { LM.isInited ? go() : LM.init(go); } catch(e){ viaBrowser(); }
+    } else viaBrowser();
+  });
+}
+async function showPlaces(){
+  if (!$('sheet').classList.contains('on')) closeSheet();
+  sheetEnter('plc', showPlaces);
+  openSheet(t('plc.title'), `<div class="msg">${esc(t('common.loading'))}</div>`);
+  let PL = [];
+  try { PL = await api('/api/ma/places'); } catch(e){ $('shB').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+  const map = p => `https://yandex.uz/maps/?pt=${p.lng},${p.lat}&z=17&l=map`;
+  $('shB').innerHTML = `<div class="hint" style="margin:2px 0 12px">${esc(t('plc.sub'))}</div>
+    ${PL.length ? `<div class="plc-l">${PL.map(p => `<div class="plc-r"><span class="plc-i">${PIN_SVG}</span>
+        <span class="plc-m"><b>${esc(p.name)}</b><small>${esc(p.address || (p.lat.toFixed(5) + ', ' + p.lng.toFixed(5)))}</small></span>
+        <button type="button" class="plc-x" data-map="${esc(map(p))}">${esc(t('plc.map'))}</button>
+        <button type="button" class="plc-x del" data-del="${esc(p.id)}" aria-label="${esc(t('plc.del'))}">✕</button></div>`).join('')}</div>`
+      : `<div class="plc-0">${esc(t('plc.empty'))}</div>`}
+    <button class="btn" id="plAdd" style="width:100%;margin-top:14px">${esc(t('plc.add'))}</button>`;
+  $('plAdd').onclick = () => placeForm();
+  $('shB').querySelectorAll('[data-map]').forEach(b => b.onclick = () => openExt(b.dataset.map));
+  $('shB').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!(await askConfirm(t('plc.delQ')))) return;
+    try { await api('/api/ma/places/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }); showPlaces(); }
+    catch(e){ showMsg(e.message); }
+  });
+}
+function placeForm(){
+  sheetEnter('plcN', placeForm);
+  let geo = null;
+  openSheet(t('plc.add').replace(/^\+\s*/, ''), `
+    <div class="ivq">${esc(t('plc.name'))}</div>
+    <input class="plc-in" id="plName" maxlength="60" placeholder="${esc(t('plc.namePh'))}">
+    <div class="ivq">${esc(t('plc.where'))}</div>
+    <button type="button" class="plc-here" id="plHere">${PIN_SVG}<span><b>${esc(t('plc.here'))}</b><small id="plHereS">${esc(t('plc.hereSub'))}</small></span></button>
+    <div class="plc-or">${esc(t('plc.or'))}</div>
+    <input class="plc-in" id="plLink" placeholder="${esc(t('plc.linkPh'))}" inputmode="url">
+    <div class="ivq">${esc(t('plc.addr'))}</div>
+    <input class="plc-in" id="plAddr" maxlength="160" placeholder="${esc(t('plc.addrPh'))}">
+    <button class="btn" id="plSave" style="width:100%;margin-top:16px">${esc(t('plc.save'))}</button>`);
+  $('plHere').onclick = async () => {
+    $('plHereS').textContent = t('common.loading');
+    try {
+      geo = await getGeo();
+      $('plHere').classList.add('on');
+      $('plHereS').textContent = t('plc.got') + ' · ' + geo.lat.toFixed(5) + ', ' + geo.lng.toFixed(5);
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
+    } catch(e){ geo = null; $('plHere').classList.remove('on'); $('plHereS').textContent = t('plc.gpsNo'); }
+  };
+  $('plSave').onclick = async () => {
+    const name = $('plName').value.trim(), link = $('plLink').value.trim();
+    if (!name) return showMsg(t('plc.noName'));
+    if (!geo && !link) return showMsg(t('plc.noGeo'));
+    $('plSave').disabled = true;
+    try {
+      // Havola berilgan bo'lsa — u ustun (qo'lda tanlangan nuqta), aks holda GPS
+      await api('/api/ma/places', { method: 'POST', body: JSON.stringify(Object.assign({ name, address: $('plAddr').value.trim() },
+        link ? { link } : { lat: geo.lat, lng: geo.lng })) });
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
+      sheetBack();
+    } catch(e){ showMsg(e.message); $('plSave').disabled = false; }
+  };
+}
+
 // ── Rad etish — sabab bilan (2026-12-03, Anas: "rad etishda sabablar: tajriba, talablar, grafik...; nomzodga
 // muloyimlik bilan") ──
 // Sababni tanlaydi -> pastda nomzod oladigan xabarning o'zi ko'rinadi (server appLife.notifyClientReject bilan bir xil
@@ -4804,6 +4933,7 @@ function renderAccount(){
     </div>
     <div class="ac-sec"><h3>${esc(t('ac.svc'))}</h3></div>
     <div class="ac-list" style="margin-top:0">
+      ${rowHtml('plc', PIN_SVG, '#FF3B30', t('plc.title'), t('plc.rowD'), '')}
       ${rowHtml('shf', AIC.clock, '#FF9500', t('sh.rowT'), t('sh.rowD'), '')}
       ${rowHtml('onb', AIC.user, '#5856D6', t('ob.rowT'), t('ob.rowD'), '')}
       ${rowHtml('ref', AIC.gift, '#E8A317', t('ref.title'), t('ref.short'), '')}
@@ -4845,6 +4975,7 @@ function wireAccount(){
     else if (a === 'ref') showReferral();
     else if (a === 'onb') showOnboard();
     else if (a === 'shf') showShifts();
+    else if (a === 'plc') showPlaces();
     else if (a === 'oferta') openExt(location.origin + '/oferta.html?lang=' + LANG);
     else if (a === 'help') openSupport();
   });

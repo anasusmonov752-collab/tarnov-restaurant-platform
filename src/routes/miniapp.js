@@ -961,6 +961,41 @@ router.get('/market', clientGuard, asyncHandler(async (req, res) => {
   res.json(Object.assign({ ok: true }, st, { advice: require('../services/market').advise(offer, st) }));
 }));
 
+// ── Filiallar lokatsiyasi (2026-12-03, Anas: "suhbatga chaqirsam, lokatsiyam borsin") ──
+// { name, lat, lng } (telefon GPS — "Hozir shu yerdaman") yoki { name, link } (Google/Yandex havolasi, utils/mapLink).
+// 12 tagacha. Suhbat taklifida tanlanadi — nomzodga Telegram xarita pini boradi (interviews.pin).
+const placeView = p => ({ id: p.id, name: p.name, address: p.address || '', lat: p.lat, lng: p.lng });
+router.get('/places', clientGuard, asyncHandler(async (req, res) => {
+  res.json((req.client.places || []).map(placeView));
+}));
+router.post('/places', clientGuard, asyncHandler(async (req, res) => {
+  const b = req.body || {};
+  const name = String(b.name || '').trim().slice(0, 60);
+  if (!name) return res.status(400).json({ error: tl(req, 'plc.noName') });
+  let g = null;
+  if (b.link) g = await require('../utils/mapLink').resolve(String(b.link).slice(0, 2000));
+  else if (b.lat != null && b.lng != null) {
+    const lat = Number(b.lat), lng = Number(b.lng);
+    if (require('../utils/mapLink').inUz(lat, lng)) g = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  }
+  if (!g) return res.status(400).json({ error: tl(req, 'plc.noGeo') });
+  const places = (req.client.places || []).map(p => (p.toObject ? p.toObject() : p));
+  const i = b.id ? places.findIndex(p => p.id === b.id) : -1;
+  const row = { id: i >= 0 ? places[i].id : uuidv4().slice(0, 8), name, address: String(b.address || '').trim().slice(0, 160), lat: g.lat, lng: g.lng };
+  if (i >= 0) places[i] = row;
+  else { if (places.length >= 12) return res.status(400).json({ error: tl(req, 'plc.max') }); places.push(row); }
+  req.client.places = places;
+  req.client.markModified && req.client.markModified('places');
+  await req.client.save();
+  res.json({ ok: true, place: placeView(row), places: places.map(placeView) });
+}));
+router.delete('/places/:id', clientGuard, asyncHandler(async (req, res) => {
+  req.client.places = (req.client.places || []).filter(p => p.id !== req.params.id);
+  req.client.markModified && req.client.markModified('places');
+  await req.client.save();
+  res.json({ ok: true, places: req.client.places.map(placeView) });
+}));
+
 // Suhbat davomiyligi (15/20/30 daq) — suhbat oynasida tanlanadi va saqlanadi; qolgan sozlamalar o'zgarmaydi
 router.post('/interview-prefs', clientGuard, asyncHandler(async (req, res) => {
   const cur = interviews.prefsOf(req.client.toObject ? req.client.toObject() : req.client);
@@ -987,7 +1022,7 @@ router.post('/shortlists/:id/items/:candidateId/interview', clientGuard, asyncHa
       agencyId: req.client.agencyId, clientId: req.client.id,
       shortlistId: req.params.id, candidateId: req.params.candidateId,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null,
-      prefs: b.prefs || null, address: String(b.address || ''),
+      prefs: b.prefs || null, address: String(b.address || ''), place: String(b.place || ''),
       slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null
     });
     res.json({ ok: true, iv });

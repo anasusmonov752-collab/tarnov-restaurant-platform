@@ -2479,3 +2479,15 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   {vacancyId}`: faqat shu mijozning ochiq vakansiyasi, qaror qilinmagan ariza, nomzod u yerga yozmagan bo'lsa;
   `movedFrom/movedAt`, AI bahosi tozalanadi; nomzodga `mv.msg` ("mosroq deb topdi — arizangiz o'tkazildi").
   `/api/ma/me` -> `showName` (Mini App'dagi xabar ko'rinishi uchun). Test: `test/clientdecide.test.js`.
+
+## Filiallar lokatsiyasi — suhbatga chaqirilganga xarita pini (2026-12-03)
+
+- Anas: "suhbatga chaqirganimda lokatsiyam borsin". Avval: taklifda faqat manzil matni va Yandex qidiruv havolasi
+  (matn bo'yicha — noto'g'ri joy chiqishi mumkin); Tarnov vakansiyalarining birortasida koordinata yo'q edi.
+- `Client.places` [{id, name, address, lat, lng}] (12 tagacha). Mini App -> Hisob -> "Filiallar manzili": nom + nuqta —
+  "Hozir shu yerdaman" (`getGeo`: Telegram LocationManager 8.0+, bo'lmasa navigator.geolocation) yoki Google/Yandex
+  havolasi (`utils/mapLink.parse/resolve`: @lat,lng, q=, ll=/pt=/whatshere — Yandex lng,lat; qisqa havolalar
+  yo'naltirish orqali; faqat O'zbekiston chegarasi, taxminiy almashtirish yo'q). API: GET/POST /api/ma/places, DELETE /:id.
+- Taklif oynasi: "Qaysi filialda?" — filial tugmalari (oxirgisi eslab qolinadi) yoki "Boshqa manzil" (eskicha matn).
+  `interviews.offer({place})` -> `Interview.placeName/geo`; `pin()` — `tg.sendVenue` taklifdan keyin (fixed va pick),
+  24 soat va 2 soat eslatmalaridan keyin. Pin bor bo'lsa matndagi qidiruv havolasi chiqmaydi. Test: `test/ivplace.test.js`.

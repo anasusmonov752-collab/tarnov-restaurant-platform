@@ -111,10 +111,19 @@ function dateOf(d, lang) {
 }
 const whenOf = (d, lang) => `${dayName(d, lang)}, ${dateOf(d, lang)}, ${timeOf(d)}`;
 const mapUrl = a => 'https://yandex.uz/maps/?text=' + encodeURIComponent(a);
+// Xarita pini (filial lokatsiyasi saqlangan bo'lsa): matndan KEYIN alohida xabar — Telegram xaritasi, bosilsa yo'l
+async function pin(chatId, iv, client) {
+  const g = iv && iv.geo;
+  if (!chatId || !g || g.lat == null || g.lng == null) return null;
+  return tg.sendVenue(tg.platformToken(), chatId, { lat: g.lat, lng: g.lng,
+    title: [client && client.name, iv.placeName].filter(Boolean).join(' — ') || 'Suhbat joyi', address: iv.address || iv.placeName || '' })
+    .catch(e => { console.error('[IV] pin ketmadi:', e.message); return null; });
+}
 const placeLines = (iv, client, lang) => [
   `🏢 ${client.name}`,
   iv.address ? `📍 ${iv.address}` : '',
-  iv.address ? `🗺 ${mapUrl(iv.address)}` : ''
+  // Pin alohida boradi — matnda qidiruv havolasi faqat pin yo'q bo'lsa
+  iv.address && !(iv.geo && iv.geo.lat != null) ? `🗺 ${mapUrl(iv.address)}` : ''
 ].filter(Boolean).join('\n');
 
 const cb = (op, iv, arg) => `iv:${op}:${iv.id}` + (arg != null ? ':' + arg : '');
@@ -194,7 +203,7 @@ function slotsText(iv, client, lang, again) {
  * Mijoz suhbatga chaqiradi.
  * @param mode 'pick' — nomzod botda tanlaydi | 'fixed' — aniq vaqt (at)
  */
-async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', slots: picked = null, now = new Date() }) {
+async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', place = '', slots: picked = null, now = new Date() }) {
   const client = await Client.findOne({ agencyId, id: clientId });
   if (!client) throw new Error('Mijoz topilmadi');
   const { sl, it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
@@ -210,13 +219,16 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
     await client.save();
   }
   const P = prefsOf(client.toObject());
-  const addr = String(address || P.address || client.address || '').trim().slice(0, 200);
+  // Filial tanlangan bo'lsa — uning manzili va xarita nuqtasi
+  const pl = place ? (client.places || []).find(p => p.id === place) : null;
+  const addr = String(pl ? (pl.address || pl.name) : (address || P.address || client.address || '')).trim().slice(0, 200);
 
   // Band vaqtlar — shu nomzodning almashtiriladigan suhbatisiz (u bo'shaydi)
   const busy = (await Interview.find({ clientId, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: now },
     $nor: [{ shortlistId, candidateId }] }, 'at').lean()).map(x => x.at);
   const doc = { id: newId(), agencyId, clientId, candidateId, shortlistId, vacancyId: sl.vacancyId || '',
-    mode, address: addr, offeredAt: now, createdAt: now, updatedAt: now };
+    mode, address: addr, offeredAt: now, createdAt: now, updatedAt: now,
+    placeName: pl ? pl.name : '', geo: pl && pl.lat != null ? { lat: pl.lat, lng: pl.lng } : { lat: null, lng: null } };
 
   // Yangi vaqt AVVAL tekshiriladi, eski suhbat KEYIN bekor qilinadi: aks holda noto'g'ri vaqt
   // (10 daqiqadan keyin) xato bersa ham belgilangan suhbat jimgina bekor bo'lib qolardi
@@ -251,6 +263,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
     await markItem(iv, d);
     await send(cand.tgChatId, [T(lang, 'ivx.kFixed', { c: client.name, w: whenOf(d, lang) }), '', placeLines(iv, client, lang), '', T(lang, 'ivx.kFixedQ')].join('\n'),
       kb([[{ text: T(lang, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(lang, 'ivx.kNo'), callback_data: cb('n', iv) }]]));
+    await pin(cand.tgChatId, iv, client);
     await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} — suhbat ${whenOf(d, 'uz')}`);
     return view(iv);
   }
@@ -258,6 +271,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   Object.assign(doc, { status: 'offered', slots });
   const iv = await Interview.create(doc);
   await send(cand.tgChatId, slotsText(iv, client, lang), slotsKeyboard(iv, lang));
+  await pin(cand.tgChatId, iv, client);
   // Mijozga "TalentHub nomzod bilan bog'lanadi" deyiladi (2026-12-03) — jamoa ham bilsin: javob bo'lmasa qo'ng'iroq
   await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} suhbatga chaqirildi — vaqtlar: ` +
     slots.slice(0, 4).map(s => whenOf(s, 'uz')).join('; ') + (slots.length > 4 ? ` (+${slots.length - 4})` : '') +
@@ -594,6 +608,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     const L = langCa(cand);
     if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR24', { w: whenOf(up.at, L) }), '', placeLines(up, client, L)].join('\n'),
       kb([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]));
+    if (reachable(cand)) await pin(cand.tgChatId, up, client);
     out.r24++;
   }
 
@@ -608,6 +623,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
       ? [[{ text: T(L, 'ivx.kOnWay'), callback_data: cb('w', up) }], [{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]
       : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]];
     if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR2', { t: timeOf(up.at) }), '', placeLines(up, client, L)].join('\n'), kb(rows));
+    if (reachable(cand)) await pin(cand.tgChatId, up, client);
     out.r2++;
   }
 
@@ -677,5 +693,5 @@ async function latestFor(agencyId, clientId, pairs) {
   return out;
 }
 
-module.exports = { offer, agencySchedule, cancel, handleCallback, clientSays, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { pin, offer, agencySchedule, cancel, handleCallback, clientSays, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

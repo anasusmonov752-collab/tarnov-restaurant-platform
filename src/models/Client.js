@@ -48,6 +48,9 @@ const ClientSchema = new mongoose.Schema({
     address: { type: String, default: '' },     // suhbat manzili (bo'sh bo'lsa — address)
     dur:     { type: Number, default: 20 }      // bitta suhbat, daqiqa (15/20/30) — vaqt qadami (2026-12-03)
   },
+  // Filiallar lokatsiyasi (2026-12-03, Anas: "suhbatga chaqirsam, lokatsiyam borsin"): suhbat taklifida filial
+  // tanlanadi — nomzodga Telegram xarita pini (sendVenue) taklif va eslatmalar bilan boradi
+  places: { type: [{ _id: false, id: String, name: String, address: String, lat: Number, lng: Number }], default: [] },
   // Restoran logotipi — agentlik panelda yuklaydi (brauzer 256px gacha
   // kichraytiradi, ~20-40 KB). Nomzod kontakt ochilgach kompaniya kartasida
   // ko'radi (contactView.companyOf), bosganda kattalashadi (th-viewer).

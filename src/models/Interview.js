@@ -33,6 +33,8 @@ const InterviewSchema = new mongoose.Schema({
   slots:   { type: [Date], default: [] },            // taklif qilingan vaqtlar
   at:      { type: Date, default: null },            // belgilangan vaqt
   address: { type: String, default: '' },
+  placeName: { type: String, default: '' },           // tanlangan filial (Client.places)
+  geo: { lat: { type: Number, default: null }, lng: { type: Number, default: null } },   // nomzodga xarita pini
 
   offeredAt:   { type: Date, default: null },
   offerRemindAt: { type: Date, default: null },      // tanlamagan nomzodga bitta eslatma

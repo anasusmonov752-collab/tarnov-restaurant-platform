@@ -407,6 +407,7 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
   const pop = Object.fromEntries(popRows.map(x => [x._id, x.n]));
   const ms = require('../services/matchScore');
   const cand = c.toObject ? c.toObject() : c;
+  const TOP = vac.topIds(rows);                 // TOP status — lavozim bo'yicha cheklov bilan (vacancy.topIds)
   const out = rows.map(v => {
     const m = ms.forCandidate(cand, v);         // "Sizga mos" — yagona qoida (services/matchScore.forCandidate)
     return Object.assign(vacFor(v, byId[v.clientId], openSet, req.lang), {
@@ -417,12 +418,14 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
       match: m.match, matchWhy: m.why, matchScore: m.score,
       // Asosiy mijoz (faol, sinov emas — hozir Tarnov): Anas, 2026-11-29 "Tarnov vakansiyalarini ajratib qo'y,
       // ko'proq ariza yig'aylik — u yagona haqiqiy mijoz". Ro'yxat tepasida alohida blok.
-      primary: vac.isPrimary(byId[v.clientId])
+      primary: vac.isPrimary(byId[v.clientId]),
+      top: TOP.has(v.id)
     });
   });
 
   // Asosiy mijoz birinchi, keyin mos kelganlari, keyin eng ko'p ariza berilgani (xostess tepada), keyin yangisi
-  out.sort((a, b) => (b.primary - a.primary) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
+  // TOP (pullik/bepul status) — eng tepada; keyin asosiy mijoz, mos, ko'p so'ralgan, yangi
+  out.sort((a, b) => (b.top - a.top) || (b.primary - a.primary) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
   res.json(out);
 }));
 

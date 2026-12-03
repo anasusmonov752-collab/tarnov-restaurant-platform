@@ -579,6 +579,9 @@ body.vp-lock{overflow:hidden}
 .jc2-b{flex:1;min-width:0}
 .jc2-ti{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:16.5px;font-weight:var(--th-fw-h);letter-spacing:calc(-.2px * var(--th-lsk));line-height:1.25}
 .jc2-ti .g{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#FFC53D;color:#1A1300;letter-spacing:0}
+/* TOP status (vacancy.topIds) — bosiq oltinrang chegara va belgi; reklama ekani ochiq ko'rinadi */
+.jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341}
+.tpb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #DDA932;color:#946500;background:#FFF6DC;letter-spacing:.5px}
 .jc2-wh{margin-top:3px;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jc2-sl{margin-top:8px;font-size:19px;font-weight:var(--th-fw-h);letter-spacing:calc(-.3px * var(--th-lsk));font-variant-numeric:tabular-nums}
 .jc2-sl small{font-size:13px;font-weight:600;color:var(--muted)}
@@ -1932,7 +1935,7 @@ function JOB_CARD([v, i], k){
   const pk = perksOf(v);
   const noExp = (v.perkLabels || []).includes(t('perk.tajribasiz'));
   const chips = [v.applied ? '' : v.payoutText, ...pk.chips.filter(p => p !== t('perk.tajribasiz'))].filter(Boolean).slice(0, 2);
-  const tag = v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '');
+  const tag = [v.top ? t('cb.top') : '', v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '')].filter(Boolean).join(' · ');
   // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
   const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
   if (k === 0) return `<div class="jh tap" data-vi="${i}">
@@ -1945,10 +1948,10 @@ function JOB_CARD([v, i], k){
     <div class="jh-ch">${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.applied ? `<span class="ok">${VP_IC.check}${esc(t('cb.applied'))}</span>` : ''}${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     <div class="jh-go">${esc(t('cb.more'))}</div>
   </div>`;
-  return `<div class="jc2 tap" data-vi="${i}">
+  return `<div class="jc2 tap${v.top ? ' top' : ''}" data-vi="${i}">
     <div class="jc2-ic">${VP_IC.job}</div>
     <div class="jc2-b">
-      <div class="jc2-ti">${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
+      <div class="jc2-ti">${v.top ? `<span class="tpb">${esc(t('cb.top'))}</span>` : ''}${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
       <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
       ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
       <div class="jc2-sl ${v.salaryText ? '' : 'no'}">${salShort(v) || esc(t('cb.noSal'))}</div>

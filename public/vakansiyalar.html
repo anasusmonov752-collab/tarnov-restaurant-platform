@@ -75,6 +75,7 @@ tr:last-child td{border-bottom:none}
 
 .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
 .p-ok{background:rgba(46,158,91,.12);color:var(--ok)}
+.p-top{background:#FFF6DC;color:#946500;border:1px solid #E8C266}
 .p-wait{background:rgba(180,128,46,.14);color:var(--warn)}
 .p-off{background:rgba(100,116,139,.14);color:var(--muted)}
 .p-no{background:rgba(194,91,76,.12);color:var(--danger)}
@@ -263,7 +264,8 @@ async function load(){
         <td><span class="pill ${cls}">${lbl}</span>
           ${!v.listed ? '<div><span class="pill p-off" style="margin-top:4px" title="Qidiruvdan o\'zi yaratilgan, nomzodlar ko\'rmaydi">yopiq</span></div>' : ''}
           ${v.listed && v.stale && v.status === 'open' ? '<div><span class="pill p-no" style="margin-top:4px">tasdiqlang</span></div>' : ''}
-          ${v.verifiedAt ? '<div><span class="pill p-ok" style="margin-top:4px" title="Nomzod «TalentHub tekshirgan ✓» belgisini ko\'radi">tekshirilgan ✓</span></div>' : ''}</td>
+          ${v.verifiedAt ? '<div><span class="pill p-ok" style="margin-top:4px" title="Nomzod «TalentHub tekshirgan ✓» belgisini ko\'radi">tekshirilgan ✓</span></div>' : ''}
+          ${v.topUntil ? `<div><span class="pill p-top" style="margin-top:4px" title="Nomzod ro'yxatida tepada, «TOP» belgisi bilan">TOP · ${esc(new Date(v.topUntil).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' }))} gacha${v.topFree ? ' (bepul)' : ''}</span></div>` : ''}</td>
         <td style="text-align:right;white-space:nowrap">
           <button class="btn btn-sm" data-app="${v.id}">Arizalar</button>
           <button class="btn btn-sm" data-ank="${v.id}">Anketa</button>
@@ -271,6 +273,7 @@ async function load(){
             : !v.channelPosted && v.status === 'open' && v.listed && !v.isTest ? `<button class="btn btn-sm" data-chp="${v.id}">Kanalga joylash</button>` : ''}
           <button class="btn btn-sm" data-cf="${v.id}">Tasdiqlash</button>
           <button class="btn btn-sm" data-vf="${v.id}" title="Ish beruvchiga qo'ng'iroq qilib o'rin ochiqligini tasdiqlatdingizmi?">${v.verifiedAt ? 'Tekshiruvni olish' : 'Tekshirildi'}</button>
+          ${v.status === 'open' && v.listed ? `<button class="btn btn-sm" data-top="${v.id}" title="7 kun nomzod ro'yxatida tepada, «TOP» belgisi bilan">${v.topUntil ? 'TOP\'dan olish' : 'TOP 7 kun'}</button>` : ''}
           <button class="btn btn-sm" data-ed="${v.id}">Tahrirlash</button>
         </td></tr>`;
     }).join('')}</tbody></table>`;
@@ -303,6 +306,20 @@ async function load(){
     try {
       await api(`/api/vacancies/${v.id}/verify`, { method:'POST', body: JSON.stringify({ off: !!v.verifiedAt }) });
       toast(v.verifiedAt ? 'Belgi olindi' : 'Tekshirildi', 'success'); load();
+    } catch(e){ toast(e.message, 'error'); b.disabled = false; }
+  });
+  // TOP status: 7 kun nomzod ro'yxatida tepada (bir lavozimda ko'pi bilan 3 ta, navbatma-navbat)
+  $('list').querySelectorAll('[data-top]').forEach(b => b.onclick = async () => {
+    const v = ROWS.find(x => x.id === b.dataset.top);
+    let free = false;
+    if (!v.topUntil) {
+      if (!confirm(`«${v.title}» (${v.clientName}) — 7 kun TOP: nomzodlar ro'yxatida tepada, «TOP» belgisi bilan.\nYoqilsinmi?`)) return;
+      free = confirm('Bu sinov uchun BEPUL berilyaptimi? (OK — bepul, Bekor — pullik)');
+    } else if (!confirm('TOP statusni olib tashlansinmi?')) return;
+    b.disabled = true;
+    try {
+      await api(`/api/vacancies/${v.id}/top`, { method:'POST', body: JSON.stringify(v.topUntil ? { off: true } : { days: 7, free }) });
+      toast(v.topUntil ? 'TOP olib tashlandi' : 'TOP yoqildi — 7 kun', 'success'); load();
     } catch(e){ toast(e.message, 'error'); b.disabled = false; }
   });
 }

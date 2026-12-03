@@ -253,6 +253,7 @@ function full(v, extra = {}, lang) {
     // Formalar uchun xom holda — full() tahrir manbai, ko'rsatish emas
     ru: cleanRu(v.ru || {}), hasRu: hasRu(v),
     verifiedAt: v.verifiedAt || null,
+    topUntil: isTop(v) ? v.topUntil : null, topFree: !!v.topFree,
     startDate: v.startDate, headcount: v.headcount,
     notes: v.notes, status: v.status,
     source: v.source || 'manual', listed: v.listed !== false,
@@ -386,6 +387,24 @@ async function fillRu(v) {
 // bot salomi, taklif matni — hammasi shu tartibda (ilgari salomda "Xostess", Mini App'da "Ofitsiant" birinchi edi)
 const byOpened = vs => vs.slice().sort((a, b) => (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)) || String(a.id).localeCompare(String(b.id)));
 
-module.exports = { byOpened, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+// ── TOP status ──
+// Faol: topUntil kelajakda. Nomzod ro'yxatida TOP birinchi, lekin bir lavozimda ko'pi bilan TOP_PER_ROLE ta
+// (hamma TOP bo'lsa — TOP qadrsizlanadi). Ko'p bo'lsa kun bo'yicha navbatma-navbat (bugun boshqasi birinchi).
+const TOP_PER_ROLE = 3;
+const isTop = v => !!(v && v.topUntil && new Date(v.topUntil).getTime() > Date.now());
+/** Ro'yxatda haqiqatan TOP ko'rinadiganlar id'lari (lavozim bo'yicha cheklov va kunlik navbat bilan) */
+function topIds(list, day = Math.floor(Date.now() / 864e5)) {
+  const byRole = {};
+  list.filter(isTop).forEach(v => { (byRole[v.role || 'boshqa'] = byRole[v.role || 'boshqa'] || []).push(v); });
+  const out = new Set();
+  for (const vs of Object.values(byRole)) {
+    vs.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const k = vs.length;
+    for (let i = 0; i < Math.min(TOP_PER_ROLE, k); i++) out.add(vs[(day + i) % k].id);
+  }
+  return out;
+}
+
+module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

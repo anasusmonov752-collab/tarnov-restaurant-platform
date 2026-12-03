@@ -418,6 +418,18 @@ router.post('/:id/confirm', guard, asyncHandler(async (req, res) => {
   res.json(vac.full(v));
 }));
 
+// ── TOP status ── { days (1–30, standart 7), free, off } — nomzod ro'yxatida tepada, "TOP" belgisi bilan
+router.post('/:id/top', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const b = req.body || {};
+  const days = Math.max(1, Math.min(30, Math.round(+b.days || 7)));
+  const set = b.off ? { topUntil: null, topFree: false, updatedAt: new Date() }
+    : { topUntil: new Date(Date.now() + days * 864e5), topAt: new Date(), topFree: !!b.free, updatedAt: new Date() };
+  const v = await Vacancy.findOneAndUpdate({ agencyId, id: req.params.id, status: { $ne: 'closed' } }, { $set: set }, { new: true });
+  if (!v) return res.status(404).json({ error: 'Vakansiya topilmadi yoki yopilgan' });
+  res.json(vac.full(v));
+}));
+
 // ── Agentlik tekshirdi ──
 // Ish beruvchiga qo'ng'iroq qilib "o'rin ochiq" deb tasdiqlatganda bosiladi.
 // Nomzod "TalentHub tekshirgan ✓" belgisini ko'radi — faqat shundan keyin.

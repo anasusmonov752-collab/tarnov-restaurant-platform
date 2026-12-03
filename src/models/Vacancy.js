@@ -80,6 +80,11 @@ const VacancySchema = new mongoose.Schema({
   },
 
   status: { type: String, default: 'open' },    // open | paused | closed
+  // TOP status (2026-12-03, Anas: "Telegram Premium kabi — status bo'yicha vakansiyalar tepada"):
+  // muddatgacha nomzod ro'yxatida birinchi (bir lavozimda ko'pi bilan vacancy.TOP_PER_ROLE ta), "TOP" belgisi bilan.
+  topUntil: { type: Date, default: null },
+  topAt:    { type: Date, default: null },
+  topFree:  { type: Boolean, default: false },   // sinov uchun bepul berilgan (sotuv ilmog'i)
   // Sinov mijozining vakansiyasi — haqiqiy nomzodlarga ko'rinmaydi (pastdagi hook)
   isTest: { type: Boolean, default: false },
 

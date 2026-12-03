@@ -80,7 +80,9 @@ async function openJobs(agencyId, role, limit = 5) {
     vac.primaryIds(agencyId)
   ]);
   const P = new Set(prim);
-  const rows = all.map((v, i) => [v, i]).sort((a, b) => (P.has(b[0].clientId) - P.has(a[0].clientId)) || (a[1] - b[1]))
+  const TOP = vac.topIds(all);                  // TOP status birinchi (kabinet bilan bir xil qoida)
+  const rows = all.map((v, i) => [v, i]).sort((a, b) => (TOP.has(b[0].id) - TOP.has(a[0].id))
+    || (P.has(b[0].clientId) - P.has(a[0].clientId)) || (a[1] - b[1]))
     .slice(0, limit).map(x => x[0]);
   return { n, rows };
 }
@@ -106,14 +108,15 @@ function splitTitle(t) {
 function jobBlocks(rows, lang, { role = '', emp = {} } = {}) {
   const label = role ? T(lang, 'role.' + role).toLowerCase() : '';
   const own = v => !!label && splitTitle(vac.titleFor(v, lang))[0].toLowerCase().startsWith(label);
-  const sorted = rows.slice().sort((a, b) => own(b) - own(a));
+  const TOP = vac.topIds(rows);
+  const sorted = rows.slice().sort((a, b) => (TOP.has(b.id) - TOP.has(a.id)) || (own(b) - own(a)));
   const locs = [...new Set(sorted.map(v => I18N.place(String(v.location || '').trim(), lang)))];
   const oneLoc = locs.length === 1 ? locs[0] : '';
   const blocks = sorted.map((v, i) => {
     const [main, note] = splitTitle(vac.titleFor(v, lang));
     const money = [vac.salaryText(v, lang), vac.payoutText(v, lang)].filter(Boolean).join(' · ');
     return [
-      `${i + 1}. <b>${esc(main)}</b>${emp[v.clientId] ? ' · ' + esc(emp[v.clientId]) : ''}`,
+      `${i + 1}. ${TOP.has(v.id) ? '<b>' + esc(T(lang, 'cb.top')) + '</b> · ' : ''}<b>${esc(main)}</b>${emp[v.clientId] ? ' · ' + esc(emp[v.clientId]) : ''}`,
       note ? `<i>${esc(note)}</i>` : '',
       money ? '💰 ' + esc(money) : '',
       !oneLoc && v.location ? '📍 ' + esc(I18N.place(v.location, lang)) : ''

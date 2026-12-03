@@ -2298,3 +2298,13 @@ keladimi; uzoqlik kirmaydi), 7 balldan o'tganlar mijozning saralangan ro'yxatiga
   Gemini'ning 24 bahosi qayta baholandi (`facts?redo=1`). Tuzatish: Suyunboyev Elbek profilida haqiqatan "ranner 6 oy"
   bor — Gemini to'qimagan (anketaning eski "Tajribasiz" qatori chalg'itgan). GUNAYDIN ofitsiantiga 0 mos — asosiy sabab
   "rus tili erkin" talabi. Nomzodlarga hali hech narsa yuborilmagan.
+
+## Vakansiya TOP statusi (2026-12-03, Anas: "Telegram Premium kabi — status bo'yicha vakansiyalar tepada")
+- `Vacancy.topUntil/topAt/topFree`; `vacancy.isTop`, `vacancy.topIds(list)` — faol TOP birinchi, lekin bir lavozimda ko'pi
+  bilan `TOP_PER_ROLE`=3 (hamma TOP bo'lsa qadrsizlanadi), ko'p bo'lsa kun bo'yicha navbatma-navbat. Qoida YAGONA: kabinet
+  (`/api/cand/vacancies` — `top`, saralash TOP > asosiy mijoz > mos > ...) va bot (`firstTouch.openJobs`, `jobBlocks`
+  — "<b>TOP</b> ·") shu funksiyadan.
+- Kabinet kartasi: bosiq oltinrang chegara va "TOP" belgisi (reklama ekani ochiq). Panel `/vakansiyalar.html`: "TOP 7 kun"
+  (bepul/pullik so'raladi), "TOP'dan olish", ustunda "TOP · 10-dek gacha (bepul)". `POST /api/vacancies/:id/top`.
+- Qurilmagan (taklif): TOP vakansiyaga mos nomzodlarga shaxsiy xabar (haftasiga 1), kanalda birinchi qator, 48 soatda 3 nomzod
+  kafolati, ish beruvchiga raqamli hisobot; narx — Anas qarori.

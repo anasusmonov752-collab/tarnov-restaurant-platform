@@ -221,3 +221,16 @@ test('vakansiyalarni xabarsiz yopish (quiet): arizalar yakunlanadi, xabar yo\'q'
   assert.equal((await M.Application.findOne({ id: 'qa1' }).lean()).reason, 'vac_closed');
   assert.equal((await M.Vacancy.findOne({ id: 'q1' }).lean()).status, 'closed');
 });
+
+test('TOP status: faol TOP birinchi, lavozimda ko\'pi bilan 3 ta, muddati o\'tgani TOP emas', () => {
+  const vac = require('../src/services/vacancy');
+  const fut = new Date(Date.now() + 864e5), past = new Date(Date.now() - 864e5);
+  const L = [1, 2, 3, 4].map(i => ({ id: 'o' + i, role: 'ofitsiant', topUntil: fut }))
+    .concat([{ id: 'x1', role: 'xostess', topUntil: fut }, { id: 'x2', role: 'xostess', topUntil: past }, { id: 'n1', role: 'ofitsiant' }]);
+  const T = vac.topIds(L, 0);
+  assert.equal([...T].filter(id => id.startsWith('o')).length, 3, 'ofitsiantda 3 ta');
+  assert.ok(T.has('x1')); assert.ok(!T.has('x2'), 'muddati o\'tgan'); assert.ok(!T.has('n1'));
+  // Navbat: ertasi kuni boshqa uchtalik
+  assert.notDeepEqual([...vac.topIds(L, 0)].sort(), [...vac.topIds(L, 1)].sort());
+  assert.equal(vac.isTop({ topUntil: past }), false);
+});

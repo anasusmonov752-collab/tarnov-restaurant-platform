@@ -76,7 +76,7 @@ test('yig\'ish: anonim, begona lavozim va eski e\'lon olinmaydi; AI shablon, afz
   pages['https://tozaish.uz/vakansiya/6278-kassir-toshkent/'] = posting({ title: 'Kassir', hiringOrganization: { name: 'MAJOR OPTOVIK do\'koni' },
     description: '<section><h2>Talablar</h2><ul><li>Halol bo\'lish</li></ul></section>' });
 
-  const r = await ext.collect(A);
+  const r = await ext.collect(A, { sources: ['tg', 'tozaish', 'cloz'] });
   const rows = await M.ExtVacancy.find({ agencyId: A }).lean();
   const titles = rows.map(x => x.raw.title).sort();
   assert.deepEqual(titles, ['Kassir', 'Popcorn sotuvchilar', 'Хостес'], 'anonim, sotuvchi (bizda nomzod yo\'q), 40 kunlik — olinmadi');
@@ -102,7 +102,7 @@ test('yig\'ish: anonim, begona lavozim va eski e\'lon olinmaydi; AI shablon, afz
   assert.match(p.aiNote, /Jins/);
   assert.match(aiCalls[0].system, /O'YLAB TOPMA/);
 
-  const again = await ext.collect(A);
+  const again = await ext.collect(A, { sources: ['tg', 'tozaish', 'cloz'] });
   assert.equal(again.added, 0, 'qayta yig\'ishda takror yozilmaydi');
 
   const L = await call(R.list, { query: { status: 'new' } });
@@ -167,7 +167,7 @@ test('Telegram kanallar: kontaktsiz va Toshkentdan tashqari olinmaydi; boshqa ka
     post(103, 'Oshpaz kerak\nSamarqand shahri, restoran. Murojaat: +998 91 555 44 33');
   pages['https://t.me/s/rabota_uz'] = post(77, 'Ofitsiant kerak!\nToshkent, Chilonzor tumani restoraniga\nMaosh 4 mln\nTel: +998 93 111 22 33', new Date(Date.now() - 36e5).toISOString());
   const before = await M.ExtVacancy.countDocuments({ agencyId: A, source: 'tg' });
-  await ext.collect(A, { sources: ['tg'] });
+  await ext.collect(A, { sources: ['tg'], channels: ['jobsgo', 'rabota_uz'] });
   const rows = await M.ExtVacancy.find({ agencyId: A, source: 'tg' }).sort({ fetchedAt: 1 }).lean();
   assert.equal(rows.length - before, 2, 'kontaktsiz va Samarqand — olinmadi');
   assert.equal(rows[0].url, 'https://t.me/jobsgo/101');

@@ -398,7 +398,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[«»"'`’‘()]/g, ''
 // ── Yig'ish ishi (fonda; holat xotirada) ──
 const JOB = { running: false, startedAt: null, finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] };
 
-async function collect(agencyId, { sources = ['tg', 'cloz'] } = {}) {     // tozaish.uz 2026-12-03 dan chiqdi (to'liq e'lon 10%)
+async function collect(agencyId, { sources = ['tg', 'cloz'], channels = TG_CHANNELS } = {}) {     // tozaish.uz 2026-12-03 dan chiqdi (to'liq e'lon 10%)
   if (JOB.running) return { already: true };
   Object.assign(JOB, { running: true, startedAt: new Date(), finishedAt: null, found: 0, added: 0, drafted: 0, imported: 0, log: [] });
   const log = s => { JOB.log.push(s); if (JOB.log.length > 30) JOB.log.shift(); };
@@ -417,7 +417,7 @@ async function collect(agencyId, { sources = ['tg', 'cloz'] } = {}) {     // toz
       } catch (e) { if (e.code !== 11000) log('saqlanmadi: ' + e.message); }
     };
     // Kontakti ochiq manbalar oldin (Telegram kanallar, tozaish), cloz oxirida — u eng sekin va kontakti yopiq
-    if (sources.includes('tg')) await collectTg(seen, push, log).catch(e => log('tg: ' + e.message));
+    if (sources.includes('tg')) await collectTg(seen, push, log, { channels }).catch(e => log('tg: ' + e.message));
     if (sources.includes('tozaish')) await collectToza(seen, push, log).catch(e => log('tozaish: ' + e.message));
     if (sources.includes('cloz')) await collectCloz(seen, push, log).catch(e => log('cloz: ' + e.message));
     // 'clozprof' — faqat kasb sahifalari (xostess), tez: ~3 sahifa

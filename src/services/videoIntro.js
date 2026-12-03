@@ -101,6 +101,12 @@ async function review({ agencyId, candidateId, ok, why = '', by = '' }) {
   return { ok: true };
 }
 
+// So'nggi 30 daqiqada /video yoki kabinetdagi "Video yozish" bosilganmi — admin/mijoz chatida ham video shu yerga tushadi
+const ASK_WINDOW = 30 * 60e3;
+async function askedRecently(chatId) {
+  return !!(await Candidate.exists({ tgChatId: String(chatId), videoAskAt: { $gte: new Date(Date.now() - ASK_WINDOW) } }));
+}
+
 const visible = c => !!(c && c.videoIntro && c.videoIntro.fileId && c.videoIntro.status === 'ok');
 
-module.exports = { start, onMessage, onCallback, review, remove, visible, WHY, MAX_SEC };
+module.exports = { askedRecently, start, onMessage, onCallback, review, remove, visible, WHY, MAX_SEC };

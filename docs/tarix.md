@@ -2339,3 +2339,12 @@ Anas: "Instagram'dagidek story — nomzod tomonga ham, mijoz tomonga ham; profes
 - **Kabinet:** profil sahifasida "Videotanishuv" kartasi (holat: yo'q / tekshirilmoqda / tasdiqlangan / rad + sabab).
 - Testlar `video.test.js` (4). Lokal ko'rinish: video slayd (`.preview/story-test.html`, ffmpeg namunasi). **Telegramda HALI
   SINALMAGAN** — ayniqsa iPhone'da Telegram ichida video avtoijrosi (ochiq Telegram xatosi bor; o'ynamasa "bosing" chiqadi).
+- **Tuzatish va kreativ qayta ishlash (2026-12-03, Anas: "krujok ishlamayapti, tugma qaytib qolyapti; kreativroq; ishga
+  tezroq kirishini ayting"):** (1) admin/mijoz ham bo'lgan odamning dumaloq videosi tugmali e'longa tushib "tugma qo'yib
+  bo'lmaydi" deyardi — 30 daqiqa ichida `/video` so'ragan bo'lsa har doim videotanishuv (`videoIntro.askedRecently`);
+  kabinetdagi "Video yozish" endi Mini App'ni yopadi (yo'riqnoma chatda), bot havolasini Mini App ichida ochmaydi.
+  (2) Rost va'da: videosi bor arizachi Mini App "Yangi" ro'yxatida birinchi (`byScore`) — matn: "ro'yxatda birinchi turadi
+  va story bo'lib ko'rsatiladi" (foiz/to'qima raqam yo'q). Anketa tugagach rahmat xabarida "🎥 Videotanishuv yozish —
+  birinchi turing" tugmasi. (3) Vakansiya story'si — 4 slaydli hikoya: ilgak (katta maosh), ish kuni (smena vaqt chizig'i,
+  kunlar, joy, qulayliklar), siz uchun (nega mos, vazifalar, talablar), ishonch (faqat bazadan: ariza bergan soni,
+  TalentHub tekshirgan, ishchilar tasdiqlagan) — ma'lumot yo'q slayd chiqmaydi; matn qatorlari ketma-ket chiqadi.

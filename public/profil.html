@@ -773,29 +773,50 @@ body.vp-lock{overflow:hidden}
 .jbk button svg{width:20px;height:20px}
 .jbk-t{margin:4px 2px 2px;font-size:22px;font-weight:var(--th-fw-h);letter-spacing:calc(-.4px * var(--th-lsk))}
 .jbk-s{margin:0 2px 4px;font-size:13px;color:var(--muted)}
-/* Vakansiya story'lari (js/th-stories.js, 2026-12-03): kartochka — to'q rang, katta matn; reklama yo'q */
+/* Vakansiya story'lari (js/th-stories.js, 2026-12-03): to'q rang + bitta yumshoq yorug'lik, katta raqam; har slaydda
+   matn qatorlari ketma-ket chiqadi (bitta harakat). Reklama emas — ma'lumot. */
 #jStories{margin:2px -2px 6px}
-.vs{position:absolute;inset:0;padding:calc(86px + env(safe-area-inset-top)) 26px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;overflow:hidden}
-.vs-ic{position:absolute;right:-36px;bottom:70px;width:230px;height:230px;opacity:.07;color:#fff}
+.vs{position:absolute;inset:0;background:var(--vs);color:#fff;overflow:hidden}
+.vs::before{content:'';position:absolute;width:420px;height:420px;right:-160px;top:-140px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 65%)}
+.vs-in{position:absolute;inset:0;padding:calc(84px + env(safe-area-inset-top)) 26px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.vs-in > *{animation:vsUp .55s cubic-bezier(.2,.75,.25,1) both}
+.vs-in > *:nth-child(2){animation-delay:.06s} .vs-in > *:nth-child(3){animation-delay:.12s} .vs-in > *:nth-child(4){animation-delay:.18s}
+.vs-in > *:nth-child(5){animation-delay:.24s} .vs-in > *:nth-child(6){animation-delay:.3s} .vs-in > *:nth-child(n+7){animation-delay:.36s}
+@keyframes vsUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vs-in > *{animation:none}}
+.vs-ic{position:absolute;right:-40px;bottom:64px;width:250px;height:250px;opacity:.08;color:#fff}
 .vs-ic svg{width:100%;height:100%}
-.vs-ch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.vs-ch{display:flex;gap:8px;flex-wrap:wrap;min-height:26px}
 .vs-ch span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14)}
 .vs-ch .tp{background:#F2CE6B;color:#3B2A00;letter-spacing:.4px}
-.vs-pl{font-size:15px;opacity:.78;line-height:1.35}
-.vs-ti{font-size:34px;font-weight:var(--th-fw-h);letter-spacing:calc(-.8px * var(--th-lsk));line-height:1.08;margin-top:8px}
-.vs-nt{font-size:16px;opacity:.82;margin-top:8px;line-height:1.35}
 .vs-sp{flex:1}
-.vs-k{font-size:12.5px;opacity:.65;font-weight:600;margin-bottom:4px}
-.vs-sl{font-size:30px;font-weight:var(--th-fw-h);letter-spacing:calc(-.6px * var(--th-lsk));line-height:1.15;font-variant-numeric:tabular-nums}
-.vs-tm{margin-top:14px;font-size:15.5px;opacity:.9;display:flex;gap:8px;align-items:center}
-.vs-tm svg{width:18px;height:18px;flex:none;opacity:.8}
-.vs-why{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.1);line-height:1.4}
-.vs h4{font-size:13px;font-weight:700;opacity:.65;margin:0 0 8px;letter-spacing:.2px}
-.vs ul{margin:0 0 20px;padding:0;list-style:none}
-.vs li{font-size:16px;line-height:1.4;padding:6px 0 6px 20px;position:relative;border-bottom:1px solid rgba(255,255,255,.1)}
-.vs li::before{content:'';position:absolute;left:2px;top:14px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+.vs-k{font-size:13px;opacity:.68;font-weight:600}
+.vs-big{font-size:46px;font-weight:var(--th-fw-h);letter-spacing:calc(-1.4px * var(--th-lsk));line-height:1.02;margin-top:6px;font-variant-numeric:tabular-nums}
+.vs-big.m{font-size:34px;letter-spacing:calc(-.8px * var(--th-lsk))}
+.vs-big small{font-size:18px;font-weight:600;opacity:.8;letter-spacing:0}
+.vs-ti{font-size:26px;font-weight:var(--th-fw-h);letter-spacing:calc(-.5px * var(--th-lsk));line-height:1.12;margin-top:22px}
+.vs-nt{font-size:15.5px;opacity:.8;margin-top:6px;line-height:1.35}
+.vs-pl{display:flex;gap:8px;align-items:flex-start;font-size:15px;opacity:.85;margin-top:14px;line-height:1.35}
+.vs-pl svg,.vs-row svg{width:18px;height:18px;flex:none;margin-top:1px;opacity:.85}
+.vs-h{font-size:22px;font-weight:var(--th-fw-h);letter-spacing:calc(-.4px * var(--th-lsk));margin:0 0 16px}
+.vs-h2{font-size:13px;font-weight:700;opacity:.65;margin:22px 0 10px}
+.vs-tl{display:flex;align-items:center;gap:12px;margin:6px 0 22px}
+.vs-tl div{display:flex;flex-direction:column}
+.vs-tl b{font-size:34px;font-weight:var(--th-fw-h);letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.vs-tl span{font-size:12.5px;opacity:.65;margin-top:6px}
+.vs-tl i{flex:1;height:2px;background:linear-gradient(90deg,rgba(255,255,255,.7),rgba(255,255,255,.2));border-radius:2px;margin-bottom:18px}
+.vs-row{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.4;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
 .vs-pk{display:flex;gap:8px;flex-wrap:wrap}
-.vs-pk span{font-size:13.5px;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.12)}
+.vs-pk span{font-size:14px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.12)}
+.vs ul{margin:0 0 22px;padding:0;list-style:none}
+.vs li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.4;padding:7px 0}
+.vs li i{flex:none;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6);margin-top:8px}
+.vs ul.ok li svg{flex:none;width:18px;height:18px;color:#8EE3B5;margin-top:2px}
+.vs-pr{padding:16px 0;border-top:1px solid rgba(255,255,255,.14)}
+.vs-pr:first-of-type{border-top:0}
+.vs-pr b{display:block;font-size:26px;font-weight:var(--th-fw-h);letter-spacing:calc(-.5px * var(--th-lsk));line-height:1.15}
+.vs-pr span{display:block;font-size:14.5px;opacity:.75;margin-top:4px;line-height:1.4}
 .jall{display:block;width:100%;margin:12px 0 4px;border:0;background:none;color:var(--blue);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
 </style>
 </head>
@@ -1007,7 +1028,11 @@ function wireVideoCard(){
   const go = () => { const u = `https://t.me/${(P && P.bot) || 'TalentHubUzBot'}`; try { TG && TG.openTelegramLink ? TG.openTelegramLink(u) : window.open(u, '_blank'); } catch(e){ location.href = u; } };
   if ($('vcRec')) $('vcRec').onclick = async () => {
     const b = $('vcRec'); b.disabled = true;
-    try { await api('/api/cand/video/start', { method: 'POST', body: '{}' }); go(); }
+    // Yo'riqnoma botga yuborildi — Mini App yopiladi, odam chatda yo'riqnomani ko'radi va o'sha yerda yozadi.
+    // (Ilgari bot havolasi Mini App ichidan ochilib, ekran "qaytib qolardi" — 2026-12-03)
+    try { await api('/api/cand/video/start', { method: 'POST', body: '{}' });
+      try { if (TG && TG.close) { TG.close(); return; } } catch(e){}
+      go(); }
     catch(e){ note(e.message); }
     b.disabled = false;
   };
@@ -1948,26 +1973,52 @@ const VS_DARK = { ofitsiant: '#14306A', oshpaz: '#5E2E0E', xostess: '#3A2170', b
 const SV_KEY = 'th_sv_seen';
 const svSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SV_KEY) || '[]')); } catch(e) { return new Set(); } };
 const svMark = id => { try { const s = svSeen(); s.add(id); localStorage.setItem(SV_KEY, JSON.stringify([...s].slice(-300))); } catch(e){} };
+// Vakansiya — kichik hikoya (2026-12-03, Anas: "kreativroq"): (1) ilgak — katta maosh, lavozim, joy; (2) ish kuni —
+// smena vaqt chizig'i, kunlar, joy, qulayliklar; (3) siz uchun — vazifalar va talablar, nega mos; (4) ishonch — FAQAT
+// bazadagi haqiqat (ariza bergan odamlar soni, tekshirilgan, ishchilar tasdiqlagan). Ma'lumot bo'lmasa slayd chiqmaydi.
+// Har slaydda bitta harakat: matn qatorlari ketma-ket chiqadi (.vs-in), ortiqcha effekt yo'q.
 function vsCards(v){
   const k = roleKey(v), [main, note] = splitT(v.title), bg = VS_DARK[k] || VS_DARK.boshqa;
-  const ic = `<div class="vs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></div>`;
-  const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
+  const ic = `<div class="vs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></div>`;
+  const wrap = (cls, inner) => `<div class="vs ${cls}" style="--vs:${bg}">${ic}<div class="vs-in">${inner}</div></div>`;
   const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
-  const s1 = `<div class="vs" style="background:${bg}">${ic}
+  const out = [];
+  // 1 — ilgak
+  out.push(wrap('vs-hero', `
     <div class="vs-ch">${v.top ? `<span class="tp">${esc(t('cb.top'))}</span>` : ''}${v.match ? `<span>${esc(t('cb.fit2'))}</span>` : ''}${v.applied ? `<span>${esc(t('cb.applied'))}</span>` : ''}</div>
-    ${where ? `<div class="vs-pl">${esc(where)}</div>` : ''}
-    <div class="vs-ti">${esc(main)}</div>${note ? `<div class="vs-nt">${esc(note)}</div>` : ''}
     <div class="vs-sp"></div>
-    <div class="vs-k">${esc(t('cb.vSal'))}</div><div class="vs-sl">${salShort(v) || esc(t('cb.noSal'))}</div>
-    ${jobTime(v) ? `<div class="vs-tm">${JF_IC.clock}<span>${esc(jobTime(v))}</span></div>` : ''}
-    ${why ? `<div class="vs-why">${esc(why)}</div>` : ''}</div>`;
-  const pk = perksOf(v), du = (v.duties || []).slice(0, 4), rq = (v.requirements || []).slice(0, 3);
-  if (!du.length && !rq.length && !pk.chips.length) return [s1];
-  const s2 = `<div class="vs" style="background:${bg}">${ic}
-    ${du.length ? `<h4>${esc(t('cb.duties'))}</h4><ul>${du.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${rq.length ? `<h4>${esc(t('cb.reqs'))}</h4><ul>${rq.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${pk.chips.length ? `<h4>${esc(t('cb.perks'))}</h4><div class="vs-pk">${pk.chips.slice(0, 6).map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}</div>`;
-  return [s1, s2];
+    <div class="vs-k">${esc(t('cb.vSal'))}</div>
+    <div class="vs-big${String(salShort(v)).replace(/<[^>]+>/g, '').length > 13 ? ' m' : ''}">${salShort(v) || esc(t('cb.noSal'))}</div>
+    <div class="vs-ti">${esc(main)}</div>${note ? `<div class="vs-nt">${esc(note)}</div>` : ''}
+    ${where ? `<div class="vs-pl">${VP_IC.pin}<span>${esc(where)}</span></div>` : ''}`));
+  // 2 — ish kuni
+  const sch = String(v.schedule || '');
+  const tm = /(\d{1,2}[:.]\d\d)\s*[–-]\s*(\d{1,2}[:.]\d\d)/.exec(sch);
+  const days = sch.replace(/\d{1,2}[:.]\d\d\s*[–-]\s*\d{1,2}[:.]\d\d/g, '').replace(/^[\s,;·]+|[\s,;·]+$/g, '').replace(/\s*(yoki|или)\s*$/i, '');
+  const pk = perksOf(v);
+  if (tm || days || v.shift || pk.chips.length) out.push(wrap('vs-day', `
+    <div class="vs-h">${esc(t('vs.day'))}</div>
+    ${tm ? `<div class="vs-tl"><div><b>${esc(tm[1])}</b><span>${esc(t('vs.start'))}</span></div><i></i><div><b>${esc(tm[2])}</b><span>${esc(t('vs.end'))}</span></div></div>` : ''}
+    ${days || (!tm && jobTime(v)) ? `<div class="vs-row">${JF_IC.clock}<span>${esc(days || jobTime(v))}</span></div>` : ''}
+    ${where ? `<div class="vs-row">${VP_IC.pin}<span>${esc(where)}</span></div>` : ''}
+    ${pk.chips.length ? `<div class="vs-h2">${esc(t('cb.perks'))}</div><div class="vs-pk">${pk.chips.slice(0, 6).map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}`));
+  // 3 — siz uchun
+  const du = (v.duties || []).slice(0, 3), rq = (v.requirements || []).slice(0, 3);
+  const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)) : [];
+  if (du.length || rq.length || why.length) out.push(wrap('vs-you', `
+    ${why.length ? `<div class="vs-h">${esc(t('vs.why'))}</div><ul class="ok">${why.map(x => `<li>${VP_IC.check}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+    ${du.length ? `<div class="vs-h">${esc(t('cb.duties'))}</div><ul>${du.map(x => `<li><i></i><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+    ${rq.length ? `<div class="vs-h">${esc(t('cb.reqs'))}</div><ul>${rq.map(x => `<li><i></i><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}`));
+  // 4 — ishonch: faqat haqiqat
+  const proof = [];
+  if (v.popular >= 3) proof.push([t('vs.popN', { n: v.popular }), t('vs.popS')]);
+  if (v.trust === 'verified') proof.push([t('vs.ver'), t('vs.verS')]);
+  if (v.employerOk) proof.push([t('er.badge'), t('vs.empS')]);
+  if (proof.length) out.push(wrap('vs-proof', `
+    <div class="vs-sp"></div>
+    ${proof.map(([a, b]) => `<div class="vs-pr"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
+    <div class="vs-sp"></div>`));
+  return out;
 }
 function storyGroups(){
   const seen = svSeen();

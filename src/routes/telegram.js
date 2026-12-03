@@ -154,11 +154,15 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     }
     // Videotanishuv: nomzodning dumaloq videosi (services/videoIntro). Mijoz va admin chati tushmaydi —
     // admin videosi tugmali e'longa ketadi
+    // 2026-12-03 tuzatish: admin/mijoz ham bo'lgan odam (Anas) /video bosib yozgan dumaloq video e'longa tushib
+    // "tugma qo'yib bo'lmaydi" javobini olardi — 30 daqiqa ichida /video so'ragan bo'lsa, har doim videotanishuv
     if (msg.video_note || msg.video) {
-      const isClient = await Client.exists({ tgChatId: chatId, status: 'active' });
-      const isAdmin = !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
+      const vi = require('../services/videoIntro');
+      const asked = await vi.askedRecently(chatId);
+      const isClient = !asked && await Client.exists({ tgChatId: chatId, status: 'active' });
+      const isAdmin = !asked && !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
         && (await testMode.modeOf(chatId)) === 'admin';
-      if (!isClient && !isAdmin && await require('../services/videoIntro').onMessage({ msg, chatId, appBase: publicBase(req) })) return;
+      if (!isClient && !isAdmin && await vi.onMessage({ msg, chatId, appBase: publicBase(req) })) return;
     }
     // Tugmali e'lon: admin rasm/video/forward yoki /elon dan keyingi matn yuborsa (services/announce)
     if (!text.startsWith('/start') && await require('../services/announce').onMessage({ msg, chatId })) return;

@@ -3053,7 +3053,8 @@ function candRows(){
   out.forEach(r => { ROW_BY[r.key] = r; });
   return out;
 }
-const byScore = (a, b) => ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
+// Videotanishuvi bor arizachi birinchi (nomzodga shunday va'da qilingan: vi2.ask "ro'yxatda birinchi turasiz"), keyin moslik
+const byScore = (a, b) => ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
 // "Jarayonda": harakat kutayotganlar tepada (suhbat natijasi, qo'ng'iroq)
 const workPrio = r => r.it.iv && r.it.iv.canAnswer ? 0 : (r.it.stage === 'contact' && !r.it.iv) ? 1 : r.it.iv ? 2 : 3;
 

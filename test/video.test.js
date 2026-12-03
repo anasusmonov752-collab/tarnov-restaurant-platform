@@ -65,3 +65,12 @@ test('o\'chirish tugmasi: video o\'chadi', async () => {
   assert.equal(c.videoIntro.fileId, ''); assert.equal(vi().visible(c), false);
   assert.match(sent[0].text, /o'chirildi/);
 });
+
+test('admin/mijoz chati: /video so\'ragandan keyin 30 daqiqa ichida video videotanishuvga tushadi', async () => {
+  assert.equal(await vi().askedRecently('501'), false);
+  const c = await M.Candidate.findOne({ id: 'c1' });
+  await vi().start(c);
+  assert.equal(await vi().askedRecently('501'), true);
+  await M.Candidate.updateOne({ id: 'c1' }, { $set: { videoAskAt: new Date(Date.now() - 31 * 60e3) } });
+  assert.equal(await vi().askedRecently('501'), false, '30 daqiqadan keyin — oddiy qoida');
+});

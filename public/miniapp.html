@@ -1237,6 +1237,21 @@ body.vp-lock{overflow:hidden}
 .ivs button{border:1px solid var(--line);background:none;border-radius:10px;padding:9px 0;font:inherit;font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;cursor:pointer}
 .ivs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .ivs button:disabled{color:var(--muted);opacity:.45;text-decoration:line-through;cursor:default}
+/* Vaqt jadvali (davomiylik qadami bilan): har soat — qator, chapda soat, o'ngda vaqtlar */
+.ivq-r{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ivdur{display:inline-flex;padding:3px;border-radius:10px;background:var(--bg);gap:2px}
+.ivdur{flex:none}
+.ivq-r>span:first-child{min-width:0}
+.ivdur button{white-space:nowrap;border:0;background:none;border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.ivdur button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(16,32,64,.12)}
+.ivg{display:flex;flex-direction:column;gap:6px}
+.ivr{display:flex;align-items:center;gap:10px}
+.ivr-h{flex:none;width:24px;font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.ivr-s{flex:1;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.ivr-s button{border:1px solid var(--line);background:none;border-radius:10px;padding:9px 0;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;cursor:pointer}
+.ivr-s button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ivr-s button:disabled{color:var(--muted);opacity:.4;cursor:default}
+.ivr-s button.bz:disabled{opacity:.55;text-decoration:line-through;background:var(--bg)}
 .ivbusy{font-size:12.5px;color:var(--muted);margin-top:6px}
 .ivaddr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .ivaddr svg{width:18px;height:18px;flex:none;color:var(--muted)}
@@ -2163,36 +2178,55 @@ function ivMin(){
 // shanba ekani bilinmasdi — endi kun sanasi bilan, soatlar tugma. O'tib ketgan va band (shu mijozning
 // boshqa suhbati ±30 daq) soat o'chiq. multi=false — bitta soat (Telegramsiz nomzod).
 const IV_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-function ivPicker(root, { busy = [], self = '', multi = true, onChange = () => {} } = {}){
+const IV_DURS = [15, 20, 30];
+// 2026-12-03 (Anas: "ommaviy suhbat — soat qolmadi"): butun soat o'rniga suhbat davomiyligi bo'yicha vaqtlar
+// (20 daq: 09:00, 09:20, 09:40...). Har soat — bitta qator; bir vaqtga bitta nomzod; band vaqt (boshqa suhbatdan
+// davomiylik ichida) o'chiq. Davomiylik (15/20/30) shu yerda tanlanadi va saqlanadi (onDur).
+function ivPicker(root, { busy = [], self = '', multi = true, dur = 20, onChange = () => {}, onDur = () => {} } = {}){
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
   const WD = t('ivx.wd').split(',');
-  const st = { day: 1, sel: [] };
-  const at = (di, h) => { const d = new Date(days[di]); d.setHours(h, 0, 0, 0); return d; };
-  const busyAt = d => busy.find(b => b.candidateId !== self && Math.abs(new Date(b.at) - d) < 30 * 60e3);
+  const st = { day: 1, sel: [], dur: IV_DURS.includes(+dur) ? +dur : 20 };
+  const at = (di, m) => { const d = new Date(days[di]); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d; };
+  const busyAt = d => busy.find(b => b.candidateId !== self && Math.abs(new Date(b.at) - d) < st.dur * 60e3);
   const lbl = i => i === 0 ? t('ivm.dToday') : i === 1 ? t('ivm.dTom') : WD[(days[i].getDay() + 6) % 7];
   const hhmm2 = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const mm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   function draw(){
     const notes = busy.filter(b => b.candidateId !== self && new Date(b.at).toDateString() === days[st.day].toDateString())
+      .sort((a, b) => new Date(a.at) - new Date(b.at))
       .map(b => t(b.who ? 'ivm.busyBy' : 'ivm.busy', { t: hhmm2(new Date(b.at)), n: b.who }));
+    const steps = Array.from({ length: Math.floor(60 / st.dur) }, (_, k) => k * st.dur);
+    const rows = IV_HOURS.map(h => {
+      const cells = steps.map(s => { const m = h * 60 + s, d = at(st.day, m);
+        const off = d.getTime() < Date.now() + 30 * 60e3 || busyAt(d);
+        return `<button type="button" data-m="${m}" class="${st.sel.includes(m) ? 'on' : ''}${busyAt(d) ? ' bz' : ''}" ${off ? 'disabled' : ''}>${mm(m)}</button>`; });
+      return `<div class="ivr"><span class="ivr-h">${String(h).padStart(2, '0')}</span><div class="ivr-s" style="--n:${steps.length}">${cells.join('')}</div></div>`;
+    }).join('');
     root.innerHTML = `<div class="ivq">${esc(t('ivm.day'))}</div>
       <div class="ivd">${days.map((d, i) => `<button type="button" class="${i === st.day ? 'on' : ''}" data-d="${i}">${esc(lbl(i))}<b>${d.getDate()}</b></button>`).join('')}</div>
-      <div class="ivq">${esc(t(multi ? 'ivm.hours' : 'ivm.hour1'))}</div>
-      <div class="ivs">${IV_HOURS.map(h => { const d = at(st.day, h); const off = d.getTime() < Date.now() + 30 * 60e3 || busyAt(d);
-        return `<button type="button" data-h="${h}" class="${st.sel.includes(h) ? 'on' : ''}" ${off ? 'disabled' : ''}>${String(h).padStart(2, '0')}:00</button>`; }).join('')}</div>
+      <div class="ivq ivq-r"><span>${esc(t(multi ? 'ivm.hours' : 'ivm.hour1'))}</span>
+        <span class="ivdur">${IV_DURS.map(x => `<button type="button" data-dur="${x}" class="${x === st.dur ? 'on' : ''}">${esc(t('ivm.min', { n: x }))}</button>`).join('')}</span></div>
+      <div class="ivg">${rows}</div>
       ${notes.length ? `<div class="ivbusy">${esc(notes.join('; '))}</div>` : ''}`;
     root.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { st.day = +b.dataset.d; st.sel = []; haptic('sel'); draw(); onChange(); });
-    root.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
-      const h = +b.dataset.h;
-      st.sel = multi ? (st.sel.includes(h) ? st.sel.filter(x => x !== h) : [...st.sel, h].sort((a, b) => a - b)) : [h];
+    root.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => {
+      const x = +b.dataset.dur; if (x === st.dur) return;
+      st.dur = x; st.sel = []; haptic('sel'); draw(); onChange(); onDur(x);
+    });
+    root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+      const m = +b.dataset.m;
+      st.sel = multi ? (st.sel.includes(m) ? st.sel.filter(x => x !== m) : [...st.sel, m].sort((a, b) => a - b)) : [m];
       haptic('sel'); draw(); onChange();
     });
   }
   draw();
   return {
-    slots: () => st.sel.map(h => at(st.day, h)),
+    slots: () => st.sel.map(m => at(st.day, m)),
     dayText: () => `${lbl(st.day)}, ${dShort(days[st.day])}`
   };
 }
+// Davomiylik tanlansa — mijoz sozlamasiga yoziladi (keyingi safar ham shu; botdagi vaqtlar ham shu qadamda)
+const saveIvDur = d => api('/api/ma/interview-prefs', { method: 'POST', body: JSON.stringify({ dur: d }) }).catch(() => {});
 const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
 async function ivSheet(it, refresh){
@@ -2201,9 +2235,12 @@ async function ivSheet(it, refresh){
   const iv = it.iv && IV_LIVE.includes(it.iv.status) ? it.iv : null;
 
   if (!it.tg) {
-    openSheet(t('ivm.title'), `<div class="hint" style="margin:2px 0 0">${esc(t('ivm.noTg'))}</div><div id="ivPk"></div>
-      <button class="btn" id="ivGo" style="width:100%;margin-top:16px">${esc(t('common.save'))}</button>`);
-    const pk = ivPicker($('ivPk'), { multi: false });
+    openSheet(t('ivm.title'), `<div class="msg">${esc(t('common.loading'))}</div>`);
+    let P0 = {};
+    try { P0 = await api('/api/ma/interview-prefs'); } catch(_){}
+    $('shB').innerHTML = `<div class="hint" style="margin:2px 0 0">${esc(t('ivm.noTg'))}</div><div id="ivPk"></div>
+      <button class="btn" id="ivGo" style="width:100%;margin-top:16px">${esc(t('common.save'))}</button>`;
+    const pk = ivPicker($('ivPk'), { multi: false, busy: P0.busy || [], self: it.candidateId, dur: P0.dur, onDur: saveIvDur });
     $('ivGo').onclick = async () => {
       const s = pk.slots(); if (!s.length) return showMsg(t('ivm.whenReq'));
       $('ivGo').disabled = true;
@@ -2244,8 +2281,8 @@ async function ivSheet(it, refresh){
     <label class="ivaddr">${PIN_SVG}<input id="ivAddr" maxlength="200" value="${esc(P.address)}" placeholder="${esc(t('ivm.addrPh'))}"></label>
     <div class="ivpv" id="ivPv"></div>
     <button class="btn" id="ivGo" style="width:100%;margin-top:14px">${esc(t('ivm.send'))}</button>`;
-  const tOf = d => String(d.getHours()).padStart(2, '0') + ':00';
-  const pk = ivPicker($('ivPk'), { busy: P.busy || [], self: it.candidateId, multi: true, onChange: () => pv() });
+  const tOf = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const pk = ivPicker($('ivPk'), { busy: P.busy || [], self: it.candidateId, multi: true, dur: P.dur, onDur: saveIvDur, onChange: () => pv() });
   function pv(){
     const s = pk.slots();
     $('ivPv').innerHTML = !s.length ? esc(t('ivm.pv0'))

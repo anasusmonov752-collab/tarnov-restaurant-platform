@@ -960,6 +960,15 @@ router.get('/market', clientGuard, asyncHandler(async (req, res) => {
   res.json(Object.assign({ ok: true }, st, { advice: require('../services/market').advise(offer, st) }));
 }));
 
+// Suhbat davomiyligi (15/20/30 daq) — suhbat oynasida tanlanadi va saqlanadi; qolgan sozlamalar o'zgarmaydi
+router.post('/interview-prefs', clientGuard, asyncHandler(async (req, res) => {
+  const cur = interviews.prefsOf(req.client.toObject ? req.client.toObject() : req.client);
+  req.client.ivPrefs = interviews.cleanPrefs(Object.assign({}, cur, { dur: (req.body || {}).dur }));
+  req.client.markModified && req.client.markModified('ivPrefs');
+  await req.client.save();
+  res.json({ ok: true, dur: req.client.ivPrefs.dur });
+}));
+
 router.get('/interview-prefs', clientGuard, asyncHandler(async (req, res) => {
   // + band vaqtlar (suhbat oynasida o'sha soat o'chiq ko'rinadi: "12:00 — Sardor bilan suhbat")
   const ivs = await Interview.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: { $in: ['scheduled', 'confirmed'] },

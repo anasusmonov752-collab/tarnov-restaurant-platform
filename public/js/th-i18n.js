@@ -1375,7 +1375,7 @@
       'ivm.daysReq': 'Kamida bitta kunni tanlang',
       'ivm.whenReq': 'Suhbat sanasi va vaqtini tanlang',
       // Yangi oyna (2026-11-28): kun va soat tugmalari; bitta soat — aniq vaqt, bir nechta — nomzod tanlaydi
-      'ivm.day': 'Qaysi kun?', 'ivm.hours': 'Qaysi soat? Bittasi yoki bir nechtasi', 'ivm.hour1': 'Qaysi soat?',
+      'ivm.day': 'Qaysi kun?', 'ivm.hours': 'Qaysi vaqt? Bittasi yoki bir nechtasi', 'ivm.hour1': 'Qaysi vaqt?', 'ivm.min': '{n} daq',
       'ivm.dToday': 'Bugun', 'ivm.dTom': 'Ertaga',
       'ivm.busyBy': '{t} band: {n} bilan suhbat', 'ivm.busy': '{t} band: boshqa suhbat',
       'ivm.pvT': 'Nomzod Telegramda oladi',
@@ -2837,7 +2837,7 @@
       'ivm.noTg': 'Выберите удобный день и час — TalentHub позвонит кандидату и согласует собеседование на это время.',
       'ivm.daysReq': 'Выберите хотя бы один день',
       'ivm.whenReq': 'Выберите дату и время собеседования',
-      'ivm.day': 'Какой день?', 'ivm.hours': 'Какое время? Одно или несколько', 'ivm.hour1': 'Какое время?',
+      'ivm.day': 'Какой день?', 'ivm.hours': 'Какое время? Одно или несколько', 'ivm.hour1': 'Какое время?', 'ivm.min': '{n} мин',
       'ivm.dToday': 'Сегодня', 'ivm.dTom': 'Завтра',
       'ivm.busyBy': '{t} занято: собеседование с {n}', 'ivm.busy': '{t} занято: другое собеседование',
       'ivm.pvT': 'Кандидат получит в Telegram',

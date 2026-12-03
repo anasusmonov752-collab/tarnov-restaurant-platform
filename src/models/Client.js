@@ -45,7 +45,8 @@ const ClientSchema = new mongoose.Schema({
     days:    { type: [Number], default: undefined },
     from:    { type: String, default: '' },     // "11:00"
     to:      { type: String, default: '' },     // "17:00"
-    address: { type: String, default: '' }      // suhbat manzili (bo'sh bo'lsa — address)
+    address: { type: String, default: '' },     // suhbat manzili (bo'sh bo'lsa — address)
+    dur:     { type: Number, default: 20 }      // bitta suhbat, daqiqa (15/20/30) — vaqt qadami (2026-12-03)
   },
   // Restoran logotipi — agentlik panelda yuklaydi (brauzer 256px gacha
   // kichraytiradi, ~20-40 KB). Nomzod kontakt ochilgach kompaniya kartasida

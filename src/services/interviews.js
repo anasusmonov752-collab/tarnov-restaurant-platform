@@ -26,7 +26,10 @@ const I18N = require('../../public/js/th-i18n');
 const TZ = 5 * 3600e3;
 const H = 3600e3, MIN = 60e3;
 const ACTIVE = ['offered', 'scheduled', 'confirmed'];
-const DEFAULT_PREFS = { days: [1, 2, 3, 4, 5, 6], from: '11:00', to: '17:00' };
+const DEFAULT_PREFS = { days: [1, 2, 3, 4, 5, 6], from: '11:00', to: '17:00', dur: 20 };
+// Bitta suhbat davomiyligi, daqiqa (2026-12-03, Anas: "ommaviy suhbat — soat qolmadi"). Butun soat o'rniga
+// 09:00, 09:20, 09:40...: har nomzodga o'z vaqti, bir vaqtga bitta odam. Bandlik oynasi ham shu davomiylik.
+const DURS = [15, 20, 30];
 const LEAD = 3 * H;              // eng yaqin vaqt — hozirdan 3 soat keyin
 const PER_DAY = 4, DAYS = 3;     // botda 3 kun x 4 vaqtgacha
 
@@ -49,12 +52,14 @@ function cleanPrefs(p = {}) {
     days: days.length ? days : DEFAULT_PREFS.days,
     from: ok ? `${pad(f[0])}:${pad(f[1])}` : DEFAULT_PREFS.from,
     to: ok ? `${pad(t[0])}:${pad(t[1])}` : DEFAULT_PREFS.to,
-    address: String(p.address || '').trim().slice(0, 200)
+    address: String(p.address || '').trim().slice(0, 200),
+    dur: DURS.includes(+p.dur) ? +p.dur : DEFAULT_PREFS.dur
   };
 }
 const prefsOf = client => {
   const p = (client && client.ivPrefs) || {};
   const c = cleanPrefs(p.days && p.days.length ? p : DEFAULT_PREFS);
+  if (DURS.includes(+p.dur)) c.dur = +p.dur;              // davomiylik kunlar saqlanmagan bo'lsa ham qoladi
   c.address = (p.address || (client && client.address) || '').trim();
   return c;
 };
@@ -73,11 +78,15 @@ function makeSlots(prefs, now = new Date(), busy = []) {
     const L = local(now.getTime() + i * 864e5);
     if (!p.days.includes(L.wd)) continue;
     const all = [];
-    for (let t = start; t + 60 <= end; t += 60) {
-      const at = fromLocal(L.y, L.m, L.d, Math.floor(t / 60), t % 60);
-      if (at.getTime() < now.getTime() + LEAD) continue;
-      if (busy.some(b => Math.abs(new Date(b).getTime() - at.getTime()) < 30 * MIN)) continue;
-      all.push(at);
+    // Har soatdan bittadan — soatning birinchi bo'sh vaqti (:00 band bo'lsa :20, :40 ...); bandlik — davomiylik oynasi
+    const d = p.dur;
+    for (let h0 = start; h0 + d <= end; h0 += 60) {
+      for (let t = h0; t < h0 + 60 && t + d <= end; t += d) {
+        const at = fromLocal(L.y, L.m, L.d, Math.floor(t / 60), t % 60);
+        if (at.getTime() < now.getTime() + LEAD) continue;
+        if (busy.some(b => Math.abs(new Date(b).getTime() - at.getTime()) < d * MIN)) continue;
+        all.push(at); break;
+      }
     }
     if (!all.length) continue;
     // 4 tadan ko'p bo'lsa — kun bo'ylab teng tarqatamiz
@@ -222,7 +231,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
     const seen = new Set();
     slots = picked.map(s => new Date(s)).filter(d => !isNaN(d.getTime())
       && d.getTime() >= now.getTime() + 30 * MIN && d.getTime() <= now.getTime() + 14 * 864e5
-      && !busy.some(b => Math.abs(new Date(b).getTime() - d.getTime()) < 30 * MIN)
+      && !busy.some(b => Math.abs(new Date(b).getTime() - d.getTime()) < P.dur * MIN)
       && !seen.has(d.getTime()) && seen.add(d.getTime()))
       .sort((a, b) => a - b).slice(0, 8);
     if (!slots.length) throw new Error('Tanlangan vaqtlar o\'tib ketgan yoki band — boshqa soat tanlang');
@@ -382,8 +391,9 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
         await reoffer(iv, client, cand, now, true);
         return { ok: true, text: T(Lk, 'ivx.kPast'), alert: true };
       }
+      const dur = prefsOf(client).dur * MIN;
       const taken = await Interview.exists({ clientId: iv.clientId, status: { $in: ['scheduled', 'confirmed'] },
-        at: { $gt: new Date(new Date(at).getTime() - 30 * MIN), $lt: new Date(new Date(at).getTime() + 30 * MIN) }, id: { $ne: iv.id } });
+        at: { $gt: new Date(new Date(at).getTime() - dur), $lt: new Date(new Date(at).getTime() + dur) }, id: { $ne: iv.id } });
       if (taken) { await reoffer(iv, client, cand, now, true); return { ok: true, text: T(Lk, 'ivx.kTaken'), alert: true }; }
       const up = await Interview.findOneAndUpdate({ _id: iv._id, status: 'offered' },
         { $set: { status: 'scheduled', at, scheduledAt: now, updatedAt: now } }, { new: true }).lean();
@@ -668,4 +678,4 @@ async function latestFor(agencyId, clientId, pairs) {
 }
 
 module.exports = { offer, agencySchedule, cancel, handleCallback, clientSays, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
-  reachable, mapUrl, CB_RE, DEFAULT_PREFS, ACTIVE };
+  reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

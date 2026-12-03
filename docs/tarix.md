@@ -2454,3 +2454,14 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   Qo'ng'iroq/Yozish; 1 soatdan kam qolsa `.soon` (sariq); (3) `weekHtml` — 7 kunlik tasma (soni bilan) + tanlangan kun
   jadvali (`TD_DAY`), "Vaqti kelishilmoqda: n"; suhbat yo'q va kontakt ochilganlar bor — `td-nudge`. Keyin yangi
   arizalar, qo'ng'iroq, ishga olinganlar, balans. Bugun suhbat yoki natija kutilsa — "Bugun" tabida nuqta (`.tb.dot3`).
+
+## Suhbat vaqtlari: davomiylik qadami (2026-12-03)
+
+- Anas: "suhbatga chaqirilgan soatlar o'chirilyapti — boshqa odamni o'sha soatga chaqira olmayman, ommaviy suhbat, soat
+  qolmadi". Sabab: vaqt faqat butun soat (09:00…20:00, kuniga 12 ta), bir soatga bitta nomzod. "Bir soatga 8 tagacha"
+  varianti rad etildi (chalkash). Qaror: soatni suhbat davomiyligiga bo'lish.
+- `Client.ivPrefs.dur` (15/20/30, standart 20; `interviews.DURS`, `cleanPrefs`, `prefsOf`). Bandlik oynasi = davomiylik
+  (avval ±30 daq): mijoz tanlagan vaqtlar (`offer` pick), nomzod botda tanlaganda (`taken`). `makeSlots` — har soatdan
+  soatning birinchi bo'sh vaqti (11:00 band -> 11:20). `POST /api/ma/interview-prefs {dur}` — davomiylikni saqlash.
+- Mini App `ivPicker`: har soat — qator, ichida 3 (20 daq) / 4 (15) / 2 (30) vaqt; tepada "15 / 20 / 30 daq" tanlovi;
+  band vaqt o'chiq va ostida kimniki. Telegramsiz nomzod oynasi ham band vaqtlarni ko'radi. Test: `test/ivdur.test.js`.

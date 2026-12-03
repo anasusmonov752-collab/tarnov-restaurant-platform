@@ -223,7 +223,8 @@ async function alertsOff(chatId) {
 // Qoidalar alertCandidates bilan bir xil: bot bloklagan/to'xtatgan, "kerak emas" degan, ish qidirmayotgan, sinov — yo'q;
 // 20 soatda bittadan ko'p emas (jobAlertAt); ariza bergan ishi ro'yxatga kirmaydi. apply:false — faqat son va namuna.
 const DIGEST = { running: false, sent: 0, failed: 0, total: 0, finishedAt: null };
-async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60 } = {}) {
+// news — xabar oxirida platforma yangiliklari (story, videotanishuv) va videosi yo'qlarga "Videotanishuv yozish" tugmasi
+async function digest(agencyId, { days = 3, apply = false, appBase = process.env.APP_URL || '', now = new Date(), gapMs = 60, news = false } = {}) {
   const base = String(appBase || '').replace(/\/+$/, '');
   const fresh = new Date(now.getTime() - vac.STALE_DAYS * 864e5);
   const since = new Date(now.getTime() - Math.max(1, Math.min(+days || 3, 14)) * 864e5);
@@ -235,7 +236,7 @@ async function digest(agencyId, { days = 3, apply = false, appBase = process.env
     restaurantId: agencyId, tgChatId: { $nin: ['', null] }, tgState: { $nin: ['blocked', 'stopped'] },
     jobAlertsOff: { $ne: true }, jobStatus: { $ne: 'not_looking' }, isTest: { $ne: true },
     $or: [{ jobAlertAt: null }, { jobAlertAt: { $lt: new Date(now.getTime() - ALERT_GAP) } }]
-  }, 'id role desiredPosition experienceYears experienceMonths salaryExpectation shift location tgChatId lang tgLang').lean();
+  }, 'id role desiredPosition experienceYears experienceMonths salaryExpectation shift location tgChatId lang tgLang videoIntro.fileId').lean();
   const apps = await Application.find({ agencyId, vacancyId: { $in: vacs.map(v => v.id) } }, 'candidateId vacancyId').lean();
   const appSet = new Set(apps.map(a => a.candidateId + ':' + a.vacancyId));
   const clients = Object.fromEntries((await Client.find({ agencyId, id: { $in: [...new Set(vacs.map(v => v.clientId))] } },
@@ -253,9 +254,12 @@ async function digest(agencyId, { days = 3, apply = false, appBase = process.env
       return '• ' + [fc.title, fc.where].filter(Boolean).join(' · ') + (fc.salaryText ? ' — ' + fc.salaryText : '');
     });
     if (jobs.length > 3) lines.push(T(L, 'jp.dgMore', { n: jobs.length - 3 }));
-    const text = T(L, 'jp.dg', { role: T(L, 'role.' + role), n: jobs.length, x: lines.join('\n') });
+    const hasVideo = !!(c.videoIntro && c.videoIntro.fileId);
+    const text = T(L, 'jp.dg', { role: T(L, 'role.' + role), n: jobs.length, x: lines.join('\n') })
+      + (news ? '\n\n' + T(L, hasVideo ? 'jp.dgNewsV' : 'jp.dgNews') : '');
     const kb = [];
     if (base) kb.push([{ text: T(L, 'jp.dgOpen'), web_app: { url: `${base}/profil.html#r=${role}` } }]);
+    if (news && !hasVideo) kb.push([{ text: T(L, 'vi2.bStart'), callback_data: 'vid:redo' }]);
     kb.push([{ text: T(L, 'jp.aOff'), callback_data: 'ja:off' }]);
     plan.push({ c, role, n: jobs.length, text, kb });
   }

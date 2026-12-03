@@ -330,9 +330,12 @@ function forCandidate(v, client, lang = 'uz') {
     languages: v.languages || [],
     startDate: v.startDate,
     confirmedAt: v.confirmedAt,
-    freshDays: Math.floor((Date.now() - new Date(v.confirmedAt || v.createdAt).getTime()) / 864e5)
+    freshDays: Math.floor((Date.now() - new Date(v.confirmedAt || v.createdAt).getTime()) / 864e5),
+    // "Yangi" (2026-12-03, Anas): oxirgi NEW_DAYS kunda QO'SHILGAN (tasdiq yangilanishi emas) — kabinetda tepada, alohida ko'rinish
+    isNew: !!v.createdAt && Date.now() - new Date(v.createdAt).getTime() < NEW_DAYS * 864e5
   };
 }
+const NEW_DAYS = 7;
 
 // ── AI tarjima — faqat TAKLIF ──
 // Panelda "Ruschaga tarjima" bosilganda maydonlar to'ldiriladi, agentlik

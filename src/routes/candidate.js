@@ -438,7 +438,9 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
 
   // Asosiy mijoz birinchi, keyin mos kelganlari, keyin eng ko'p ariza berilgani (xostess tepada), keyin yangisi
   // TOP (pullik/bepul status) — eng tepada; keyin asosiy mijoz, mos, ko'p so'ralgan, yangi
-  out.sort((a, b) => (b.top - a.top) || (b.primary - a.primary) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
+  // 2026-12-03 (Anas): "Tarnovni tepadan olib tashla, hammasi bir xil; yangilari alohida" — asosiy mijoz ustunligi yo'q,
+  // TOP (pullik status) -> yangi (vacancy.forCandidate isNew) -> mos -> ko'p so'ralgan -> yangiroq
+  out.sort((a, b) => (b.top - a.top) || (b.isNew - a.isNew) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
   res.json(out);
 }));
 

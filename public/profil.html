@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=34"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=35"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
@@ -583,6 +583,9 @@ body.vp-lock{overflow:hidden}
 /* TOP status (vacancy.topIds) — bosiq oltinrang chegara va belgi; reklama ekani ochiq ko'rinadi */
 .jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341}
 .tpb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #DDA932;color:#946500;background:#FFF6DC;letter-spacing:.5px}
+/* Yangi (oxirgi 7 kunda qo'shilgan, vacancy.forCandidate isNew) — ko'k chegara, yengil fon, "Yangi" belgisi */
+.jc2.nw{box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.45);background:var(--card);background:color-mix(in srgb, var(--blue) 6%, var(--card))}
+.nwb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--blue);color:#fff;letter-spacing:.3px}
 .jc2-wh{margin-top:3px;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jc2-sl{margin-top:8px;font-size:19px;font-weight:var(--th-fw-h);letter-spacing:calc(-.3px * var(--th-lsk));font-variant-numeric:tabular-nums}
 .jc2-sl small{font-size:13px;font-weight:600;color:var(--muted)}
@@ -768,6 +771,7 @@ body.vp-lock{overflow:hidden}
 .rc-b{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;background:rgba(30,158,87,.12);color:#16824A}
 .rc.me{box-shadow:0 0 0 1.5px var(--blue),0 1px 2px rgba(0,0,0,.05)}
 .rc-me{font-size:11px;font-weight:700;color:var(--blue);margin-top:4px}
+.rc-nw{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;background:var(--blue);color:#fff;vertical-align:1px}
 .jbk{display:flex;align-items:center;gap:10px;margin:2px 0 4px}
 .jbk button{display:flex;align-items:center;gap:2px;border:0;background:none;color:var(--blue);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:4px 0}
 .jbk button svg{width:20px;height:20px}
@@ -1932,17 +1936,15 @@ function roleSal(list){
 function jobsHome(){
   $('jobHead').innerHTML = ''; $('jobF2').classList.add('hide'); $('jobCnt').classList.add('hide');
   const myRole = P && P.role && ROLES_F.includes(P.role) ? P.role : '';
-  // "Sizga mos" — bosmasdan ko'rinadi (3 tagacha, server tartibida: asosiy mijoz birinchi); mos yo'q bo'lsa — tasdiqlanganlar
+  // 2026-12-03 (Anas): avval lavozimlar, keyin vakansiyalar. Pastdagi blok — "Sizga mos" (3 tagacha, server tartibi:
+  // yangi -> mos); mos yo'q bo'lsa — yangilari. Asosiy mijoz (Tarnov) ustunligi yo'q
   const mos = JOBS.map((v, i) => [v, i]).filter(([v]) => v.match);
-  const top = (mos.length ? mos : JOBS.map((v, i) => [v, i]).filter(([v]) => v.primary)).slice(0, 3);
+  const top = (mos.length ? mos : JOBS.map((v, i) => [v, i]).filter(([v]) => v.isNew)).slice(0, 3);
   const groups = {};
   JOBS.forEach(v => { (groups[roleKey(v)] = groups[roleKey(v)] || []).push(v); });
   const keys = Object.keys(groups).sort((a, b) => (b === myRole) - (a === myRole) || groups[b].length - groups[a].length || (a === 'boshqa') - (b === 'boshqa'));
   let html = '<div id="jStories"></div>';
-  if (top.length) {
-    html += `<div class="jsec2"><b>${esc(t(mos.length ? 'cb.fit2' : 'cb.secMain'))}</b>${mos.length > 3 ? `<button id="jMos">${esc(t('cb.seeAllN', { n: mos.length }))}</button>` : ''}</div>`;
-    html += top.map(([v, i]) => JOB_CARD([v, i], 1)).join('');
-  }
+  const nNew = k => groups[k].filter(v => v.isNew).length;
   html += `<div class="jsec2"><b>${esc(t('cb.roles'))}</b></div><div class="rg">` + keys.map(k => {
     const list = groups[k], nm = list.filter(v => v.match).length, [bg, fg] = RC_TINT[k] || RC_TINT.boshqa;
     const sal = roleSal(list);
@@ -1950,11 +1952,15 @@ function jobsHome(){
       ${nm ? `<span class="rc-b">${esc(t('cb.fitShort', { n: nm }))}</span>` : ''}
       <span class="rc-ic" style="background:${bg};color:${fg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></span>
       <span class="rc-t">${esc(k === 'boshqa' ? t('cb.otherRoles') : t('role.' + k))}</span>
-      <span class="rc-n">${esc(t('cb.nJobs', { n: list.length }))}</span>
+      <span class="rc-n">${esc(t('cb.nJobs', { n: list.length }))}${nNew(k) ? ` <span class="rc-nw">${esc(t('cb.nNew', { n: nNew(k) }))}</span>` : ''}</span>
       ${sal ? `<span class="rc-s">${esc(sal)}</span>` : ''}
       ${k === myRole ? `<span class="rc-me">${esc(t('cb.yourRole'))}</span>` : ''}
     </button>`;
   }).join('') + `</div><button class="jall" id="jAll">${esc(t('cb.seeAllN', { n: JOBS.length }))}</button>`;
+  if (top.length) {
+    html += `<div class="jsec2"><b>${esc(t(mos.length ? 'cb.fit2' : 'cb.secNew'))}</b>${mos.length > 3 ? `<button id="jMos">${esc(t('cb.seeAllN', { n: mos.length }))}</button>` : ''}</div>`;
+    html += top.map(([v, i]) => JOB_CARD([v, i], 1)).join('');
+  }
   $('jobList').innerHTML = html;
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
@@ -2101,7 +2107,7 @@ function JOB_CARD([v, i], k){
   const pk = perksOf(v);
   const noExp = (v.perkLabels || []).includes(t('perk.tajribasiz'));
   const chips = [v.applied ? '' : v.payoutText, ...pk.chips.filter(p => p !== t('perk.tajribasiz'))].filter(Boolean).slice(0, 2);
-  const tag = [v.top ? t('cb.top') : '', v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '')].filter(Boolean).join(' · ');
+  const tag = [v.top ? t('cb.top') : '', v.isNew ? t('cb.isNew') : '', v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '')].filter(Boolean).join(' · ');
   // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
   const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
   if (k === 0) return `<div class="jh tap" data-vi="${i}">
@@ -2114,10 +2120,10 @@ function JOB_CARD([v, i], k){
     <div class="jh-ch">${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.applied ? `<span class="ok">${VP_IC.check}${esc(t('cb.applied'))}</span>` : ''}${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     <div class="jh-go">${esc(t('cb.more'))}</div>
   </div>`;
-  return `<div class="jc2 tap${v.top ? ' top' : ''}" data-vi="${i}">
+  return `<div class="jc2 tap${v.top ? ' top' : ''}${v.isNew && !v.top ? ' nw' : ''}" data-vi="${i}">
     <div class="jc2-ic">${VP_IC.job}</div>
     <div class="jc2-b">
-      <div class="jc2-ti">${v.top ? `<span class="tpb">${esc(t('cb.top'))}</span>` : ''}${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
+      <div class="jc2-ti">${v.top ? `<span class="tpb">${esc(t('cb.top'))}</span>` : ''}${v.isNew ? `<span class="nwb">${esc(t('cb.isNew'))}</span>` : ''}${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
       <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
       ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
       <div class="jc2-sl ${v.salaryText ? '' : 'no'}">${salShort(v) || esc(t('cb.noSal'))}</div>
@@ -2151,12 +2157,14 @@ function drawJobs(){
     $('jobReset').onclick = jfReset;
     return;
   }
-  // Asosiy mijoz (Tarnov) ishlari — alohida blok tepada; "Avval mos" tartibida va ikkala guruh bo'lsa sarlavha bilan
-  const grouped = JF.sort === 'fit' && list.some(([v]) => v.primary) && list.some(([v]) => !v.primary);
+  // 2026-12-03 (Anas): asosiy mijoz (Tarnov) bloki olib tashlandi — hammasi bir xil. "Avval mos" tartibida server
+  // yangilarni tepaga qo'yadi: "Yangi ish o'rinlari" va "Boshqa ish o'rinlari" sarlavhalari (ikkala guruh bo'lsa)
+  const grouped = JF.sort === 'fit' && list.some(([v]) => v.isNew) && list.some(([v]) => !v.isNew);
   let html = '', k = 0;
-  if (grouped) html += `<div class="jsec">${esc(t('cb.secMain'))}</div>`;
   list.forEach(([v, i], n) => {
-    if (grouped && !v.primary && (n === 0 || list[n - 1][0].primary)) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
+    const prev = n ? list[n - 1][0] : null;
+    if (grouped && v.isNew && (!prev || !prev.isNew)) html += `<div class="jsec">${esc(t('cb.secNew'))}</div>`;
+    if (grouped && !v.isNew && prev && prev.isNew) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
     html += JOB_CARD([v, i], k++);
   });
   $('jobList').innerHTML = html;

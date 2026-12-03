@@ -2378,3 +2378,14 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - `vacancy.reqsFor(v, lang)` — talablar + `vac.study` (agar ro'yxatda "talaba/студент" bo'lmasa). Bazaga yozilmaydi,
   ko'rsatishda qo'shiladi: `forCandidate` (kabinet, story, kanal posti, bot), AI saralash `vacFacts`, rad sababi
   (`appLife.reqOf`, `screen` — `reqIdx` shu ro'yxat bo'yicha). Test: `test/studyclash.test.js`.
+
+## Kabinet: Tarnov ustunligi olib tashlandi, "Yangi" vakansiyalar (2026-12-03)
+
+- Anas: "tepadagi Tarnov vakansiyalarini olib tashla, hammasi bir xil tursin; avval lavozimlar, keyin vakansiyalar;
+  yangilari alohida dizayn bilan «Yangi» deb tursin".
+- `vacancy.forCandidate` -> `isNew` (oxirgi 7 kunda YARATILGAN; `confirmedAt` yangilanishi hisob emas, `NEW_DAYS`).
+- `GET /api/cand/vacancies` tartibi: TOP -> yangi -> mos -> ko'p so'ralgan -> yangiroq (asosiy mijoz `primary` endi tartibda yo'q).
+- profil.html: bosh sahifada avval lavozim kartalari ("N yangi" belgisi), keyin "Sizga mos" (yo'q bo'lsa — "Yangi ish
+  o'rinlari"); ro'yxatda "Yangi ish o'rinlari" / "Boshqa ish o'rinlari" sarlavhalari; karta `.jc2.nw` (ko'k chegara, yengil
+  fon) + `.nwb` "Yangi" belgisi. "Yangi ishlar" xabaridagi havola (`#r=`) shu tartibda ochiladi — yangilari tepada.
+- Bot (`firstTouch.openJobs/jobBlocks`) tartibi o'zgartirilmadi.

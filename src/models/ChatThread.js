@@ -38,6 +38,10 @@ const ChatThreadSchema = new mongoose.Schema({
   unreadClient:    { type: Number, default: 0 },
   unreadCandidate: { type: Number, default: 0 },
   unreadAgency:    { type: Number, default: 0 },
+  // Har tomon suhbatni oxirgi ochgan vaqt — xabardagi ✓✓ (o'qildi) shundan (2026-12-04)
+  readClientAt:    { type: Date, default: null },
+  readCandidateAt: { type: Date, default: null },
+  readAgencyAt:    { type: Date, default: null },
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }

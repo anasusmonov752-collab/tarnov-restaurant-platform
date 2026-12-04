@@ -52,47 +52,23 @@ test('lavozim botdan anketaga o\'tadi: umumiy anketada "Qaysi lavozim?" so\'ralm
   assert.equal(survey.presetRoleOf(r, s, { role: 'oshpaz' }), 'oshpaz');
 });
 
-test('anketa tugagach botda ko\'rsatilgan ishlarga ariza o\'zi ketadi, bot savollari faqat birinchisiga', async () => {
+test('anketa tugagach botda ko\'rsatilgan ishlarga ariza O\'ZI KETMAYDI — nomzod kabinetda o\'zi beradi (Anas, 2026-12-04)', async () => {
   await vacancy('v1');
   await vacancy('v2', { title: 'Ranner' });
-  await vacancy('v3', { role: 'oshpaz', title: 'Salatchi' });
   await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '502', chatId: '502', appBase: 'https://x' });
-  let r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '502' });
-  assert.equal(r.offerIds.length, 2);
-  assert.ok(!r.offerIds.includes('v3'));
-  // Ko'rsatilgandan keyin bittasi yopildi — unga ariza ketmaydi
-  await M.Vacancy.updateOne({ id: 'v2' }, { $set: { status: 'closed' } });
-
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '502' });
   r.answers = { fullName: 'Aziza Karimova', consent: true, startWhen: 'now', photoLater: true };
   r.phone = '+998901234567'; r.phoneVerifiedAt = new Date();
   await r.save();
   const out = await survey.finalize(r, { appBase: 'https://x' });
-  // Bot savollari rahmatdan KEYIN (anketaDone) — haqiqiy oqim: finalize, keyin afterFinalize
   sent = [];
-  await require('../src/services/anketaDone').afterFinalize(r, out, { appBase: 'https://x', lang: 'uz' });
-  const toCand = sent.filter(m => m.chat === '502');
-  assert.ok(toCand.length >= 2, 'rahmat va savol');
-  assert.match(toCand[toCand.length - 1].text, /1\/2|1\/3/, 'oxirgi xabar — bot savoli (faol harakat pastda)');
-  assert.equal(out.applied, true);
-  assert.deepEqual(out.appliedTo.map(v => v.id), ['v1']);
+  const done = await require('../src/services/anketaDone').afterFinalize(r, out, { appBase: 'https://x', lang: 'uz' });
+  assert.equal(out.applied, false);
   assert.equal(out.candidate.role, 'ofitsiant');            // lavozim botdagi tanlovdan
-  const apps = await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean();
-  assert.equal(apps.length, 1);
-  assert.equal(apps[0].screen && apps[0].screen.step, 'fit');   // birinchisiga bot savollari
-});
-
-test('bir nechta ish: hammasiga ariza, bot savollari bitta', async () => {
-  await vacancy('v1'); await vacancy('v2', { title: 'Ranner' }); await vacancy('v4', { title: 'Buyurtma yig\'uvchi' });
-  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'ru', tgUserId: '503', chatId: '503', appBase: 'https://x' });
-  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '503' });
-  r.answers = { fullName: 'Ali Valiyev', consent: true };
-  await r.save();
-  const out = await survey.finalize(r, { appBase: 'https://x' });
-  await require('../src/services/anketaDone').afterFinalize(r, out, { appBase: 'https://x', lang: 'ru' });
-  assert.equal(out.appliedTo.length, 3);
-  const apps = await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean();
-  assert.equal(apps.length, 3);
-  assert.equal(apps.filter(a => a.screen && a.screen.step === 'fit').length, 1);
+  assert.equal(await M.Application.countDocuments({ agencyId: A, candidateId: out.candidate.id }), 0);
+  assert.equal(done.next, 'jobs');                           // anketa.html -> kabinet "Ish o'rinlari"
+  const toCand = sent.filter(m => m.chat === '502');
+  assert.ok(toCand.length >= 1 && /#jobs/.test(JSON.stringify(toCand[0])), 'rahmatda "Ish o\'rinlari" tugmasi');
 });
 
 test('tug\'ilgan sana: 16 yoshdan kichik va kalendar xatosi rad etiladi', () => {
@@ -130,7 +106,7 @@ test('birinchi ekran: ro\'yxatdan tashqari ish (boshqa) ham tugma oladi, nomi bi
   assert.equal(opRow.length, 1, 'uzun nom alohida qatorda');
   // "Boshqa" bosilsa — shu ishning o'zi, sarlavhasi o'z nomi bilan
   const r = await ft.candidateRole({ agencyId: A, role: 'boshqa', lang: 'uz', tgUserId: '901', chatId: '901', appBase: 'https://x' });
-  assert.match(r.text, /<b>HR-rekruter<\/b> — hozir <b>1 ta ochiq ish<\/b>/);
+  assert.match(r.text, /<b>HR-rekruter<\/b> — <b>1 ta ish<\/b> sizni kutyapti/);
   assert.ok(!/va shunga yaqin/.test(r.text));
   // Anketada "Qaysi lavozimda?" QAYTA so'ralmaydi (Anas, 2026-11-27: "lavozim tanlangandan keyin nimaga kerak?")
   const resp = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '901' }).lean();

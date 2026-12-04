@@ -15,6 +15,7 @@ const EventSchema = new mongoose.Schema({
   username:    { type: String, default: '' },      // Telegram @username — panelda ism t.me havolasi (2026-11-28)
   rid:         { type: String, default: '' },      // SurveyResponse id
   candidateId: { type: String, default: '' },
+  via:         { type: String, default: '' },      // 'story' — vakansiyani kabinet hikoyasida ko'rdi (2026-12-04)
   isTest:      { type: Boolean, default: false },  // admin test rejimi — analitikaga kirmaydi
   at:          { type: Date, default: Date.now }
 }, { versionKey: false });

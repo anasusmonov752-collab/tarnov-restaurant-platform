@@ -2540,3 +2540,44 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   olish), Mini App `canAct` ham. Kredit qaytgani o'zgarmaydi.
 - Shu kuni: Telegram TarnovHR akkaunti "SINOV Chaykhana Navruz", "Sinov 2" mijozlaridan va hh nomzodi
   (Хайитова Самира) yozuvidan uzildi — Anas nomzod sahifalarini yangi odam sifatida ko'rib chiqadi.
+
+## 2026-12-04 (kech) — Anas auditi: bot xabari, avtomatik ariza, holat menyusi, kabinet, hikoya, ✓✓, saqlash
+
+Anas TarnovHR akkauntida nomzod sahifalarini bosib chiqdi va ro'yxat berdi. Qilinganlar:
+
+- **Lavozim tanlagandan keyingi bot xabari** (`firstTouch.candidateRole`): ishlar ro'yxati OLIB TASHLANDI ("uzun matnni hech kim
+  o'qimaydi"). 3 qator: `ft.cWait` ("{n} ta ish sizni kutyapti", son bazadan), `ft.cWhy` ("bir marta to'ldiring — keyin bir
+  bosishda ariza"), `ft.cCost`. Ovoz tugmasi birinchi. `jobBlocks`/`employerNames` o'chirildi (ishlatilmay qoldi).
+- **Avtomatik ariza o'chirildi** (`survey.finalize`): botda ko'rsatilgan 5 ta ishga anketa tugagach ariza KETMAYDI. O'lchov:
+  7 kunda 1483 ariza va 1037 vakansiya ko'rish — ko'p ariza nomzod ishni ochmasdan ketgan. Anketa tugagach kabinet "Ish
+  o'rinlari"ga o'tadi (`next='jobs'`). Bitta vakansiya havolasidan kelgan — o'zi tanlagan, o'sha ariza qoladi.
+- **Ish muddati** (anketa va kabinet): 23 ta raqam o'rniga bir bosishda tayyor muddatlar (3 oy … 10 yildan ko'p, ANIQ qiymat —
+  2026-11-30 "oraliq emas" qarori saqlanadi) + "Boshqa muddat — yil va oy" (eski ekran). Ro'yxatda yo'q eski qiymat — darhol yil/oy.
+- **Bot: suhbat vaqti** (`interviews.slotsView`): "Sh 11:00" o'rniga avval KUN ("Ertaga · Shanba, 5-dekabr"), keyin soatlar
+  ("11:00"); har ekranda "‹ Orqaga" (`iv:b`), kun — `iv:d`. "Boshqa vaqt", o'tib ketgan/band vaqt — yangi vaqtlar SHU xabarda
+  (ilgari "Yangi vaqtlarni yubordik" + ikkinchi xabar). "Bora olmayman" ekranida ham Orqaga.
+- **Mijoz Mini App — holat menyusi** (`stSheet`, karta sarlavhasida "Holat ▾", nomzod sahifasida "Holatni o'zgartirish"):
+  Kontakt ochildi → Suhbatga chaqirildi → Suhbatga keldi → Ishga olindi; istalgan bosqich, oraliqni o'tkazib ham; tanlash +
+  "Saqlash" (bitta tasdiq). "Suhbatga keldi" — `POST /api/ma/shortlists/:id/items/:cid/came` → `interviews.markCame`: vaqt
+  tanlanmagan, javobsiz, "kelmadi" deb belgilangan suhbat ham `done` bo'ladi (Ashurova Samira holati). Kredit "kelmadi" uchun
+  qaytgan bo'lsa qayta yechilmaydi — agentlikka ogohlantirish.
+- **Mini App vakansiya filtri**: ikkinchi suriladigan tablar qatori o'rniga bitta "Vakansiya: Hammasi 7 ▾" tugmasi → oyna
+  (to'liq nom, son, ✓). Klass `.vfx` (`.vf3` band — boshqa joyda select).
+- **Kabinet "Arizalarim"**: sarlavhada filiallar ro'yxati yo'q (faqat ish beruvchi · maosh). Yopiq karta — bitta rangli holat
+  qatori; bosilsa ochiladi (bosqichlar, tugmalar, tarix, "HR'ga yozish", "Ish haqida ›"). Javob kutayotganlar doim ochiq va
+  "Javobingiz kerak" guruhida tepada. Til poygasi tuzatildi: `#apps` tab `/me` (nomzod tili) dan KEYIN ochiladi — ilgari
+  "Отклик · Собеседование · Написать HR" o'zbekcha matn bilan aralash chiqardi.
+- **Kabinet "Ish o'rinlari"**: katta to'q birinchi karta olib tashlandi — hamma karta bir o'lchamda; TOP — oltin yulduz ikonka,
+  "★ TOP" belgisi, oltin ramka va yengil fon.
+- **Hikoya statistikasi**: `Event.via='story'` (kabinet hikoyasidan ko'rish, `track` QUIET filtri via bo'yicha alohida);
+  `track.vacancies` — `story`, `storyApply` (hikoyada ko'rib, shu ishga ariza berganlar). Panel Analitika: umumiy qator va har
+  vakansiyada "hikoya" belgisi. 2026-12-04 gacha ajratilmagan — eski ma'lumot yo'q.
+- **Chat ✓ / ✓✓** (Mini App va kabinet, `drawMsgs` ikkalasida bir xil): `ChatThread.read{Client,Candidate,Agency}At`
+  (`markRead` yozadi), `chat.readerAt` — cc: mijoz↔nomzod, ca: mijoz↔agentlik. Kun ajratgichi Bugun/Kecha/sana, xabar ostida
+  soat. Cheklov: Telegram botga "o'qildi" demaydi — ✓✓ faqat qabul qiluvchi suhbatni ILOVADA ochganda.
+- **Saqlash ♡**: `Candidate.savedVac` (100 tagacha), `POST /api/cand/vacancies/:id/save`, ro'yxatda `saved`; vakansiya
+  sahifasi sarlavhasida ♡ (ulashish tugmasi yonida — u avvaldan bor edi), "Ish o'rinlari" tepasida "Saqlanganlar · N".
+
+Rad etilgan/kutilayotgan: mijoz "voronka" sarlavhasi (4 plitka + "E'tibor kerak" qatori) — Anas tushuntirish so'radi, QURILMAGAN.
+Suhbat varaqasi (baholash) — hali tegilmagan. Testlar: firsttouch, anketaflow, interviews (markCame, kun→soat), analytics
+(hikoya), chattext (readerAt) — 370/370.

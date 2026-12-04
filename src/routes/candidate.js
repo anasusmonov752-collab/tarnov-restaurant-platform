@@ -372,7 +372,8 @@ router.post('/vacancies/:id/view', guard, asyncHandler(async (req, res) => {
   const c = req.cand;
   const v = await Vacancy.exists({ agencyId: c.restaurantId, id: String(req.params.id) });
   if (v) require('../services/track').track('view', { agencyId: c.restaurantId, tgUserId: c.tgChatId,
-    ref: String(req.params.id), candidateId: c.id, name: c.fullName, channel: c.channel, isTest: !!c.isTest });
+    ref: String(req.params.id), candidateId: c.id, name: c.fullName, channel: c.channel, isTest: !!c.isTest,
+    via: (req.body || {}).via === 'story' ? 'story' : '' });
   res.json({ ok: true });
 }));
 
@@ -427,6 +428,7 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
       employerOk: !!(rating[v.clientId] && rating[v.clientId].ok),
       applied: !!appMap[v.id],
       appState: appMap[v.id] || '',
+      saved: (c.savedVac || []).includes(v.id),
       popular: pop[v.id] || 0,
       match: m.match, matchWhy: m.why, matchScore: m.score,
       // Asosiy mijoz (faol, sinov emas — hozir Tarnov): Anas, 2026-11-29 "Tarnov vakansiyalarini ajratib qo'y,
@@ -442,6 +444,16 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
   // TOP (pullik status) -> yangi (vacancy.forCandidate isNew) -> mos -> ko'p so'ralgan -> yangiroq
   out.sort((a, b) => (b.top - a.top) || (b.isNew - a.isNew) || (b.match - a.match) || (b.popular - a.popular) || (a.freshDays - b.freshDays));
   res.json(out);
+}));
+
+// ♡ Saqlash / olib tashlash (100 tagacha — eng eskisi tushadi)
+router.post('/vacancies/:id/save', guard, asyncHandler(async (req, res) => {
+  const c = req.cand, id = String(req.params.id).slice(0, 64), on = !!(req.body || {}).on;
+  if (on && !(await Vacancy.exists({ agencyId: c.restaurantId, id }))) return res.status(404).json({ error: 'Vakansiya topilmadi' });
+  const list = (c.savedVac || []).filter(x => x !== id);
+  if (on) list.push(id);
+  await Candidate.updateOne({ _id: c._id }, { $set: { savedVac: list.slice(-100) } });
+  res.json({ ok: true, saved: on });
 }));
 
 router.post('/vacancies/:id/apply', guard, asyncHandler(async (req, res) => {

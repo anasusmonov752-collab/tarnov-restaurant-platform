@@ -6,7 +6,7 @@
 <title>TalentHub — Anketa</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="/js/th-i18n.js?v=30"></script>
+<script src="/js/th-i18n.js?v=37"></script>
 <style>
 /* Ranglar — dizayn tizimidan (css/th.css), miniapp/profil bilan bir xil;
    kunduz/tun Telegram'dan (applyTheme). */
@@ -92,6 +92,10 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 /* Aniq muddat: yil va oy — ikki qator raqam (2026-11-30) */
 .sh-lb{font-size:13px;font-weight:650;color:var(--muted);margin:20px 0 0}
 .sh-num .sh-chip{min-width:46px;padding:10px 0;text-align:center}
+.sh-pre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.sh-pc{border:0;background:var(--th-fill,#F2F2F7);color:var(--ink);border-radius:16px;padding:17px 10px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.sh-pc:last-child:nth-child(odd){grid-column:1 / -1}
+.sh-pc.on{background:var(--th-brand-soft,var(--sel));color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .sh-sum{margin-top:20px;font-size:17px;font-weight:700;min-height:24px}
 .sh-chip{border:0;background:var(--th-fill,#F2F2F7);color:var(--ink);border-radius:99px;padding:10px 15px;font:inherit;font-size:14.5px;
   font-weight:500;cursor:pointer;transition:background .15s, box-shadow .15s;-webkit-tap-highlight-color:transparent}
@@ -641,6 +645,7 @@ function openEditor(i){
   const order = ['place', 'role', 'other', 'dur'];
   const back = () => {
     if (ed.step === 'place') return close();
+    if (ed.step === 'dur' && ed.exact) { ed.exact = false; ed.y = null; return draw(); }   // yil/oy -> tayyor muddatlar
     // Lavozim endi bitta qadamda (yozadi yoki tanlaydi) — 'other' alohida qadami ishlatilmaydi
     ed.step = ed.step === 'dur' || ed.step === 'other' ? 'role' : order[order.indexOf(ed.step) - 1];
     draw();
@@ -654,6 +659,7 @@ function openEditor(i){
 
   function draw(){
     const w = ed.w, s = ed.step;
+    if (s !== 'dur') ed.exact = undefined;
     const seg = s === 'place' ? 1 : s === 'dur' ? 3 : 2;
     const head = `<div class="sh-grab"></div>
       <div class="sh-top">${s !== 'place' ? `<button class="sh-bk" aria-label="${esc(t('ank.w.back'))}">&#10094;</button>` : '<span></span>'}
@@ -679,6 +685,13 @@ function openEditor(i){
         <div class="sh-or">${esc(t('ank.w.orPick'))}</div>
         <div class="sh-chips">${I18N.WORK_ROLES.filter(r => r !== 'boshqa').map(r =>
           `<button class="sh-chip ${w.role === r ? 'on' : ''}" data-k="${esc(r)}">${esc(t('role.' + r))}</button>`).join('')}</div>`;
+    } else if (!durExact(ed, w)) {
+      // 2026-12-04 (Anas: "yillarni tushunarliroq, zamonaviyroq"): 23 ta raqam o'rniga — bir bosishda tayyor muddatlar
+      // (aniq qiymat, oraliq EMAS: 2026-11-30 qarori saqlanadi), kamdan-kam kerak bo'ladigani — "Boshqa muddat" (yil va oy).
+      body = `<div class="sh-q">${esc(t('ank.w.dur'))}</div>
+        <div class="sh-h">${esc([w.place, roleLabel(w)].filter(Boolean).join(' · '))}</div>
+        <div class="sh-pre">${DUR_PRE.map(mo => `<button class="sh-pc ${+w.mo === mo ? 'on' : ''}" data-pre="${mo}">${esc(preLabel(mo))}</button>`).join('')}</div>
+        <button class="lnk" id="shExact">${esc(t('ank.w.durExact'))}</button>`;
     } else {
       // Aniq muddat (Anas, 2026-11-30): oraliq ("1–3 yil") emas — yil va oy, ikki bosish. Saqlanadi oyda (w.mo)
       if (ed.y == null) { ed.y = +w.mo > 0 ? Math.min(10, Math.floor(w.mo / 12)) : null; ed.m = +w.mo > 0 ? w.mo % 12 : null; }
@@ -724,6 +737,12 @@ function openEditor(i){
       setTimeout(() => inp.focus(), 280);
       const del = $('shDel');
       if (del) del.onclick = () => { list.splice(ed.i, 1); close(); drawWork(); };
+    } else if (!durExact(ed, w)) {
+      sh.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
+        sh.querySelectorAll('[data-pre]').forEach(x => x.classList.toggle('on', x === b)); haptic();
+        const mo = +b.dataset.pre; setTimeout(() => { w.mo = mo; w.dur = I18N.durOf(mo); commit(); }, 160);
+      });
+      $('shExact').onclick = () => { ed.exact = true; ed.y = null; draw(); };
     } else {
       // Yil va oy tanlanadi; jami 0 bo'lsa saqlanmaydi. Yilni tanlab, oyni tanlamasa — 0 oy
       const sync = () => {
@@ -898,6 +917,11 @@ async function submit(){
     b.disabled = false; b.textContent = t('ank.submit');
   }
 }
+
+// Ish muddati: tayyor qiymatlar (oyda). Eski/aniq qiymat ro'yxatda yo'q bo'lsa — darhol yil/oy ekrani
+const DUR_PRE = [3, 6, 12, 24, 36, 60, 120];
+const preLabel = mo => mo >= 120 ? t('ank.w.dur10') : I18N.moText(mo, LANG);
+const durExact = (ed, w) => { if (ed.exact === undefined) ed.exact = +w.mo > 0 && !DUR_PRE.includes(+w.mo); return ed.exact; };
 
 // Yuborilgach nomzod bo'sh "Rahmat" ekranida qolmaydi: 2 soniyada o'zi
 // kabinetga o'tadi — ariza bergan bo'lsa "Arizalarim"ga, aks holda

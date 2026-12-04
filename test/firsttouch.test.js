@@ -124,35 +124,22 @@ test('nomzod: lavozim tanlansa — shu lavozimdagi ochiq ishlar va anketa tugmas
 
   const r = await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz',
     tgUserId: '777', chatId: '777', appBase: 'https://x' });
-  assert.match(r.text, /2 ta ochiq ish/);
-  assert.match(r.text, /Chilonzor/);
-  assert.match(r.text, /Yunusobod/);
-  assert.ok(!/Oshpaz/i.test(r.text));                   // boshqa lavozim tushmaydi
+  assert.match(r.text, /<b>2 ta ish<\/b> sizni kutyapti/);   // yopiq, sinov va boshqa lavozim hisoblanmaydi
+  // Ishlar ro'yxati xabarda YO'Q (2026-12-04, Anas: "uzun matnni hech kim o'qimaydi") — qisqa va 5 qatordan oshmaydi
+  assert.ok(!/Chilonzor|Yunusobod|💰/.test(r.text), r.text);
+  assert.ok(r.text.split('\n').length <= 5);
+  assert.match(r.text, /bir bosishda/);
 
   // Anketa yozuvi ochildi va tugmada aynan shu yozuv
   const resp = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '777' }).lean();
   assert.ok(resp && resp.status === 'started');
-  assert.ok(r.keyboard[0][0].web_app.url.endsWith('/anketa.html?r=' + resp.id));
+  assert.match(r.keyboard[0][0].callback_data, /^vi:go:/);              // ovoz — birinchi tugma
+  assert.ok(r.keyboard[1][0].web_app.url.endsWith('/anketa.html?r=' + resp.id));
   assert.ok(r.keyboard[2][0].callback_data === 'ft:cb');
 
   // Ikkinchi marta bosilsa — YANGI yozuv ochilmaydi (javoblar saqlanadi)
   await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '777', chatId: '777', appBase: 'https://x' });
   assert.equal(await M.SurveyResponse.countDocuments({ agencyId: A, tgUserId: '777' }), 1);
-});
-
-test('ish ro\'yxati: har ish alohida blok, lavozimning o\'zi birinchi, filiallar bir marta (Anas, 2026-11-16)', async () => {
-  await M.Client.create({ id: 'cl1', agencyId: A, name: 'Tarnov', status: 'active', showName: true });
-  const loc = 'Sebzor, Drujba, Chorsu';
-  await vacancy('va', { title: "Buyurtma yig'uvchi (saboy, dostavka)", location: loc, salaryFrom: 225000, salaryTo: 225000, salaryPeriod: 'day', payout: 'tenday' });
-  await vacancy('vb', { title: 'Ranner (ovqat tashuvchi)', location: loc, salaryFrom: 215000, salaryTo: 215000, salaryPeriod: 'day' });
-  await vacancy('vc', { title: 'Ofitsiant', location: loc, salaryFrom: 7.5e6, salaryTo: 13e6 });
-  const r = await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '71', chatId: '71', appBase: 'https://x' });
-  // Ofitsiantning o'zi bitta — "Ofitsiant — 3 ta ochiq ish" emas
-  assert.match(r.text, /Ofitsiant<\/b> va shunga yaqin ishlar — hozir <b>3 ta<\/b>/);
-  assert.match(r.text, /1\. <b>Ofitsiant<\/b> · Tarnov\n💰 7 500 000/);       // lavozimning o'zi birinchi, nomi bor
-  assert.match(r.text, /<b>Buyurtma yig'uvchi<\/b> · Tarnov\n<i>saboy, dostavka<\/i>\n💰 225 000 so'm \/ kun · Har 10 kunda/);
-  assert.equal((r.text.match(/📍/g) || []).length, 1, 'filiallar bir marta');
-  assert.ok(r.text.includes('📍 ' + loc));
 });
 
 test('"Orqaga" /start ekranini AYNAN qaytaradi (til tugmasi va zaxira yo\'l yo\'qolmaydi)', async () => {
@@ -178,7 +165,7 @@ test('botda tanlangan til keyingi ekranlarda saqlanadi', async () => {
     tgUserId: '70', chatId: '70', status: 'started', lang: 'uz' });
   const r = await ft.handleCallback({ data: 'ft:c:ofitsiant', chatId: '70', appBase: 'https://x',
     from: { id: 70, language_code: 'ru' } });
-  assert.match(r.edit, /ochiq ish/);                 // o'zbekcha
+  assert.match(r.edit, /sizni kutyapti/);            // o'zbekcha
   assert.ok(!/вакансий|анкет/i.test(r.edit), r.edit);
 });
 
@@ -197,7 +184,7 @@ test('nomzod: ish bo\'lmasa ham anketa taklif qilinadi', async () => {
   const r = await ft.candidateRole({ agencyId: A, role: 'barmen', lang: 'uz',
     tgUserId: '999', chatId: '999', appBase: 'https://x' });
   assert.match(r.text, /ochiq ish yo'q/);
-  assert.ok(r.keyboard[0][0].web_app);                  // anketa tugmasi baribir bor
+  assert.ok(r.keyboard.flat().some(b => b.web_app));     // anketa tugmasi baribir bor
 });
 
 test('ikkala tomon ham ruscha ishlaydi', async () => {
@@ -207,5 +194,5 @@ test('ikkala tomon ham ruscha ishlaydi', async () => {
   assert.match(e.text, /Кто нужен/);
   const c = await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'ru',
     tgUserId: '555', chatId: '555', appBase: 'https://x' });
-  assert.match(c.text, /1 открытая вакансия/);                       // ruscha ko'plik: 1 — вакансия, 5 — вакансий
+  assert.match(c.text, /вас ждёт <b>1 вакансия/);                     // ruscha ko'plik: 1 — вакансия, 5 — вакансий
 });

@@ -90,6 +90,8 @@
     .fun{ grid-template-columns:repeat(2, minmax(0,1fr)); }
     .grid2{ grid-template-columns:1fr; }
   }
+.sty{margin:0 0 10px;font-size:14px}
+.sty span{color:var(--muted,#888)}
 </style>
 </head>
 <body>
@@ -202,13 +204,16 @@ function drawChannels(rows){
 
 function drawVacancies(rows){
   if (!rows.length) { $('vac').innerHTML = '<div class="empty">Bu davrda vakansiyani hech kim ochmagan.</div>'; return; }
-  $('vac').innerHTML = rows.map((v, i) => `
+  // Hikoyalar (kabinet, 2026-12-04 dan yoziladi): necha kishi ko'rdi, nechtasi keyin shu ishga ariza berdi
+  const st = rows.reduce((a, v) => [a[0] + (v.story || 0), a[1] + (v.storyApply || 0)], [0, 0]);
+  $('vac').innerHTML = `<div class="sty">Hikoyalar: <b>${st[0]}</b> marta ko'rildi · <b>${st[1]}</b> tasi keyin ariza berdi` +
+    `${st[0] ? '' : ' <span>(4-dekabrdan hisoblanadi)</span>'}</div>` + rows.map((v, i) => `
     <div class="vac" data-i="${i}">
       <div class="row">
         <div class="ttl"><b>${esc(v.title)}${v.closed ? ' <span class="tag">yopiq</span>' : ''}</b><span>${esc(v.client)}</span></div>
-        <div class="m"><b>${v.views}</b> ko'rdi · <b>${v.applies}</b> ariza · ${pct(v.applies, v.views)}%</div>
+        <div class="m"><b>${v.views}</b> ko'rdi · <b>${v.applies}</b> ariza · ${pct(v.applies, v.views)}%${v.story ? `<br><span class="tag">hikoya</span> ${v.story} ko'rdi · ${v.storyApply} ariza` : ''}</div>
       </div>
-      <div class="who">${v.recent.map(r => `<div><b ${r.candidateId ? `data-resume="${esc(r.candidateId)}" title="Rezyumeni ochish"` : ''}>${esc(r.name || 'Ismsiz')}</b> · ${ago(r.at)}${r.candidateId ? ' <span class="tag">nomzod</span>' : ''}</div>`).join('')}</div>
+      <div class="who">${v.recent.map(r => `<div><b ${r.candidateId ? `data-resume="${esc(r.candidateId)}" title="Rezyumeni ochish"` : ''}>${esc(r.name || 'Ismsiz')}</b> · ${ago(r.at)}${r.candidateId ? ' <span class="tag">nomzod</span>' : ''}${r.via === 'story' ? ' <span class="tag">hikoya</span>' : ''}</div>`).join('')}</div>
     </div>`).join('');
 }
 

@@ -1047,6 +1047,14 @@ router.post('/interviews/:id/outcome', clientGuard, asyncHandler(async (req, res
   res.json({ ok: true, status: r.status || '' });
 }));
 
+// Holat menyusidan "Suhbatga keldi" — suhbat qaysi holatda bo'lmasin (interviews.markCame)
+router.post('/shortlists/:id/items/:candidateId/came', clientGuard, asyncHandler(async (req, res) => {
+  try {
+    res.json(await interviews.markCame({ agencyId: req.client.agencyId, clientId: req.client.id,
+      shortlistId: req.params.id, candidateId: req.params.candidateId }));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
 // ── Mijoz qarori: suhbat / ishga oldim / mos kelmadi ──
 // Faqat kontakt ochilgandan keyin. "Ishga oldim" — butun tizimning
 // yakuniy ko'rsatkichi: busiz necha foiz ishga joylashayotganini

@@ -93,46 +93,8 @@ function splitTitle(t) {
   return m ? [m[1], m[2]] : [String(t || ''), ''];
 }
 
-/**
- * Botdagi ish ro'yxati — HAR ISH ALOHIDA BLOK (Anas, 2026-11-16: "nom, filiallar,
- * to'lov ketma-ket bir qatorda — tushunish juda qiyin"; "Ofitsiant" sarlavhasi
- * lavozimga teng bo'lgani uchun yashirilib, qator filiallardan boshlanardi):
- *   1. <b>Buyurtma yig'uvchi</b> · Tarnov
- *   <i>saboy, dostavka</i>
- *   💰 225 000 so'm / kun · Har 10 kunda to'lanadi
- * Filiallar hammasida bir xil bo'lsa — ro'yxat ostida BIR MARTA. Lavozimning
- * o'zi ("Ofitsiant") birinchi. emp — ko'rsatishga rozi restoran nomlari (showName).
- * @returns {{ text, rows, mixed }} rows — ko'rsatilgan tartibda (tugmalar uchun),
- *   mixed — lavozim nomi bilan boshlanmaydigan ish bor ("Ofitsiant va yaqin ishlar")
- */
-function jobBlocks(rows, lang, { role = '', emp = {} } = {}) {
-  const label = role ? T(lang, 'role.' + role).toLowerCase() : '';
-  const own = v => !!label && splitTitle(vac.titleFor(v, lang))[0].toLowerCase().startsWith(label);
-  const TOP = vac.topIds(rows);
-  const sorted = rows.slice().sort((a, b) => (TOP.has(b.id) - TOP.has(a.id)) || (own(b) - own(a)));
-  const locs = [...new Set(sorted.map(v => I18N.place(String(v.location || '').trim(), lang)))];
-  const oneLoc = locs.length === 1 ? locs[0] : '';
-  const blocks = sorted.map((v, i) => {
-    const [main, note] = splitTitle(vac.titleFor(v, lang));
-    const money = [vac.salaryText(v, lang), vac.payoutText(v, lang)].filter(Boolean).join(' · ');
-    return [
-      `${i + 1}. ${TOP.has(v.id) ? '<b>' + esc(T(lang, 'cb.top')) + '</b> · ' : ''}<b>${esc(main)}</b>${emp[v.clientId] ? ' · ' + esc(emp[v.clientId]) : ''}`,
-      note ? `<i>${esc(note)}</i>` : '',
-      money ? '💰 ' + esc(money) : '',
-      !oneLoc && v.location ? '📍 ' + esc(I18N.place(v.location, lang)) : ''
-    ].filter(Boolean).join('\n');
-  });
-  if (oneLoc) blocks.push('📍 ' + esc(oneLoc));
-  return { text: blocks.join('\n\n'), rows: sorted, mixed: !!label && sorted.some(v => !own(v)) };
-}
-
-/** Ko'rsatishga rozi restoranlar nomi: { clientId: 'Tarnov' } (Client.showName) */
-async function employerNames(agencyId, rows) {
-  const ids = [...new Set(rows.map(v => v.clientId))];
-  if (!ids.length) return {};
-  const cl = await Client.find({ agencyId, id: { $in: ids }, showName: true }, 'id name').lean();
-  return Object.fromEntries(cl.map(c => [c.id, c.name]));
-}
+// Botdagi ish ro'yxati (jobBlocks) 2026-12-04 da olib tashlandi: lavozim xabarida ishlar yo'q,
+// nomzod ularni kabinetda ko'radi (candidateRole izohi).
 
 /**
  * Nomzod lavozimni tanladi: shu lavozimdagi ishlar + anketa/ovoz tugmasi.
@@ -167,23 +129,20 @@ async function candidateRole({ agencyId, role, lang, tgUserId, chatId, appBase, 
     ? (n === 1 && rows[0] ? splitTitle(vac.titleFor(rows[0], lang))[0] : T(lang, 'ft.cOtherJobs'))
     : T(lang, 'role.' + role);
   const head = `${EMOJI[role] || ''} <b>${esc(label)}</b>`.trim();
-  const jb = jobBlocks(rows, lang, { role: other ? '' : role, emp: await employerNames(agencyId, rows) });
+  // 2026-12-04 (Anas): ishlar ro'yxati bu yerda YO'Q — uzun matnni hech kim o'qimaydi, ishlarni nomzod
+  // anketadan keyin kabinetda ko'radi va o'zi ariza beradi. Xabar 3 qator: nima kutyapti (son BAZADAN),
+  // anketa nima beradi (bir bosishda ariza — kabinetdagi "Ariza berish"), qancha vaqt. Ovoz — birinchi tugma.
   const text = [
-    n ? T(lang, jb.mixed ? 'ft.cJobsMix' : 'ft.cJobs', { head, n }) : T(lang, 'ft.cNoJobs', { head }),
-    rows.length ? '' : null,
-    rows.length ? jb.text : null,
+    n ? T(lang, 'ft.cWait', { head, n }) : T(lang, 'ft.cNoJobs', { head }),
     '',
-    n > rows.length ? T(lang, 'ft.cMore', { n: n - rows.length }) : '',
-    // Ochiq ish yo'q bo'lsa "ariza berish uchun" deyish noto'g'ri — ariza
-    // beradigan vakansiya yo'q; anketa KELAJAKDAGI ish uchun qoldiriladi
-    T(lang, n ? 'ft.cAsk' : 'ft.cAskNoJobs'),
+    T(lang, n ? 'ft.cWhy' : 'ft.cAskNoJobs'),
     '',
-    T(lang, 'ft.cVoiceHint')
-  ].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n');
+    T(lang, 'ft.cCost')
+  ].join('\n');
 
   const keyboard = [
-    [{ text: T(lang, 'ft.cStart'), web_app: { url: `${appBase}/anketa.html?r=${r.id}` } }],
     [require('./voiceIntake').entryButton(r, lang)],
+    [{ text: T(lang, 'ft.cStart2'), web_app: { url: `${appBase}/anketa.html?r=${r.id}` } }],
     [{ text: T(lang, 'ft.back'), callback_data: 'ft:cb' }]
   ];
   return { text, keyboard };

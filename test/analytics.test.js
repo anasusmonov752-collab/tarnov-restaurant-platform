@@ -64,6 +64,19 @@ test('vakansiya: 30 daqiqada takroriy ko\'rish bitta, kim ko\'rgani va ariza', a
   assert.equal(vs[0].vacancyId, 'v1');                                         // ko'p ko'rilgani tepada
 });
 
+test('hikoya: hikoyadan ko\'rish alohida sanaladi, keyin ariza berganlar ko\'rinadi (2026-12-04)', async () => {
+  await ev('s1', 'view', { ref: 'v1', via: 'story', name: 'Aziza' });
+  await ev('s1', 'view', { ref: 'v1' });                                       // sahifadan ham — hikoya uni yashirmaydi
+  await ev('s1', 'apply', { ref: 'v1' });
+  await ev('s2', 'view', { ref: 'v1', via: 'story' });                         // ko'rdi, ariza bermadi
+  await ev('s3', 'view', { ref: 'v1' });                                       // faqat sahifa
+  const v1 = (await track.vacancies(A, 7)).find(v => v.vacancyId === 'v1');
+  assert.equal(v1.views, 3);
+  assert.equal(v1.story, 2);
+  assert.equal(v1.storyApply, 1);
+  assert.ok(v1.recent.some(r => r.via === 'story'));
+});
+
 test('yozish xatosi asosiy oqimni buzmaydi', async () => {
   // agencyId yo'q — jim qaytadi, istisno chiqmaydi
   await track.track('start', { tgUserId: '1' });

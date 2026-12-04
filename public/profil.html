@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=35"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=37"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
@@ -312,7 +312,12 @@ body{font-family:var(--th-font);
 /* Tizim xabari ataylab boshqacha: uni odamning gapi bilan adashtirmaslik kerak */
 .cmsg.sys{align-self:center;background:var(--soft-blue);color:var(--ink-2);font-size:12.5px;
   text-align:center;border-radius:12px;max-width:92%}
-.cmsg-t{font-size:10.5px;opacity:.65;margin-top:3px;text-align:right}
+.cmsg-t{font-size:10.5px;opacity:.65;margin-top:3px;text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:3px}
+.cmsg-t .tk{display:inline-flex;font-style:normal}
+.cmsg-t .tk svg{width:15px;height:10px}
+.cmsg.me .cmsg-t .tk.rd{opacity:1}
+.cday{align-self:center;margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
+.cday span{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--th-fill,rgba(120,120,128,.12))}
 /* Tungi rejim: qoramtir shisha (iOS dark material), linza xira oq — miniapp.html bilan bir xil */
 :root[data-theme="dark"] .tabs{ background:rgba(28,28,30,.94); border-color:rgba(255,255,255,.08);
   box-shadow:0 10px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4); }
@@ -485,6 +490,10 @@ body{font-family:var(--th-font);
 .dchs{display:flex;flex-wrap:wrap;gap:8px}
 .dch{border:0;background:var(--th-fill);color:var(--ink);border-radius:99px;min-width:46px;padding:10px 0;font:inherit;font-size:15px;cursor:pointer}
 .dch.on{background:var(--th-brand-soft,#E8F0FE);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);font-weight:650}
+.dpre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.dpc{border:0;background:var(--th-fill);color:var(--ink);border-radius:16px;padding:17px 10px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.dpc:last-child:nth-child(odd){grid-column:1 / -1}
+.dpc.on{background:var(--th-brand-soft,#E8F0FE);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .dsum{margin:18px 0 12px;font-size:17px;font-weight:700;min-height:24px}
 .ph-box{width:132px;height:132px;margin:8px auto 14px;border-radius:50%;overflow:hidden;background:var(--th-fill);
   display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--muted)}
@@ -581,7 +590,19 @@ body.vp-lock{overflow:hidden}
 .jc2-ti{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:16.5px;font-weight:var(--th-fw-h);letter-spacing:calc(-.2px * var(--th-lsk));line-height:1.25}
 .jc2-ti .g{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#FFC53D;color:#1A1300;letter-spacing:0}
 /* TOP status (vacancy.topIds) — bosiq oltinrang chegara va belgi; reklama ekani ochiq ko'rinadi */
-.jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341}
+.vp-sv.on{color:#E5484D}
+.vp-sv.on svg{fill:currentColor}
+.jsav{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 14px;padding:13px 14px;border:0;border-radius:14px;background:var(--card);font:600 15px var(--th-font);color:var(--ink);cursor:pointer}
+.jsav i{display:flex;color:#E5484D}
+.jsav i svg{width:20px;height:20px;fill:currentColor}
+.jsav span{flex:1;text-align:left}
+.jsav b{color:var(--muted);font-weight:600}
+.svb{color:#E5484D;font-size:13px;margin-left:5px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:86vw;padding:10px 16px;border-radius:12px;background:rgba(20,20,24,.92);color:#fff;font:500 14px var(--th-font);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341;background:var(--card);background:color-mix(in srgb, #F5C443 8%, var(--card))}
+.jc2.top .jc2-ic{background:linear-gradient(145deg,#FFD86B,#E3A21A);color:#fff}
+.jc2.top .jc2-ic svg{width:20px;height:20px}
 .tpb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #DDA932;color:#946500;background:#FFF6DC;letter-spacing:.5px}
 /* Yangi (oxirgi 7 kunda qo'shilgan, vacancy.forCandidate isNew) — ko'k chegara, yengil fon, "Yangi" belgisi */
 .jc2.nw{box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.45);background:var(--card);background:color-mix(in srgb, var(--blue) 6%, var(--card))}
@@ -657,6 +678,20 @@ body.vp-lock{overflow:hidden}
 .jb.ac .ah{margin-top:8px}
 .jb.ac .aq{background:var(--th-fill);padding:8px 8px 8px 12px}
 .jb.ac .aq b{background:var(--blue);color:#fff;border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px}
+.jb.ac .ach,.jb.ac .pl{cursor:pointer}
+.aline{display:flex;align-items:center;gap:9px;width:100%;margin:10px 0 8px;padding:10px 12px;border:0;border-radius:12px;background:var(--th-fill);font:600 14.5px var(--th-font);color:var(--ink);text-align:left;cursor:pointer}
+.aline i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.aline span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aline svg{flex:none;width:16px;height:16px;color:var(--muted);transform:rotate(180deg)}
+.aline.ok i{background:var(--ok)}
+.aline.go i{background:var(--blue)}
+.aline.no i{background:var(--danger)}
+.aline.wait i{background:#E0A100}
+.afoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.avac{border:0;background:none;color:var(--muted);font:600 14px var(--th-font);padding:10px 0 8px;cursor:pointer}
+.abk{background:none !important;color:var(--muted) !important;box-shadow:none !important}
+.ag-h{margin:6px 2px 9px;font:700 13px var(--th-font);letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+.ag-h.need{color:var(--blue)}
 .ahr{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--blue);font:600 14px var(--th-font);padding:10px 0 8px}
 .ahr svg{width:17px;height:17px}
 .slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -886,6 +921,7 @@ body.vp-lock{overflow:hidden}
   <div class="vp-h">
     <button class="vp-ib" id="vpBack" data-tal="cb.back" aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <b class="vp-ht" id="vpHT"></b>
+    <button class="vp-ib vp-sv" id="vpSave" data-tal="cb.save" aria-label="Saqlash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button>
     <button class="vp-ib" id="vpShare" data-tal="cb.share" aria-label="Ulashish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></button>
   </div>
   <div class="vp-b" id="vpBody"></div>
@@ -1359,11 +1395,16 @@ function drawWorkList(){
 
 // Bitta ish joyi: joy nomi -> lavozim -> (boshqa bo'lsa nomi) -> muddat.
 // "Orqaga" avval qadamlarni ortga qaytaradi, birinchisida ro'yxatga.
+// Ish muddati: tayyor qiymatlar (oyda) — anketa.html bilan bir xil. Ro'yxatda yo'q aniq qiymat — yil/oy ekrani
+const DUR_PRE = [3, 6, 12, 24, 36, 60, 120];
+const preLabel = mo => mo >= 120 ? t('ank.w.dur10') : I18N.moText(mo, LANG);
+const durExact = (ed, w) => { if (ed.exact === undefined) ed.exact = +w.mo > 0 && !DUR_PRE.includes(+w.mo); return ed.exact; };
 function drawWorkStep(i){
   const ed = { i, w: i >= 0 ? Object.assign(newJob(), WJ[i]) : newJob(), step: 'place' };
   const order = ['place', 'role', 'other', 'dur'];
   const back = () => {
     if (ed.step === 'place') return drawWorkList();
+    if (ed.step === 'dur' && ed.exact) { ed.exact = false; ed.y = null; return draw(); }   // yil/oy -> tayyor muddatlar
     ed.step = ed.step === 'dur' && ed.w.role !== 'boshqa' ? 'role' : order[order.indexOf(ed.step) - 1];
     draw();
   };
@@ -1375,6 +1416,7 @@ function drawWorkStep(i){
 
   function draw(){
     const w = ed.w, st = ed.step;
+    if (st !== 'dur') ed.exact = undefined;
     const seg = st === 'place' ? 1 : st === 'dur' ? 3 : 2;
     const head = `<div class="wst-top"><button class="wst-bk" id="wBk" aria-label="${esc(t('ank.w.back'))}">&#10094;</button>
       <span class="wst-stp">${[1,2,3].map(n => `<i class="${n <= seg ? 'on' : ''}"></i>`).join('')}</span>
@@ -1388,6 +1430,13 @@ function drawWorkStep(i){
           placeholder="${esc(t(isP ? 'ank.w.placePh' : 'ank.w.otherPh'))}">
         <button class="btn" id="wGo">${esc(t('ank.w.cont'))}</button>
         ${isP && ed.i >= 0 ? `<button class="lnk" id="wDel" style="color:var(--danger)">${esc(t('ank.w.delete'))}</button>` : ''}`;
+    } else if (st === 'dur' && !durExact(ed, w)) {
+      // 2026-12-04 (Anas: "yillarni tushunarliroq, zamonaviyroq"): 23 ta raqam o'rniga — bir bosishda tayyor muddatlar
+      // (aniq qiymat, oraliq EMAS: 2026-11-30 qarori saqlanadi), kamdan-kam kerak bo'ladigani — "Boshqa muddat" (yil va oy).
+      body = `<div class="wst-q">${esc(t('ank.w.dur'))}</div>
+        <div class="wst-h">${esc([w.place, jobRole(w)].filter(Boolean).join(' · '))}</div>
+        <div class="dpre">${DUR_PRE.map(mo => `<button class="dpc ${+w.mo === mo ? 'on' : ''}" data-pre="${mo}">${esc(preLabel(mo))}</button>`).join('')}</div>
+        <button class="lnk" id="wExact">${esc(t('ank.w.durExact'))}</button>`;
     } else if (st === 'dur') {
       // Aniq muddat: yil va oy (anketa bilan bir xil). Saqlanadi oyda — w.mo
       if (ed.y == null) { ed.y = +w.mo > 0 ? Math.min(10, Math.floor(w.mo / 12)) : null; ed.m = +w.mo > 0 ? w.mo % 12 : null; }
@@ -1426,6 +1475,12 @@ function drawWorkStep(i){
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
       setTimeout(() => inp.focus(), 120);
       if ($('wDel')) $('wDel').onclick = () => { WJ.splice(ed.i, 1); haptic(); drawWorkList(); };
+    } else if (st === 'dur' && !durExact(ed, w)) {
+      $('shB').querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
+        $('shB').querySelectorAll('[data-pre]').forEach(x => x.classList.toggle('on', x === b)); haptic();
+        const mo = +b.dataset.pre; setTimeout(() => { w.mo = mo; w.dur = I18N.durOf(mo); commit(); }, 160);
+      });
+      $('wExact').onclick = () => { ed.exact = true; ed.y = null; draw(); };
     } else if (st === 'dur') {
       const sync = () => {
         const mo = (ed.y || 0) * 12 + (ed.m || 0);
@@ -1651,6 +1706,12 @@ function vacPageHtml(v){
     <div class="vp-note">${esc(t('cb.vpNote'))}</div>`;
 }
 
+// Qisqa bildirish (2 soniya) — alert emas, ish to'xtamaydi
+function toast(m){
+  let el = $('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2000);
+}
 function showJob(v){
   // Analitika: kim, qachon ko'rdi (javob kutilmaydi, xato sahifani buzmaydi)
   if (v && v.id) api(`/api/cand/vacancies/${encodeURIComponent(v.id)}/view`, { method: 'POST', body: '{}' }).catch(() => {});
@@ -1661,6 +1722,14 @@ function showJob(v){
   b.disabled = !!v.applied;
   b.innerHTML = v.applied ? VP_IC.check + esc(t('cb.applied')) : esc(t('cb.apply'));
   b.onclick = () => openApply(v);
+  const sv = $('vpSave');
+  sv.classList.toggle('on', !!v.saved);
+  sv.onclick = async () => {
+    const on = !v.saved; v.saved = on; sv.classList.toggle('on', on); haptic();
+    try { await api(`/api/cand/vacancies/${encodeURIComponent(v.id)}/save`, { method: 'POST', body: JSON.stringify({ on }) }); toast(t(on ? 'cb.savedOk' : 'cb.unsavedOk')); }
+    catch(e){ v.saved = !on; sv.classList.toggle('on', !on); }
+    if (!$('vp').classList.contains('on')) return;
+  };
   $('vpShare').onclick = () => {
     const link = `https://t.me/${(P && P.bot) || 'TalentHubUzBot'}?start=v_${v.id}_ref`;
     const text = t('cb.shareTx', { t: `${v.title}${v.salaryText ? ' — ' + v.salaryText : ''}` });
@@ -1840,7 +1909,7 @@ async function showCompany(clientId){
 // Qidiruv va filtr — brauzerda (ro'yxat 60 tagacha): matn (sarlavha, joy,
 // mo'ljal, tavsif), "Sizga mos", lavozim. Lavozim chiplari — ro'yxatda borlari.
 // 2026-11-29: + tuman, smena, saralash (pastki oynada, har variant yonida soni), natija soni va "Tozalash".
-const JF = { q: '', mos: false, role: '', all: false, dist: '', shift: '', sort: 'fit' };
+const JF = { q: '', mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' };
 const ROLES_F = ['ofitsiant', 'oshpaz', 'xostess', 'barmen', 'kassir', 'menejer', 'administrator', 'operator', 'sotuvchi'];   // nomi — t('role.<k>')
 const norm = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`']/g, '');
 const JF_IC = {
@@ -1861,7 +1930,7 @@ const salMonth = v => {
 function jobsBy(skip){
   const q = norm(JF.q).trim();
   return JOBS.map((v, i) => [v, i]).filter(([v]) =>
-    (skip === 'role' || ((!JF.mos || v.match) && (!JF.role || roleKey(v) === JF.role))) &&
+    (skip === 'role' || ((!JF.mos || v.match) && (!JF.saved || v.saved) && (!JF.role || roleKey(v) === JF.role))) &&
     (skip === 'dist' || !JF.dist || v.district === JF.dist) &&
     (skip === 'shift' || shiftOk(v, JF.shift)) &&
     (!q || norm([v.title, v.venue, placeOf(v), v.hook, v.description, v.conditions, v.schedule].join(' ')).includes(q)));
@@ -1901,8 +1970,8 @@ function drawJobFilter(){
 $('jobQ').oninput = () => { JF.q = $('jobQ').value; drawJobs(); };
 // "Tozalash" — shu qavatdagi filtrlar (lavozim ichida qolinadi); jobsGoHome — 1-qavatga
 function jfReset(){ Object.assign(JF, { q: '', dist: '', shift: '', sort: 'fit' }); $('jobQ').value = ''; drawJobFilter(); drawJobs(); }
-function jobsGoHome(){ Object.assign(JF, { q: '', mos: false, role: '', all: false, dist: '', shift: '', sort: 'fit' }); $('jobQ').value = ''; drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
-function jobsOpen(o){ Object.assign(JF, { mos: false, role: '', all: false, dist: '', shift: '', sort: 'fit' }, o); drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
+function jobsGoHome(){ Object.assign(JF, { q: '', mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' }); $('jobQ').value = ''; drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
+function jobsOpen(o){ Object.assign(JF, { mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' }, o); drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
 
 // ── 1-qavat: lavozim kartalari ──
 const roleKey = v => ROLES_F.includes(v.role) ? v.role : 'boshqa';
@@ -1944,6 +2013,8 @@ function jobsHome(){
   JOBS.forEach(v => { (groups[roleKey(v)] = groups[roleKey(v)] || []).push(v); });
   const keys = Object.keys(groups).sort((a, b) => (b === myRole) - (a === myRole) || groups[b].length - groups[a].length || (a === 'boshqa') - (b === 'boshqa'));
   let html = '<div id="jStories"></div>';
+  const nSaved = JOBS.filter(v => v.saved).length;
+  if (nSaved) html += `<button class="jsav" id="jSaved"><i><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></i><span>${esc(t('cb.savedT'))}</span><b>${nSaved}</b></button>`;
   const nNew = k => groups[k].filter(v => v.isNew).length;
   html += `<div class="jsec2"><b>${esc(t('cb.roles'))}</b></div><div class="rg">` + keys.map(k => {
     const list = groups[k], nm = list.filter(v => v.match).length, [bg, fg] = RC_TINT[k] || RC_TINT.boshqa;
@@ -1966,6 +2037,7 @@ function jobsHome(){
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
   if ($('jMos')) $('jMos').onclick = () => jobsOpen({ mos: true });
   $('jAll').onclick = () => jobsOpen({ all: true });
+  if ($('jSaved')) $('jSaved').onclick = () => { haptic(); jobsOpen({ saved: true }); };
   drawStories();
   syncBack();
 }
@@ -2058,12 +2130,12 @@ function drawStories(){
 }
 // 2-qavat sarlavhasi: "‹ Lavozimlar", nomi va soni
 function jobsHeadHtml(n){
-  if (JF.q.trim() && !JF.role && !JF.mos && !JF.all) return '';
-  const title = JF.role ? (JF.role === 'boshqa' ? t('cb.otherRoles') : t('role.' + JF.role)) : JF.mos ? t('cb.fit2') : t('cb.allJobs');
+  if (JF.q.trim() && !JF.role && !JF.mos && !JF.all && !JF.saved) return '';
+  const title = JF.role ? (JF.role === 'boshqa' ? t('cb.otherRoles') : t('role.' + JF.role)) : JF.mos ? t('cb.fit2') : JF.saved ? t('cb.savedT') : t('cb.allJobs');
   return `<div class="jbk"><button id="jBk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>${esc(t('cb.roles'))}</button></div>
     <div class="jbk-t">${esc(title)}</div><div class="jbk-s">${esc(t('cb.nJobs', { n }))}</div>`;
 }
-const jobsInList = () => !!(JF.role || JF.mos || JF.all);
+const jobsInList = () => !!(JF.role || JF.mos || JF.all || JF.saved);
 
 async function loadJobs(){
   try{
@@ -2100,8 +2172,11 @@ const branchesOf = v => { const n = String(v.where || v.place || '').split(/\s*[
 
 // ── Ixcham karta (2026-11-17, Anas: "ma'lumot juda ko'p, tushunish qiyin") ──
 // Kartada faqat: nima ish, kimda/qayerda, qancha, qachon, 2 ta belgi. Qolgani — sahifada (kartani bosish).
-// Ariza tugmasi ro'yxatda YO'Q — vakansiya sahifasida pastda turadi. k === 0 — story uslubidagi katta karta.
-function JOB_CARD([v, i], k){
+// Ariza tugmasi ro'yxatda YO'Q — vakansiya sahifasida pastda turadi.
+// 2026-12-04 (Anas: "tepadagi katta ko'k karta hamma e'tiborni oladi, pastdagilarga qaramay qo'yadi"): hamma karta BIR
+// O'LCHAMDA. Ajratish — belgi bilan (Telegram Premium kabi): TOP — oltin yulduz ikonka, oltin ramka va yengil fon.
+const JC_STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.9 1.05-6.13L3.1 9.3l6.15-.9z"/></svg>';
+function JOB_CARD([v, i]){
   const [main, note] = splitT(v.title);
   const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
   const pk = perksOf(v);
@@ -2110,20 +2185,10 @@ function JOB_CARD([v, i], k){
   const tag = [v.top ? t('cb.top') : '', v.isNew ? t('cb.isNew') : '', v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '')].filter(Boolean).join(' · ');
   // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
   const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
-  if (k === 0) return `<div class="jh tap" data-vi="${i}">
-    ${tag ? `<div class="jh-eye">${esc(tag)}</div>` : ''}
-    <div class="jh-ti">${esc(main)}</div>
-    <div class="jh-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
-    ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
-    <div class="jh-sl">${salShort(v) || esc(t('cb.noSal'))}</div>
-    ${jobTime(v) ? `<div class="jc2-tm" style="margin-top:6px">${JF_IC.clock}<span>${esc(jobTime(v))}</span></div>` : ''}
-    <div class="jh-ch">${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.applied ? `<span class="ok">${VP_IC.check}${esc(t('cb.applied'))}</span>` : ''}${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
-    <div class="jh-go">${esc(t('cb.more'))}</div>
-  </div>`;
   return `<div class="jc2 tap${v.top ? ' top' : ''}${v.isNew && !v.top ? ' nw' : ''}" data-vi="${i}">
-    <div class="jc2-ic">${VP_IC.job}</div>
+    <div class="jc2-ic">${v.top ? JC_STAR : VP_IC.job}</div>
     <div class="jc2-b">
-      <div class="jc2-ti">${v.top ? `<span class="tpb">${esc(t('cb.top'))}</span>` : ''}${v.isNew ? `<span class="nwb">${esc(t('cb.isNew'))}</span>` : ''}${esc(main)}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
+      <div class="jc2-ti">${v.top ? `<span class="tpb">★ ${esc(t('cb.top'))}</span>` : ''}${v.isNew ? `<span class="nwb">${esc(t('cb.isNew'))}</span>` : ''}${esc(main)}${v.saved ? '<span class="svb">♥</span>' : ''}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
       <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
       ${why ? `<div class="jc2-why">${VP_IC.check}<span>${esc(why)}</span></div>` : ''}
       <div class="jc2-sl ${v.salaryText ? '' : 'no'}">${salShort(v) || esc(t('cb.noSal'))}</div>
@@ -2160,12 +2225,12 @@ function drawJobs(){
   // 2026-12-03 (Anas): asosiy mijoz (Tarnov) bloki olib tashlandi — hammasi bir xil. "Avval mos" tartibida server
   // yangilarni tepaga qo'yadi: "Yangi ish o'rinlari" va "Boshqa ish o'rinlari" sarlavhalari (ikkala guruh bo'lsa)
   const grouped = JF.sort === 'fit' && list.some(([v]) => v.isNew) && list.some(([v]) => !v.isNew);
-  let html = '', k = 0;
+  let html = '';
   list.forEach(([v, i], n) => {
     const prev = n ? list[n - 1][0] : null;
     if (grouped && v.isNew && (!prev || !prev.isNew)) html += `<div class="jsec">${esc(t('cb.secNew'))}</div>`;
     if (grouped && !v.isNew && prev && prev.isNew) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
-    html += JOB_CARD([v, i], k++);
+    html += JOB_CARD([v, i]);
   });
   $('jobList').innerHTML = html;
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
@@ -2233,24 +2298,45 @@ function appProg(a){
   return `<div class="apg"><div class="apg-b">${L.map((_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div>`
     + `<div class="apg-l">${L.map((l, k) => `<span class="${k + 1 === n ? 'cur' : ''}">${esc(t(l))}</span>`).join('')}</div></div>`;
 }
+// 2026-12-04 (Anas: "ranner tagida Tarnov, keyin filiallar ro'yxati — kerak emas, manzil vakansiya ichida; hamma ma'lumot
+// bitta katakda emas — yoyish, ichma-ich"): yopiq karta — nom, ish beruvchi · maosh va BITTA rangli holat qatori;
+// bosilsa ochiladi (bosqichlar, harakat tugmalari, tarix, HR'ga yozish). Javob kutayotgan karta (savollar, suhbat vaqti,
+// "Boraman") — doim ochiq va "Javobingiz kerak" guruhida tepada.
+let APP_OPEN = new Set();
+const appNeeds = a => !a.final && (!!a.screen || !!(a.interview && (a.interview.status === 'offered' ? (a.interview.slots || []).length
+  : a.interview.at && !a.interview.confirmed)));
+function appLine(a){
+  const iv = a.interview;
+  if (a.screen && !a.final) return ['go', t('cb.aNeedQ')];
+  if (iv && iv.status === 'offered' && (iv.slots || []).length) return ['go', t('cb.aIvPick')];
+  if (iv && iv.at && iv.status !== 'offered') return [iv.confirmed ? 'ok' : 'go', t('cb.aIvAt', { w: ivWhen(iv.at) })];
+  const tone = a.stage === 'contactOpen' ? 'ok' : ({ ok: 'ok', no: 'no', go: 'go', wait: 'wait' }[a.tone] || 'wait');
+  const last = (a.steps || []).filter(s => s.at).slice(-1)[0];
+  return [tone, a.stateLabel + (last ? ' · ' + hAt(last.at) : '')];
+}
 function appCard(a, i){
   const v = a.vacancy;
-  const who = v ? (v.companyOpen ? v.place : (v.employer || placeOf(v))) : '';
+  // Ish beruvchi nomi (ochiq bo'lsa); filiallar ro'yxati — vakansiya sahifasida
+  const who = v ? (v.employer || (v.companyOpen ? String(v.place || '').split(' · ')[0] : placeOf(v))) : '';
   const sub = v ? [who ? `<span class="emp">${esc(who)}</span>` : '', v.salaryText ? `<span class="sal">${esc(v.salaryText)}</span>` : '']
     .filter(Boolean).join(' · ') : '';
   const scr = a.screen && !a.final
     ? `<div class="aq" data-bot="${esc(a.id)}"><span>${esc(a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }))}</span><b>${esc(t('cb.aAnswer'))}</b></div>` : '';
   const hist = (a.steps || []).length > 1
     ? `<div class="ah" hidden>${a.steps.map(s => `<span>${esc(t('cb.h.' + s.key))}${s.at ? ' ' + esc(hAt(s.at)) : ''}</span>`).join('')}</div>` : '';
-  return `<div class="jb ac ${v ? 'tap' : ''}" data-ai="${i}">
-    <div class="ach"><div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
+  const open = appNeeds(a) || APP_OPEN.has(a.id);
+  const [tone, line] = appLine(a);
+  return `<div class="jb ac ${open ? 'open' : ''}" data-ai="${i}">
+    <div class="ach" data-tog="${esc(a.id)}"><div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
       ${a.canWithdraw ? `<button class="amore" data-more="${i}" aria-label="⋯">${IC_MORE}</button>` : ''}</div>
-    ${sub ? `<div class="pl">${sub}</div>` : ''}
-    ${appProg(a)}
+    ${sub ? `<div class="pl" data-tog="${esc(a.id)}">${sub}</div>` : ''}
+    ${open ? `${appProg(a)}
     ${appStatus(a)}
     ${scr}
     ${hist}
-    <button class="ahr" data-hr="1">${IC_CHAT}${esc(t('cb.aWriteHr'))}</button>
+    <div class="afoot"><button class="ahr" data-hr="1">${IC_CHAT}${esc(t('cb.aWriteHr'))}</button>
+      ${v ? `<button class="avac" data-vac="${i}">${esc(t('cb.aOpenVac'))}</button>` : ''}</div>`
+      : `<button class="aline ${tone}" data-tog="${esc(a.id)}"><i></i><span>${esc(line)}</span>${VP_IC.back}</button>`}
   </div>`;
 }
 
@@ -2272,10 +2358,18 @@ function drawApps(){
   $('appList').innerHTML =
     (done.length ? `<div class="aseg"><button data-seg="act" class="${APP_SEG === 'act' ? 'on' : ''}">${esc(t('cb.aActive'))} · ${act.length}</button>`
       + `<button data-seg="done" class="${APP_SEG === 'done' ? 'on' : ''}">${esc(t('cb.aDone'))} · ${done.length}</button></div>` : '')
-    + (list.length ? list.map(a => appCard(a, rows.indexOf(a))).join('') : `<div class="msg">${esc(t('cb.aNoActive'))}</div>`)
+    + (list.length ? appGroups(list).map(([k, g]) => (k ? `<div class="ag-h ${k}">${esc(t('cb.ag.' + k))} · ${g.length}</div>` : '')
+        + g.map(a => appCard(a, rows.indexOf(a))).join('')).join('') : `<div class="msg">${esc(t('cb.aNoActive'))}</div>`)
     + '<div id="appSim"></div>';
   wireApps();
   drawSimilar();
+}
+
+// Faol arizalar: avval javob kutayotganlari (sarlavha bilan), keyin qolgani. Ikkala guruh bo'lsagina sarlavhalar.
+function appGroups(list){
+  const need = list.filter(appNeeds), rest = list.filter(a => !appNeeds(a));
+  if (!need.length || !rest.length) return [['', list]];
+  return [['need', need], ['wait', rest]];
 }
 
 // Pastda — shu odamga mos, hali ariza bermagan ishlar (bitta ariza bilan to'xtab qolmasin)
@@ -2364,14 +2458,20 @@ function wireApps(){
     const id = el.dataset.ivno, row = box.querySelector(`[data-ivrow="${CSS.escape(id)}"]`);
     if (!row) return;
     row.innerHTML = `<button data-ivid="${esc(id)}" data-op="r">${esc(t('cb.aIvOther'))}</button>`
-      + `<button class="nob" data-ivid="${esc(id)}" data-op="x">${esc(t('cb.aIvNone'))}</button>`;
+      + `<button class="nob" data-ivid="${esc(id)}" data-op="x">${esc(t('cb.aIvNone'))}</button>`
+      + `<button class="abk" data-ivback="1">${esc(t('ivx.kBack'))}</button>`;
+    const bk = row.querySelector('[data-ivback]'); if (bk) bk.onclick = e2 => { e2.stopPropagation(); haptic(); drawApps(); };
     row.querySelectorAll('[data-ivid]').forEach(b => b.onclick = e2 => { e2.stopPropagation(); ivAct(b.dataset.ivid, b.dataset.op); });
   });
-  // Kartaning o'zini bosish: kontakt ochilgan bo'lsa — kompaniya, aks holda — vakansiya sahifasi
-  box.querySelectorAll('[data-ai]').forEach(el => el.onclick = ev => {
-    if (ev.target.closest('button, a')) return;
-    openAppTarget(+el.dataset.ai);
+  // Karta sarlavhasi yoki holat qatori — tafsilot ochiladi/yopiladi; "Vakansiya ›" — vakansiya (yoki kompaniya) sahifasi
+  box.querySelectorAll('[data-tog]').forEach(el => el.onclick = ev => {
+    if (ev.target.closest('[data-more]')) return;
+    const id = el.dataset.tog, a = APPS.find(x => x.id === id);
+    if (!a || appNeeds(a)) return;
+    haptic(); if (APP_OPEN.has(id)) APP_OPEN.delete(id); else APP_OPEN.add(id);
+    drawApps();
   });
+  box.querySelectorAll('[data-vac]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openAppTarget(+el.dataset.vac); });
 }
 
 function withdrawApp(id){
@@ -2496,11 +2596,22 @@ async function reloadMsgs(quiet){
 }
 
 // Oxirgi chizilgan yozishma — o'zgarmagan bo'lsa qayta chizilmaydi (jonli yangilash)
+const TK1 = '<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.5 5 10 12 2"/></svg>';
+const TK2 = '<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.5 5 10 12 2M8 9.2 8.8 10 15.8 2"/></svg>';
+// Kun ajratgichi: Bugun / Kecha / 3-dekabr (Telegram kabi); xabar ostida faqat soat va (o'zimniki) ✓ / ✓✓
+function dayOf(s){
+  const d = new Date(s), n = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === n.toDateString()) return t('chat.today');
+  if (d.toDateString() === y.toDateString()) return t('chat.yest');
+  return d.toLocaleDateString(LOC(), { day: 'numeric', month: 'long', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) });
+}
+const hmOf = s => new Date(s).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
 let MSG_SIG = '';
 function drawMsgs(ms){
   const b = $('cvBody');
   const last = ms[ms.length - 1];
-  const sig = ms.length + ':' + (last ? (last.id || last.createdAt) : '');
+  // O'qildi belgisi o'zgarsa ham qayta chiziladi (✓ -> ✓✓)
+  const sig = ms.length + ':' + (last ? (last.id || last.createdAt) : '') + ':' + ms.filter(m => m.read).length;
   if (sig === MSG_SIG) return;
   const first = !MSG_SIG;
   // Pastda turgan bo'lsa — yangi xabarga tushadi; yuqorini o'qiyotgan bo'lsa — joyida qoladi
@@ -2517,8 +2628,9 @@ function drawMsgs(ms){
     if (m.kind === 'system') return '<div class="cmsg sys">' + esc(m.text) + '</div>';
     const me = m.from === 'candidate';
     return '<div class="cmsg ' + (me ? 'me' : 'them') + '">' + esc(m.text)
-      + '<div class="cmsg-t">' + tmOf(m.createdAt) + '</div></div>';
-  }).join('');
+      + '<div class="cmsg-t">' + hmOf(m.createdAt) + (me && m.read !== undefined ? '<i class="tk' + (m.read ? ' rd' : '') + '">' + (m.read ? TK2 : TK1) + '</i>' : '') + '</div></div>';
+  }).map((h, i) => { const d = ms[i].createdAt && dayOf(ms[i].createdAt), pd = i && ms[i - 1].createdAt && dayOf(ms[i - 1].createdAt);
+    return (d && d !== pd ? '<div class="cday"><span>' + esc(d) + '</span></div>' : '') + h; }).join('');
   if (atEnd) b.scrollTop = b.scrollHeight;
 }
 
@@ -2577,10 +2689,14 @@ $('cvIn').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
 // Telegram xabaridagi tugma profil.html#chat ga olib keladi —
 // shu holda darhol Xabarlar tabini ochamiz.
 // Element tekshiriladi: INIT bo'lmasa tablar yo'qoladi.
-if (location.hash === '#chat') setTimeout(() => { if ($('tM')) pickTab('tM'); }, 0);
-// Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
-if (location.hash === '#apps') setTimeout(() => { if ($('tA')) pickTab('tA'); }, 0);
-if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) setTimeout(() => { if ($('tJ')) pickTab('tJ'); }, 0);
+// 2026-12-04: tab /me (nomzod tili) yuklangandan KEYIN ochiladi — ilgari #apps darhol ochilib, kartada Telegram tili
+// ("Отклик · Собеседование · Написать HR") va server matni (o'zbekcha) aralash chiqardi.
+function hashTab(){
+  if (location.hash === '#chat') { if ($('tM')) pickTab('tM'); }
+  // Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
+  else if (location.hash === '#apps') { if ($('tA')) pickTab('tA'); }
+  else if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) { if ($('tJ')) pickTab('tJ'); }
+}
 // ── Tablar ──
 const TABS = [['tP','app'], ['tJ','vJ'], ['tA','vA'], ['tM','vM']];
 function pickTab(id){
@@ -2711,6 +2827,7 @@ async function setLang(l){
     const me = await api('/api/cand/me');
     if (me.lang && me.lang !== LANG) { LANG = me.lang; applyStatic(); }
     render(me); refreshUnread();
+    setTimeout(hashTab, 0);
   }
   catch(e){ $('app').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 })();

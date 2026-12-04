@@ -193,6 +193,8 @@ const CandidateSchema = new mongoose.Schema({
   // qo'ng'iroq qilindi. "N kundan beri javobsiz" shundan hisoblanadi.
   // Qoidasi bitta joyda — services/contactLog.js.
   seenAt:          { type: Date,   default: null },
+  // Nomzod saqlagan ishlar (♡, kabinet "Saqlanganlar"; 2026-12-04, Anas: "yoqqan ishni saqlab, keyin qaytib ko'rish")
+  savedVac:        { type: [String], default: [] },
   firstContactAt:  { type: Date,   default: null },
   // Shaxsiy raqamdan taklif SMS ketgan payt (services/outreach) — navbat
   // shu bo'yicha filtrlanadi, bir odamga ikki marta yozilmasin

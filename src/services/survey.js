@@ -939,27 +939,12 @@ async function finalizeOwned(r, { appBase } = {}) {
     } catch (e) {
       if (e.code !== 11000) console.error('[SURVEY] ariza berilmadi:', e.message);   // 11000 — allaqachon bergan
     }
-  } else if (!vacancy && Array.isArray(r.offerIds) && r.offerIds.length) {
-    // Botda lavozim tanlaganda ko'rsatilgan ishlar — bot "tugagach arizangiz shu ishlarga
-    // o'zi yuboriladi" deb va'da qilgan (ft.cAsk). Faqat hali ochiq va nomzodga ko'rinadiganlari,
-    // botdagi tartibda. Bot savollari (prescreen) faqat BIRINCHISIGA — uchta ariza uchta
-    // savollar oqimi bo'lib chatni to'ldirmasin.
-    const fresh = new Date(Date.now() - require('./vacancy').STALE_DAYS * 864e5);   // kabinet ro'yxati qoidasi
-    const vq = { agencyId: r.agencyId, id: { $in: r.offerIds.slice(0, 5) }, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh } };
-    if (!r.isTest) vq.isTest = { $ne: true };
-    const rows = await Vacancy.find(vq).lean();
-    const ordered = r.offerIds.map(id => rows.find(v => v.id === id)).filter(Boolean);
-    for (const v of ordered) {
-      try {
-        const app = await applications.submit({ cand, vacancy: v, appBase, via: 'anketa', prescreen: false });
-        if (!prescreenFor) prescreenFor = { app, vacancy: v };        // savollar faqat birinchisiga
-        appliedTo.push(v);
-      } catch (e) {
-        if (e.code !== 11000) console.error('[SURVEY] ariza berilmadi:', e.message);
-      }
-    }
-    applied = appliedTo.length > 0;
   }
+  // Botda lavozim tanlaganda ko'rsatilgan ishlarga (r.offerIds) ariza ENDI O'ZI KETMAYDI (2026-12-04, Anas:
+  // "avtomatik 5 ta ishga ariza berilib ketyapti — kerak emas, nomzod o'zi ariza bersin"). O'lchov: 7 kunda
+  // 1483 ariza, vakansiyani ko'rganlar 1037 — mijozga nomzod o'qimagan ishga ariza borardi. Anketa tugagach
+  // kabinet "Ish o'rinlari"ga o'tadi (anketaDone next='jobs'). Bitta vakansiya havolasidan kelgan — o'zi
+  // tanlagan, o'sha ariza qoladi (yuqorida).
 
   await SurveyResponse.updateOne({ agencyId: r.agencyId, id: r.id },
     { $set: { status: 'done', candidateId: cand.id, completedAt: new Date(), updatedAt: new Date() } });

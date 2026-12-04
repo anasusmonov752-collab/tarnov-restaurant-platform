@@ -126,7 +126,16 @@ async function pushNotify({ agencyId, th, from, text, appBase }) {
 async function markRead({ agencyId, threadId, side }) {
   const field = { client: 'unreadClient', candidate: 'unreadCandidate', agency: 'unreadAgency' }[side];
   if (!field) return;
-  await ChatThread.updateOne({ agencyId, id: threadId }, { $set: { [field]: 0 } });
+  const at = { client: 'readClientAt', candidate: 'readCandidateAt', agency: 'readAgencyAt' }[side];
+  await ChatThread.updateOne({ agencyId, id: threadId }, { $set: { [field]: 0, [at]: new Date() } });
+}
+
+// Xabarni kim o'qishi kerak: cc — mijoz <-> nomzod, ca — mijoz <-> agentlik. Agentlikning cc'dagi xabari — belgisiz.
+// Telegram botga "o'qildi" demaydi: ✓✓ — qabul qiluvchi suhbatni ILOVADA (Mini App / kabinet / panel) ochgani.
+function readerAt(th, from) {
+  if (!th) return undefined;
+  if (th.kind === 'cc') return from === 'client' ? th.readCandidateAt : from === 'candidate' ? th.readClientAt : undefined;
+  return from === 'client' ? th.readAgencyAt : from === 'agency' ? th.readClientAt : undefined;
 }
 
 // ── Kontakt ochilganda ───────────────────────────────────────
@@ -279,14 +288,18 @@ async function messages({ agencyId, threadId, candidateId = '', limit = 200, sid
       text: m.text, createdAt: m.createdAt
     }));
   }
-  const rows = await ChatMessage.find({ agencyId, threadId })
-    .sort({ createdAt: -1 }).limit(limit).lean();
-  return rows.reverse().map(m => ({
-    id: m.id, from: m.from, kind: m.kind, text: m.from === 'system' ? sysText(m.text, side, lang) : m.text, createdAt: m.createdAt
-  }));
+  const [rows, th] = await Promise.all([
+    ChatMessage.find({ agencyId, threadId }).sort({ createdAt: -1 }).limit(limit).lean(),
+    ChatThread.findOne({ agencyId, id: threadId }, 'kind readClientAt readCandidateAt readAgencyAt').lean()
+  ]);
+  return rows.reverse().map(m => {
+    const r = readerAt(th, m.from);
+    return { id: m.id, from: m.from, kind: m.kind, text: m.from === 'system' ? sysText(m.text, side, lang) : m.text, createdAt: m.createdAt,
+      ...(r === undefined ? {} : { read: !!(r && new Date(r) >= new Date(m.createdAt)) }) };
+  });
 }
 module.exports = {
-  ensureThread, post, markRead, onReveal, backfill, sysText,
+  ensureThread, post, markRead, readerAt, onReveal, backfill, sysText,
   inboxForClient, inboxForCandidate, supportUnread, messages,
   PREVIEW, AGENCY_THREAD
 };

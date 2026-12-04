@@ -72,7 +72,18 @@ test('taklif -> nomzod vaqt tanlaydi -> tanlovda "suhbat", mijozga xabar', async
   const view = await iv.handleCallback({ data: open.callback_data, chatId: 'k200', now: MON8 });
   assert.ok(/Chilonzor 9/.test(view.edit));
   assert.ok((await M.Interview.findOne({ id: v.id }).lean()).seenAt, 'ko\'rdi vaqti yozildi');
-  const pick = view.keyboard.flat().find(b => /^iv:p:/.test(b.callback_data));
+  // Avval kun (to'liq nomi va sanasi bilan), keyin soat; "Orqaga" kunlarga qaytaradi (2026-12-04, "Sh" tushunilmasdi)
+  const dayBtn = view.keyboard.flat().find(b => /^iv:d:/.test(b.callback_data));
+  assert.ok(dayBtn, 'kun tugmasi');
+  assert.match(dayBtn.text, /(Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba), \d+-/);
+  assert.ok(!view.keyboard.flat().some(b => /^iv:p:/.test(b.callback_data)), 'soatlar kun tanlangandan keyin');
+  const dayV = await iv.handleCallback({ data: dayBtn.callback_data, chatId: 'k200', now: MON8 });
+  assert.match(dayV.edit, /qaysi soatda/);
+  assert.ok(dayV.keyboard.flat().every(b => !/^(Du|Se|Ch|Pa|Ju|Sh) /.test(b.text)), 'soat tugmasida qisqa kun yo\'q');
+  const back = dayV.keyboard.flat().find(b => /^iv:b:/.test(b.callback_data));
+  assert.ok(back, 'Orqaga');
+  assert.ok((await iv.handleCallback({ data: back.callback_data, chatId: 'k200', now: MON8 })).keyboard.flat().some(b => /^iv:d:/.test(b.callback_data)));
+  const pick = dayV.keyboard.flat().find(b => /^iv:p:/.test(b.callback_data));
   sent = [];
   const r = await iv.handleCallback({ data: pick.callback_data, chatId: 'k200', now: MON8 });
   assert.equal(r.ok, true);
@@ -156,6 +167,38 @@ test('kelmagan nomzod: kontakt ochiq qoladi (ism, rezyume), qayta chaqirish mumk
   await iv.tick(after2);
   await iv.handleCallback({ data: `iv:cn:${v2.id}`, chatId: 'c100', now: after2 });
   assert.equal(await bal(), 5, 'ikkinchi qaytarish yo\'q');
+});
+
+test('holat menyusi: vaqt tanlamagan nomzod ham "suhbatga keldi" bo\'ladi; kelmadi deb belgilangan ham — agentlikka xabar', async () => {
+  // Vaqt tanlamagan (offered) — tasdiqsiz kelib olgan (Anas, 2026-12-04: Ashurova Samira)
+  const v = await offerPick();
+  assert.equal(v.status, 'offered');
+  const r = await iv.markCame({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', now: MON8 });
+  assert.equal(r.ok, true);
+  assert.equal((await M.Interview.findOne({ id: v.id }).lean()).status, 'done');
+  const it1 = await item('k1');
+  assert.equal(it1.state, 'interview');
+  // Ishga olish keyin odatdagidek
+  await sl.setClientState({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', state: 'hired' });
+  await assert.rejects(iv.markCame({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1' }), /Qaror/);
+  // Kontakt ochilmagan nomzod — mumkin emas
+  await assert.rejects(iv.markCame({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k2' }), /ochilmagan/);
+});
+
+test('holat menyusi: "kelmadi" (kredit qaytgan) -> "keldi" — kredit qayta yechilmaydi, agentlik ogohlantiriladi', async () => {
+  await M.Restaurant.collection.insertOne({ id: A, name: 'Agentlik', telegram: { adminChatId: 'adm' } });
+  const at = new Date(MON8.getTime() + 5 * H);
+  const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  const after1h = new Date(at.getTime() + H + 60e3);
+  await iv.tick(after1h);
+  await iv.handleCallback({ data: `iv:cn:${v.id}`, chatId: 'c100', now: after1h });
+  assert.equal(await bal(), 5);
+  sent = [];
+  await iv.markCame({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', now: after1h });
+  assert.equal((await M.Interview.findOne({ id: v.id }).lean()).status, 'done');
+  assert.equal((await item('k1')).state, 'interview');
+  assert.equal(await bal(), 5);
+  assert.ok(sent.some(m => m.chat === 'adm' && /suhbatga keldi/.test(m.text)));
 });
 
 test('Qayta ishlash: kelmagan nomzodni "Mos kelmadi" qilish mumkin (kredit qaytgani o\'zgarmaydi)', async () => {

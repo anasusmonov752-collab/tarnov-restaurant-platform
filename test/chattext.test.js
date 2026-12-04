@@ -12,3 +12,15 @@ test('mijozga — "siz kontaktni ochdingiz", nomzodga — "«Restoran» sizga qi
   assert.equal(chat.sysText(RAW, 'agency', 'uz'), RAW);
   assert.equal(chat.sysText('Boshqa tizim xabari', 'client', 'uz'), 'Boshqa tizim xabari');
 });
+
+// ✓ / ✓✓ (2026-12-04): xabarni qabul qiluvchi tomon suhbatni oxirgi ochgan vaqtdan
+test('o\'qildi belgisi: cc — mijoz <-> nomzod, ca — mijoz <-> agentlik; agentlikning cc xabari — belgisiz', () => {
+  const t0 = new Date('2026-12-04T10:00:00Z'), t1 = new Date('2026-12-04T11:00:00Z');
+  const cc = { kind: 'cc', readCandidateAt: t1, readClientAt: null, readAgencyAt: t1 };
+  assert.equal(+chat.readerAt(cc, 'client'), +t1);          // mijoz yozdi -> nomzod o'qishi kerak
+  assert.equal(chat.readerAt(cc, 'candidate'), null);       // nomzod yozdi -> mijoz hali ochmagan
+  assert.equal(chat.readerAt(cc, 'agency'), undefined);
+  const ca = { kind: 'ca', readAgencyAt: t0, readClientAt: t1 };
+  assert.equal(+chat.readerAt(ca, 'client'), +t0);
+  assert.equal(+chat.readerAt(ca, 'agency'), +t1);
+});

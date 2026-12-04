@@ -1727,6 +1727,43 @@ textarea.vfi{line-height:1.45;min-height:64px}
 /* Bo'limlar qatori — iOS kapsulalari: faol — to'q, qolgani — kulrang shisha */
 .seg3 button{background:rgba(118,118,128,.12);font-weight:600;padding:8px 14px}
 .seg3 button.on{background:var(--ink);color:var(--bg)}
+
+/* Rezyume kartasi 2 (2026-12-05): rang fonli bosh, katta rasm, shisha belgilar, 2 ustunli ma'lumot */
+#apList .rc2{padding:0;overflow:hidden}
+.rc2-top{position:relative;display:flex;align-items:center;gap:14px;padding:14px}
+.rc2-ph{width:76px;height:76px;flex:none;border-radius:22px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.55);border:.5px solid rgba(255,255,255,.8);color:#34465E;font-size:24px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.rc2-ph img{width:100%;height:100%;object-fit:cover}
+.rc2-ph svg{width:34px;height:34px}
+.rc2-hd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;color:#0B1220;padding-right:84px}
+.rc2-hd b{display:flex;align-items:center;gap:7px;font-size:18.5px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.rc2-hd b i{flex:none;width:9px;height:9px;border-radius:50%;background:#0A84FF}
+.rc2-hd span{font-size:14.5px;font-weight:500;color:rgba(11,18,32,.68)}
+.rc2-gl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.rc2-gl .g{height:26px;padding:0 10px;border-radius:13px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:#0B1220;
+  background:rgba(255,255,255,.5);border:.5px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}
+.rc2-gl .g.ok{color:#1F7A3A}
+.rc2-kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:14px 16px 4px}
+.rc2-kv>span{display:flex;gap:9px;align-items:flex-start;min-width:0}
+.rc2-kv i{flex:none;width:30px;height:30px;border-radius:10px;background:rgba(118,118,128,.1);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.rc2-kv i svg{width:16px;height:16px}
+.rc2-kv>span>span{min-width:0;display:flex;flex-direction:column}
+.rc2-kv small{font-size:12px;color:var(--muted);line-height:1.2}
+.rc2-kv b{font-size:14.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#apList .rc2 .rc-j{margin:10px 16px 0;padding:10px 0 0}
+.rc2-ft{display:flex;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:10px 0 13px;border-top:.5px solid var(--line);font-size:13px;color:var(--muted)}
+.rc2-ft span:first-child{color:#248A3D;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Jarayonda kartasi: kichik yozuv ikki qatorga sig'sin (qisqartirilib qolmasin) */
+#apList .wk-t span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Jarayonda kartasi — Yangi kartasi kabi: rangli bosh, katta avatar, shisha "Holat" tugmasi (tuzilma o'sha) */
+#apList .wk{overflow:hidden}
+#apList .wk>.wk-h{margin:-15px -15px 0;padding:15px;background:#E4ECF7;background:color-mix(in srgb,var(--blue) 12%,var(--card))}
+#apList .wk .wk-av{width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.6);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+#apList .wk .wk-t b{font-size:18px;font-weight:800;letter-spacing:-.4px}
+#apList .wk .st-pill{background:rgba(255,255,255,.55);border:.5px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}
 </style>
 </head>
 <body>
@@ -3922,24 +3959,49 @@ function rowHtml3(r, opt = {}){
 }
 // Rezyume kartasi (2026-12-01, Anas: "rezyumelar ko'rish uchun qulay bo'lsin") — qaror qilinadigan ro'yxatda.
 // Qatordagi "1 yil tajriba, 21 yosh" yetmasdi: menejer ochmasdan ish joylari, til va maoshni ko'rib saralaydi.
+// 2026-12-05 (Anas: "kartochka kichik — kattaroq, muhim ma'lumot, glass effekt"): tepada lavozim rangidagi fon, katta rasm,
+// shisha belgilar (moslik, video, ovoz); ostida 2 ustunli asosiy ma'lumot (tajriba, yosh, tuman, smena, maosh, qachondan),
+// oxirgi ish joylari, ishonch belgilari va ariza vaqti. Bosish — avvalgidek nomzod sahifasi (qaror o'sha yerda).
+const RC_BG = { ofitsiant: '#D9E5F5', oshpaz: '#F3E1D0', xostess: '#E6DCF5', barmen: '#F2D9E2', kassir: '#D6EEDF', operator: '#D3EBEE', menejer: '#DCE3EC', administrator: '#DFDDF6', sotuvchi: '#F5E6CF' };
+const RC2_IC = {
+  exp: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  age: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  loc: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  sh: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  sal: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  st: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+const rc2Ic = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + RC2_IC[k] + '</svg>';
 function rcHtml(r){
   const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it;
-  const title = w.open ? w.title : expTxt(c.experienceYears, c.experienceMonths);
-  const sub = [w.open ? '' : (c.desiredPosition || w.title), w.open ? expTxt(c.experienceYears, c.experienceMonths) : '',
-    c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location)].filter(Boolean).join(' · ');
+  const exp = c.workNone ? t('rc2.none') : expTxt(c.experienceYears, c.experienceMonths);
+  const title = w.open ? w.title : (c.desiredPosition || w.title);
+  // Tajriba pastdagi jadvalda — sarlavha ostida takrorlanmaydi; ochiq kontaktda — lavozim
+  const sub = w.open ? (c.desiredPosition || w.sub) : (r.vac && r.vac !== title ? r.vac : '');
+  const kv = [
+    ['exp', t('rc2.exp'), exp],
+    ['age', t('rc2.age'), c.age ? t('fact.age', { n: c.age }) : ''],
+    ['loc', t('d.region'), placeShort(c.location)],
+    ['sh', t('d.shift'), c.shift ? shiftL(c.shift) : ''],
+    ['sal', t('d.salary'), c.salaryExpectation || ''],
+    ['st', t('rz.start'), startL(c.startWhen)]
+  ].filter(x => x[2]).slice(0, 6);
   const jobs = (c.workHistory || []).filter(j => j && (j.position || j.company));
   const jobHtml = c.workNone || !jobs.length ? ''
     : jobs.slice(0, 2).map(j => `<span class="l"><b>${esc(j.position || t('rz.pos'))}</b>${j.company ? ' — ' + esc(j.company) : ''}${j.period ? `<span> · ${esc(j.period)}</span>` : ''}</span>`).join('')
       + (jobs.length > 2 ? `<span class="l"><span>${esc(t('rc.more', { n: jobs.length - 2 }))}</span></span>` : '');
-  const facts = [(c.languages || []).length ? t('d.langs') + ': ' + c.languages.join(', ') : '',
-    c.salaryExpectation ? t('cx.salary') + ': ' + c.salaryExpectation : '',
-    /o'qiydi|учится|студент/i.test(c.education || '') ? c.education : ''].filter(Boolean);
-  const sc = it && it.score != null ? `<span class="pc ${it.score >= 75 ? '' : 'lo'}">${it.score}%</span>` : '';
-  return `<button class="rc" data-cx="${esc(r.key)}">
-    <span class="rc-h"><span class="rc-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-      <span class="rc-t"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}${esc(title)}</b><span>${esc(sub)}</span></span>${sc}</span>
+  const voice = r.k === 'ap' && it.screen && it.screen.voice;
+  const trust = [c.phoneVerified ? t('card.verified') : '', (c.languages || []).length ? c.languages.join(', ') : ''].filter(Boolean);
+  return `<button class="rc rc2" data-cx="${esc(r.key)}">
+    <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
+      <span class="rc2-ph">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="rc2-hd"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
+      <span class="rc2-gl">${it && it.score != null ? `<span class="g ${it.score >= 75 ? 'ok' : ''}">${esc(t('ms.score', { n: it.score }))}</span>` : ''}
+        ${it && it.video ? `<span class="g">▶ ${esc(t('rc2.video'))}</span>` : ''}${voice ? `<span class="g">${esc(t('rc2.voice'))}</span>` : ''}</span>
+    </span>
+    ${kv.length ? `<span class="rc2-kv">${kv.map(([k, l, v]) => `<span><i>${rc2Ic(k)}</i><span><small>${esc(l)}</small><b>${esc(v)}</b></span></span>`).join('')}</span>` : ''}
     ${jobHtml ? `<span class="rc-j">${jobHtml}</span>` : ''}
-    ${facts.length ? `<span class="rc-f">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</span>` : ''}
+    <span class="rc2-ft"><span>${trust.length ? '✓ ' + esc(trust.join(' · ')) : ''}</span><span>${esc(shortAgo(r.at))}</span></span>
   </button>`;
 }
 const wireRows = root => {

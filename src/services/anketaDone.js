@@ -44,7 +44,7 @@ async function afterFinalize(r, out, { appBase, lang, via = 'anketa' }) {
         out.applied
           ? { text: I18N.t(lang, 'ank.botApps'), web_app: { url: `${appBase}/profil.html#apps` } }
           : { text: I18N.t(lang, 'ank.botJobs'), web_app: { url: `${appBase}/profil.html#jobs` } },
-        { text: I18N.t(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html#profile` } }
+        { text: I18N.t(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }
       ],
       // Videotanishuv (services/videoIntro) — anketa tugagan payt eng to'g'ri vaqt; videosi bo'lsa tugma yo'q
       ...(c.videoIntro && c.videoIntro.fileId ? [] : [[{ text: I18N.t(lang, 'vi2.bStart'), callback_data: 'vid:redo' }]])

@@ -287,7 +287,7 @@ async function candidateInvite({ cand, lang, appBase }) {
 
   const keyboard = [];
   if (appBase && n) keyboard.push([{ text: T(lang, 'ft.iSee'), web_app: { url: `${appBase}/profil.html#jobs` } }]);
-  else if (appBase) keyboard.push([{ text: T(lang, 'ft.iProfile'), web_app: { url: `${appBase}/profil.html#profile` } }]);
+  else if (appBase) keyboard.push([{ text: T(lang, 'ft.iProfile'), web_app: { url: `${appBase}/profil.html` } }]);
   keyboard.push([lang === 'ru'
     ? { text: '🇺🇿 O\'zbekcha', callback_data: 'ft:il:uz' }
     : { text: '🇷🇺 Русский', callback_data: 'ft:il:ru' }]);

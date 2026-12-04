@@ -719,7 +719,7 @@ async function plainStart(msg, chatId, tgLang, appBase) {
     // Qaytib kelgan nomzod — bir bosishda ishlar ro'yxatiga (menyu tugmasini hamma ham topmaydi)
     await tg.sendMessage(token, chatId, T(lang, 'bot.candHello'), { reply_markup: { inline_keyboard: [[
       { text: T(lang, 'ank.botJobs'), web_app: { url: `${appBase}/profil.html#jobs` } },
-      { text: T(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html#profile` } }
+      { text: T(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }
     ]] } });
     return;
   }
@@ -797,7 +797,7 @@ async function startSurvey(msg, chatId, ank, appBase) {
         [{ text: T(L, 'ft.vApply1'), callback_data: 'ft:ap:' + v.id }],
         // Aniq joy bor bo'lsa — Telegram lokatsiyasi (o'zi kattalashtiriladi, yo'l topiladi)
         ...(vac.geoOf(v) ? [[{ text: T(L, 'cb.mapBtn'), callback_data: 'vl:' + v.id }]] : []),
-        [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html#profile` } }]
+        [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }]
       ] } });
       track('view', { agencyId: v.agencyId, tgUserId, ref: v.id, channel: ank.channel || 'bot', name: msg.from && msg.from.first_name, isTest });
       return;

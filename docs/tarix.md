@@ -2581,29 +2581,3 @@ Anas TarnovHR akkauntida nomzod sahifalarini bosib chiqdi va ro'yxat berdi. Qili
 Rad etilgan/kutilayotgan: mijoz "voronka" sarlavhasi (4 plitka + "E'tibor kerak" qatori) — Anas tushuntirish so'radi, QURILMAGAN.
 Suhbat varaqasi (baholash) — hali tegilmagan. Testlar: firsttouch, anketaflow, interviews (markCame, kun→soat), analytics
 (hikoya), chattext (readerAt) — 370/370.
-
-## 2026-12-05 — iOS yo'nalishi (Anas prototipni tasdiqladi)
-
-Anas 4-dekabr dizaynini "2010-yil uslubi" deb rad etdi va iOS mantig'ini so'radi (shisha qatlamlar, Live Activity, App
-Store naqshlari). Prototip — Artifact canvas "TalentHub 2026 — yangi yo'nalish"; tasdiqlangach ko'chirildi:
-
-- **Mijoz Mini App "Nomzodlar"**: chiplar qatori o'rniga iOS segment boshqaruvi (Yangi | Ishda | Suhbat | Olindi, `SEG4`).
-  "Qayta ishlash" (rw) — bo'lim emas, qora kapsula "N nomzodga e'tibor kerak ›"; "Rad etilganlar" — ro'yxat oxirida havola;
-  ikkalasida "‹ Orqaga" sarlavha.
-  - **Yangi** — bittadan katta karta (`deckHtml`): rasm/rang fon, shisha panel (lavozim · tajriba, yosh · tuman · oxirgi
-    ish joyi, ✓ moslik sabablari), tugmalar: Rad etish (sabab oynasi), asosiy — kontakt ochish/tanlash (wireApps'dagi
-    `data-open`/`data-pick`), Keyingisi. Chapga surish — keyingisi (sessiya ichida navbat oxiriga, qaror EMAS).
-    "Ro'yxat" — eski ro'yxat (`th_cd_list` localStorage).
-  - **Ishda / Suhbat** — keyingi qadam (Suhbatga chaqiring / Kutilmoqda) va kun (Bugun / Ertaga / sana / Vaqt
-    kelishilmoqda) bo'yicha guruhlangan iOS ro'yxati (`swRow`). Qatorni chapga surish (`wireSwipe`) — "Keldi"
-    (`/came`, markCame) va qo'ng'iroq (telefon bo'lmasa — Holat).
-- **Nomzod kabineti**: tablar tartibi Ishlar · Arizalar · Xabarlar · Profil; ochilganda — Ishlar. "Profilim" tugmalari
-  (bot, anketa rahmati, firstTouch) — `profil.html#profile`; menyu tugmasi matni "Kabinet".
-  - **Ishlar**: lavozimlar — ikonkali kapsulalar tasmasi (hikoya halqalaridan farqli), "Sizga mos"/"Tanlangan ishlar" —
-    suriladigan katta kartalar (lavozim rangi, shisha panel, "Ariza"), pastda va lavozim ro'yxatlarida App Store qatori
-    (`jobRow`: rangli ikonka, nom, joy · vaqt, maosh, bir bosishli "Ariza" yoki "✓ Yuborildi").
-  - **Arizalarim**: tepada Dynamic Island kapsulasi (eng yaqin suhbat va qancha qoldi), javob kutayotgan bitta ariza —
-    jonli karta (`liveCard`: katta vaqt, bosqichlar chizig'i, Boraman / Boshqa vaqt / xarita, vaqt tanlash, botdagi
-    savollar), qolgani — iOS ro'yxati (`appRow`, savol bo'lsa qizil son); bosilsa tafsilot shu yerda. Yopilganlar —
-    havola ortida.
-- Shisha (`backdrop-filter`) bo'lmagan eski WebView'da — oq/qora fon (`@supports not`).

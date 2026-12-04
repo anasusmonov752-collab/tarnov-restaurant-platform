@@ -601,6 +601,8 @@ body.vp-lock{overflow:hidden}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:86vw;padding:10px 16px;border-radius:12px;background:rgba(20,20,24,.92);color:#fff;font:500 14px var(--th-font);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341;background:var(--card);background:color-mix(in srgb, #F5C443 8%, var(--card))}
+.jc2-ic{color:#fff !important;border-radius:13px !important}
+.jc2-ic svg{width:24px;height:24px}
 .jc2.top .jc2-ic{background:linear-gradient(145deg,#FFD86B,#E3A21A);color:#fff}
 .jc2.top .jc2-ic svg{width:20px;height:20px}
 .tpb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #DDA932;color:#946500;background:#FFF6DC;letter-spacing:.5px}
@@ -790,6 +792,62 @@ body.vp-lock{overflow:hidden}
 /* ══ LAVOZIM KARTALARI (2026-11-29, Anas: "lavozim kartasini bossa — shu lavozimdagi hamma vakansiya, ichma-ich") ══
    1-qavat: qidiruv, "Sizga mos" (bosmasdan ko'rinadi), lavozimlar to'ri. 2-qavat: lavozim ro'yxati (filtrlar shu yerda).
    3-qavat: vakansiya sahifasi (vp). Telegram "Orqaga" har qavatda bir qadam. */
+/* ── iOS ko'rinishi (2026-12-05): Arizalarim — kapsula, jonli karta, ro'yxat ── */
+.isl{margin:2px auto 12px;width:max-content;max-width:100%;height:38px;padding:0 14px 0 8px;box-sizing:border-box;border-radius:19px;background:#000;color:#fff;display:flex;align-items:center;gap:8px}
+.isl-i{width:24px;height:24px;border-radius:12px;background:#0A84FF;display:flex;align-items:center;justify-content:center}
+.isl-i svg{width:13px;height:13px}
+.isl b{font-size:14px;font-weight:600}
+.isl em{font-style:normal;font-size:14px;font-weight:700;color:#30D158}
+.lv{border-radius:26px;padding:16px;background:rgba(28,28,30,.94);color:#fff;margin-bottom:8px}
+.lv-h{display:flex;align-items:center;gap:10px}
+.lv-lg{width:40px;height:40px;flex:none;border-radius:10px;background:#fff;color:#0A84FF;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.lv-w{flex:1;min-width:0}
+.lv-w b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-w span{display:block;font-size:13px;color:#98989D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-st{flex:none;font-size:13px;font-weight:700;color:#30D158}
+.lv-big{margin-top:14px;font-size:28px;font-weight:800;letter-spacing:-.7px;line-height:1.15}
+.lv-pg{margin-top:14px;height:6px;border-radius:3px;background:#3A3A3C;overflow:hidden}
+.lv-pg i{display:block;height:100%;border-radius:3px;background:#30D158}
+.lv-pl{margin-top:7px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#8E8E93}
+.lv-pl .d{color:#fff}
+.lv-pl .c{color:#30D158}
+.lv-a{margin-top:14px;display:flex;gap:8px}
+.lv-a button{height:50px;padding:0 12px;border:0;border-radius:25px;font:700 15.5px var(--th-font);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-a [data-op="r"]{flex:1.2;background:#fff;color:#000}
+.lv-p{flex:1.25;background:#fff;color:#000}
+.lv-s{flex:1;background:rgba(255,255,255,.14);color:#fff}
+.lv-a .nob{flex:1;background:rgba(255,69,58,.22);color:#FF6961}
+.lv-a .abk{flex:none;padding:0 14px;background:none !important;color:#98989D !important}
+.lv-c{width:50px;flex:none !important;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+.lv-c svg{width:20px;height:20px}
+.lv-ok{flex:1;height:50px;border-radius:25px;background:rgba(48,209,88,.18);color:#30D158;font-weight:700;display:flex;align-items:center;justify-content:center}
+.lv-sl{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.lv-sl button{height:40px;padding:0 14px;border:0;border-radius:20px;background:rgba(255,255,255,.14);color:#fff;font:600 14.5px var(--th-font);cursor:pointer}
+.lv-hr{display:inline-flex;align-items:center;gap:6px;margin-top:12px;border:0;background:none;color:#8FB4FF;font:600 14px var(--th-font);padding:0;cursor:pointer}
+.lv-hr svg{width:16px;height:16px}
+.ag-h{margin:18px 16px 7px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.2px;color:var(--muted)}
+.al{border-radius:16px;background:var(--card);overflow:hidden}
+.ar{display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer}
+.ar+.ar .ar-m,.ar-x+.ar .ar-m{border-top:.5px solid var(--line)}
+.ar-lg{width:44px;height:44px;flex:none;border-radius:10px;background:#8E8E93;color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ar-lg.b{background:#0A84FF}
+.ar-m{flex:1;min-width:0;padding:11px 0;display:flex;flex-direction:column}
+.ar-m b{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-m span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-m span.ok{color:#248A3D}
+.ar-m span.no{color:#C93A2E}
+.ar-bd{flex:none;min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#FF3B30;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ar-ch{flex:none;font-size:20px;color:#C7C7CC}
+.ar.open .ar-ch{transform:rotate(90deg)}
+.ar-x{padding:0 10px 4px}
+.ar-x .jb.ac{box-shadow:none;background:var(--bg);margin:0 0 8px}
+.ihd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.ihd button{border:0;background:none;font:400 17px var(--th-font);color:var(--blue);padding:4px 0;cursor:pointer}
+.ihd b{font-size:17px;font-weight:700}
+.archl{display:block;margin:16px auto 4px;border:0;background:none;font:400 16px var(--th-font);color:var(--blue);cursor:pointer}
+.ar-go{align-self:flex-start;margin-top:7px;height:30px;padding:0 14px;border:0;border-radius:15px;background:var(--blue);color:#fff;font:700 13.5px var(--th-font);cursor:pointer}
+.ar-more{flex:none;width:30px;height:30px;border:0;border-radius:15px;background:none;color:#C7C7CC;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ar-more svg{width:18px;height:18px}
 .jsec2{display:flex;align-items:baseline;justify-content:space-between;margin:16px 4px 8px}
 .jsec2 b{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
 .jsec2 button{border:0;background:none;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:2px 0}
@@ -2186,7 +2244,7 @@ function JOB_CARD([v, i]){
   // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
   const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
   return `<div class="jc2 tap${v.top ? ' top' : ''}${v.isNew && !v.top ? ' nw' : ''}" data-vi="${i}">
-    <div class="jc2-ic">${v.top ? JC_STAR : VP_IC.job}</div>
+    <div class="jc2-ic" style="background:${(RC_TINT[roleKey(v)] || RC_TINT.boshqa)[1]}">${v.top ? JC_STAR : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[roleKey(v)] || RC_IC.boshqa}</svg>`}</div>
     <div class="jc2-b">
       <div class="jc2-ti">${v.top ? `<span class="tpb">★ ${esc(t('cb.top'))}</span>` : ''}${v.isNew ? `<span class="nwb">${esc(t('cb.isNew'))}</span>` : ''}${esc(main)}${v.saved ? '<span class="svb">♥</span>' : ''}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
       <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
@@ -2353,16 +2411,76 @@ function drawApps(){
   if (!rows.length) { $('appList').innerHTML = `<div class="msg">${nl2br(t('cb.noApps'))}</div>`; drawSimilar(); return; }
   const act = rows.filter(a => !a.final), done = rows.filter(a => a.final);
   if (!done.length) APP_SEG = 'act';
-  else if (!act.length) APP_SEG = 'done';
-  const list = APP_SEG === 'act' ? act : done;
+  // 2026-12-05 (iOS yo'nalishi): tepada Dynamic Island kapsulasi (eng yaqin suhbat va qancha qoldi), so'ng javob kutayotgan
+  // BITTA ariza — jonli karta (Live Activity: katta vaqt, bosqichlar chizig'i, tugmalar), qolgani — iOS ro'yxati
+  // (qator bosilsa — tafsilot shu yerda ochiladi). Yopilganlar — bitta havola ortida.
+  const ivNext = act.map(a => a.interview).filter(iv => iv && iv.at && iv.status !== 'offered' && new Date(iv.at) > Date.now())
+    .sort((x, y) => new Date(x.at) - new Date(y.at))[0];
+  const hero = act.find(a => a.interview && a.interview.at && a.interview.status !== 'offered' && !a.interview.confirmed && new Date(a.interview.at) > Date.now())
+    || act.find(appNeeds);
+  const others = (APP_SEG === 'act' ? act : done).filter(a => APP_SEG !== 'act' || a !== hero);
   $('appList').innerHTML =
-    (done.length ? `<div class="aseg"><button data-seg="act" class="${APP_SEG === 'act' ? 'on' : ''}">${esc(t('cb.aActive'))} · ${act.length}</button>`
-      + `<button data-seg="done" class="${APP_SEG === 'done' ? 'on' : ''}">${esc(t('cb.aDone'))} · ${done.length}</button></div>` : '')
-    + (list.length ? appGroups(list).map(([k, g]) => (k ? `<div class="ag-h ${k}">${esc(t('cb.ag.' + k))} · ${g.length}</div>` : '')
-        + g.map(a => appCard(a, rows.indexOf(a))).join('')).join('') : `<div class="msg">${esc(t('cb.aNoActive'))}</div>`)
+    (APP_SEG === 'act' && ivNext ? `<div class="isl"><span class="isl-i">${IC_CAL}</span><b>${esc(t('ios.ivAt', { t: hm(ivNext.at) }))}</b>${ivLeft(ivNext.at) ? `<em>${esc(ivLeft(ivNext.at))}</em>` : ''}</div>` : '')
+    + (APP_SEG === 'act' && hero ? liveCard(hero, rows.indexOf(hero)) : '')
+    + (APP_SEG === 'done' ? `<div class="ihd"><button data-seg="act">‹ ${esc(t('cb.aActive'))}</button><b>${esc(t('cb.aDone'))}</b></div>` : '')
+    + (others.length ? `${APP_SEG === 'act' && hero ? `<div class="ag-h">${esc(t('ios.inProg'))} · ${others.length}</div>` : ''}<div class="al">${others.map(a => appRow(a, rows.indexOf(a))).join('')}</div>`
+      : APP_SEG === 'act' && !hero ? `<div class="msg">${esc(t('cb.aNoActive'))}</div>` : '')
+    + (APP_SEG === 'act' && done.length ? `<button class="archl" data-seg="done">${esc(t('ios.closed', { n: done.length }))} ›</button>` : '')
     + '<div id="appSim"></div>';
   wireApps();
   drawSimilar();
+}
+
+
+// ══ iOS YO'NALISHI (2026-12-05, Anas prototipni tasdiqladi) ══
+// ── Arizalarim: Dynamic Island kapsulasi, jonli karta (Live Activity), qolgani — iOS ro'yxati ──
+function ivLeft(at){
+  const ms = new Date(at) - Date.now();
+  if (ms <= 0) return '';
+  const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return h >= 48 ? t('ios.inD', { n: Math.round(h / 24) }) : h ? t('ios.inHM', { h, m }) : t('ios.inM', { m });
+}
+const appWho = a => { const v = a.vacancy; return v ? (v.employer || (v.companyOpen ? String(v.place || '').split(' · ')[0] : placeOf(v))) : ''; };
+function liveCard(a, i){
+  const v = a.vacancy || {}, iv = a.interview, who = appWho(a);
+  const n = a.final && a.stage !== 'hired' ? 0 : (P_STEP[a.stage] || 1);
+  const L = ['cb.p.sent', 'cb.p.hr', 'cb.p.iv', 'cb.p.dec'];
+  let big = '', small = '', acts = '';
+  if (iv && iv.at && iv.status !== 'offered') {
+    big = ivWhen(iv.at); big = big.charAt(0).toUpperCase() + big.slice(1);
+    small = [iv.place, iv.address].filter(Boolean).join(' · ');
+    acts = '<div class="lv-a" data-ivrow="' + esc(iv.id) + '">'
+      + (iv.confirmed ? '<span class="lv-ok">✓ ' + esc(t('cb.aIvOk')) + '</span>' : '<button class="lv-p" data-ivid="' + esc(iv.id) + '" data-op="y">' + esc(t('cb.aIvCome')) + '</button>')
+      + '<button class="lv-s" data-ivno="' + esc(iv.id) + '">' + esc(t('ios.other')) + '</button>'
+      + (iv.map ? '<button class="lv-c" data-map="' + esc(iv.map) + '" aria-label="' + esc(t('cb.aIvMap')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></button>' : '')
+      + '</div>';
+  } else if (iv && iv.status === 'offered' && (iv.slots || []).length) {
+    big = t('cb.aIvPick'); small = [iv.place, iv.address].filter(Boolean).join(' · ');
+    acts = '<div class="lv-sl">' + iv.slots.map(s => '<button data-ivid="' + esc(iv.id) + '" data-slot="' + s.i + '">' + esc(ivWhen(s.at)) + '</button>').join('') + '</div>';
+  } else if (a.screen) {
+    big = a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }); small = t('ios.qHint');
+    acts = '<div class="lv-a"><button class="lv-p" data-bot="' + esc(a.id) + '">' + esc(t('cb.aAnswer')) + '</button></div>';
+  }
+  return '<div class="lv">'
+    + '<div class="lv-h"><span class="lv-lg">' + esc((who || v.title || '?').charAt(0).toUpperCase()) + '</span>'
+    + '<span class="lv-w"><b>' + esc([who, v.title].filter(Boolean).join(' · ')) + '</b>' + (small ? '<span>' + esc(small) + '</span>' : '') + '</span>'
+    + '<span class="lv-st">' + esc(t('ios.need')) + '</span></div>'
+    + '<div class="lv-big">' + esc(big) + '</div>'
+    + (n ? '<div class="lv-pg"><i style="width:' + Math.round((n - .5) / 4 * 100) + '%"></i></div><div class="lv-pl">' + L.map((l, k) => '<span class="' + (k + 1 < n ? 'd' : k + 1 === n ? 'c' : '') + '">' + esc(t(l)) + '</span>').join('') + '</div>' : '')
+    + acts
+    + '<button class="lv-hr" data-hr="1">' + IC_CHAT + esc(t('cb.aWriteHr')) + '</button></div>';
+}
+function appRow(a, i){
+  // 2026-12-05 (Anas: "uslubi yaxshi, ishlatish qulayroq bo'lsin"): qator ichida karta ochilmaydi — bosilsa vakansiya
+  // sahifasi; botdagi savollar kutilsa — "Javob berish" qatorning o'zida; qaytarib olish — ⋯ menyusida
+  const v = a.vacancy, who = appWho(a);
+  const [tone, line] = appLine(a);
+  return '<div class="ar" data-arow="' + i + '" role="button">'
+    + '<span class="ar-lg' + (v && (v.employer || v.companyOpen) ? ' b' : '') + '">' + esc(((who || (v && v.title) || '?')).charAt(0).toUpperCase()) + '</span>'
+    + '<span class="ar-m"><b>' + (v ? esc(v.title) : esc(t('cb.vDeleted'))) + '</b><span class="' + tone + '">' + esc([who, line].filter(Boolean).join(' · ')) + '</span>'
+    + (a.screen && !a.final ? '<button class="ar-go" data-bot="' + esc(a.id) + '">' + esc(t('cb.aAnswer')) + '</button>' : '') + '</span>'
+    + (a.canWithdraw ? '<button class="ar-more" data-more="' + i + '" aria-label="⋯">' + IC_MORE + '</button>' : '<span class="ar-ch">›</span>')
+    + '</div>';
 }
 
 // Faol arizalar: avval javob kutayotganlari (sarlavha bilan), keyin qolgani. Ikkala guruh bo'lsagina sarlavhalar.
@@ -2472,6 +2590,7 @@ function wireApps(){
     drawApps();
   });
   box.querySelectorAll('[data-vac]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openAppTarget(+el.dataset.vac); });
+  box.querySelectorAll('[data-arow]').forEach(el => el.onclick = ev => { if (ev.target.closest('button, a')) return; openAppTarget(+el.dataset.arow); });
 }
 
 function withdrawApp(id){

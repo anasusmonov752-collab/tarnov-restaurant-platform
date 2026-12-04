@@ -2581,3 +2581,14 @@ Anas TarnovHR akkauntida nomzod sahifalarini bosib chiqdi va ro'yxat berdi. Qili
 Rad etilgan/kutilayotgan: mijoz "voronka" sarlavhasi (4 plitka + "E'tibor kerak" qatori) — Anas tushuntirish so'radi, QURILMAGAN.
 Suhbat varaqasi (baholash) — hali tegilmagan. Testlar: firsttouch, anketaflow, interviews (markCame, kun→soat), analytics
 (hikoya), chattext (readerAt) — 370/370.
+
+## 2026-12-05 (davomi) — qaytarish va "eski skelet, yangi teri"
+
+Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli). Keyin faqat KO'RINISH qayta qo'shildi:
+- Mijoz Nomzodlar: iOS segment boshqaruvi, e'tibor kapsulasi, Rad etilganlar havolasi qoladi; **Yangi — avvalgi rezyume
+  ro'yxati** (bittadan karta olib tashlandi: rasm panel ostida qolardi, kartada darhol rad/ochish — qaror edi). Rezyume
+  kartasida rasm kattaroq (64px). Ishda / Suhbat — guruhlangan ro'yxat, qo'ng'iroq tugmasi DOIM ko'rinadi, surish — qo'shimcha.
+- Nomzod kabineti: tablar va Ish o'rinlari tartibi avvalgidek (lavozim kartalari -> ro'yxat -> vakansiya sahifasi); ish
+  kartasi ikonkasi — lavozim rangidagi plitka. Arizalarim — iOS uslubi (kapsula, jonli karta, ro'yxat), lekin qator bosilsa
+  vakansiya ochiladi (ichma-ich karta yo'q), "Javob berish" — qatorning o'zida, qaytarib olish — ⋯.
+- Qoida (memory): iOS — faqat teri; oqim va tugmalar joyi Anas so'ramasa o'zgarmaydi; deploydan oldin skrinshot.

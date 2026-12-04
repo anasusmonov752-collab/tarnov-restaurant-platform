@@ -3613,7 +3613,9 @@ const dayDiff = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = n
 const shortAgo = s => { if (!s) return ''; const dd = dayDiff(s); return dd === 0 ? hhmm(new Date(s)) : dd === 1 ? t('td.dYest') : dShort(s); };
 const dayWord = d => { const dd = dayDiff(d); return dd === 0 ? t('td.dToday') : dd === -1 ? t('td.dTom') : dd === 1 ? t('td.dYest') : dShort(d); };
 // "Suhbatlar" (2026-12-03, Anas: chaqirilganlar uchun alohida bo'lim): faol suhbat taklifi yoki suhbat bosqichi
+// Suhbatga kelmagan (noShow) — Arxiv emas: profil ochiq, qayta chaqirish mumkin (2026-12-04)
 const slSeg = it => it.stage === 'hired' ? 'hired'
+  : it.noShow ? 'work'
   : (it.stage === 'not_fit' || it.state === 'no' || it.state === 'refunded') ? 'arch'
   : (it.stage === 'interview' || (it.iv && IV_LIVE.includes(it.iv.status))) ? 'iv' : 'work';
 const candOf = r => r.k === 'ap' ? r.it.candidate : r.it;
@@ -3662,6 +3664,7 @@ function rowLine(r, opt = {}){
   if (r.seg === 'arch') return [it.reason || it.stateLabel || '', ''];
   // Agentlik boshqaradigan mijoz: keyingi qadam — suhbat vaqti (HR nomzod bilan kelishadi)
   if (it.state === 'waiting') return [MANAGED ? t('line.hrM') : t('line.hr', { t: agoTxt(it.since) }), MANAGED ? 'is-b' : ''];
+  if (it.noShow) return [t('cd.noShow'), 'is-w'];
   if (it.iv) return [ivLine(it.iv), it.iv.canAnswer ? 'is-w' : IV_LIVE.includes(it.iv.status) ? 'is-b' : ''];
   if (it.stage === 'contact') return [t('cd.callNow'), 'is-b'];
   return [it.stateLabel || '', ''];
@@ -3683,12 +3686,12 @@ function wkCard(r){
   const tone = cls === 'is-w' ? 'w' : cls === 'is-b' ? 'b' : 'n';
   const ic = it.iv || it.interviewAt ? NX_IC.cal : it.state === 'waiting' ? WK_IC.hr : OK_SVG;
   const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
-  const canInvite = r.k === 'sl' && it.stage === 'contact' && !it.iv;
+  const canInvite = r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow);
   return `<div class="wk" data-cx="${esc(r.key)}" role="button">
     <div class="wk-h"><span class="wk-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="wk-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span><span class="wk-ago">${esc(shortAgo(r.at))}</span></div>
     <div class="wk-s ${tone}">${ic}<span>${esc(line)}</span></div>
-    ${canInvite ? `<div class="wk-a"><button class="wk-go" data-wiv="${esc(r.key)}">${NX_IC.cal}${esc(t('nx.iv'))}</button>
+    ${canInvite ? `<div class="wk-a"><button class="wk-go" data-wiv="${esc(r.key)}">${NX_IC.cal}${esc(t(it.noShow ? 'nx.ivAgain' : 'nx.iv'))}</button>
       ${it.threadId ? `<button class="wk-tel ch" data-wch="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
       ${tel ? `<a class="wk-tel" href="tel:${esc(tel)}" data-stop aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}</div>` : ''}
   </div>`;
@@ -4243,11 +4246,11 @@ async function showCand(key){
     foot.innerHTML = `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t('sx.agencyNote'))}</div>`;
     foot.classList.remove('hide');
     $('cxSel').onclick = () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
-  } else if (r.k === 'sl' && it.stage === 'contact' && !it.iv && r.seg !== 'arch') {
+  } else if (r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow) && r.seg !== 'arch') {
     // Kontakt ochilgan, suhbat hali yo'q (2026-12-03, Anas): asosiy urg'u — Suhbatga chaqirish (TalentHub kelishadi);
     // qo'ng'iroq — zaxira, kichik tugma
     foot.innerHTML = `<div class="row3">${tel ? `<a class="btn s cx-tel" href="tel:${esc(tel)}" aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}${c.threadId ? `<button class="btn s cx-tel" data-chat="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
-        <button class="btn cx-iv" id="cxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button></div>
+        <button class="btn cx-iv" id="cxIv">${NX_IC.cal}${esc(t(it.noShow ? 'nx.ivAgain' : 'nx.iv'))}</button></div>
       <div class="cx-g">${esc(t('nx.footHint'))}</div>`;
     foot.classList.remove('hide');
     $('cxIv').onclick = () => { haptic(); ivSheet(it, () => { closeCand(); loadCab(); }); };

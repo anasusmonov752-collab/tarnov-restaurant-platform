@@ -163,7 +163,7 @@ async function markItem(iv, at) {
   const now = new Date();
   const r = await Shortlist.updateOne(
     { agencyId: iv.agencyId, id: iv.shortlistId,
-      items: { $elemMatch: { candidateId: iv.candidateId, state: { $in: ['revealed', 'interview'] } } } },
+      items: { $elemMatch: { candidateId: iv.candidateId, $or: [{ state: { $in: ['revealed', 'interview'] } }, { state: 'refunded', reason: 'no_show' }] } } },
     { $set: { 'items.$.state': 'interview', 'items.$.interviewAt': at, updatedAt: now } });
   if (r.modifiedCount) {
     // Kanban oldinga (pipeline.STATE_TO_KANBAN: interview)
@@ -234,7 +234,9 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   if (!client) throw new Error('Mijoz topilmadi');
   const { sl, it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
   if (!sl || !it) throw new Error('Tanlov yoki nomzod topilmadi');
-  if (!['revealed', 'interview'].includes(it.state)) throw new Error('Bu nomzod uchun hali kontakt ochilmagan yoki qaror qabul qilingan');
+  // Suhbatga kelmagan (kredit qaytgan, reason no_show) — qayta chaqirish mumkin: boshqa kuni kelishi mumkin (2026-12-04)
+  const noShow = it.state === 'refunded' && it.reason === 'no_show';
+  if (!['revealed', 'interview'].includes(it.state) && !noShow) throw new Error('Bu nomzod uchun hali kontakt ochilmagan yoki qaror qabul qilingan');
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id fullName publicCode tgChatId tgState lang tgLang').lean();
   if (!reachable(cand)) throw Object.assign(new Error('Nomzod Telegramda emas — vaqtni telefonda kelishing'), { code: 'no_tg' });
 

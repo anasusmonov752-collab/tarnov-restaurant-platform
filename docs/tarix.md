@@ -2514,3 +2514,15 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   `callQueue.build` — `ivAsk` qatori navbat boshida (shundan keyin qo'ng'iroq qilinmaguncha); /arizalar.html belgisi.
 - Mini App "Suhbatlar" kartasi holati: Ochmagan / Ko'rdi, javob yo'q / Xabar yetmadi / Qo'ng'iroq qilamiz.
 - "Arxiv" -> "Rad etilganlar"; qatorda sabab (`rj.l.*`) va sana (`appsView.rejReason/rejectedAt`).
+
+## Suhbatga kelmagan nomzod — profil yo'qolmaydi, qayta chaqirish (2026-12-04)
+
+- Anas: "suhbatga kelmagan nomzodlarning rezyumesi, ism-familiyasi yo'qolib qolyapti — faqat kod; bittasi chatda
+  'qachon borsam bo'ladi' deb yozdi, kimligini bilolmayapman. Ular boshqa kuni kelishi mumkin".
+- Sabab: kelmadi -> `refundNoShow` -> tanlov elementi `refunded` (reason `no_show`) -> `contactView.isOpen` false ->
+  Mini App'da anonim, chat va rezyume yopiq, "Arxiv"da.
+- Endi: `isOpen` — `refunded` + `no_show` ochiq qoladi (boshqa qaytarish sabablari — avvalgidek yopiladi). Kredit
+  qaytadi (va'da o'zgarmaydi). `interviews.offer`/`markItem` — bunday nomzodni qayta chaqirish mumkin (holat yana
+  `interview`). `shortlist.refund` — bir element uchun kredit BIR MARTA qaytadi (yana kelmasa — qaytmaydi).
+- Mini App: `noShow` -> "Jarayonda", qator "Suhbatga kelmadi — kontakt balansga qaytdi. Qayta chaqirish mumkin",
+  tugma "Qayta suhbatga chaqirish". Bazadagi eski kelmaganlar ham avtomatik qayta ko'rinadi.

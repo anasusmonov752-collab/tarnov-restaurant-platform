@@ -10,7 +10,11 @@
 
 const Shortlist = require('../models/Shortlist');
 
-const isOpen = it => !!it.revealedAt && it.state !== 'refunded';
+// Istisno (2026-12-04, Anas: "suhbatga kelmagan nomzodning rezyumesi, ism-familiyasi yo'qolib, faqat kod qoldi —
+// u chatda 'qachon borsam bo'ladi' deb yozdi, kimligini bilolmayapman"): suhbatga KELMAGANI uchun qaytarilgan kredit
+// (reason 'no_show') kontaktni yopmaydi — mijoz uni allaqachon ko'rgan, nomzod boshqa kuni kelishi mumkin. Boshqa
+// sabablar (raqam ishlamaydi, ishni olmadi...) — avvalgidek yopiladi.
+const isOpen = it => !!it.revealedAt && (it.state !== 'refunded' || it.reason === 'no_show');
 
 /**
  * Ochilgan juftliklar: [{ clientId, candidateId, shortlistId, vacancyId }]

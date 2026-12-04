@@ -815,6 +815,8 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         state: CLIENT_STATE[stKey],
         stateLabel: I18N.t(lang, 'cs.' + stKey),
         stage: open ? (STAGE[it.state] || 'contact') : null,
+        // Suhbatga kelmagan (kredit qaytgan, kontakt ochiq qoladi — contactView): "Qayta chaqirish" mumkin (2026-12-04)
+        noShow: it.state === 'refunded' && it.reason === 'no_show',
         // Lug'atda yo'q eski sabab bo'lsa — pipeline'dagi yozuv
         reason: !it.reason ? ''
           : (I18N.D.uz['reason.' + it.reason] ? I18N.t(lang, 'reason.' + it.reason) : pipeline.reasonLabel(it.reason)),

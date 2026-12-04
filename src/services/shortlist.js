@@ -296,7 +296,9 @@ async function refund({ agencyId, shortlistId, candidateId, reason }) {
   }
   const prev = (before.items.find(x => x.candidateId === candidateId) || {});
 
-  const charged = await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'reveal' });
+  // Bir element uchun bir marta: kelmagan nomzod qayta chaqirilib, yana kelmasa — kredit ikkinchi marta qaytmaydi
+  const paid = await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'reveal' });
+  const charged = paid && !(await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'refund' }));
   let balance = null;
   if (charged) {
     try {

@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=37"></script>
+<script src="/js/th-i18n.js?v=38"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1010,6 +1010,75 @@ body.vp-lock{overflow:hidden}
 .of-hd p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.42}
 /* Vakansiya tablari (2026-12-01, Anas: "Ofitsiantni bossa — faqat ofitsiantlar") — segmentlardan farqli: matn + ostki chiziq */
 /* margin = .wrap padding (12px): -16px edi — qator ekrandan 4px chiqib, butun sahifa yon tomonga surilardi (2026-12-03) */
+
+/* ── iOS yo'nalishi (2026-12-05): segment boshqaruvi, e'tibor kapsulasi, karta-navbat, surib bajariladigan ro'yxat ── */
+.iseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;height:36px;padding:2px;margin:2px 0 12px;box-sizing:border-box;border-radius:10px;background:rgba(118,118,128,.12)}
+.iseg button{border:0;border-radius:8px;background:none;font:600 13.5px var(--th-font);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.iseg button b{font-weight:600;color:var(--muted)}
+.iseg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:700}
+.att{display:flex;align-items:center;gap:8px;margin:0 auto 12px;height:36px;padding:0 16px;border:0;border-radius:18px;background:rgba(28,28,30,.9);color:#fff;font:600 14px var(--th-font);cursor:pointer;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.att i{width:8px;height:8px;border-radius:4px;background:#FF9F0A}
+.ihd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.ihd button{border:0;background:none;font:400 17px var(--th-font);color:var(--blue);padding:4px 0;cursor:pointer}
+.ihd b{font-size:17px;font-weight:700}
+.archl{display:block;margin:18px auto 4px;border:0;background:none;font:400 16px var(--th-font);color:var(--blue);cursor:pointer}
+.dk-h{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 10px}
+.dk-h b{font-size:20px;font-weight:800;letter-spacing:-.4px}
+.dk-h span{font-size:14px;color:var(--muted)}
+.dk-h button{border:0;background:none;font:400 15px var(--th-font);color:var(--blue);padding:0;cursor:pointer}
+.dk{position:relative;padding-bottom:14px}
+.dk-b1,.dk-b2{position:absolute;border-radius:30px;background:var(--card)}
+.dk-b2{left:22px;right:22px;top:16px;bottom:0;opacity:.45}
+.dk-b1{left:11px;right:11px;top:8px;bottom:7px;opacity:.7}
+.dk-c0{position:relative;border-radius:30px;overflow:hidden;transition:transform .25s cubic-bezier(.3,1.3,.5,1);touch-action:pan-y;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.dk-ph{position:relative;min-height:460px;display:flex;align-items:flex-start;justify-content:center}
+.dk-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dk-ini{margin-top:70px;width:120px;height:120px;border-radius:60px;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#34465E}
+.dk-ini svg{width:56px;height:56px}
+.dk-top{position:absolute;left:14px;right:14px;top:14px;display:flex;justify-content:space-between}
+.dk-pill{height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.28);border:.5px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.dk-pill.sc{background:rgba(255,255,255,.75);color:#1F7A3A;border-color:rgba(255,255,255,.9)}
+.dk-gl{position:absolute;left:10px;right:10px;bottom:10px;border-radius:24px;padding:15px 15px 10px;color:#000;
+  background:rgba(255,255,255,.72);border:.5px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px rgba(0,0,0,.12);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){ .dk-gl{background:#fff} }
+.dk-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dk-t b{font-size:21px;font-weight:800;letter-spacing:-.4px}
+.dk-t span{font-size:16px;font-weight:600;color:#3C3C43}
+.dk-s{margin-top:2px;font-size:15px;color:#3C3C43}
+.dk-w{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;font-weight:600;color:#248A3D}
+.dk-a{margin-top:12px;display:flex;align-items:center;gap:10px}
+.dk-c{width:50px;height:50px;flex:none;border-radius:25px;border:.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.8);color:#3C3C43;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dk-c svg{width:20px;height:20px}
+.dk-go{flex:1;height:50px;border:0;border-radius:25px;background:var(--blue);color:#fff;font:700 16.5px var(--th-font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.dk-go svg{width:18px;height:18px}
+.dk-hint{margin-top:7px;text-align:center;font-size:12.5px;color:#6C6C70}
+.dk-tg{display:block;margin:0 0 10px auto;border:0;background:none;font:400 15px var(--th-font);color:var(--blue);cursor:pointer}
+.ig-h{margin:16px 16px 7px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.2px;color:var(--muted)}
+.ig-h.b{color:var(--blue)}
+.ig{border-radius:14px;background:var(--card);overflow:hidden}
+.ig-f{margin:8px 16px 0;font-size:13px;color:var(--muted)}
+.sw{position:relative;overflow:hidden}
+.sw+.sw .sw-f .ir-m{border-top:.5px solid var(--line)}
+.sw-a{position:absolute;right:0;top:0;bottom:0;width:150px;display:flex}
+.sw-a>*{flex:1;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font:600 12.5px var(--th-font);text-decoration:none;cursor:pointer}
+.sw-a svg{width:20px;height:20px}
+.sw-a .ok{background:#34C759}
+.sw-a .tel{background:#0A84FF}
+.sw-f{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;background:var(--card);transition:transform .3s cubic-bezier(.3,1.25,.5,1);touch-action:pan-y;cursor:pointer}
+.ir-av{width:42px;height:42px;flex:none;border-radius:21px;background:var(--th-fill);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:15px;font-weight:700;color:var(--ink-2)}
+.ir-av img{width:100%;height:100%;object-fit:cover}
+.ir-av svg{width:20px;height:20px}
+.ir-tm{width:46px;flex:none;text-align:center}
+.ir-tm b{display:block;font-size:16px;font-weight:700}
+.ir-tm span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-m{flex:1;min-width:0;padding:11px 0;display:flex;flex-direction:column}
+.ir-m b{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-m span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-m span.w{color:#C46A00}
+.ir-m span.g{color:#248A3D}
+.ir-b{flex:none;height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--th-brand-soft,rgba(10,132,255,.12));color:var(--blue);font:700 14.5px var(--th-font);cursor:pointer}
+.ir-ch{flex:none;font-size:20px;color:#C7C7CC}
 .vfx{display:flex;align-items:center;gap:7px;width:100%;margin:0 0 12px;padding:11px 12px 11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .vfx .vf-k{color:var(--muted);flex:none}
 .vfx b{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3956,6 +4025,172 @@ async function loadCands(){
   try { await loadPeople(); } catch(e){ $('apList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
   renderCands(); refreshUnread();
 }
+
+// ══ iOS YO'NALISHI (2026-12-05, Anas prototipni tasdiqladi: "endi zo'r qilding") ══
+// Bo'limlar — iOS segment boshqaruvi: Yangi | Ishda | Suhbat | Olindi. "E'tibor kerak" (rw) bo'lim emas — qora kapsula
+// (Dynamic Island kabi), "Rad etilganlar" — ro'yxat oxirida havola. Yangi — bittadan katta karta (shisha panel, bitta asosiy
+// tugma, chapga surish — keyingisi), "Ro'yxat" — eski ro'yxat. Ishda / Suhbat — keyingi qadam bo'yicha guruhlangan iOS
+// ro'yxati; qatorni chapga surish — "Keldi" va qo'ng'iroq (iPhone pochtasi kabi).
+const SEG4 = ['new', 'work', 'iv', 'hired'];
+let CD_LIST = (() => { try { return localStorage.getItem('th_cd_list') === '1'; } catch(e){ return false; } })();
+const setCdList = v => { CD_LIST = v; try { localStorage.setItem('th_cd_list', v ? '1' : '0'); } catch(e){} };
+// "Keyingisi" — qaror emas: karta navbat oxiriga o'tadi (sessiya davomida)
+const DK_KEY = 'th_dk_skip';
+const dkSkip = () => { try { return JSON.parse(sessionStorage.getItem(DK_KEY) || '[]'); } catch(e){ return []; } };
+const dkSkipAdd = k => { try { const s = dkSkip().filter(x => x !== k); s.push(k); sessionStorage.setItem(DK_KEY, JSON.stringify(s.slice(-500))); } catch(e){} };
+const DK_BG = { ofitsiant: '#C9D6E8', oshpaz: '#E8D2BF', xostess: '#DCCFEF', barmen: '#EBCBD6', kassir: '#CBE5D4', operator: '#C8E2E6' };
+const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+function deckHtml(list){
+  const sk = dkSkip();
+  const q = list.filter(r => !sk.includes(r.key)).concat(list.filter(r => sk.includes(r.key)).sort((a, b) => sk.indexOf(a.key) - sk.indexOf(b.key)));
+  const r = q[0];
+  if (!r) return '';
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it, key = esc(r.key);
+  const head = w.open ? w.title : (c.desiredPosition || w.title);
+  const exp = expTxt(c.experienceYears, c.experienceMonths);
+  const job = (c.workHistory || []).find(j => j && j.company);
+  const sub = [c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location), job ? job.company : ''].filter(Boolean).join(' · ');
+  const why = (it.scoreWhy || []).filter(x => x.ok === true).slice(0, 3);
+  const real = r.k === 'ap' && !it.offer && !MANAGED;
+  const inst = r.k === 'ap' && it.instant && !MANAGED;
+  const main = r.k !== 'ap' ? '<button class="dk-go" data-dkv="' + key + '">' + esc(t('ios.view')) + '</button>'
+    : inst ? '<button class="dk-go" data-open="' + esc(it.id) + '" data-cand="' + esc(r.cid) + '">' + esc(t('ap.openContact')) + '</button>'
+    : '<button class="dk-go" data-pick="' + esc(it.id) + '">' + esc(t(MANAGED ? 'ap.invite' : 'ap.pick')) + '</button>';
+  const rej = r.k === 'ap'
+    ? '<button class="dk-c" data-rej="' + esc(it.id) + '"' + (real ? ' data-rr="1" data-rv="' + esc(r.vac || '') + '"' : '') + ' aria-label="' + esc(t('ap.reject')) + '">' + X_SVG + '</button>' : '';
+  return '<div class="dk-h"><b>' + esc(t('ios.today')) + '</b><span>' + (q.length > 1 ? esc(t('ios.left', { n: q.length })) + ' · ' : '')
+      + '<button type="button" data-dklist="1">' + esc(t('ios.list')) + '</button></span></div>'
+    + '<div class="dk"><div class="dk-b2"></div><div class="dk-b1"></div>'
+    + '<div class="dk-c0" data-cx="' + key + '" data-dk="' + key + '" role="button">'
+    + '<div class="dk-ph" style="background:' + (DK_BG[c.role] || '#D3DCE6') + '">'
+    + (ph ? '<img src="' + esc(ph) + '" alt="" data-nozoom>' : '<span class="dk-ini">' + w.avatar + '</span>')
+    + '<div class="dk-top">' + (it.video ? '<span class="dk-pill">▶ ' + esc(t('ios.video')) + '</span>' : '<span></span>')
+    + (it.score != null ? '<span class="dk-pill sc">' + esc(t('ms.score', { n: it.score })) + '</span>' : '') + '</div>'
+    + '<div class="dk-gl"><div class="dk-t"><b>' + esc(head) + '</b>' + (exp ? '<span>' + esc(exp) + '</span>' : '') + '</div>'
+    + (sub ? '<div class="dk-s">' + esc(sub) + '</div>' : '')
+    + (why.length ? '<div class="dk-w">' + why.map(x => '<span>✓ ' + esc(x.t) + '</span>').join('') + '</div>' : '')
+    + '<div class="dk-a">' + rej + main + (q.length > 1 ? '<button class="dk-c" data-dknext="' + key + '" aria-label="' + esc(t('ios.next')) + '">' + ARROW_SVG + '</button>' : '') + '</div>'
+    + '<div class="dk-hint">' + esc(t(q.length > 1 ? 'ios.dkHint' : 'ios.dkHint1')) + '</div>'
+    + '</div></div></div></div>';
+}
+
+// Suhbat holati (Suhbatlar kartasi bilan bir xil qoida): [rang, kalit]
+function ivState(r){
+  const it = r.it, iv = it.iv;
+  const at = (iv && iv.at) || it.interviewAt, past = at && new Date(at).getTime() < Date.now();
+  const waiting = iv && ['offered', 'scheduled'].includes(iv.status);
+  return iv && iv.canAnswer ? ['w', 'ivs.ask'] : iv && iv.status === 'confirmed' ? (iv.onWay ? ['g', 'ivs.onway'] : ['g', 'ivs.confirmed'])
+    : waiting && iv.deliverFail ? ['w', 'ivs.fail'] : waiting && iv.escalatedAt ? ['w', 'ivs.esc']
+    : waiting && iv.deliveredAt && !iv.seenAt ? ['b', 'ivs.unseen'] : waiting && iv.seenAt ? ['b', 'ivs.seen']
+    : iv && iv.status === 'scheduled' ? ['b', 'ivs.scheduled'] : iv && iv.status === 'offered' ? ['b', 'ivs.offered']
+    : past ? ['w', 'ivs.past'] : ['g', 'ivs.set'];
+}
+
+// Surib bajariladigan qator: orqada "Keldi" va qo'ng'iroq (yoki Holat), oldida — avatar/vaqt, ism, holat, bitta amal
+function swRow(r, { lead = '', sub = '', tone = '', act = '' } = {}){
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it, key = esc(r.key);
+  const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
+  const canSw = r.k === 'sl' && it.stage !== 'hired';
+  return '<div class="sw' + (canSw ? '' : ' nosw') + '">'
+    + (canSw ? '<div class="sw-a"><button type="button" class="ok" data-scame="' + key + '">' + OK_SVG + '<span>' + esc(t('ios.came')) + '</span></button>'
+      + (tel ? '<a class="tel" href="tel:' + esc(tel) + '" data-stop>' + IC.phone + '<span>' + esc(t('act.call')) + '</span></a>'
+        : '<button type="button" class="tel" data-kst="' + key + '">' + IC.chat + '<span>' + esc(t('st.btn')) + '</span></button>') + '</div>' : '')
+    + '<div class="sw-f" data-cx="' + key + '" role="button">'
+    + (lead || '<span class="ir-av">' + (ph ? '<img src="' + esc(ph) + '" alt="" data-nozoom>' : w.avatar) + '</span>')
+    + '<span class="ir-m"><b>' + esc(w.title) + '</b><span class="' + tone + '">' + sub + '</span></span>'
+    + (act || '<span class="ir-ch">›</span>') + '</div></div>';
+}
+const grpHtml = (title, rows, cls) => rows.length ? '<div class="ig-h ' + (cls || '') + '">' + esc(title) + ' · ' + rows.length + '</div><div class="ig">' + rows.join('') + '</div>' : '';
+
+function workListHtml(list){
+  const inv = [], wait = [];
+  for (const r of list) {
+    const it = r.it, key = esc(r.key);
+    const [line, cls] = rowLine(r, { noRole: true });
+    const sub = esc([r.vac, line].filter(Boolean).join(' · '));
+    const toInvite = r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow);
+    // Guruh sarlavhasi allaqachon "Suhbatga chaqiring" — qatorda faqat vakansiya va qachon ochilgani
+    if (toInvite) inv.push(swRow(r, { sub: esc([r.vac, shortAgo(r.at)].filter(Boolean).join(' · ')), act: '<button type="button" class="ir-b" data-wiv="' + key + '">' + esc(t(it.noShow ? 'nx.ivAgain' : 'ios.inv')) + '</button>' }));
+    else wait.push(swRow(r, { sub, tone: cls === 'is-w' ? 'w' : '' }));
+  }
+  return grpHtml(t('ios.gInv'), inv, 'b') + grpHtml(t('ios.gWait'), wait) + '<div class="ig-f">' + esc(t('ios.swHint')) + '</div>';
+}
+
+function ivListHtml(list){
+  const days = [], by = {};
+  const dk = d => { const x = new Date(d); return x.getFullYear() * 10000 + x.getMonth() * 100 + x.getDate(); };
+  const today = dk(Date.now()), tom = dk(Date.now() + 864e5);
+  for (const r of list) {
+    const it = r.it, iv = it.iv, at = (iv && iv.at) || it.interviewAt;
+    const g = at ? dk(at) : 'tbd';
+    if (!by[g]) { by[g] = { t: g === 'tbd' ? t('ios.tbd') : g === today ? t('ivm.dToday') : g === tom ? t('ivm.dTom') : dShort(at), rows: [] }; days.push(g); }
+    const [tone, k] = ivState(r);
+    const lead = at ? '<span class="ir-tm"><b>' + esc(new Date(at).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })) + '</b><span>'
+      + esc((iv && iv.placeName) || '') + '</span></span>' : '';
+    const act = iv && iv.canAnswer ? '<button type="button" class="ir-b" data-kst="' + esc(r.key) + '">' + esc(t('ios.res')) + '</button>' : '';
+    by[g].rows.push(swRow(r, { lead, sub: esc([r.vac, t(k)].filter(Boolean).join(' · ')), tone: tone === 'w' ? 'w' : tone === 'g' ? 'g' : '', act }));
+  }
+  days.sort((a, b) => a === 'tbd' ? 1 : b === 'tbd' ? -1 : a - b);
+  return days.map(g => grpHtml(by[g].t, by[g].rows, g === today ? 'b' : '')).join('') + '<div class="ig-f">' + esc(t('ios.swHint')) + '</div>';
+}
+
+// Qatorni chapga surish (pointer): 150px ochiladi; vertikal harakat — sahifa aylanadi; ochiq qatorni bosish — yopadi
+function wireSwipe(root){
+  const W = 150;
+  root.querySelectorAll('.sw:not(.nosw)').forEach(sw => {
+    const f = sw.querySelector('.sw-f');
+    let x0 = null, y0 = 0, dx = 0, open = false, moved = false;
+    f.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = open ? -W : 0; moved = false; f.style.transition = 'none'; });
+    f.addEventListener('pointermove', e => {
+      if (x0 == null) return;
+      const ddx = e.clientX - x0, ddy = e.clientY - y0;
+      if (!moved && Math.abs(ddy) > 8 && Math.abs(ddy) > Math.abs(ddx)) { x0 = null; f.style.transition = ''; return; }
+      if (Math.abs(ddx) > 6) moved = true;
+      if (!moved) return;
+      dx = Math.max(-W - 20, Math.min(0, (open ? -W : 0) + ddx));
+      f.style.transform = 'translateX(' + dx + 'px)';
+    });
+    const end = () => {
+      if (x0 == null) return;
+      x0 = null; f.style.transition = '';
+      if (!moved) return;
+      open = dx < -W / 2;
+      f.style.transform = open ? 'translateX(' + (-W) + 'px)' : '';
+      sw.classList.toggle('open', open);
+      if (open) haptic('sel');
+    };
+    f.addEventListener('pointerup', end);
+    f.addEventListener('pointercancel', end);
+    f.addEventListener('click', e => {
+      if (moved || open) {
+        e.stopImmediatePropagation(); e.preventDefault();
+        if (open && !moved) { open = false; f.style.transform = ''; sw.classList.remove('open'); }
+        moved = false;
+      }
+    }, true);
+  });
+}
+// Kartani chapga surish — keyingisi (deck)
+function wireDeck(root){
+  const c0 = root.querySelector('[data-dk]');
+  if (!c0) return;
+  const next = key => { dkSkipAdd(key); haptic('sel'); renderCands(); };
+  let x0 = null, dx = 0, moved = false;
+  c0.addEventListener('pointerdown', e => { if (e.target.closest('.dk-a')) return; x0 = e.clientX; dx = 0; moved = false; c0.style.transition = 'none'; });
+  c0.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 8) moved = true;
+    if (moved) c0.style.transform = 'translateX(' + Math.min(0, dx) + 'px) rotate(' + (Math.min(0, dx) / 40) + 'deg)'; });
+  const end = () => { if (x0 == null) return; x0 = null; c0.style.transition = '';
+    if (dx < -90 && root.querySelector('[data-dknext]')) { c0.style.transform = 'translateX(-130%) rotate(-8deg)'; setTimeout(() => next(c0.dataset.dk), 180); }
+    else c0.style.transform = ''; };
+  c0.addEventListener('pointerup', end); c0.addEventListener('pointercancel', end);
+  c0.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);
+  root.querySelectorAll('.dk-a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+  root.querySelectorAll('[data-dknext]').forEach(b => b.onclick = () => next(b.dataset.dknext));
+  root.querySelectorAll('[data-dkv]').forEach(b => b.onclick = () => { haptic(); showCand(b.dataset.dkv); });
+}
+
 function renderCands(){
   const all = candRows();
   const vacs = [...new Set(all.map(r => r.vac).filter(Boolean))];
@@ -3991,13 +4226,19 @@ function renderCands(){
   }
   groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
   const one = groups.length === 1;
-  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
-    `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
-    + (list.length
+  // iOS: segment boshqaruvi + e'tibor kapsulasi + (rw/arch'da) orqaga sarlavha
+  const segHtml = `<div class="iseg">${SEG4.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('ios.s.' + s))}${cnt[s] ? ` <b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
+    + (cnt.rw && CD_SEG !== 'rw' ? `<button class="att" data-seg="rw"><i></i>${esc(t('ios.att', { n: cnt.rw }))} ›</button>` : '')
+    + (CD_SEG === 'rw' || CD_SEG === 'arch' ? `<div class="ihd"><button data-seg="new">‹ ${esc(t('ios.back'))}</button><b>${esc(t('cd.' + CD_SEG))}</b></div>` : '');
+  const archHtml = cnt.arch && CD_SEG !== 'arch' ? `<button class="archl" data-seg="arch">${esc(t('ios.arch', { n: cnt.arch }))} ›</button>` : '';
+  const iosBody = !list.length ? null : CD_SEG === 'new' && !CD_LIST ? deckHtml(list) : CD_SEG === 'work' ? workListHtml(list) : CD_SEG === 'iv' ? ivListHtml(list) : null;
+  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) + segHtml + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '')
+    + (CD_SEG === 'new' && CD_LIST && list.length > 1 ? `<button class="dk-tg" data-dkdeck="1">${esc(t('ios.deck'))}</button>` : '')
+    + (iosBody != null ? iosBody : list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
       : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : CD_SEG === 'rw' ? 'cd.emptyRw' : 'cd.empty'))}</div>`)
-    + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
+    + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '') + archHtml;
 
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
@@ -4027,6 +4268,18 @@ function renderCands(){
     const r = ROW_BY[b.dataset.khire]; if (!r || !(await askConfirm(t('hire.confirm')))) return;
     b.disabled = true;
     try { await decide(r.it.shortlistId, r.it.candidateId, { state: 'hired' }); loadCands(); }
+    catch(err){ showMsg(err.message); b.disabled = false; } });
+  // iOS: karta-navbat (qaror tugmalari wireApps'dagi bilan bir xil), surib bajariladigan qatorlar, "Keldi"
+  wireApps($('apList'), loadCands);
+  wireDeck($('apList'));
+  wireSwipe($('apList'));
+  $('apList').querySelectorAll('[data-dklist]').forEach(b => b.onclick = () => { haptic('sel'); setCdList(true); renderCands(); });
+  $('apList').querySelectorAll('[data-dkdeck]').forEach(b => b.onclick = () => { haptic('sel'); setCdList(false); renderCands(); window.scrollTo(0, 0); });
+  $('apList').querySelectorAll('[data-scame]').forEach(b => b.onclick = async e => { e.stopPropagation();
+    const r = ROW_BY[b.dataset.scame]; if (!r) return; b.disabled = true;
+    try { await api(`/api/ma/shortlists/${encodeURIComponent(r.it.shortlistId)}/items/${encodeURIComponent(r.it.candidateId)}/came`, { method: 'POST' });
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
+      loadCands(); }
     catch(err){ showMsg(err.message); b.disabled = false; } });
   if (CD_SEG === 'new') drawCandStories(list);
 }

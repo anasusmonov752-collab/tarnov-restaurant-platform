@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=37"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=38"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
@@ -790,6 +790,104 @@ body.vp-lock{overflow:hidden}
 /* ══ LAVOZIM KARTALARI (2026-11-29, Anas: "lavozim kartasini bossa — shu lavozimdagi hamma vakansiya, ichma-ich") ══
    1-qavat: qidiruv, "Sizga mos" (bosmasdan ko'rinadi), lavozimlar to'ri. 2-qavat: lavozim ro'yxati (filtrlar shu yerda).
    3-qavat: vakansiya sahifasi (vp). Telegram "Orqaga" har qavatda bir qadam. */
+/* ── iOS yo'nalishi (2026-12-05) ── */
+.rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px -16px 4px;padding:2px 16px 4px}
+.rail::-webkit-scrollbar{display:none}
+.rl{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 13px 0 6px;border:0;border-radius:20px;background:var(--card);font-family:inherit;color:var(--ink);cursor:pointer;white-space:nowrap}
+.rl-c{position:relative;width:28px;height:28px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.rl-c svg{width:16px;height:16px}
+.rl-c i{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:5px;background:var(--blue);border:2px solid var(--card)}
+.rl b{font-size:14.5px;font-weight:600}
+.rl span:last-child{font-size:14px;color:var(--muted)}
+.rl.on{background:var(--blue);color:#fff}
+.rl.on span:last-child{color:rgba(255,255,255,.8)}
+.rl.on .rl-c{background:rgba(255,255,255,.2) !important}
+.jh2{display:flex;align-items:baseline;justify-content:space-between;margin:20px 4px 10px}
+.jh2 b{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.jh2 button{border:0;background:none;font:400 16px var(--th-font);color:var(--blue);cursor:pointer;padding:0}
+.mcs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x mandatory;scroll-padding-inline:16px}
+.mcs::-webkit-scrollbar{display:none}
+.mc{position:relative;flex:none;width:78%;max-width:300px;height:176px;border-radius:22px;overflow:hidden;scroll-snap-align:start;cursor:pointer}
+.mc-o1,.mc-o2{position:absolute;border-radius:50%}
+.mc-o1{right:-40px;top:-50px;width:190px;height:190px;background:rgba(255,255,255,.12)}
+.mc-o2{right:34px;top:30px;width:84px;height:84px;background:#F5C443;opacity:.9}
+.mc-tp{position:absolute;left:12px;top:12px;height:26px;padding:0 10px;border-radius:13px;display:flex;align-items:center;font-size:12.5px;font-weight:700;color:#fff;background:rgba(255,255,255,.2);border:.5px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.mc-gl{position:absolute;left:8px;right:8px;bottom:8px;border-radius:16px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;color:#fff;
+  background:rgba(255,255,255,.2);border:.5px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){ .mc-gl{background:rgba(0,0,0,.35)} }
+.mc-m{flex:1;min-width:0}
+.mc-m b{display:block;font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-m span{display:block;font-size:14px;opacity:.92}
+.mc-go{flex:none;height:32px;padding:0 16px;border:0;border-radius:16px;background:#fff;color:var(--blue);font:800 15px var(--th-font);cursor:pointer}
+.mc-ok{flex:none;width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.9);color:#248A3D;display:flex;align-items:center;justify-content:center;font-weight:800}
+.jlst{border-radius:16px;background:var(--card);overflow:hidden;margin-bottom:8px}
+.jr{display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;cursor:pointer}
+.jr+.jr .jr-m{border-top:.5px solid var(--line)}
+.jr-ic{width:54px;height:54px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff}
+.jr-ic svg{width:26px;height:26px}
+.jr-ic.top{background:linear-gradient(145deg,#FFD86B,#E3A21A) !important}
+.jr-m{flex:1;min-width:0;padding:11px 0;display:flex;flex-direction:column}
+.jr-m b{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-m b i{font-style:normal}
+.jr-nw{margin-left:6px;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--blue);color:#fff;vertical-align:2px}
+.jr-sv{margin-left:5px;color:#E5484D;font-size:13px}
+.jr-m span{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-m em{font-style:normal;font-size:14px;font-weight:700;color:#248A3D}
+.jr-m em.no{color:var(--muted);font-weight:500}
+.jr-go{flex:none;height:30px;padding:0 16px;border:0;border-radius:15px;background:rgba(118,118,128,.12);color:var(--blue);font:800 15px var(--th-font);cursor:pointer}
+.jr-ok{flex:none;height:30px;padding:0 10px;border-radius:15px;background:rgba(52,199,89,.14);color:#248A3D;font:800 13.5px var(--th-font);display:flex;align-items:center}
+.isl{margin:2px auto 12px;width:max-content;max-width:100%;height:38px;padding:0 14px 0 8px;box-sizing:border-box;border-radius:19px;background:#000;color:#fff;display:flex;align-items:center;gap:8px}
+.isl-i{width:24px;height:24px;border-radius:12px;background:#0A84FF;display:flex;align-items:center;justify-content:center}
+.isl-i svg{width:13px;height:13px}
+.isl b{font-size:14px;font-weight:600}
+.isl em{font-style:normal;font-size:14px;font-weight:700;color:#30D158}
+.lv{border-radius:26px;padding:16px;background:rgba(28,28,30,.94);color:#fff;margin-bottom:8px}
+.lv-h{display:flex;align-items:center;gap:10px}
+.lv-lg{width:40px;height:40px;flex:none;border-radius:10px;background:#fff;color:#0A84FF;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.lv-w{flex:1;min-width:0}
+.lv-w b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-w span{display:block;font-size:13px;color:#98989D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-st{flex:none;font-size:13px;font-weight:700;color:#30D158}
+.lv-big{margin-top:14px;font-size:28px;font-weight:800;letter-spacing:-.7px;line-height:1.15}
+.lv-pg{margin-top:14px;height:6px;border-radius:3px;background:#3A3A3C;overflow:hidden}
+.lv-pg i{display:block;height:100%;border-radius:3px;background:#30D158}
+.lv-pl{margin-top:7px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#8E8E93}
+.lv-pl .d{color:#fff}
+.lv-pl .c{color:#30D158}
+.lv-a{margin-top:14px;display:flex;gap:8px}
+.lv-a button{height:50px;padding:0 12px;border:0;border-radius:25px;font:700 15.5px var(--th-font);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-a [data-op="r"]{flex:1.2;background:#fff;color:#000}
+.lv-p{flex:1.25;background:#fff;color:#000}
+.lv-s{flex:1;background:rgba(255,255,255,.14);color:#fff}
+.lv-a .nob{flex:1;background:rgba(255,69,58,.22);color:#FF6961}
+.lv-a .abk{flex:none;padding:0 14px;background:none !important;color:#98989D !important}
+.lv-c{width:50px;flex:none !important;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+.lv-c svg{width:20px;height:20px}
+.lv-ok{flex:1;height:50px;border-radius:25px;background:rgba(48,209,88,.18);color:#30D158;font-weight:700;display:flex;align-items:center;justify-content:center}
+.lv-sl{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.lv-sl button{height:40px;padding:0 14px;border:0;border-radius:20px;background:rgba(255,255,255,.14);color:#fff;font:600 14.5px var(--th-font);cursor:pointer}
+.lv-hr{display:inline-flex;align-items:center;gap:6px;margin-top:12px;border:0;background:none;color:#8FB4FF;font:600 14px var(--th-font);padding:0;cursor:pointer}
+.lv-hr svg{width:16px;height:16px}
+.ag-h{margin:18px 16px 7px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.2px;color:var(--muted)}
+.al{border-radius:16px;background:var(--card);overflow:hidden}
+.ar{display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer}
+.ar+.ar .ar-m,.ar-x+.ar .ar-m{border-top:.5px solid var(--line)}
+.ar-lg{width:44px;height:44px;flex:none;border-radius:10px;background:#8E8E93;color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ar-lg.b{background:#0A84FF}
+.ar-m{flex:1;min-width:0;padding:11px 0;display:flex;flex-direction:column}
+.ar-m b{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-m span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-m span.ok{color:#248A3D}
+.ar-m span.no{color:#C93A2E}
+.ar-bd{flex:none;min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#FF3B30;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ar-ch{flex:none;font-size:20px;color:#C7C7CC}
+.ar.open .ar-ch{transform:rotate(90deg)}
+.ar-x{padding:0 10px 4px}
+.ar-x .jb.ac{box-shadow:none;background:var(--bg);margin:0 0 8px}
+.ihd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.ihd button{border:0;background:none;font:400 17px var(--th-font);color:var(--blue);padding:4px 0;cursor:pointer}
+.ihd b{font-size:17px;font-weight:700}
+.archl{display:block;margin:16px auto 4px;border:0;background:none;font:400 16px var(--th-font);color:var(--blue);cursor:pointer}
 .jsec2{display:flex;align-items:baseline;justify-content:space-between;margin:16px 4px 8px}
 .jsec2 b{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
 .jsec2 button{border:0;background:none;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:2px 0}
@@ -891,10 +989,10 @@ body.vp-lock{overflow:hidden}
 <!-- Ikonkalar: Lucide (circle-user, briefcase, file-text, message-circle) -->
 <nav class="tabs">
   <span class="lens" id="lens" aria-hidden="true"></span>
-  <button class="tb on" id="tP"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg></span><span data-t="cb.tabP">Profilim</span></button>
-  <button class="tb"    id="tJ"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></span><span data-t="cb.tabJ">Ish o'rinlari</span></button>
+  <button class="tb on" id="tJ"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></span><span data-t="cb.tabJ">Ish o'rinlari</span></button>
   <button class="tb"    id="tA"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span data-t="cb.tabA">Arizalarim</span></button>
   <button class="tb"    id="tM"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><i class="dot" id="dM"></i></span><span data-t="cb.tabM">Xabarlar</span></button>
+  <button class="tb" id="tP"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg></span><span data-t="cb.tabP">Profilim</span></button>
 </nav>
 
 <!-- Ochilgan suhbat: butun ekran, tablar ustidan -->
@@ -2016,27 +2114,26 @@ function jobsHome(){
   const nSaved = JOBS.filter(v => v.saved).length;
   if (nSaved) html += `<button class="jsav" id="jSaved"><i><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></i><span>${esc(t('cb.savedT'))}</span><b>${nSaved}</b></button>`;
   const nNew = k => groups[k].filter(v => v.isNew).length;
-  html += `<div class="jsec2"><b>${esc(t('cb.roles'))}</b></div><div class="rg">` + keys.map(k => {
-    const list = groups[k], nm = list.filter(v => v.match).length, [bg, fg] = RC_TINT[k] || RC_TINT.boshqa;
-    const sal = roleSal(list);
-    return `<button class="rc ${k === myRole ? 'me' : ''}" data-rk="${k}">
-      ${nm ? `<span class="rc-b">${esc(t('cb.fitShort', { n: nm }))}</span>` : ''}
-      <span class="rc-ic" style="background:${bg};color:${fg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></span>
-      <span class="rc-t">${esc(k === 'boshqa' ? t('cb.otherRoles') : t('role.' + k))}</span>
-      <span class="rc-n">${esc(t('cb.nJobs', { n: list.length }))}${nNew(k) ? ` <span class="rc-nw">${esc(t('cb.nNew', { n: nNew(k) }))}</span>` : ''}</span>
-      ${sal ? `<span class="rc-s">${esc(sal)}</span>` : ''}
-      ${k === myRole ? `<span class="rc-me">${esc(t('cb.yourRole'))}</span>` : ''}
-    </button>`;
-  }).join('') + `</div><button class="jall" id="jAll">${esc(t('cb.seeAllN', { n: JOBS.length }))}</button>`;
-  if (top.length) {
-    html += `<div class="jsec2"><b>${esc(t(mos.length ? 'cb.fit2' : 'cb.secNew'))}</b>${mos.length > 3 ? `<button id="jMos">${esc(t('cb.seeAllN', { n: mos.length }))}</button>` : ''}</div>`;
-    html += top.map(([v, i]) => JOB_CARD([v, i], 1)).join('');
+  // 2026-12-05 (iOS yo'nalishi): lavozimlar — dumaloq ikonkalar tasmasi (hikoyalar o'rnida, yon tomonga suriladi)
+  html += `<div class="rail"><button class="rl on" id="jAll"><span class="rl-c" style="background:var(--blue);color:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC.boshqa}</svg></span><b>${esc(t('ios.all'))}</b><span>${JOBS.length}</span></button>` + keys.map(k => {
+    const [bg, fg] = RC_TINT[k] || RC_TINT.boshqa;
+    return `<button class="rl" data-rk="${k}"><span class="rl-c" style="background:${bg};color:${fg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg>${nNew(k) ? '<i></i>' : ''}</span><b>${esc(k === 'boshqa' ? t('cb.otherRoles') : t('role.' + k))}</b><span>${groups[k].length}</span></button>`;
+  }).join('') + '</div>';
+  const top6 = (mos.length ? mos : JOBS.map((v, i) => [v, i]).filter(([v]) => v.top || v.isNew)).slice(0, 6);
+  if (top6.length) {
+    html += `<div class="jh2"><b>${esc(t(mos.length ? 'cb.fit2' : 'ios.pickT'))}</b>${mos.length > 6 ? `<button id="jMos">${esc(t('ios.seeAll'))}</button>` : ''}</div>`;
+    html += `<div class="mcs">${top6.map(mosCard).join('')}</div>`;
   }
+  const fresh = JOBS.map((v, i) => [v, i]).filter(([v]) => v.isNew && !top6.some(([x]) => x === v)).slice(0, 6);
+  const rest = fresh.length ? fresh : JOBS.map((v, i) => [v, i]).filter(([v]) => !top6.some(([x]) => x === v)).slice(0, 6);
+  if (rest.length) html += `<div class="jh2"><b>${esc(t(fresh.length ? 'ios.newJobs' : 'ios.moreJobs'))}</b><button id="jAll2">${esc(t('ios.seeAll'))}</button></div><div class="jlst">${rest.map(jobRow).join('')}</div>`;
   $('jobList').innerHTML = html;
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
   if ($('jMos')) $('jMos').onclick = () => jobsOpen({ mos: true });
   $('jAll').onclick = () => jobsOpen({ all: true });
+  if ($('jAll2')) $('jAll2').onclick = () => jobsOpen({ all: true });
+  wireJobRows($('jobList'));
   if ($('jSaved')) $('jSaved').onclick = () => { haptic(); jobsOpen({ saved: true }); };
   drawStories();
   syncBack();
@@ -2225,14 +2322,15 @@ function drawJobs(){
   // 2026-12-03 (Anas): asosiy mijoz (Tarnov) bloki olib tashlandi — hammasi bir xil. "Avval mos" tartibida server
   // yangilarni tepaga qo'yadi: "Yangi ish o'rinlari" va "Boshqa ish o'rinlari" sarlavhalari (ikkala guruh bo'lsa)
   const grouped = JF.sort === 'fit' && list.some(([v]) => v.isNew) && list.some(([v]) => !v.isNew);
-  let html = '';
+  // iOS: guruh sarlavhasi + oq blok ichida App Store qatorlari
+  const blocks = [];
   list.forEach(([v, i], n) => {
     const prev = n ? list[n - 1][0] : null;
-    if (grouped && v.isNew && (!prev || !prev.isNew)) html += `<div class="jsec">${esc(t('cb.secNew'))}</div>`;
-    if (grouped && !v.isNew && prev && prev.isNew) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
-    html += JOB_CARD([v, i]);
+    if (!n || (grouped && v.isNew !== prev.isNew)) blocks.push({ h: grouped ? t(v.isNew ? 'cb.secNew' : 'cb.secOther') : '', rows: [] });
+    blocks[blocks.length - 1].rows.push(jobRow([v, i]));
   });
-  $('jobList').innerHTML = html;
+  $('jobList').innerHTML = blocks.map(b => (b.h ? `<div class="jsec">${esc(b.h)}</div>` : '') + `<div class="jlst">${b.rows.join('')}</div>`).join('');
+  wireJobRows($('jobList'));
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
 }
 
@@ -2353,16 +2451,104 @@ function drawApps(){
   if (!rows.length) { $('appList').innerHTML = `<div class="msg">${nl2br(t('cb.noApps'))}</div>`; drawSimilar(); return; }
   const act = rows.filter(a => !a.final), done = rows.filter(a => a.final);
   if (!done.length) APP_SEG = 'act';
-  else if (!act.length) APP_SEG = 'done';
-  const list = APP_SEG === 'act' ? act : done;
+  // 2026-12-05 (iOS yo'nalishi): tepada Dynamic Island kapsulasi (eng yaqin suhbat va qancha qoldi), so'ng javob kutayotgan
+  // BITTA ariza — jonli karta (Live Activity: katta vaqt, bosqichlar chizig'i, tugmalar), qolgani — iOS ro'yxati
+  // (qator bosilsa — tafsilot shu yerda ochiladi). Yopilganlar — bitta havola ortida.
+  const ivNext = act.map(a => a.interview).filter(iv => iv && iv.at && iv.status !== 'offered' && new Date(iv.at) > Date.now())
+    .sort((x, y) => new Date(x.at) - new Date(y.at))[0];
+  const hero = act.find(a => a.interview && a.interview.at && a.interview.status !== 'offered' && !a.interview.confirmed && new Date(a.interview.at) > Date.now())
+    || act.find(appNeeds);
+  const others = (APP_SEG === 'act' ? act : done).filter(a => APP_SEG !== 'act' || a !== hero);
   $('appList').innerHTML =
-    (done.length ? `<div class="aseg"><button data-seg="act" class="${APP_SEG === 'act' ? 'on' : ''}">${esc(t('cb.aActive'))} · ${act.length}</button>`
-      + `<button data-seg="done" class="${APP_SEG === 'done' ? 'on' : ''}">${esc(t('cb.aDone'))} · ${done.length}</button></div>` : '')
-    + (list.length ? appGroups(list).map(([k, g]) => (k ? `<div class="ag-h ${k}">${esc(t('cb.ag.' + k))} · ${g.length}</div>` : '')
-        + g.map(a => appCard(a, rows.indexOf(a))).join('')).join('') : `<div class="msg">${esc(t('cb.aNoActive'))}</div>`)
+    (APP_SEG === 'act' && ivNext ? `<div class="isl"><span class="isl-i">${IC_CAL}</span><b>${esc(t('ios.ivAt', { t: hm(ivNext.at) }))}</b>${ivLeft(ivNext.at) ? `<em>${esc(ivLeft(ivNext.at))}</em>` : ''}</div>` : '')
+    + (APP_SEG === 'act' && hero ? liveCard(hero, rows.indexOf(hero)) : '')
+    + (APP_SEG === 'done' ? `<div class="ihd"><button data-seg="act">‹ ${esc(t('cb.aActive'))}</button><b>${esc(t('cb.aDone'))}</b></div>` : '')
+    + (others.length ? `${APP_SEG === 'act' && hero ? `<div class="ag-h">${esc(t('ios.inProg'))} · ${others.length}</div>` : ''}<div class="al">${others.map(a => appRow(a, rows.indexOf(a))).join('')}</div>`
+      : APP_SEG === 'act' && !hero ? `<div class="msg">${esc(t('cb.aNoActive'))}</div>` : '')
+    + (APP_SEG === 'act' && done.length ? `<button class="archl" data-seg="done">${esc(t('ios.closed', { n: done.length }))} ›</button>` : '')
     + '<div id="appSim"></div>';
   wireApps();
   drawSimilar();
+}
+
+
+// ══ iOS YO'NALISHI (2026-12-05, Anas prototipni tasdiqladi) ══
+// Ish qatori — App Store'dagi ilova qatori kabi: rangli ikonka, nom, joy · vaqt, maosh; o'ngda bir bosishli "Ariza"
+// (yuborilgan bo'lsa — "✓ Yuborildi"). Qator bosilsa — vakansiya sahifasi.
+const roleIc = v => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (RC_IC[roleKey(v)] || RC_IC.boshqa) + '</svg>';
+function jobRow([v, i]){
+  const [main, note] = splitT(v.title);
+  const fg = (RC_TINT[roleKey(v)] || RC_TINT.boshqa)[1];
+  const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
+  const sub = [where, jobTime(v)].filter(Boolean).join(' · ');
+  return '<div class="jr" data-vi="' + i + '" role="button">'
+    + '<span class="jr-ic' + (v.top ? ' top' : '') + '" style="background:' + fg + '">' + (v.top ? JC_STAR : roleIc(v)) + '</span>'
+    + '<span class="jr-m"><b>' + esc(main) + (v.isNew ? '<i class="jr-nw">' + esc(t('cb.isNew')) + '</i>' : '') + (v.saved ? '<i class="jr-sv">♥</i>' : '') + '</b>'
+    + (sub || note ? '<span>' + esc(sub || note) + '</span>' : '')
+    + '<em class="' + (v.salaryText ? '' : 'no') + '">' + (salShort(v) || esc(t('cb.noSal'))) + '</em></span>'
+    + (v.applied ? '<span class="jr-ok">✓ ' + esc(t('ios.sent')) + '</span>' : '<button type="button" class="jr-go" data-ap="' + i + '">' + esc(t('ios.apply')) + '</button>')
+    + '</div>';
+}
+// "Sizga mos" — suriladigan katta karta: lavozim rangi, shisha panel, "Ariza"
+function mosCard([v, i]){
+  const [main] = splitT(v.title);
+  const bg = VS_DARK[roleKey(v)] || VS_DARK.boshqa;
+  const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean)[0] || '';
+  return '<div class="mc" data-vi="' + i + '" role="button" style="background:' + bg + '"><i class="mc-o1"></i><i class="mc-o2"></i>'
+    + (v.top ? '<span class="mc-tp">★ ' + esc(t('ios.pick')) + '</span>' : v.isNew ? '<span class="mc-tp">' + esc(t('cb.isNew')) + '</span>' : '')
+    + '<div class="mc-gl"><span class="mc-m"><b>' + esc(main) + (where ? ' · ' + esc(where) : '') + '</b><span>' + (salShort(v) || esc(t('cb.noSal'))) + '</span></span>'
+    + (v.applied ? '<span class="mc-ok">✓</span>' : '<button type="button" class="mc-go" data-ap="' + i + '">' + esc(t('ios.apply')) + '</button>') + '</div></div>';
+}
+function wireJobRows(root){
+  root.querySelectorAll('[data-ap]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic(); const v = JOBS[+b.dataset.ap]; if (v) openApply(v); });
+}
+
+// ── Arizalarim: Dynamic Island kapsulasi, jonli karta (Live Activity), qolgani — iOS ro'yxati ──
+function ivLeft(at){
+  const ms = new Date(at) - Date.now();
+  if (ms <= 0) return '';
+  const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return h >= 48 ? t('ios.inD', { n: Math.round(h / 24) }) : h ? t('ios.inHM', { h, m }) : t('ios.inM', { m });
+}
+const appWho = a => { const v = a.vacancy; return v ? (v.employer || (v.companyOpen ? String(v.place || '').split(' · ')[0] : placeOf(v))) : ''; };
+function liveCard(a, i){
+  const v = a.vacancy || {}, iv = a.interview, who = appWho(a);
+  const n = a.final && a.stage !== 'hired' ? 0 : (P_STEP[a.stage] || 1);
+  const L = ['cb.p.sent', 'cb.p.hr', 'cb.p.iv', 'cb.p.dec'];
+  let big = '', small = '', acts = '';
+  if (iv && iv.at && iv.status !== 'offered') {
+    big = ivWhen(iv.at); big = big.charAt(0).toUpperCase() + big.slice(1);
+    small = [iv.place, iv.address].filter(Boolean).join(' · ');
+    acts = '<div class="lv-a" data-ivrow="' + esc(iv.id) + '">'
+      + (iv.confirmed ? '<span class="lv-ok">✓ ' + esc(t('cb.aIvOk')) + '</span>' : '<button class="lv-p" data-ivid="' + esc(iv.id) + '" data-op="y">' + esc(t('cb.aIvCome')) + '</button>')
+      + '<button class="lv-s" data-ivno="' + esc(iv.id) + '">' + esc(t('ios.other')) + '</button>'
+      + (iv.map ? '<button class="lv-c" data-map="' + esc(iv.map) + '" aria-label="' + esc(t('cb.aIvMap')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></button>' : '')
+      + '</div>';
+  } else if (iv && iv.status === 'offered' && (iv.slots || []).length) {
+    big = t('cb.aIvPick'); small = [iv.place, iv.address].filter(Boolean).join(' · ');
+    acts = '<div class="lv-sl">' + iv.slots.map(s => '<button data-ivid="' + esc(iv.id) + '" data-slot="' + s.i + '">' + esc(ivWhen(s.at)) + '</button>').join('') + '</div>';
+  } else if (a.screen) {
+    big = a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }); small = t('ios.qHint');
+    acts = '<div class="lv-a"><button class="lv-p" data-bot="' + esc(a.id) + '">' + esc(t('cb.aAnswer')) + '</button></div>';
+  }
+  return '<div class="lv">'
+    + '<div class="lv-h"><span class="lv-lg">' + esc((who || v.title || '?').charAt(0).toUpperCase()) + '</span>'
+    + '<span class="lv-w"><b>' + esc([who, v.title].filter(Boolean).join(' · ')) + '</b>' + (small ? '<span>' + esc(small) + '</span>' : '') + '</span>'
+    + '<span class="lv-st">' + esc(t('ios.need')) + '</span></div>'
+    + '<div class="lv-big">' + esc(big) + '</div>'
+    + (n ? '<div class="lv-pg"><i style="width:' + Math.round((n - .5) / 4 * 100) + '%"></i></div><div class="lv-pl">' + L.map((l, k) => '<span class="' + (k + 1 < n ? 'd' : k + 1 === n ? 'c' : '') + '">' + esc(t(l)) + '</span>').join('') + '</div>' : '')
+    + acts
+    + '<button class="lv-hr" data-hr="1">' + IC_CHAT + esc(t('cb.aWriteHr')) + '</button></div>';
+}
+function appRow(a, i){
+  const v = a.vacancy, who = appWho(a);
+  const [tone, line] = appLine(a);
+  const open = APP_OPEN.has(a.id);
+  return '<div class="ar' + (open ? ' open' : '') + '" data-tog="' + esc(a.id) + '" role="button">'
+    + '<span class="ar-lg' + (who && v && v.companyOpen ? ' b' : v && v.employer ? ' b' : '') + '">' + esc(((who || (v && v.title) || '?')).charAt(0).toUpperCase()) + '</span>'
+    + '<span class="ar-m"><b>' + (v ? esc(v.title) : esc(t('cb.vDeleted'))) + '</b><span class="' + tone + '">' + esc([who, line].filter(Boolean).join(' · ')) + '</span></span>'
+    + (a.screen && !a.final ? '<span class="ar-bd">' + (a.screen.left || 1) + '</span>' : '<span class="ar-ch">›</span>')
+    + '</div>' + (open ? '<div class="ar-x">' + appCard(a, i) + '</div>' : '');
 }
 
 // Faol arizalar: avval javob kutayotganlari (sarlavha bilan), keyin qolgani. Ikkala guruh bo'lsagina sarlavhalar.
@@ -2467,7 +2653,7 @@ function wireApps(){
   box.querySelectorAll('[data-tog]').forEach(el => el.onclick = ev => {
     if (ev.target.closest('[data-more]')) return;
     const id = el.dataset.tog, a = APPS.find(x => x.id === id);
-    if (!a || appNeeds(a)) return;
+    if (!a) return;
     haptic(); if (APP_OPEN.has(id)) APP_OPEN.delete(id); else APP_OPEN.add(id);
     drawApps();
   });
@@ -2696,6 +2882,9 @@ function hashTab(){
   // Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
   else if (location.hash === '#apps') { if ($('tA')) pickTab('tA'); }
   else if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) { if ($('tJ')) pickTab('tJ'); }
+  // 2026-12-05: ish birinchi (iOS yo'nalishi); "Profilim" tugmalari — #profile
+  else if (location.hash === '#profile') { if ($('tP')) pickTab('tP'); }
+  else if ($('tJ')) pickTab('tJ');
 }
 // ── Tablar ──
 const TABS = [['tP','app'], ['tJ','vJ'], ['tA','vA'], ['tM','vM']];

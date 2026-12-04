@@ -158,6 +158,18 @@ test('kelmagan nomzod: kontakt ochiq qoladi (ism, rezyume), qayta chaqirish mumk
   assert.equal(await bal(), 5, 'ikkinchi qaytarish yo\'q');
 });
 
+test('Qayta ishlash: kelmagan nomzodni "Mos kelmadi" qilish mumkin (kredit qaytgani o\'zgarmaydi)', async () => {
+  const at = new Date(MON8.getTime() + 5 * H);
+  const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  const after1h = new Date(at.getTime() + H + 60e3);
+  await iv.tick(after1h);
+  await iv.handleCallback({ data: `iv:cn:${v.id}`, chatId: 'c100', now: after1h });
+  assert.equal((await item('k1')).state, 'refunded');
+  await sl.setClientState({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', state: 'not_fit', reason: 'other' });
+  assert.equal((await item('k1')).state, 'not_fit');
+  assert.equal(await bal(), 5);
+});
+
 test('conflict: nomzod "bordim", mijoz "kelmadi" — kredit qaytmaydi', async () => {
   const at = new Date(MON8.getTime() + 5 * H);
   const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });

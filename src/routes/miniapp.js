@@ -821,7 +821,7 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         reason: !it.reason ? ''
           : (I18N.D.uz['reason.' + it.reason] ? I18N.t(lang, 'reason.' + it.reason) : pipeline.reasonLabel(it.reason)),
         interviewAt: it.interviewAt,
-        canAct: ['revealed', 'interview'].includes(it.state),
+        canAct: ['revealed', 'interview'].includes(it.state) || (it.state === 'refunded' && it.reason === 'no_show'),
         iv: open ? (ivBy[r.id + ':' + it.candidateId] || null) : null,
         pl: plBy[r.id + ':' + it.candidateId] || null,
         rel: relBy[it.candidateId] || null,

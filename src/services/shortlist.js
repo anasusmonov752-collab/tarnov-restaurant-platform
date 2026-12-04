@@ -112,8 +112,10 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
   // clientId berilmasa — agentlik belgilayapti (mijoz telefonda aytgan,
   // Mini App'da bosmagan). Ilgari natijani faqat mijoz qo'ya olardi va
   // ko'p tanlov "kontakt ochilgan"da qotib qolardi (2026-10-20 audit).
+  // Suhbatga kelmagan (kredit qaytgan, no_show) — "Qayta ishlash": qayta chaqirish (interview), mos kelmadi, ishga olish
+  // mumkin (2026-12-04); kredit qaytgani o'zgarmaydi
   const filter = { agencyId, id: shortlistId,
-    items: { $elemMatch: { candidateId, state: { $in: allowedFrom } } } };
+    items: { $elemMatch: { candidateId, $or: [{ state: { $in: allowedFrom } }, { state: 'refunded', reason: 'no_show' }] } } };
   if (clientId) filter.clientId = clientId;
   const sl = await Shortlist.findOneAndUpdate(
     filter,

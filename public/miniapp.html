@@ -1063,6 +1063,7 @@ body.vp-lock{overflow:hidden}
 .wk-go.no{background:var(--bg);color:var(--danger);box-shadow:none}
 .wk-go.sec{background:var(--soft-blue);color:var(--blue);box-shadow:none}
 .wk-go svg{flex:none}
+.rw-nf{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--danger);cursor:pointer}
 .rc{display:block;width:100%;padding:15px 16px 14px;border:none;border-radius:18px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .rc:active{transform:scale(.995)}
 .rc-h{display:flex;gap:12px;align-items:center}
@@ -3605,7 +3606,7 @@ let CD_OF = false;
 // CD_ORDER — ekrandagi qaror ro'yxati tartibi: "Suhbatga chaqirish"/"Kerak emas" dan keyin keyingi rezyume ochiladi
 let CD_ORDER = [];
 const ROW_BY = {};
-const CD_SEGS = ['new', 'work', 'iv', 'hired', 'arch'];
+const CD_SEGS = ['new', 'work', 'iv', 'rw', 'hired', 'arch'];
 const hoursAgo = s => (Date.now() - new Date(s).getTime()) / 36e5;
 const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 const dayDiff = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(d); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 864e5); };
@@ -3614,9 +3615,24 @@ const shortAgo = s => { if (!s) return ''; const dd = dayDiff(s); return dd === 
 const dayWord = d => { const dd = dayDiff(d); return dd === 0 ? t('td.dToday') : dd === -1 ? t('td.dTom') : dd === 1 ? t('td.dYest') : dShort(d); };
 // "Suhbatlar" (2026-12-03, Anas: chaqirilganlar uchun alohida bo'lim): faol suhbat taklifi yoki suhbat bosqichi
 // Suhbatga kelmagan (noShow) — Arxiv emas: profil ochiq, qayta chaqirish mumkin (2026-12-04)
+// "Qayta ishlash" (2026-12-04, Anas: "suhbatga kelmagan yoki ko'rmagan nomzodlar uchun alohida bo'lim — qayta chaqirish,
+// yozish"): kelmadi / bora olmayman / taklifga javob bermadi / xabar yetmadi / 3 soatda javobsiz / "bordim" ziddiyati
+const rwWhy = it => {
+  const iv = it.iv;
+  if (iv && iv.status === 'conflict') return 'conflict';
+  if (iv && iv.status === 'declined') return 'declined';
+  if (iv && iv.status === 'expired') return 'expired';
+  if (it.noShow || (iv && iv.status === 'noshow')) return 'noshow';
+  if (iv && IV_LIVE.includes(iv.status) && !iv.confirmed && !iv.canAnswer) {
+    if (iv.deliverFail) return 'fail';
+    if (iv.escalatedAt) return iv.seenAt ? 'noreply' : 'unseen';
+  }
+  return '';
+};
 const slSeg = it => it.stage === 'hired' ? 'hired'
-  : it.noShow ? 'work'
-  : (it.stage === 'not_fit' || it.state === 'no' || it.state === 'refunded') ? 'arch'
+  : it.stage === 'not_fit' ? 'arch'
+  : rwWhy(it) ? 'rw'
+  : (it.state === 'no' || it.state === 'refunded') ? 'arch'
   : (it.stage === 'interview' || (it.iv && IV_LIVE.includes(it.iv.status))) ? 'iv' : 'work';
 const candOf = r => r.k === 'ap' ? r.it.candidate : r.it;
 const photoOf = r => r.k === 'ap'
@@ -3664,7 +3680,7 @@ function rowLine(r, opt = {}){
   if (r.seg === 'arch') return [it.reason || it.stateLabel || '', ''];
   // Agentlik boshqaradigan mijoz: keyingi qadam — suhbat vaqti (HR nomzod bilan kelishadi)
   if (it.state === 'waiting') return [MANAGED ? t('line.hrM') : t('line.hr', { t: agoTxt(it.since) }), MANAGED ? 'is-b' : ''];
-  if (it.noShow) return [t('cd.noShow'), 'is-w'];
+  if (r.seg === 'rw') return [t('rw.' + rwWhy(it)), 'is-w'];
   if (it.iv) return [ivLine(it.iv), it.iv.canAnswer ? 'is-w' : IV_LIVE.includes(it.iv.status) ? 'is-b' : ''];
   if (it.stage === 'contact') return [t('cd.callNow'), 'is-b'];
   return [it.stateLabel || '', ''];
@@ -3696,6 +3712,38 @@ function wkCard(r){
       ${tel ? `<a class="wk-tel" href="tel:${esc(tel)}" data-stop aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}</div>` : ''}
   </div>`;
 }
+// ── "Qayta ishlash" kartasi: nima bo'ldi (rangli), oxirgi taklif sanasi, kontakt qaytgani; harakat — Qayta chaqirish
+// (asosiy), Yozish, Qo'ng'iroq, Mos kelmadi. Ziddiyatda ("bordim" dedi) — avval qo'ng'iroq.
+function rwCard(r){
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it, iv = it.iv, why = rwWhy(it);
+  const sub = [r.vac, expTxt(c.experienceYears, c.experienceMonths)].filter(Boolean).join(' · ');
+  const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
+  const key = esc(r.key);
+  const when = iv && iv.at ? dTime(iv.at) : iv && iv.offeredAt ? dTime(iv.offeredAt) : '';
+  const facts = [when ? `<div class="ivk-r"><span>${esc(t(iv && iv.at ? 'rw.when' : 'rw.sent'))}</span><b>${esc(when)}</b></div>` : '',
+    it.noShow ? `<div class="ivk-r"><span>${esc(t('rw.credit'))}</span><b>${esc(t('rw.refunded'))}</b></div>` : ''].join('');
+  return `<div class="wk ivk rwk" data-cx="${key}" role="button">
+    <div class="wk-h"><span class="wk-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="wk-t"><b>${esc(w.title)}</b><span>${esc(sub)}</span></span></div>
+    <div class="wk-s w">${WK_IC.hr}<span>${esc(t('rw.' + why))}</span></div>
+    ${facts ? `<div class="ivk-b">${facts}</div>` : ''}
+    <div class="wk-a"><button class="wk-go" data-kiv="${key}">${NX_IC.cal}${esc(t('nx.ivAgain'))}</button>
+      ${it.threadId ? `<button class="wk-tel ch" data-wch="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
+      ${tel ? `<a class="wk-tel" href="tel:${esc(tel)}" data-stop aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}</div>
+    <button class="rw-nf" data-knf="${key}">${esc(t('nf.btn'))}</button>
+  </div>`;
+}
+// Mos kelmadi — sabab bilan (NOT_FIT), kartani ochmasdan
+function nfSheet(it, refresh){
+  closeSheet();
+  openSheet(t('nf.why'), `<div class="rj-l">${NOT_FIT.map(k => `<button type="button" class="rj-o" data-nfk="${k}"><i></i><span>${esc(nfLabel(k))}</span></button>`).join('')}</div>`);
+  $('shB').querySelectorAll('[data-nfk]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await decide(it.shortlistId, it.candidateId, { state: 'not_fit', reason: b.dataset.nfk }); closeSheet(); refresh(); }
+    catch(e){ showMsg(e.message); b.disabled = false; }
+  });
+}
+
 // ── "Suhbatlar" kartasi (2026-12-03, Anas: "chaqirilganlar uchun alohida bo'lim — katta kartalar, chaqirilgan sanasi") ──
 // Bosh: rasm, ism, lavozim. O'rtada — suhbat vaqti katta (yoki "Vaqt kelishilmoqda") va holat belgisi, taklif sanasi,
 // manzil. Pastda holatga qarab BITTA asosiy harakat: suhbatdan keyin — "Keldi / Kelmadi"; suhbat bo'lgan — "Ishga oldim";
@@ -3834,6 +3882,7 @@ function renderCands(){
   const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? byScore
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     // Suhbatlar: natija so'ralganlar tepada, keyin eng yaqin suhbat
+    : CD_SEG === 'rw' ? (a, b) => new Date((b.it.iv && (b.it.iv.at || b.it.iv.offeredAt)) || b.at) - new Date((a.it.iv && (a.it.iv.at || a.it.iv.offeredAt)) || a.at)
     : CD_SEG === 'iv' ? (a, b) => ((!!(b.it.iv && b.it.iv.canAnswer)) - (!!(a.it.iv && a.it.iv.canAnswer))) || (ivTime(a) - ivTime(b))
     : (a, b) => new Date(b.at) - new Date(a.at));
 
@@ -3850,8 +3899,8 @@ function renderCands(){
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
-          ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
-      : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : 'cd.empty'))}</div>`)
+          ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
+      : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : CD_SEG === 'rw' ? 'cd.emptyRw' : 'cd.empty'))}</div>`)
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
@@ -3874,6 +3923,8 @@ function renderCands(){
     try { await api('/api/ma/interviews/' + encodeURIComponent(b.dataset.kivo) + '/outcome', { method: 'POST', body: JSON.stringify({ came: !!b.dataset.came }) });
       haptic(); loadCands(); }
     catch(err){ showMsg(err.message); b.disabled = false; } });
+  $('apList').querySelectorAll('[data-knf]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic();
+    const r = ROW_BY[b.dataset.knf]; if (r) nfSheet(r.it, loadCands); });
   $('apList').querySelectorAll('[data-khire]').forEach(b => b.onclick = async e => { e.stopPropagation();
     const r = ROW_BY[b.dataset.khire]; if (!r || !(await askConfirm(t('hire.confirm')))) return;
     b.disabled = true;
@@ -4040,7 +4091,7 @@ function weekHtml(up, tbd){
 function renderToday(){
   const all = candRows();
   const wait = all.filter(r => r.seg === 'new' && !r.of).sort(byScore);   // qo'shimcha nomzodlar — Nomzodlar bo'limida, tugma ortida
-  const sls = all.filter(r => r.k === 'sl' && (r.seg === 'work' || r.seg === 'iv'));
+  const sls = all.filter(r => r.k === 'sl' && (r.seg === 'work' || r.seg === 'iv' || r.seg === 'rw'));
   const ivs = sls.filter(r => r.it.iv && (IV_LIVE.includes(r.it.iv.status) || r.it.iv.canAnswer))
     .sort((a, b) => (b.it.iv.canAnswer - a.it.iv.canAnswer) || (new Date(a.it.iv.at || 0) - new Date(b.it.iv.at || 0)));
   const calls = sls.filter(r => r.it.stage === 'contact' && !r.it.iv);

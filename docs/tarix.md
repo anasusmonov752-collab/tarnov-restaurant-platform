@@ -2526,3 +2526,17 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
   `interview`). `shortlist.refund` — bir element uchun kredit BIR MARTA qaytadi (yana kelmasa — qaytmaydi).
 - Mini App: `noShow` -> "Jarayonda", qator "Suhbatga kelmadi — kontakt balansga qaytdi. Qayta chaqirish mumkin",
   tugma "Qayta suhbatga chaqirish". Bazadagi eski kelmaganlar ham avtomatik qayta ko'rinadi.
+
+## Mini App "Qayta ishlash" bo'limi (2026-12-04)
+
+- Anas: "suhbat belgilangandan keyin kelmagan yoki ko'rmagan nomzodlar uchun alohida bo'lim — qayta chaqirish, yozish;
+  'kelmadi' bosilsa kredit qaytadi, lekin nomzod shu bo'limga tushsin". (Suhbat varaqasi — keyinga qoldirildi.)
+- `rwWhy(it)`: conflict ("bordim" ziddiyati), declined, expired (24 soatda tanlamadi), noshow (kredit qaytgan), faol
+  taklif + `deliverFail` / `escalatedAt` (3 soatda javobsiz: ko'rgan/ochmagan). `slSeg` -> 'rw' (not_fit va ishga
+  olinganlardan keyin). Bo'limlar: Yangi · Jarayonda · Suhbatlar · Qayta ishlash · Ishga olindi · Rad etilganlar.
+- `rwCard`: sabab (sariq), suhbat/taklif sanasi, "Kontakt — balansga qaytdi"; [Qayta chaqirish] (ivSheet), yozish,
+  qo'ng'iroq, "Mos kelmadi" (`nfSheet` — NOT_FIT sabablari).
+- Server: `shortlist.setClientState` — `refunded`+`no_show` elementdan ham (qayta chaqirish / mos kelmadi / ishga
+  olish), Mini App `canAct` ham. Kredit qaytgani o'zgarmaydi.
+- Shu kuni: Telegram TarnovHR akkaunti "SINOV Chaykhana Navruz", "Sinov 2" mijozlaridan va hh nomzodi
+  (Хайитова Самира) yozuvidan uzildi — Anas nomzod sahifalarini yangi odam sifatida ko'rib chiqadi.

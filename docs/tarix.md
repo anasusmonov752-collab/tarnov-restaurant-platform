@@ -2491,3 +2491,11 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - Taklif oynasi: "Qaysi filialda?" — filial tugmalari (oxirgisi eslab qolinadi) yoki "Boshqa manzil" (eskicha matn).
   `interviews.offer({place})` -> `Interview.placeName/geo`; `pin()` — `tg.sendVenue` taklifdan keyin (fixed va pick),
   24 soat va 2 soat eslatmalaridan keyin. Pin bor bo'lsa matndagi qidiruv havolasi chiqmaydi. Test: `test/ivplace.test.js`.
+
+## Suhbat takliflari hisoboti (2026-12-04)
+
+- Anas: "suhbatga chaqirganlarimdan faqat 2 tasi tasdiqladi — qolgani ko'rmaganmi?". Telegram botga "o'qildi" bermaydi;
+  agentlik panelida oddiy mijoz (Tarnov) suhbatlari umuman ko'rinmasdi (faqat agentlik boshqaradigan mijozlar — `/ext/leads`).
+- `GET /api/agency/interviews?days=14` (faqat o'qiydi): har taklif — mijoz, nomzod, telefon, holat (offered = vaqtlar
+  yuborildi, tanlamagan; scheduled = aniq vaqt, tasdiqlamagan; confirmed), eslatma ketganmi, botni bloklaganmi, oxirgi
+  faollik (`Event` + BotMessage 'in') va `activeAfterOffer` — taklifdan keyin botda biror narsa qilganmi.

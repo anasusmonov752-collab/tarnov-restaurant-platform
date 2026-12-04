@@ -183,6 +183,47 @@ async function tgContacts(agencyId, ids) {
   return out;
 }
 
+// ── Suhbat takliflari hisoboti (2026-12-04, Anas: "faqat 2 tasi tasdiqladi — qolgani xabarni ko'rmaganmi?") ──
+// Telegram botga "o'qildi" belgisini bermaydi. Eng yaqin signal: nomzod taklifdan KEYIN botda biror narsa qildimi
+// (hodisa — track.Event, yoki botga yozdi — BotMessage 'in'). Faqat o'qiydi. ?days=14 (≤60)
+router.get('/interviews', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const Interview = require('../models/Interview');
+  const Event = require('../models/Event');
+  const BotMessage = require('../models/BotMessage');
+  const days = Math.max(1, Math.min(+req.query.days || 14, 60));
+  const ivs = await Interview.find({ agencyId, createdAt: { $gte: new Date(Date.now() - days * 864e5) } })
+    .sort({ createdAt: -1 }).limit(400).lean();
+  const [cls, cds] = await Promise.all([
+    Client.find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.clientId))] } }, 'id name').lean(),
+    Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(ivs.map(x => x.candidateId))] } },
+      'id fullName phone tgChatId tgState lang').lean()
+  ]);
+  const C = Object.fromEntries(cls.map(x => [x.id, x])), K = Object.fromEntries(cds.map(x => [x.id, x]));
+  const chats = cds.map(c => String(c.tgChatId || '')).filter(Boolean);
+  const [evs, msgs] = await Promise.all([
+    Event.aggregate([{ $match: { agencyId, tgUserId: { $in: chats } } }, { $group: { _id: '$tgUserId', at: { $max: '$at' } } }]),
+    BotMessage.aggregate([{ $match: { restaurantId: agencyId, direction: 'in', candidateId: { $in: cds.map(c => c.id) } } },
+      { $group: { _id: '$candidateId', at: { $max: '$createdAt' } } }])
+  ]);
+  const evAt = Object.fromEntries(evs.map(x => [x._id, x.at])), msgAt = Object.fromEntries(msgs.map(x => [x._id, x.at]));
+  const rows = ivs.map(iv => {
+    const k = K[iv.candidateId] || {};
+    const last = [evAt[String(k.tgChatId || '')], msgAt[k.id]].filter(Boolean).map(d => new Date(d)).sort((a, b) => b - a)[0] || null;
+    const sent = iv.offeredAt || iv.createdAt;
+    return {
+      id: iv.id, client: (C[iv.clientId] || {}).name || '', candidate: k.fullName || '', phone: k.phone || '',
+      status: iv.status, mode: iv.mode, slots: (iv.slots || []).length, at: iv.at, offeredAt: sent,
+      remindedAt: iv.offerRemindAt || iv.r24At || null, confirmedAt: iv.confirmedAt || null, candSaid: iv.candSaid || '',
+      bot: !!(k.tgChatId && !['blocked', 'stopped'].includes(k.tgState)), tgState: k.tgState || '',
+      lastActiveAt: last, activeAfterOffer: !!(last && sent && last > new Date(sent))
+    };
+  });
+  const counts = {};
+  rows.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  res.json({ days, total: rows.length, counts, rows });
+}));
+
 router.get('/analytics', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const days = [1, 7, 30, 90].includes(+req.query.days) ? +req.query.days : 7;

@@ -1276,8 +1276,15 @@ router.get('/vacancies/:id/applications', clientGuard, asyncHandler(async (req, 
 // Vakansiya bo'yicha guruhlash frontend'da; bu yerda vakansiya nomi beriladi.
 router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const agencyId = req.client.agencyId;
-  const apps = await Application.find(Object.assign({ agencyId, clientId: req.client.id }, visibleApps(req.client)))
-    .sort({ createdAt: -1 }).limit(200).lean();
+  // 2026-12-04 (Anas: "Tarnovga ariza topshirganlarning hammasi ko'rinyaptimi?"): limit 200 edi — Tarnovda 280+ ariza,
+  // 80 tasi (68 tasi hal qilinmagan) Mini App'da umuman ko'rinmasdi. Endi: hal qilinmaganlar HAMMASI, hal qilinganlar
+  // (tanlangan / rad etilgan) — oxirgi 400 tasi (Arxiv uchun yetarli, ro'yxat og'irlashmaydi)
+  const baseQ = Object.assign({ agencyId, clientId: req.client.id }, visibleApps(req.client));
+  const [openApps, doneApps] = await Promise.all([
+    Application.find(Object.assign({}, baseQ, { state: { $nin: ['shortlisted', 'rejected'] } })).sort({ createdAt: -1 }).limit(2000).lean(),
+    Application.find(Object.assign({}, baseQ, { state: { $in: ['shortlisted', 'rejected'] } })).sort({ createdAt: -1 }).limit(400).lean()
+  ]);
+  const apps = openApps.concat(doneApps).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   const vids = [...new Set(apps.map(a => a.vacancyId))];
   const vs = vids.length ? await Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift').lean() : [];
   const vBy = Object.fromEntries(vs.map(v => [v.id, v]));
@@ -1354,6 +1361,9 @@ async function appsView(agencyId, clientId, apps, lang = 'uz') {
       state: a.state === 'new' ? 'seen' : a.state,
       withdrawn: a.state === 'rejected' && a.reason === 'withdrawn',   // nomzod o'zi qaytarib olgan
       vacClosed: a.state === 'rejected' && a.reason === 'vac_closed', // vakansiya yopilgani uchun yakunlangan
+      // Mijoz tanlagan rad sababi (appLife.RJ_KEYS) — "Rad etilganlar" ro'yxatida ko'rinadi
+      rejReason: a.state === 'rejected' && require('../services/appLife').RJ_KEYS.includes(a.reason) ? a.reason : '',
+      rejectedAt: a.state === 'rejected' ? (a.decidedAt || null) : null,
       isNew: a.state === 'new',            // shu ochilishda birinchi marta ko'rildi
       message: a.message,
       createdAt: a.createdAt,

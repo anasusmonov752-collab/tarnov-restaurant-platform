@@ -307,7 +307,7 @@ function drawList(){
       <td class="best" data-label="">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
       <td class="r"><b>${b && b.score != null ? b.score : '—'}</b></td>
       <td class="r hide-m">${p.open.length || p.apps.length || '—'}</td>
-      <td class="hide-m">${q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)}</span>` : esc(p.last ? whenTx(p.last) : '—')}</td></tr>`; }).join('')}
+      <td class="hide-m">${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)}</span>` : esc(p.last ? whenTx(p.last) : '—')}</td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty">${TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`}`;
   const L = $('list');
   L.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; ROLE = ''; drawList(); });
@@ -337,6 +337,7 @@ function drawFocus(){
     return w.some(x => x[0] === '✗') ? `<em class="n">${bad}</em>` : w.some(x => x[0] === '✓') ? '<em class="y">mos</em>' : ''; };
   const startW = find('chiqa oladi'), roadW = find('Yo\'l');
   const flags = [
+    q.ivAsk ? `<span class="fl hot">Suhbat taklifiga javob bermadi${q.ivAsk.client ? ' — ' + esc(q.ivAsk.client) : ''} · ${q.ivAsk.fail ? 'xabar yetmagan' : q.ivAsk.seen ? 'ko\'rgan' : 'ochmagan'}</span>` : '',
     q.callMe ? '<span class="fl hot">Botda «Hozir gaplasha olaman» bosdi</span>' : '',
     c.phoneVerifiedAt ? '<span class="fl ok">Telefon tasdiqlangan</span>' : '',
     bot(c) ? '<span class="fl ok">Botda</span>' : '<span class="fl bad">Botda yo\'q — xabar bormaydi</span>',

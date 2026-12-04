@@ -2499,3 +2499,18 @@ Anas: "kanalda aniq yozilgan bo'lsin: nomi, talablari, ish vaqti, grafigi, maosh
 - `GET /api/agency/interviews?days=14` (faqat o'qiydi): har taklif — mijoz, nomzod, telefon, holat (offered = vaqtlar
   yuborildi, tanlamagan; scheduled = aniq vaqt, tasdiqlamagan; confirmed), eslatma ketganmi, botni bloklaganmi, oxirgi
   faollik (`Event` + BotMessage 'in') va `activeAfterOffer` — taklifdan keyin botda biror narsa qilganmi.
+
+## Taklif "ko'rdi" belgisi, javobsizlarga qo'ng'iroq, Mini App'da hamma arizalar, "Rad etilganlar" (2026-12-04)
+
+- Anas: "faqat 2 tasi tasdiqladi — ko'rmaganmi?"; "Tarnovga ariza topshirganlarning hammasi ko'rinyaptimi?"; "rad
+  etilganlar ro'yxati mijoz akkauntida bo'lsin".
+- O'lchov: Tarnovda 280+ ariza, Mini App `GET /api/ma/applications` `.limit(200)` — 80 tasi (68 tasi hal qilinmagan)
+  ko'rinmasdi; qaytarib olganlar atigi 2 ta. Endi hal qilinmaganlar hammasi (2000 gacha) + hal qilinganlar oxirgi 400.
+- Taklif: birinchi xabar qisqa `ivx.kTeaser` + [📅 Taklifni ko'rish] (`iv:v:`) — bosilganda `seenAt`, to'liq taklif
+  (`fullView`: vaqtlar / aniq vaqt ✅❌ / tasdiqlangan + Yo'ldaman) va xarita pini. Xabar chat tepasiga qadaladi
+  (`pinChatMessage`). Yetmasa (`deliverFail`) — jamoaga darhol. `agencySchedule` (HR telefonda kelishgan) — `direct`,
+  to'liq xabar darhol.
+- `tick` 0-qadam: 3 soatda javob yo'q (`ESC_AFTER`) — `escalatedAt`, jamoaga "ko'rgan / ochmagan" bilan va telefon;
+  `callQueue.build` — `ivAsk` qatori navbat boshida (shundan keyin qo'ng'iroq qilinmaguncha); /arizalar.html belgisi.
+- Mini App "Suhbatlar" kartasi holati: Ochmagan / Ko'rdi, javob yo'q / Xabar yetmadi / Qo'ng'iroq qilamiz.
+- "Arxiv" -> "Rad etilganlar"; qatorda sabab (`rj.l.*`) va sana (`appsView.rejReason/rejectedAt`).

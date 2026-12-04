@@ -63,9 +63,16 @@ test('bo\'sh vaqtlar: 3 kun, kuniga 4 tagacha, oraliq ichida, yakshanba yo\'q, b
 test('taklif -> nomzod vaqt tanlaydi -> tanlovda "suhbat", mijozga xabar', async () => {
   const v = await offerPick();
   assert.equal(v.status, 'offered');
+  // Birinchi xabar qisqa (2026-12-04): faqat "Ko'rish" — bosilganda to'liq taklif va ko'rdi vaqti
   const m = sent.find(x => x.chat === 'k200');
-  assert.ok(m && /Rayhon/.test(m.text) && /Chilonzor 9/.test(m.text));
-  const pick = btns(m).find(b => /^iv:p:/.test(b.callback_data));
+  assert.ok(m && /Rayhon/.test(m.text));
+  const open = btns(m).find(b => /^iv:v:/.test(b.callback_data));
+  assert.ok(open, 'Ko\'rish tugmasi');
+  assert.equal((await M.Interview.findOne({ id: v.id }).lean()).seenAt, null);
+  const view = await iv.handleCallback({ data: open.callback_data, chatId: 'k200', now: MON8 });
+  assert.ok(/Chilonzor 9/.test(view.edit));
+  assert.ok((await M.Interview.findOne({ id: v.id }).lean()).seenAt, 'ko\'rdi vaqti yozildi');
+  const pick = view.keyboard.flat().find(b => /^iv:p:/.test(b.callback_data));
   sent = [];
   const r = await iv.handleCallback({ data: pick.callback_data, chatId: 'k200', now: MON8 });
   assert.equal(r.ok, true);
@@ -181,7 +188,8 @@ test('mijoz aniq soatlarni o\'zi belgilaydi: o\'tganlar, takror va band vaqt chi
   const doc = await M.Interview.findOne({ id: v.id }).lean();
   assert.deepEqual(doc.slots.map(d => new Date(d).getTime()), [t12.getTime(), t15.getTime()]);
   const m = sent.find(x => x.chat === 'k200');
-  assert.equal(btns(m).filter(b => /^iv:p:/.test(b.callback_data)).length, 2);
+  const view = await iv.handleCallback({ data: btns(m).find(b => /^iv:v:/.test(b.callback_data)).callback_data, chatId: 'k200', now: MON8 });
+  assert.equal(view.keyboard.flat().filter(b => /^iv:p:/.test(b.callback_data)).length, 2);
   // Hammasi o'tib ketgan — tushunarli xato, oldingi taklif buzilmaydi
   await assert.rejects(iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', now: MON8, slots: [past.toISOString()] }),
     /o'tib ketgan yoki band/);

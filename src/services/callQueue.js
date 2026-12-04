@@ -67,6 +67,23 @@ async function build(agencyId, now = new Date()) {
   const rows = {};
   const row = c => rows[c.id] || (rows[c.id] = { cand: c, apps: [], anketa: false, since: null });
   for (const c of anks) { if (touched.has(c.id)) continue; const r = row(c); r.anketa = true; r.since = c.createdAt; }
+  // Suhbat taklifiga 3 soatda javob bermagan (interviews.tick eskalatsiyasi) — shundan keyin qo'ng'iroq qilinmagan bo'lsa
+  const Interview = require('../models/Interview');
+  const ivs = await Interview.find({ agencyId, status: { $in: ['offered', 'scheduled'] }, escalatedAt: { $ne: null }, confirmedAt: null,
+    $or: [{ at: null }, { at: { $gt: now } }] }, 'candidateId clientId at seenAt deliverFail escalatedAt').lean();
+  if (ivs.length) {
+    const need = ivs.map(x => x.candidateId).filter(id => !cBy[id]);
+    if (need.length) (await Candidate.find({ restaurantId: agencyId, id: { $in: need }, isTest: { $ne: true } }, FIELDS).lean()).forEach(c => { cBy[c.id] = c; });
+    const ivCl = Object.fromEntries((await Client.find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.clientId))] } }, 'id name isTest').lean()).map(k => [k.id, k]));
+    for (const x of ivs) {
+      const c = cBy[x.candidateId], k = ivCl[x.clientId];
+      if (!c || (k && k.isTest)) continue;
+      if (c.callLastAt && new Date(c.callLastAt) > new Date(x.escalatedAt)) continue;   // qo'ng'iroq qilingan
+      const r = row(c);
+      r.ivAsk = { client: (k && k.name) || '', at: x.at || null, seen: !!x.seenAt, fail: !!x.deliverFail };
+      if (!r.since || new Date(x.escalatedAt) < new Date(r.since)) r.since = x.escalatedAt;
+    }
+  }
   for (const a of apps) {
     const c = cBy[a.candidateId];
     const v = vBy[a.vacancyId];
@@ -94,7 +111,7 @@ async function build(agencyId, now = new Date()) {
   }
   // Tartib: bugun kelganlar (24 soat va'dasi hali bajarilishi mumkin) -> qayta qo'ng'iroq
   // vaqti kelganlar -> kechikkanlar. Har guruh ichida yangilari oldin (ish qidirayotgan bo'lishi ehtimoli katta).
-  const rank = r => (r.callMe ? -1 : !r.late ? 0 : r.retry ? 1 : 2);
+  const rank = r => (r.ivAsk ? -2 : r.callMe ? -1 : !r.late ? 0 : r.retry ? 1 : 2);
   out.due.sort((a, b) => rank(a) - rank(b) || a.waitingMs - b.waitingMs);
   out.later.sort((a, b) => new Date(a.cand.callNextAt) - new Date(b.cand.callNextAt));
   out.unreachable.sort((a, b) => new Date(b.cand.callLastAt) - new Date(a.cand.callLastAt));

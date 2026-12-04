@@ -3650,7 +3650,9 @@ const placeShort = s => String(s || '').replace(/^\s*(toshkent|tashkent|ташк
 function rowLine(r, opt = {}){
   const c = candOf(r), it = r.it;
   if (r.k === 'ap') {
-    if (r.seg === 'arch') return [t(it.withdrawn ? 'ap.withdrawn' : it.vacClosed ? 'al.vacClosed' : 'ap.rejected'), ''];
+    // Rad etilganlar: sabab (mijoz tanlagani — rj.l.*) va sana; nomzod qaytarib olgan / vakansiya yopilgan — o'z yozuvi
+    if (r.seg === 'arch') return [it.withdrawn ? t('ap.withdrawn') : it.vacClosed ? t('al.vacClosed')
+      : [t('ap.rejected'), it.rejReason ? t('rj.l.' + it.rejReason) : '', it.rejectedAt ? dShort(it.rejectedAt) : ''].filter(Boolean).join(' · '), ''];
     const h = hoursAgo(it.createdAt);
     if (h >= 36 && !it.offer) return [t('cd.waitD', { n: Math.floor(h / 24) }), 'is-w'];
     const pl = placeShort(c.location);
@@ -3701,7 +3703,11 @@ function ivCard(r){
   const sub = [r.vac, expTxt(c.experienceYears, c.experienceMonths)].filter(Boolean).join(' · ');
   const at = (iv && iv.at) || it.interviewAt;
   const past = at && new Date(at).getTime() < Date.now();
+  // Javob kutilayotgan taklif (2026-12-04): yetmadi / ochmagan / ko'rdi / javobsiz — TalentHub qo'ng'iroq qilmoqda
+  const waiting = iv && ['offered', 'scheduled'].includes(iv.status);
   const st = iv && iv.canAnswer ? ['w', 'ivs.ask'] : iv && iv.status === 'confirmed' ? (iv.onWay ? ['g', 'ivs.onway'] : ['g', 'ivs.confirmed'])
+    : waiting && iv.deliverFail ? ['w', 'ivs.fail'] : waiting && iv.escalatedAt ? ['w', 'ivs.esc']
+    : waiting && iv.deliveredAt && !iv.seenAt ? ['b', 'ivs.unseen'] : waiting && iv.seenAt ? ['b', 'ivs.seen']
     : iv && iv.status === 'scheduled' ? ['b', 'ivs.scheduled'] : iv && iv.status === 'offered' ? ['b', 'ivs.offered']
     : past ? ['w', 'ivs.past'] : ['g', 'ivs.set'];
   const sent = (iv && iv.offeredAt) || it.ivAskedAt;

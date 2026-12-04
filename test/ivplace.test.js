@@ -41,19 +41,39 @@ test('filial tanlangan taklif: manzil filialdan, Interview.geo saqlanadi, nomzod
   assert.equal(doc.address, 'Sebzor ko\'chasi, 12');
   assert.equal(doc.placeName, 'Sebzor');
   assert.deepEqual([doc.geo.lat, doc.geo.lng], [41.3247, 69.2318]);
+  // Pin — nomzod "Ko'rish" bosganda (to'liq taklif bilan)
+  assert.equal(venues.length, 0);
+  const view = await iv.handleCallback({ data: `iv:v:${doc.id}`, chatId: 'k200', now: MON8 });
   assert.equal(venues.length, 1);
   assert.equal(venues[0].chat, 'k200');
   assert.equal(venues[0].title, 'Tarnov — Sebzor');
-  const msg = sent.find(x => x.chat === 'k200');
-  assert.ok(msg && !/yandex\.uz\/maps/.test(msg.text), 'pin bor — matnda qidiruv havolasi takrorlanmaydi');
+  assert.ok(view.edit && !/yandex\.uz\/maps/.test(view.edit), 'pin bor — matnda qidiruv havolasi takrorlanmaydi');
 });
 
 test('filialsiz (eski manzil matni): pin yo\'q, matnda xarita havolasi qoladi', async () => {
   sent = []; venues = [];
   const at = new Date(MON8.getTime() + 28 * H);
   await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k2', mode: 'fixed', at, address: 'Chorsu bozori yonida', now: MON8 });
+  const doc = await M.Interview.findOne({ candidateId: 'k2' }).lean();
+  const view = await iv.handleCallback({ data: `iv:v:${doc.id}`, chatId: 'k300', now: MON8 });
   assert.equal(venues.length, 0);
-  assert.match(sent.find(x => x.chat === 'k300').text, /yandex\.uz\/maps/);
+  assert.match(view.edit, /yandex\.uz\/maps/);
+});
+
+test('3 soatda javob yo\'q — jamoaga bir marta xabar (ko\'rdi/ko\'rmadi bilan), qo\'ng\'iroq navbatining boshida', async () => {
+  await M.Restaurant.create({ id: A, name: 'TH', adminEmail: 'a@pl.uz', adminPassword: 'x'.repeat(10), telegram: { adminChatId: 'adm' } });
+  sent = [];
+  const t3 = new Date(MON8.getTime() + 3 * H + 60e3);
+  const r = await iv.tick(t3);
+  assert.equal(r.escalated, 2);
+  assert.equal((await iv.tick(t3)).escalated, 0, 'takror yo\'q');
+  const alerts = sent.filter(x => x.chat === 'adm' && /3 soatdan beri javob bermadi/.test(x.text));
+  assert.equal(alerts.length, 2);
+  assert.ok(alerts.some(x => /xabarni ko'rgan/.test(x.text)), 'k1, k2 — ikkalasi ham "Ko\'rish" bosgan');
+  const q = await require('../src/services/callQueue').build(A, t3);
+  const row = q.due.find(x => x.cand.id === 'k1');
+  assert.ok(row && row.ivAsk && row.ivAsk.seen);
+  assert.equal(q.due[0].ivAsk ? 1 : 0, 1, 'navbat boshida');
 });
 
 test('xarita havolasi -> koordinata (Google, Yandex, oddiy matn; O\'zbekistondan tashqari — yo\'q)', () => {

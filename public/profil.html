@@ -915,6 +915,44 @@ body.vp-lock{overflow:hidden}
 .vs-pr b{display:block;font-size:26px;font-weight:var(--th-fw-h);letter-spacing:calc(-.5px * var(--th-lsk));line-height:1.15}
 .vs-pr span{display:block;font-size:14.5px;opacity:.75;margin-top:4px;line-height:1.4}
 .jall{display:block;width:100%;margin:12px 0 4px;border:0;background:none;color:var(--blue);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
+
+/* ══ iOS ko'rinishi — FAQAT dizayn (2026-12-05): shisha sarlavha va oynalar, yumshoq kartalar ══ */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .lt{position:sticky;top:0;z-index:30;background:rgba(242,242,247,.72);background:color-mix(in srgb,var(--bg) 72%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+  .sh{background:rgba(255,255,255,.86);background:color-mix(in srgb,var(--card) 86%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 40px rgba(0,0,0,.12)}
+}
+.sheet{background:rgba(0,0,0,.28)}
+
+/* Ish kartalari: soya bilan ko'tarilgan oq karta; "Yangi" — faqat belgi (ramka/fon yo'q) */
+#jobList .jc2{border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+#jobList .jc2.nw{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);background:var(--card)}
+#jobList .nwb{background:rgba(10,132,255,.12);color:var(--blue);border-radius:7px}
+/* TOP — "titan" karta (Apple Card / Wallet kabi): to'q fon, burchakdan yumshoq oltin nur, oltin yulduz.
+   Bir xil o'lcham, faqat material farq qiladi — ko'zni tortadi, lekin qolganlarini bosmaydi */
+#jobList .jc2.top{position:relative;overflow:hidden;background:#1C1C1E;color:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.1),0 10px 28px rgba(0,0,0,.22),inset 0 .5px 0 rgba(255,255,255,.14)}
+#jobList .jc2.top::before{content:'';position:absolute;right:-70px;top:-90px;width:240px;height:240px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,200,60,.30),rgba(255,200,60,.08) 60%,rgba(255,200,60,0))}
+#jobList .jc2.top>*{position:relative}
+#jobList .jc2.top .jc2-ic{background:rgba(255,214,10,.16) !important;color:#FFD60A !important}
+#jobList .jc2.top .jc2-ti{color:#fff}
+#jobList .jc2.top .tpb{background:rgba(255,214,10,.16);border:0;color:#FFD60A;letter-spacing:.3px}
+#jobList .jc2.top .jc2-wh,#jobList .jc2.top .jc2-tm,#jobList .jc2.top .jc2-sl small{color:rgba(235,235,245,.62)}
+#jobList .jc2.top .jc2-sl{color:#fff}
+#jobList .jc2.top .jc2-why{color:#30D158}
+#jobList .jc2.top .jc2-ch span{background:rgba(255,255,255,.12);color:#fff}
+#jobList .jc2.top .jc2-ch span.ok{background:rgba(48,209,88,.18);color:#30D158}
+#jobList .jc2.top .jc2-ar{color:rgba(255,255,255,.35)}
+/* Lavozim kartalari — yumshoq soya */
+#jobList .rc{border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+/* Vakansiya sahifasi: pastki tugma paneli — shisha */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .vp-f{background:rgba(255,255,255,.78);background:color-mix(in srgb,var(--card) 78%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+}
 </style>
 </head>
 <body>

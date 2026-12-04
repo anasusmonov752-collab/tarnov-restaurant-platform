@@ -1779,6 +1779,20 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cs-s{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.18)}
 .cs-v{font-size:13px;opacity:.75;margin-top:6px}
 #cdStories{margin:4px 0 2px}
+
+/* ══ iOS ko'rinishi — FAQAT dizayn (2026-12-05): shisha sarlavha va oynalar, yumshoq kartalar ══ */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .lt{position:sticky;top:0;z-index:30;background:rgba(242,242,247,.72);background:color-mix(in srgb,var(--bg) 72%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+  .sh{background:rgba(255,255,255,.86);background:color-mix(in srgb,var(--card) 86%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 40px rgba(0,0,0,.12)}
+}
+.sheet{background:rgba(0,0,0,.28)}
+
+/* Kartalar — yumshoq soya, kattaroq radius */
+#apList .wk,#apList .bx,#apList .ig{border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+.lt{padding-bottom:10px}
 </style>
 </head>
 <body>

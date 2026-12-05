@@ -151,6 +151,7 @@ tbody tr:hover td{background:#FAFBFD}
 .nm small,.best small,.sub{color:var(--mute);font-size:12.5px;display:block}
 .r{text-align:right}
 .late{color:var(--warn);font-weight:600}
+td.dt{white-space:nowrap}td.dt b{display:block;font-weight:600}td.dt .hot{display:block;font-size:12.5px}
 .hot{color:var(--acc);font-weight:600}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
 @media(max-width:1200px){ .today span:nth-child(2){display:none} .focus{grid-template-columns:minmax(0,1fr) 360px} .dos{padding:22px 22px 40px} }
@@ -199,7 +200,7 @@ const WHY = [['unfit', 'Talabga mos emas'], ['exp', 'Tajriba yetmaydi'], ['decli
 const WHY_KEY = { unfit: 'al.rUnfit', exp: 'al.rExp', declined: 'al.rDeclined', filled: 'al.rFilled' };
 const H = 36e5, DAY = 24 * H;
 
-let P = [], STATS = {}, MODE = 'focus', TAB = 'due', ROLE = '', KIM = '', SORT = 'queue', QS = '';
+let P = [], STATS = {}, MODE = 'focus', TAB = 'due', ROLE = '', KIM = '', SORT = 'new', QS = '';
 let CUR = '', ORDER = [], SEL = new Set(), RES = '', WHYV = 'unfit', BUSY = false;   // WHYV — oxirgi sabab saqlanadi (keyingi odamga ham)
 
 const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
@@ -247,6 +248,8 @@ async function load(){
     p.apps.sort((x, y) => (isOpenApp(y) - isOpenApp(x)) || (isPrim(y) - isPrim(x)) || ((y.score || 0) - (x.score || 0)));
     p.open = p.apps.filter(isOpenApp);
     p.last = Math.max(0, ...p.apps.map(a => new Date(a.createdAt).getTime()));
+    // Eng oxirgi harakat sanasi: oxirgi ariza yoki (arizasiz anketa) anketa yuborilgan vaqt — "Eng yangi" tartibi shu bilan
+    p.newest = Math.max(p.last, p.q && p.q.anketa && p.c.createdAt ? new Date(p.c.createdAt).getTime() : 0);
     p.best = bestApp(p);
     // Bot anketadan keyin bir necha ishga o'zi yuboradi (survey.finalize offerIds) — bir daqiqa ichida
     const t = p.open.map(a => new Date(a.createdAt).getTime()).sort();
@@ -267,7 +270,9 @@ function rows(){
   if (s) r = r.filter(p => (p.c.fullName || '').toLowerCase().includes(s) || (sd.length >= 3 && String(p.c.phone || '').replace(/\D/g, '').includes(sd)));
   const base = r;
   if (ROLE) r = r.filter(p => roleKey(p.c) === ROLE);
-  if (SORT === 'fit') r.sort((a, b) => ((b.best && b.best.score) || 0) - ((a.best && a.best.score) || 0));
+  // Eng yangi tepada (Anas, 2026-12-06); faqat shoshilinchlar (suhbat javobi yo'q, "gaplasha olaman") undan ham oldin
+  if (SORT === 'new') { const u = p => (p.q && (p.q.ivAsk || p.q.callMe)) ? 1 : 0; r.sort((a, b) => (u(b) - u(a)) || (b.newest - a.newest)); }
+  else if (SORT === 'fit') r.sort((a, b) => ((b.best && b.best.score) || 0) - ((a.best && a.best.score) || 0));
   else if (SORT === 'wait') r.sort((a, b) => ((b.q && b.q.waitingMs) || 0) - ((a.q && a.q.waitingMs) || 0));
   else if (TAB === 'due' || TAB === 'later') r.sort((a, b) => a.qIdx - b.qIdx);   // navbat — serverdagidek (callQueue)
   else r.sort((a, b) => b.last - a.last);
@@ -295,11 +300,11 @@ function drawList(){
       <input id="qs" placeholder="Ism yoki telefon" value="${esc(QS)}" autocomplete="off">
       <span class="sp"></span>
       <select id="kim"><option value="">Kimga: hammasi</option><option value="prim" ${KIM === 'prim' ? 'selected' : ''}>Mijozlarga (Tarnov)</option><option value="pend" ${KIM === 'pend' ? 'selected' : ''}>Potensial mijozlarga</option></select>
-      <select id="srt"><option value="queue">Tartib: navbat</option><option value="fit" ${SORT === 'fit' ? 'selected' : ''}>Eng mos birinchi</option><option value="wait" ${SORT === 'wait' ? 'selected' : ''}>Eng uzoq kutgan</option></select>
+      <select id="srt"><option value="new">Eng yangi ariza</option><option value="queue" ${SORT === 'queue' ? 'selected' : ''}>Qo'ng'iroq navbati</option><option value="fit" ${SORT === 'fit' ? 'selected' : ''}>Eng mos birinchi</option><option value="wait" ${SORT === 'wait' ? 'selected' : ''}>Eng uzoq kutgan</option></select>
     </div>
     <div class="chips"><button data-r="" class="${ROLE ? '' : 'on'}">Hammasi<span>${base.length}</span></button>${Object.entries(rc).sort((a, b) => b[1] - a[1]).map(([r, n]) =>
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
-    ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th class="hide-m">${TAB === 'due' || TAB === 'later' ? 'Kutmoqda' : 'Oxirgi ariza'}</th></tr></thead><tbody>
+    ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
     ${list.map(p => { const c = p.c, b = p.best, q = p.q || {}; return `<tr data-p="${esc(p.id)}">
       <td data-label=""><div class="nm"><div class="ph">${avatar(c)}</div><div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
       <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
@@ -307,7 +312,7 @@ function drawList(){
       <td class="best" data-label="">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
       <td class="r"><b>${b && b.score != null ? b.score : '—'}</b></td>
       <td class="r hide-m">${p.open.length || p.apps.length || '—'}</td>
-      <td class="hide-m">${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)}</span>` : esc(p.last ? whenTx(p.last) : '—')}</td></tr>`; }).join('')}
+      <td class="dt">${p.newest ? `<b>${esc(whenTx(p.newest))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="sub ${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)} kutmoqda</span>` : ''}</td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty">${TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`}`;
   const L = $('list');
   L.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; ROLE = ''; drawList(); });

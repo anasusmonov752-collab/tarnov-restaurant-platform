@@ -87,8 +87,13 @@ function inboxScore(c, v, scr) {
 
 router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
-  // 1000 ta (ilgari 300: undan oshganda yon menyudagi sanoq bilan sahifa farq qilardi)
-  const apps = await Application.find({ agencyId }).sort({ createdAt: -1 }).limit(1000).lean();
+  // 2026-12-06: 1000 lik chegara 30-noyabrdan oldingi ~600 arizani yashirib qo'ygan edi (bazada 1597, anketadan
+  // keyin har odam 4–13 ishga yuborilgan). Ariza yengil (~1 KB) — hammasi yuklanadi; 5000 — faqat xotira himoyasi,
+  // oshsa sahifa "eng yangi N ta" deb ochiq aytadi (truncated)
+  const CAP = 5000;
+  const apps = await Application.find({ agencyId }).sort({ createdAt: -1 }).limit(CAP + 1).lean();
+  const truncated = apps.length > CAP;
+  if (truncated) apps.length = CAP;
   const [cands, vs, sls] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(apps.map(a => a.candidateId))] } },
       'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt').lean(),
@@ -129,7 +134,7 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   });
   const count = t => items.filter(x => x.tab === t).length;
   res.json({
-    items,
+    items, truncated,
     counts: { new: count('new'), work: count('work'), done: count('done'), all: items.length,
               unseen: items.filter(x => x.unseen).length,
               waitingOld: items.filter(x => x.waitingMs > DAY).length }

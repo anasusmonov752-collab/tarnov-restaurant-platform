@@ -165,6 +165,73 @@ td.dt{white-space:nowrap}td.dt b{display:block;font-weight:600}td.dt .hot{displa
   .seg{max-width:100%;overflow-x:auto} .seg button{flex:none}
   .th-app table.th-stack td.best{padding-top:2px !important}
 }
+
+/* ══ iOS KO'RINISHI (2026-12-06). Mantiq va tugmalar joyi o'zgarmagan ══ */
+:root{ --paper:#F2F2F7; --line:#E5E5EA; --acc:#0A6CFF; --ink:#1C1C1E; --ink2:#3A3A3C; --mute:#8A8A8E;
+  --ok:#248A3D; --okb:rgba(52,199,89,.14); --warn:#B25E00; --warnb:rgba(255,159,10,.14); --bad:#D70015; --badb:rgba(255,59,48,.12);
+  /* Pult — iOS to'q materiali (titan karta bilan bir oila) */
+  --con:#1C1C1E; --con2:#2C2C2E; --conl:#3A3A3C; --cont:#F2F2F7; --conm:#98989F; }
+.top{ position:relative; z-index:5; background:rgba(255,255,255,.72); border-bottom:.5px solid rgba(60,60,67,.18);
+  -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); }
+.top h1{ font-size:24px; font-weight:800; letter-spacing:-.6px; }
+.mode,.seg{ background:rgba(118,118,128,.12); border:0; border-radius:10px; padding:2px; }
+.mode button,.seg button{ border-radius:8px; color:var(--ink); font-weight:500; }
+.mode button.on,.seg button.on{ background:#fff; color:var(--ink); font-weight:600; box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04); }
+.today span{ background:rgba(118,118,128,.1); border-radius:9px; }
+.prog{ background:rgba(118,118,128,.18); } .prog i{ background:#34C759; }
+/* Qo'ng'iroq rejimi: oq bloklar — ramkasiz, yumshoq soya, katta radius */
+.box{ border:0; border-radius:18px; box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
+.box h3{ font-size:15px; }
+.ph{ border-radius:22px; background:#E5EAF2; }
+.who h2{ font-size:27px; font-weight:800; letter-spacing:-.7px; }
+.fl{ border:0; background:rgba(118,118,128,.12); color:var(--ink2); padding:4px 10px; }
+.fl.hot{ background:rgba(10,108,255,.12); color:var(--acc); }
+.ask dl div,.jr,.past{ border-top:.5px solid var(--line); }
+.ask dl div:nth-child(odd){ border-right:.5px solid var(--line); }
+.jr:hover{ background:rgba(118,118,128,.06); } .jr.sel{ background:rgba(10,108,255,.07); }
+.cb{ border-radius:50%; border-color:#C7C7CC; }
+.tag{ background:rgba(118,118,128,.12); border-radius:8px; }
+.con{ border-left:.5px solid #000; }
+.cbtn{ border-radius:14px; background:#0A84FF; }
+.cbtn.g{ background:var(--con2); border:0; }
+.rb{ border:0; background:var(--con2); border-radius:14px; }
+.rb:hover{ background:#333336; }
+.rb.on{ background:rgba(10,132,255,.22); box-shadow:inset 0 0 0 1.5px #0A84FF; }
+.rb.no.on{ background:rgba(255,69,58,.18); box-shadow:inset 0 0 0 1.5px #FF453A; }
+.rb kbd{ background:#48484A; color:#E5E5EA; border-radius:7px; }
+.dec{ border:0; border-radius:16px; }
+.go.send{ background:#0A84FF; border-radius:12px; }
+.go.close{ border-radius:12px; border-color:#5A2A2A; color:#FF6961; }
+.go.close.full{ background:#FF3B30; border-color:#FF3B30; }
+.nav{ border-top:.5px solid var(--conl); }
+.nav button{ border:0; background:var(--con2); border-radius:12px; }
+.why button{ border-color:#48484A; }
+.why button.on{ background:#FF6961; border-color:#FF6961; color:#2B0B08; }
+.bub{ background:#F2F2F7; color:#1C1C1E; border-radius:6px 18px 18px 18px; }
+/* Ro'yxat */
+.bar input,.bar select,.flt select{ border:0; background:rgba(118,118,128,.12); border-radius:10px; padding:8px 12px; font-size:14px; color:var(--ink); }
+.flt{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 10px; padding:8px; border-radius:16px; background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
+.flt-l{ font-size:12.5px; font-weight:600; color:var(--mute); padding:0 6px 0 4px; }
+.flt select{ max-width:260px; font-weight:600; }
+.flt select.on{ background:rgba(10,108,255,.12); color:var(--acc); }
+.flt button{ border:0; background:rgba(118,118,128,.12); border-radius:999px; padding:7px 12px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
+.flt button span{ color:var(--mute); font-weight:500; margin-left:5px; }
+.flt button.on{ background:var(--acc); color:#fff; } .flt button.on span{ color:rgba(255,255,255,.75); }
+.flt button:disabled{ opacity:.4; cursor:default; }
+.flt button.clr{ background:none; color:var(--acc); }
+.chips button{ border:0; background:rgba(118,118,128,.12); }
+.chips button.on{ background:var(--ink); }
+table{ border:0; border-radius:18px; box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
+th{ background:#fff; border-bottom:.5px solid var(--line); font-weight:500; }
+td{ border-bottom:.5px solid var(--line); }
+tbody tr:hover td{ background:rgba(118,118,128,.05); }
+.nm .ph{ width:40px; height:40px; border-radius:50%; }
+/* Kun sarlavhasi — iOS ro'yxat bo'limi: kulrang fon, qalin yozuv, o'ngda soni */
+tr.grp td{ background:#F7F7FA; padding:9px 14px 7px; font-size:13px; font-weight:700; color:var(--ink); letter-spacing:-.1px; cursor:default; }
+tr.grp td span{ font-weight:500; color:var(--mute); margin-left:8px; }
+tbody tr.grp:hover td{ background:#F7F7FA; }
+@media(max-width:900px){ .flt select{ max-width:100%; flex:1 1 100%; } .th-app table.th-stack tr.grp{ background:none; box-shadow:none; padding:14px 2px 2px; margin:0; } .th-app table.th-stack tr.grp td{ background:none; padding:0 !important; } }
 </style>
 </head>
 <body>
@@ -201,6 +268,27 @@ const WHY_KEY = { unfit: 'al.rUnfit', exp: 'al.rExp', declined: 'al.rDeclined', 
 const H = 36e5, DAY = 24 * H;
 
 let P = [], STATS = {}, MODE = 'focus', TAB = 'due', ROLE = '', KIM = '', SORT = 'new', QS = '';
+// Saralash tugmalari: bir nechtasini birga yoqish mumkin (VA). Qo'ng'iroq rejimi ham shu ro'yxat bo'yicha yuradi
+const FT = {
+  voice:  { l: 'Ovozli javob', f: p => !!((p.c.voiceIntro && p.c.voiceIntro.dur) || p.apps.some(a => a.voice)) },
+  video:  { l: 'Video', f: p => !!(p.c.videoIntro && ['ok', 'pending'].includes(p.c.videoIntro.status)) },
+  tel:    { l: 'Telefon tasdiqlangan', f: p => !!p.c.phoneVerifiedAt },
+  fit:    { l: 'Moslik 70+', f: p => ((p.best && p.best.score) || 0) >= 70 },
+  anketa: { l: 'Arizasiz anketa', f: p => !p.apps.length }
+};
+let F = new Set(), FVAC = '';
+const passF = (p, extra) => (!FVAC || p.apps.some(a => a.vacancyId === FVAC)) && [...F, extra].filter(Boolean).every(k => FT[k].f(p));
+// Kun sarlavhasi (Toshkent vaqti): Bugun, Kecha, "3-dekabr, chorshanba"
+function dayLabel(t){
+  if (!t) return 'Sanasiz';
+  const x = new Date(t + 5 * H), n = new Date(Date.now() + 5 * H);
+  const d = Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())) / DAY);
+  if (d === 0) return 'Bugun';
+  if (d === 1) return 'Kecha';
+  const M = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+  const W = ['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'];
+  return x.getUTCDate() + '-' + M[x.getUTCMonth()] + (d < 7 ? ', ' + W[x.getUTCDay()] : '');
+}
 let CUR = '', ORDER = [], SEL = new Set(), RES = '', WHYV = 'unfit', BUSY = false;   // WHYV — oxirgi sabab saqlanadi (keyingi odamga ham)
 
 const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
@@ -268,6 +356,8 @@ function rows(){
   let r = P.filter(p => p.bucket === TAB);
   if (KIM) r = r.filter(p => p.apps.some(a => KIM === 'prim' ? isPrim(a) : (a.client && a.client.status === 'pending')));
   if (s) r = r.filter(p => (p.c.fullName || '').toLowerCase().includes(s) || (sd.length >= 3 && String(p.c.phone || '').replace(/\D/g, '').includes(sd)));
+  const pre = r;
+  r = r.filter(p => passF(p));
   const base = r;
   if (ROLE) r = r.filter(p => roleKey(p.c) === ROLE);
   // Eng yangi tepada (Anas, 2026-12-06); faqat shoshilinchlar (suhbat javobi yo'q, "gaplasha olaman") undan ham oldin
@@ -276,7 +366,7 @@ function rows(){
   else if (SORT === 'wait') r.sort((a, b) => ((b.q && b.q.waitingMs) || 0) - ((a.q && a.q.waitingMs) || 0));
   else if (TAB === 'due' || TAB === 'later') r.sort((a, b) => a.qIdx - b.qIdx);   // navbat — serverdagidek (callQueue)
   else r.sort((a, b) => b.last - a.last);
-  return { list: r, base };
+  return { list: r, base, pre };
 }
 
 function draw(){
@@ -292,7 +382,15 @@ function draw(){
 
 // ── Ro'yxat (jadval) ──
 function drawList(){
-  const { list, base } = rows();
+  const { list, base, pre } = rows();
+  // Vakansiyalar ro'yxati — shu bo'limdagi odamlarning arizalaridan (ko'pidan kamiga)
+  const vc = {}; pre.forEach(p => new Set(p.apps.map(a => a.vacancyId)).forEach(id => { const a = p.apps.find(x => x.vacancyId === id);
+    vc[id] = vc[id] || { n: 0, t: a.vacancy.title + (a.client.name ? ' — ' + a.client.name : '') }; vc[id].n++; }));
+  const vopts = Object.entries(vc).sort((a, b) => b[1].n - a[1].n);
+  let lastDay = '';
+  const grp = p => { if (SORT !== 'new') return ''; const u = p.q && (p.q.ivAsk || p.q.callMe); const l = u ? 'Shoshilinch' : dayLabel(p.newest);
+    if (l === lastDay) return ''; lastDay = l; const n = list.filter(x => (x.q && (x.q.ivAsk || x.q.callMe)) ? l === 'Shoshilinch' : (l !== 'Shoshilinch' && dayLabel(x.newest) === l)).length;
+    return `<tr class="grp"><td colspan="7" data-label="">${esc(l)}<span>${n}</span></td></tr>`; };
   const rc = {}; base.forEach(p => { const k = roleKey(p.c); rc[k] = (rc[k] || 0) + 1; });
   $('list').innerHTML = `
     <div class="bar">
@@ -302,10 +400,14 @@ function drawList(){
       <select id="kim"><option value="">Kimga: hammasi</option><option value="prim" ${KIM === 'prim' ? 'selected' : ''}>Mijozlarga (Tarnov)</option><option value="pend" ${KIM === 'pend' ? 'selected' : ''}>Potensial mijozlarga</option></select>
       <select id="srt"><option value="new">Eng yangi ariza</option><option value="queue" ${SORT === 'queue' ? 'selected' : ''}>Qo'ng'iroq navbati</option><option value="fit" ${SORT === 'fit' ? 'selected' : ''}>Eng mos birinchi</option><option value="wait" ${SORT === 'wait' ? 'selected' : ''}>Eng uzoq kutgan</option></select>
     </div>
+    <div class="flt"><span class="flt-l">Saralash</span>
+      <select id="fvac" class="${FVAC ? 'on' : ''}"><option value="">Vakansiya: hammasi</option>${vopts.map(([id, v]) => `<option value="${esc(id)}" ${FVAC === id ? 'selected' : ''}>${esc(v.t)} · ${v.n}</option>`).join('')}</select>
+      ${Object.entries(FT).map(([k, x]) => { const n = pre.filter(p => passF(p, k)).length; return `<button data-f="${k}" class="${F.has(k) ? 'on' : ''}" ${!n && !F.has(k) ? 'disabled' : ''}>${x.l}<span>${n}</span></button>`; }).join('')}
+      ${F.size || FVAC ? '<button class="clr" data-fclr="1">Tozalash</button>' : ''}</div>
     <div class="chips"><button data-r="" class="${ROLE ? '' : 'on'}">Hammasi<span>${base.length}</span></button>${Object.entries(rc).sort((a, b) => b[1] - a[1]).map(([r, n]) =>
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
     ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
-    ${list.map(p => { const c = p.c, b = p.best, q = p.q || {}; return `<tr data-p="${esc(p.id)}">
+    ${list.map(p => { const c = p.c, b = (FVAC && p.apps.find(a => a.vacancyId === FVAC)) || p.best, q = p.q || {}; return `${grp(p)}<tr data-p="${esc(p.id)}">
       <td data-label=""><div class="nm"><div class="ph">${avatar(c)}</div><div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
       <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
       <td class="hide-m">${esc(c.salaryExpectation || '—')}</td>
@@ -313,14 +415,17 @@ function drawList(){
       <td class="r"><b>${b && b.score != null ? b.score : '—'}</b></td>
       <td class="r hide-m">${p.open.length || p.apps.length || '—'}</td>
       <td class="dt">${p.newest ? `<b>${esc(whenTx(p.newest))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="sub ${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)} kutmoqda</span>` : ''}</td></tr>`; }).join('')}
-    </tbody></table>` : `<div class="empty">${TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`}`;
+    </tbody></table>` : `<div class="empty">${F.size || FVAC ? 'Tanlangan saralash bo\'yicha hech kim yo\'q.' : TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`}`;
   const L = $('list');
   L.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; ROLE = ''; drawList(); });
   L.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ROLE = b.dataset.r; drawList(); });
   $('qs').oninput = e => { QS = e.target.value; const pos = e.target.selectionStart; drawList(); const i = $('qs'); i.focus(); i.setSelectionRange(pos, pos); };
   $('kim').onchange = e => { KIM = e.target.value; drawList(); };
   $('srt').onchange = e => { SORT = e.target.value; drawList(); };
-  L.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { openPerson(tr.dataset.p); });
+  L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f; F.has(k) ? F.delete(k) : F.add(k); drawList(); });
+  L.querySelectorAll('[data-fclr]').forEach(b => b.onclick = () => { F = new Set(); FVAC = ''; drawList(); });
+  $('fvac').onchange = e => { FVAC = e.target.value; drawList(); };
+  L.querySelectorAll('tbody tr[data-p]').forEach(tr => tr.onclick = () => { openPerson(tr.dataset.p); });
 }
 
 // ── Qo'ng'iroq rejimi ──

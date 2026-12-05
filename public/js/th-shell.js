@@ -25,29 +25,33 @@
   };
   const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
+  // 2026-12-06: kundalik ish — 6 bo'lim; qolganlari "Yana" ichida (ochiladi; joriy sahifa shu yerda bo'lsa ochiq turadi).
+  // "Yana" ichidagi shoshilinch sanoq (to'lov so'rovi, tasdiqlanmagan vakansiya) "Yana" yonida ham ko'rinadi
   const NAV = [
-    { g: '', items: [{ href: '/talenthub.html', l: 'Bugun', ic: 'sun' }] },
-    { g: 'Ish', items: [
+    { g: '', items: [
+      { href: '/talenthub.html', l: 'Bugun', ic: 'sun' },
       // Ish stoli: bitta odam — bitta karta (ariza + anketa, navbat services/callQueue). Qo'ng'iroqlar shu yerga birlashdi
       { href: '/arizalar.html', also: ['/qongiroq.html'], l: 'Arizalar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
+      // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
+      { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Nomzodlar', ic: 'inbox',
+        n: 'anketaUnseen', nTitle: 'ko\'rilmagan anketalar', hot: true },
+      { href: '/mijozlar.html', l: 'Mijozlar', ic: 'building', n: 'waitingShortlists', nTitle: 'sizni kutayotgan tanlovlar' },
+      { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase',
+        n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
+      { href: '/suhbatlar.html', l: 'Suhbatlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar' }
+    ] },
+    { g: 'Yana', more: true, items: [
       // AI saralash: har ariza o'z vakansiyasi bo'yicha 1–10, qaror va nomzodga bitta javob (services/aiScreen)
       { href: '/saralash.html', l: 'AI saralash', ic: 'form' },
       // Videotanishuvlarni tasdiqlash (services/videoIntro) — faqat tasdiqlangani ish beruvchiga ko'rinadi
       { href: '/video.html', l: 'Videotanishuvlar', ic: 'users' },
-      // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
-      { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Anketadan', ic: 'inbox',
-        n: 'anketaUnseen', nTitle: 'ko\'rilmagan anketalar', hot: true },
       { href: '/recruitment.html', also: ['/recruitment-kanban.html'], l: 'hh.uz bazasi', ic: 'users', n: 'baseWeek', nTitle: 'shu hafta qo\'shilgan' },
-      { href: '/mijozlar.html', l: 'Mijozlar va tanlovlar', ic: 'building', n: 'waitingShortlists', nTitle: 'sizni kutayotgan tanlovlar' },
       { href: '/tolovlar.html', l: 'To\'lovlar', ic: 'card', n: 'ordersPending', nTitle: 'tasdiq kutayotgan tarif so\'rovlari', hot: true },
-      { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase',
-        n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
       { href: '/tashqi.html', also: ['/tanlov.html'], l: 'Tashqi vakansiyalar', ic: 'globe' },
       { href: '/taklif.html', l: 'Taklif navbati', ic: 'send' },
       { href: '/analitika.html', l: 'Analitika', ic: 'chart' },
-      { href: '/suhbatlar.html', l: 'Suhbatlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar' }
-    ] },
-    { g: 'Sozlash', items: [{ href: '/anketalar.html', l: 'Anketalar', ic: 'form' }] }
+      { href: '/anketalar.html', l: 'Anketa savollari', ic: 'form' }
+    ] }
   ];
   const ALL = NAV.flatMap(g => g.items);
   const path = location.pathname === '/' ? '/talenthub.html' : location.pathname;
@@ -71,9 +75,12 @@
     side.innerHTML = `
       <a class="th-logo" href="/talenthub.html" aria-label="TalentHub — bosh sahifa">
         <img src="/img/talenthub-mark.svg" width="28" height="28" alt=""><span class="wt">Talent<span>Hub</span></span></a>
-      ${NAV.map(g => `${g.g ? `<div class="th-nav-g">${g.g}</div>` : ''}${g.items.map(it =>
+      ${NAV.map(g => { const links = g.items.map(it =>
         `<a class="th-nav-a ${isOn(it) ? 'on' : ''}" href="${it.href}" ${isOn(it) ? 'aria-current="page"' : ''}>
-           ${svg(it.ic)}<span>${it.l}</span>${it.n ? `<span class="n ${it.hot ? 'hot' : ''}" data-n="${it.n}" title="${esc(it.nTitle || '')}"></span>` : ''}</a>`).join('')}`).join('')}
+           ${svg(it.ic)}<span>${it.l}</span>${it.n ? `<span class="n ${it.hot ? 'hot' : ''}" data-n="${it.n}" title="${esc(it.nTitle || '')}"></span>` : ''}</a>`).join('');
+        if (!g.more) return (g.g ? `<div class="th-nav-g">${g.g}</div>` : '') + links;
+        const hotKeys = g.items.filter(it => it.n && it.hot).map(it => it.n).join(' ');
+        return `<details class="th-more" ${g.items.some(isOn) ? 'open' : ''}><summary class="th-nav-g">${g.g}<span class="n hot" data-nsum="${hotKeys}"></span></summary>${links}</details>`; }).join('')}
       <div class="th-side-foot">
         <div class="who"><b id="thWho">TalentHub</b><small>Agentlik paneli</small></div>
         <button class="th-icon-btn" id="thOut" title="Chiqish" aria-label="Chiqish">${svg('out')}</button>
@@ -136,6 +143,10 @@
       if (!d) return;
       document.querySelectorAll('.th-side [data-n]').forEach(el => {
         const v = d[el.dataset.n] || 0;
+        el.textContent = v > 999 ? '999+' : (v || '');
+      });
+      document.querySelectorAll('.th-side [data-nsum]').forEach(el => {
+        const v = el.dataset.nsum.split(' ').filter(Boolean).reduce((t, k) => t + (d[k] || 0), 0);
         el.textContent = v > 999 ? '999+' : (v || '');
       });
     }).catch(() => {});

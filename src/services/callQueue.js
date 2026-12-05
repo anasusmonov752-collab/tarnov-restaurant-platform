@@ -27,7 +27,7 @@ const MAX_TRIES = 3;
 const RESULTS = ['talked', 'noanswer', 'unfit'];
 const FIELDS = 'id fullName phone role desiredPosition experienceYears age location source hasPhoto updatedAt ' +
   'tgUsername tgState createdAt status firstContactAt callTries callLast callLastAt callNextAt isTest ' +
-  'salaryExpectation phoneVerifiedAt';
+  'salaryExpectation phoneVerifiedAt voiceIntro.dur videoIntro.status';   // ovoz/video — Arizalar saralash filtri
 
 /** Ertaga 10:00 Toshkent vaqti (UTC+5, yozgi vaqt yo'q) */
 function nextMorning(now = new Date()) {

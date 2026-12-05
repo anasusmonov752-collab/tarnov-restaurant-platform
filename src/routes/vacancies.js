@@ -96,7 +96,7 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   if (truncated) apps.length = CAP;
   const [cands, vs, sls] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(apps.map(a => a.candidateId))] } },
-      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt').lean(),
+      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt createdAt voiceIntro.dur videoIntro.status').lean(),
     Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } },
       'id title clientId venue role status minExp salaryFrom salaryTo salaryPeriod salaryCurrency location shift').lean(),
     Shortlist.find({ agencyId, id: { $in: apps.map(a => a.shortlistId).filter(Boolean) } }, 'id items').lean()
@@ -118,6 +118,8 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
     const tab = life.final || closed ? 'done' : (!a.contactedAt && !decided ? 'new' : 'work');
     return {
       id: a.id, vacancyId: a.vacancyId, state: a.state, message: a.message,
+      // Saralash filtrlari (Arizalar, 2026-12-06): bot savoliga ovozli javob bergan
+      voice: !!(a.screen && a.screen.voiceFileId),
       createdAt: a.createdAt, contactedAt: a.contactedAt, agencySeenAt: a.agencySeenAt, decidedAt: a.decidedAt || null,
       unseen: !a.agencySeenAt && !decided && !closed, closed,
       // Javobsiz: hali bog'lanilmagan va qaror yo'q — 24 soatdan oshsa sariq

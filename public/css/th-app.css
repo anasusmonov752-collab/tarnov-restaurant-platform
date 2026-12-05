@@ -131,3 +131,25 @@ body.th-app, body.th-app button, body.th-app input, body.th-app select, body.th-
   .th-app .wrap{ padding:14px 14px 32px !important; }
   .th-app .topbar{ flex-wrap:wrap; }
 }
+
+/* ── "Yana" (2026-12-06): kam ishlatiladigan bo'limlar yig'iladi. iOS ro'yxatidagi kabi o'ngda burilgan o'q ── */
+.th-more{ margin-top:6px; }
+.th-more > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; border-radius:10px; user-select:none; }
+.th-more > summary::-webkit-details-marker{ display:none; }
+.th-more > summary::after{ content:''; width:7px; height:7px; margin-left:auto; margin-right:6px; border-right:2px solid var(--th-muted);
+  border-bottom:2px solid var(--th-muted); transform:rotate(-45deg); transition:transform .2s; }
+.th-more[open] > summary::after{ transform:rotate(45deg); }
+.th-more > summary:hover{ color:var(--th-ink); }
+.th-more > summary .n{ font-size:12px; }
+.th-more > summary .n:empty{ display:none; }
+.th-more[open] > summary .n{ display:none; }
+.th-more > summary .n.hot{ min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--th-brand); color:#fff;
+  display:inline-flex; align-items:center; justify-content:center; font-weight:600; }
+
+/* ── iOS yon menyu: tanlangan bo'lim — yumshoq ko'k kapsula (to'liq ko'k blok emas), shisha fon ── */
+.th-app .th-side{ background:rgba(246,246,250,.78); }
+.th-app .th-nav-a{ min-height:38px; border-radius:11px; font-weight:500; }
+.th-app .th-nav-a.on{ background:rgba(0,102,224,.12); color:var(--th-brand); font-weight:600; }
+.th-app .th-nav-a.on svg{ color:var(--th-brand); }
+.th-app .th-nav-a.on .n{ color:var(--th-brand); }
+.th-app .th-nav-a.on .n.hot{ background:var(--th-brand); color:#fff; }

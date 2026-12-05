@@ -2592,3 +2592,18 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   kartasi ikonkasi — lavozim rangidagi plitka. Arizalarim — iOS uslubi (kapsula, jonli karta, ro'yxat), lekin qator bosilsa
   vakansiya ochiladi (ichma-ich karta yo'q), "Javob berish" — qatorning o'zida, qaytarib olish — ⋯.
 - Qoida (memory): iOS — faqat teri; oqim va tugmalar joyi Anas so'ramasa o'zgarmaydi; deploydan oldin skrinshot.
+
+## 2026-12-06 — Arizalar: yashirin arizalar, sana tartibi, saralash, panel menyusi
+
+- **Muammo (Anas: "hamma arizachilar ko'rinmayapti, Mongo'dami?")**: Mongo emas — `GET /api/vacancies/applications/inbox`
+  `.limit(1000)`. Bazada 1597 ariza; anketadan keyin avto-yuborish (har odam 4–13 ish) tufayli 1000 ta = faqat 6 kun
+  (30-noy dan). ~600 ariza sahifada yo'q edi. Tuzatish: hammasi yuklanadi (xotira himoyasi 5000, oshsa `truncated`).
+  **6a01c2f — JONLI tekshirildi**: inbox 1597 ta, eng eskisi 18-okt, 405 kishi (avval 235).
+- Ro'yxat standart tartibi — **Eng yangi ariza** (shoshilinchlar: suhbat javobi yo'q / "gaplasha olaman" — tepada),
+  "Ariza sanasi" ustuni; "Qo'ng'iroq navbati" tartibi tanlovda qoldi (6a01c2f, jonli).
+- **61dd5e8 (lokal, Anas ko'rishi kerak)**: menyu 13 -> 6 (Bugun, Arizalar, Nomzodlar, Mijozlar, Vakansiyalar, Suhbatlar)
+  + "Yana" (`<details>`, ichidagi shoshilinch sanoq yonida). Arizalar: saralash qatori (vakansiya, ovozli javob, video,
+  tasdiqlangan telefon, moslik 70+, arizasiz anketa — VA bilan; qo'ng'iroq rejimi ham shu ro'yxat bo'yicha), kun
+  guruhlari (Bugun / Kecha / "2-dekabr, chorshanba"), iOS ko'rinishi (pult — iOS to'q material). Inbox va callQueue
+  nomzodiga `voiceIntro.dur`, `videoIntro.status`, ariza `voice`.
+- Atlas: 349/512 MB (26-noy da 268) — ~2 haftada to'lishi mumkin; rezyume fayl/rasmni ko'chirish navbatda.

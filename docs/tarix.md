@@ -2607,3 +2607,8 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   guruhlari (Bugun / Kecha / "2-dekabr, chorshanba"), iOS ko'rinishi (pult — iOS to'q material). Inbox va callQueue
   nomzodiga `voiceIntro.dur`, `videoIntro.status`, ariza `voice`.
 - Atlas: 349/512 MB (26-noy da 268) — ~2 haftada to'lishi mumkin; rezyume fayl/rasmni ko'chirish navbatda.
+- **"Toshkent shishasi" (lokal, Anas: "yo'nalishni o'zgartir, lol qoldir, qulaylik yo'qolmasin")**: hamma panel sahifasida
+  Registon koshinlari ranglaridagi (kobalt, firuza, za'faron) yumshoq nur fon, suzuvchi shisha yon menyu (radius 28).
+  Arizalar: suzuvchi shisha asboblar paneli, tepada bugungi ish — 3 HALQA (gaplashildi / yuborildi / navbat),
+  avatar atrofida moslik halqasi (80+ firuza, 60–79 kobalt), qo'ng'iroq rejimida katta halqa + "91% mos",
+  pult — suzuvchi to'q shisha, kun sarlavhalari yopishqoq. Mantiq va tugmalar joyi o'zgarmagan.

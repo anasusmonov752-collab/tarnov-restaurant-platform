@@ -153,3 +153,30 @@ body.th-app, body.th-app button, body.th-app input, body.th-app select, body.th-
 .th-app .th-nav-a.on svg{ color:var(--th-brand); }
 .th-app .th-nav-a.on .n{ color:var(--th-brand); }
 .th-app .th-nav-a.on .n.hot{ background:var(--th-brand); color:#fff; }
+
+/* ══ TOSHKENT SHISHASI (2026-12-06): fon nuri + suzuvchi shisha menyu. Hamma panel sahifasi ══ */
+body.th-app{ --tk-cobalt:#0A6CFF; --tk-firuza:#12A8A3; --tk-zafar:#F0A020; --tk-anor:#E5484D; --tk-ink:#14213D;
+  background:#EEF2F8 !important; isolation:isolate; }
+/* Koshin nuri: kobalt (chap tepada), firuza (o'ng tepada), za'faron (pastda), binafsha — juda yumshoq, qo'zg'almas */
+body.th-app::before{ content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(38% 42% at 8% 4%, rgba(10,108,255,.20), transparent 72%),
+    radial-gradient(34% 38% at 92% 6%, rgba(18,168,163,.18), transparent 72%),
+    radial-gradient(40% 40% at 78% 96%, rgba(240,160,32,.16), transparent 72%),
+    radial-gradient(30% 34% at 22% 92%, rgba(124,92,255,.12), transparent 72%), #EEF2F8; }
+.th-app .th-page{ background:transparent; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .th-app .th-side{ background:rgba(255,255,255,.52); -webkit-backdrop-filter:blur(32px) saturate(190%); backdrop-filter:blur(32px) saturate(190%); }
+}
+@media (min-width: 901px){
+  body.th-app{ grid-template-columns:260px minmax(0,1fr); }
+  .th-app .th-side{ margin:12px 0 12px 12px; height:calc(100vh - 24px); border-radius:28px; border:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.7), 0 12px 40px rgba(20,33,61,.10); }
+}
+.th-app .th-nav-a{ border-radius:14px; }
+.th-app .th-nav-a.on{ background:rgba(255,255,255,.9); color:var(--tk-ink); box-shadow:0 1px 2px rgba(20,33,61,.06),0 6px 16px rgba(20,33,61,.08); }
+.th-app .th-nav-a.on svg{ color:var(--tk-cobalt); }
+.th-app .th-nav-a.on .n{ color:var(--th-muted); }
+.th-app .th-side-foot{ border-top:.5px solid rgba(20,33,61,.12); }
+/* Sahifa o'z .who klassini ishlatsa (Arizalar — nomzod sarlavhasi) menyu pastidagi yozuv buzilmasin */
+.th-app .th-side-foot .who{ display:block !important; gap:0 !important; }

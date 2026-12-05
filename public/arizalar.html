@@ -166,72 +166,135 @@ td.dt{white-space:nowrap}td.dt b{display:block;font-weight:600}td.dt .hot{displa
   .th-app table.th-stack td.best{padding-top:2px !important}
 }
 
-/* ══ iOS KO'RINISHI (2026-12-06). Mantiq va tugmalar joyi o'zgarmagan ══ */
-:root{ --paper:#F2F2F7; --line:#E5E5EA; --acc:#0A6CFF; --ink:#1C1C1E; --ink2:#3A3A3C; --mute:#8A8A8E;
-  --ok:#248A3D; --okb:rgba(52,199,89,.14); --warn:#B25E00; --warnb:rgba(255,159,10,.14); --bad:#D70015; --badb:rgba(255,59,48,.12);
-  /* Pult — iOS to'q materiali (titan karta bilan bir oila) */
-  --con:#1C1C1E; --con2:#2C2C2E; --conl:#3A3A3C; --cont:#F2F2F7; --conm:#98989F; }
-.top{ position:relative; z-index:5; background:rgba(255,255,255,.72); border-bottom:.5px solid rgba(60,60,67,.18);
-  -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); }
-.top h1{ font-size:24px; font-weight:800; letter-spacing:-.6px; }
-.mode,.seg{ background:rgba(118,118,128,.12); border:0; border-radius:10px; padding:2px; }
-.mode button,.seg button{ border-radius:8px; color:var(--ink); font-weight:500; }
-.mode button.on,.seg button.on{ background:#fff; color:var(--ink); font-weight:600; box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04); }
-.today span{ background:rgba(118,118,128,.1); border-radius:9px; }
-.prog{ background:rgba(118,118,128,.18); } .prog i{ background:#34C759; }
-/* Qo'ng'iroq rejimi: oq bloklar — ramkasiz, yumshoq soya, katta radius */
-.box{ border:0; border-radius:18px; box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
-.box h3{ font-size:15px; }
-.ph{ border-radius:22px; background:#E5EAF2; }
-.who h2{ font-size:27px; font-weight:800; letter-spacing:-.7px; }
-.fl{ border:0; background:rgba(118,118,128,.12); color:var(--ink2); padding:4px 10px; }
-.fl.hot{ background:rgba(10,108,255,.12); color:var(--acc); }
+/* ══ TOSHKENT SHISHASI (2026-12-06). Fon nuri ustida suzuvchi shisha qatlamlar; HALQA — moslik va bugungi ish.
+   Radiuslar ichma-ich: qatlam 28 -> blok 24 -> qator/tugma 16 -> kapsula. Mantiq va tugmalar joyi o'zgarmagan ══ */
+:root{ --paper:transparent; --line:rgba(20,33,61,.09); --acc:#0A6CFF; --ink:#14213D; --ink2:#3B4660; --mute:#7A8399;
+  --ok:#0E8F6E; --okb:rgba(18,168,163,.14); --warn:#B86E00; --warnb:rgba(240,160,32,.16); --bad:#D93036; --badb:rgba(229,72,77,.12);
+  --con:#1E1E22; --con2:rgba(255,255,255,.07); --conl:rgba(255,255,255,.12); --cont:#F2F2F7; --conm:#9A9AA3;
+  --glass:rgba(255,255,255,.62); --glass-hi:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.6);
+  --lift:0 1px 2px rgba(20,33,61,.04), 0 12px 32px rgba(20,33,61,.08); }
+body{ background:transparent; }
+
+/* Asboblar paneli — suzuvchi shisha kapsula */
+.top{ margin:12px 12px 0; padding:12px 14px 12px 22px; border:0; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .top,.box,.flt,table,tr.grp td{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); }
+}
+.top h1{ font-size:26px; font-weight:800; letter-spacing:-.8px; color:var(--ink); }
+.mode,.seg{ background:rgba(118,118,128,.13); border:0; border-radius:14px; padding:3px; }
+.mode button,.seg button{ border-radius:11px; color:var(--ink); font-weight:500; padding:7px 14px; }
+.mode button.on,.seg button.on{ background:#fff; color:var(--ink); font-weight:650; box-shadow:0 3px 10px rgba(20,33,61,.12), 0 1px 1px rgba(20,33,61,.05); }
+
+/* Bugungi ish — uchta halqa */
+.today{ gap:18px; }
+.today .dr{ display:flex; align-items:center; gap:10px; padding:0; background:none; border-radius:0; white-space:nowrap; --c:#8E8E93; }
+.today .dr i{ width:34px; height:34px; border-radius:50%; flex:none;
+  background:conic-gradient(var(--c) calc(var(--p) * 1%), rgba(118,118,128,.2) 0);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+          mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); }
+.today .dr > span{ display:flex !important; flex-direction:column; padding:0; background:none; font-size:12px; line-height:1.2; color:var(--mute); white-space:nowrap; }
+.today .dr b{ font-size:18px; font-weight:800; letter-spacing:-.4px; color:var(--ink); margin:0; }
+.dr.f{ --c:#12A8A3; } .dr.c{ --c:#0A6CFF; } .dr.z{ --c:#F0A020; }
+.prog{ display:none; }
+
+/* HALQA avatar atrofida */
+.rav{ --rc:transparent; position:relative; display:inline-grid; place-items:center; flex:none; border-radius:50%; padding:3px;
+  background:conic-gradient(var(--rc) calc(var(--p) * 1%), rgba(118,118,128,.16) 0); }
+.rav.hi{ --rc:#12A8A3; } .rav.md{ --rc:#0A6CFF; } .rav.lo{ --rc:#A6ACB8; }
+.rav .ph{ width:42px; height:42px; border-radius:50%; border:2.5px solid #fff; background:linear-gradient(160deg,#E9EEF7,#DCE3EF); color:#3A4C6E; font-size:14px; }
+.rav.big{ padding:5px; }
+.rav.big .ph{ width:104px; height:104px; border-width:4px; font-size:32px; }
+.rav em{ position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); font-style:normal; font-size:13px; font-weight:800; color:#fff;
+  padding:3px 10px; border-radius:999px; background:var(--rc); box-shadow:0 0 0 3px #fff, 0 6px 14px rgba(20,33,61,.18); white-space:nowrap; }
+.rav.lo em{ background:#8A91A0; }
+
+/* Qo'ng'iroq rejimi */
+.focus{ min-height:0; }
+.dos{ padding:28px 34px 40px; }
+.who{ gap:22px; }
+.who h2{ font-size:30px; font-weight:800; letter-spacing:-.9px; color:var(--ink); }
+.who p{ font-size:15.5px; color:var(--ink2); }
+.fl{ border:0; background:rgba(255,255,255,.7); color:var(--ink2); padding:5px 11px; box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
+.fl.ok{ background:var(--okb); color:var(--ok); box-shadow:none; }
+.fl.hot{ background:rgba(10,108,255,.12); color:var(--acc); box-shadow:none; }
+.fl.warn{ background:var(--warnb); color:var(--warn); box-shadow:none; }
+.fl.bad{ background:var(--badb); color:var(--bad); box-shadow:none; }
+.box{ margin-top:18px; border:0; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+.box h3{ font-size:15px; font-weight:700; color:var(--ink); padding:16px 20px 11px; }
 .ask dl div,.jr,.past{ border-top:.5px solid var(--line); }
+.ask dl div{ padding:12px 20px; }
 .ask dl div:nth-child(odd){ border-right:.5px solid var(--line); }
-.jr:hover{ background:rgba(118,118,128,.06); } .jr.sel{ background:rgba(10,108,255,.07); }
-.cb{ border-radius:50%; border-color:#C7C7CC; }
-.tag{ background:rgba(118,118,128,.12); border-radius:8px; }
-.con{ border-left:.5px solid #000; }
-.cbtn{ border-radius:14px; background:#0A84FF; }
-.cbtn.g{ background:var(--con2); border:0; }
-.rb{ border:0; background:var(--con2); border-radius:14px; }
-.rb:hover{ background:#333336; }
+.ask dd{ color:var(--ink); }
+.jr{ padding:13px 20px; }
+.jr:hover{ background:rgba(255,255,255,.55); } .jr.sel{ background:rgba(10,108,255,.08); }
+.cb{ border-radius:50%; border:1.5px solid #C2C8D3; background:rgba(255,255,255,.8); }
+.sc{ font-size:19px; font-weight:800; letter-spacing:-.3px; color:var(--ink); }
+.tag{ background:rgba(118,118,128,.12); border-radius:9px; }
+.kind{ color:var(--ok); } .kind.p{ color:var(--warn); }
+
+/* Pult — suzuvchi to'q shisha (iOS to'q material), ichma-ich radius */
+.con{ margin:12px 12px 12px 0; border-radius:28px; overflow:hidden; border:0;
+  background:linear-gradient(180deg, rgba(46,46,52,.94), rgba(24,24,28,.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.06), 0 24px 60px rgba(20,33,61,.28); }
+.num{ font-size:31px; font-weight:800; letter-spacing:-.2px; }
+.wait b{ color:#FFC65C; }
+.cbtn{ border-radius:16px; }
+a.cbtn:not(.g){ background:linear-gradient(180deg,#3FA0FF,#0A6CFF); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 10px 28px rgba(10,108,255,.42); }
+.cbtn.g{ background:var(--con2); border:0; box-shadow:inset 0 0 0 .5px var(--conl); }
+.cl{ color:var(--conm); }
+.rb{ border:0; background:var(--con2); border-radius:18px; box-shadow:inset 0 0 0 .5px var(--conl); }
+.rb:hover{ background:rgba(255,255,255,.1); }
 .rb.on{ background:rgba(10,132,255,.22); box-shadow:inset 0 0 0 1.5px #0A84FF; }
 .rb.no.on{ background:rgba(255,69,58,.18); box-shadow:inset 0 0 0 1.5px #FF453A; }
-.rb kbd{ background:#48484A; color:#E5E5EA; border-radius:7px; }
-.dec{ border:0; border-radius:16px; }
-.go.send{ background:#0A84FF; border-radius:12px; }
-.go.close{ border-radius:12px; border-color:#5A2A2A; color:#FF6961; }
-.go.close.full{ background:#FF3B30; border-color:#FF3B30; }
+.rb kbd{ background:rgba(255,255,255,.14); color:#E5E5EA; border-radius:8px; }
+.dec{ border:0; border-radius:20px; background:var(--con2); box-shadow:inset 0 0 0 .5px var(--conl); }
+.dline + .dline{ border-top:.5px solid var(--conl); }
+.go{ border-radius:12px; }
+.go.send{ background:linear-gradient(180deg,#3FA0FF,#0A6CFF); }
+.go.send.mute{ background:rgba(255,255,255,.1); }
+.go.close{ border-color:rgba(255,105,97,.35); color:#FF7A72; }
+.go.close.full{ background:#FF3B30; border-color:#FF3B30; color:#fff; }
+.why button{ border-color:rgba(255,255,255,.18); }
+.why button.on{ background:#FF7A72; border-color:#FF7A72; color:#2B0B08; }
+.bub{ background:rgba(255,255,255,.94); color:#14213D; border-radius:6px 18px 18px 18px; }
 .nav{ border-top:.5px solid var(--conl); }
-.nav button{ border:0; background:var(--con2); border-radius:12px; }
-.why button{ border-color:#48484A; }
-.why button.on{ background:#FF6961; border-color:#FF6961; color:#2B0B08; }
-.bub{ background:#F2F2F7; color:#1C1C1E; border-radius:6px 18px 18px 18px; }
+.nav button{ border:0; background:var(--con2); border-radius:14px; box-shadow:inset 0 0 0 .5px var(--conl); }
+
 /* Ro'yxat */
-.bar input,.bar select,.flt select{ border:0; background:rgba(118,118,128,.12); border-radius:10px; padding:8px 12px; font-size:14px; color:var(--ink); }
-.flt{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 10px; padding:8px; border-radius:16px; background:#fff;
-  box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
-.flt-l{ font-size:12.5px; font-weight:600; color:var(--mute); padding:0 6px 0 4px; }
-.flt select{ max-width:260px; font-weight:600; }
+.list{ padding:16px 12px 40px 24px; }
+.bar input,.bar select,.flt select{ border:0; background:rgba(255,255,255,.72); border-radius:14px; padding:9px 13px; font-size:14px; color:var(--ink);
+  box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
+.flt{ display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin:0 0 12px; padding:9px; border-radius:22px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+.flt-l{ font-size:13px; font-weight:600; color:var(--mute); padding:0 6px 0 8px; }
+.flt select{ max-width:280px; font-weight:600; background:rgba(118,118,128,.1); box-shadow:none; }
 .flt select.on{ background:rgba(10,108,255,.12); color:var(--acc); }
-.flt button{ border:0; background:rgba(118,118,128,.12); border-radius:999px; padding:7px 12px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
+.flt button{ border:0; background:rgba(118,118,128,.1); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
 .flt button span{ color:var(--mute); font-weight:500; margin-left:5px; }
-.flt button.on{ background:var(--acc); color:#fff; } .flt button.on span{ color:rgba(255,255,255,.75); }
-.flt button:disabled{ opacity:.4; cursor:default; }
+.flt button.on{ background:var(--ink); color:#fff; } .flt button.on span{ color:rgba(255,255,255,.7); }
+.flt button:disabled{ opacity:.38; cursor:default; }
 .flt button.clr{ background:none; color:var(--acc); }
-.chips button{ border:0; background:rgba(118,118,128,.12); }
-.chips button.on{ background:var(--ink); }
-table{ border:0; border-radius:18px; box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); }
-th{ background:#fff; border-bottom:.5px solid var(--line); font-weight:500; }
-td{ border-bottom:.5px solid var(--line); }
-tbody tr:hover td{ background:rgba(118,118,128,.05); }
-.nm .ph{ width:40px; height:40px; border-radius:50%; }
-/* Kun sarlavhasi — iOS ro'yxat bo'limi: kulrang fon, qalin yozuv, o'ngda soni */
-tr.grp td{ background:#F7F7FA; padding:9px 14px 7px; font-size:13px; font-weight:700; color:var(--ink); letter-spacing:-.1px; cursor:default; }
+.chips button{ border:0; background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
+.chips button.on{ background:var(--ink); color:#fff; box-shadow:none; }
+table{ border:0; border-radius:24px; overflow:clip; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+th{ background:transparent; border-bottom:.5px solid var(--line); font-weight:500; color:var(--mute); }
+td{ border-bottom:.5px solid var(--line); color:var(--ink); }
+tbody tr:hover td{ background:rgba(255,255,255,.6); }
+.nm{ gap:13px; }
+.r b{ font-size:16px; font-weight:800; }
+/* Kun sarlavhasi — yopishqoq shisha: aylantirganda qaysi kunda ekaningiz ko'rinib turadi */
+tr.grp td{ position:sticky; top:0; z-index:2; background:rgba(244,247,252,.82); padding:10px 16px 8px; font-size:14px; font-weight:750;
+  color:var(--ink); letter-spacing:-.2px; cursor:default; }
 tr.grp td span{ font-weight:500; color:var(--mute); margin-left:8px; }
-tbody tr.grp:hover td{ background:#F7F7FA; }
-@media(max-width:900px){ .flt select{ max-width:100%; flex:1 1 100%; } .th-app table.th-stack tr.grp{ background:none; box-shadow:none; padding:14px 2px 2px; margin:0; } .th-app table.th-stack tr.grp td{ background:none; padding:0 !important; } }
+tbody tr.grp:hover td{ background:rgba(244,247,252,.82); }
+@media(max-width:900px){
+  .top{ margin:8px 8px 0; padding:10px 14px; } .today .dr > span{ display:flex !important; }
+  .con{ margin:0 8px 12px; } .rav.big .ph{ width:84px; height:84px; font-size:26px; }
+  .list{ padding:12px 8px 32px; }
+  .flt select{ max-width:100%; flex:1 1 100%; }
+  .th-app table.th-stack tr.grp{ background:none; box-shadow:none; padding:14px 4px 2px; margin:0; }
+  .th-app table.th-stack tr.grp td{ position:static; background:none; padding:0 !important; }
+}
+@media (prefers-reduced-transparency: reduce){ .top,.box,.flt,table{ background:rgba(255,255,255,.96); } }
 </style>
 </head>
 <body>
@@ -313,6 +376,11 @@ const isOpenApp = a => !a.closed && !['shortlisted', 'rejected'].includes(a.stat
 const isPrim = a => a.client && a.client.status && a.client.status !== 'pending';
 const bot = c => !!(c.tgState && !['blocked', 'stopped'].includes(c.tgState));
 const avatar = c => c.hasPhoto ? `<img src="/api/recruitment/${encodeURIComponent(c.id)}/photo?v=${encodeURIComponent(c.updatedAt || '')}" alt="">` : esc(initials(c.fullName));
+// HALQA (2026-12-06): avatar atrofida moslik bali — 80+ firuza, 60–79 kobalt, undan past kulrang; bal yo'q — faqat iz
+const ringTone = v => v == null ? 'na' : v >= 80 ? 'hi' : v >= 60 ? 'md' : 'lo';
+const ringAv = (c, v, cls) => `<span class="rav ${cls || ''} ${ringTone(v)}" style="--p:${v == null ? 0 : Math.max(0, Math.min(100, v))}" ${v != null ? `title="Moslik ${v}%"` : ''}><span class="ph">${avatar(c)}</span>${cls === 'big' && v != null ? `<em>${v}% mos</em>` : ''}</span>`;
+// Tepadagi bugungi halqalar: ulush (0–100), rang, son, yozuv
+const dayRing = (pct, tone, n, l) => `<span class="dr ${tone}" style="--p:${Math.round(Math.max(0, Math.min(100, pct)))}"><i></i><span><b>${n}</b>${l}</span></span>`;
 const roleKey = c => (ROLES[c.role] && c.role !== 'boshqa' ? c.role : 'boshqa');
 const bestApp = p => (p.open[0] || p.apps[0] || null);
 
@@ -371,9 +439,10 @@ function rows(){
 
 function draw(){
   const done = STATS.talked, left = STATS.due;
-  $('today').innerHTML = `<span><b>${done}</b>bugun gaplashildi</span><span><b>${STATS.sent}</b>bugun ish beruvchiga yuborildi</span>
-    <span><b>${left}</b>qo'ng'iroq kutmoqda${STATS.late ? `, ${STATS.late} tasi 1 kundan ortiq` : ''}</span>
-    <div class="prog" title="Bugungi qo'ng'iroqlar"><i style="width:${done + left ? Math.round(done * 100 / (done + left)) : 0}%"></i></div>`;
+  // Halqalar: gaplashildi — bugungi ishning ulushi; yuborildi — gaplashilganlardan; navbat — kechikmaganlar ulushi
+  $('today').innerHTML = dayRing(done + left ? done * 100 / (done + left) : 0, 'f', done, 'bugun gaplashildi')
+    + dayRing(done ? STATS.sent * 100 / done : 0, 'c', STATS.sent, 'ish beruvchiga yuborildi')
+    + dayRing(left ? (left - STATS.late) * 100 / left : 100, 'z', left, `qo'ng'iroq kutmoqda${STATS.late ? `, ${STATS.late} tasi 1 kundan ortiq` : ''}`);
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === MODE));
   $('focus').style.display = MODE === 'focus' ? '' : 'none';
   $('list').style.display = MODE === 'list' ? 'block' : 'none';
@@ -408,7 +477,7 @@ function drawList(){
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
     ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
     ${list.map(p => { const c = p.c, b = (FVAC && p.apps.find(a => a.vacancyId === FVAC)) || p.best, q = p.q || {}; return `${grp(p)}<tr data-p="${esc(p.id)}">
-      <td data-label=""><div class="nm"><div class="ph">${avatar(c)}</div><div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
+      <td data-label=""><div class="nm">${ringAv(c, b && b.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
       <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
       <td class="hide-m">${esc(c.salaryExpectation || '—')}</td>
       <td class="best" data-label="">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
@@ -457,7 +526,7 @@ function drawFocus(){
   ].join('');
   const past = p.apps.filter(a => !isOpenApp(a));
   $('dos').innerHTML = `
-    <div class="who"><div class="ph">${avatar(c)}</div><div style="min-width:0">
+    <div class="who">${ringAv(c, p.best && p.best.score, "big")}<div style="min-width:0">
       <h2 data-resume="${esc(c.id)}" title="Rezyumeni ochish">${esc(c.fullName || 'Nomsiz')}${c.age ? `, ${c.age} yosh` : ''}</h2>
       <p>${esc([ROLES[c.role] || c.desiredPosition || 'Nomzod', expTx(c) ? expTx(c) + ' tajriba' : 'tajribasiz', c.location].filter(Boolean).join(', '))}</p>
       <div class="flags">${flags}</div></div></div>

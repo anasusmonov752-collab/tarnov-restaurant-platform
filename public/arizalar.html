@@ -288,6 +288,11 @@ tr.grp td span{ font-weight:500; color:var(--mute); margin-left:8px; }
 tbody tr.grp:hover td{ background:rgba(244,247,252,.82); }
 @media(max-width:900px){
   .top{ margin:8px 8px 0; padding:10px 14px; } .today .dr > span{ display:flex !important; }
+  /* Telefonda halqa yozuvlari qatorga o'raladi (bir qatorga majburlansa sahifa ekrandan o'ngga chiqib ketadi) */
+  .today{ gap:10px 14px; } .today .dr{ flex:1 1 140px; min-width:0; white-space:normal; } .today .dr > span{ white-space:normal; min-width:0; }
+  .who{ align-items:flex-start; gap:16px; } .who > div{ flex:1; min-width:0; } .who h2{ font-size:23px; letter-spacing:-.5px; overflow-wrap:anywhere; }
+  .rav.big .ph{ width:76px; height:76px; font-size:22px; } .rav em{ font-size:11.5px; padding:2px 8px; }
+  .box h3 small{ display:block; margin:3px 0 0; }
   .con{ margin:0 8px 12px; } .rav.big .ph{ width:84px; height:84px; font-size:26px; }
   .list{ padding:12px 8px 32px; }
   .flt select{ max-width:100%; flex:1 1 100%; }

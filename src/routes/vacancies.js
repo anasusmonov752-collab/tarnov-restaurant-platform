@@ -96,9 +96,9 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   if (truncated) apps.length = CAP;
   const [cands, vs, sls] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(apps.map(a => a.candidateId))] } },
-      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt createdAt voiceIntro.dur videoIntro.status').lean(),
+      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt createdAt languages voiceIntro.dur videoIntro.status').lean(),
     Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } },
-      'id title clientId venue role status minExp salaryFrom salaryTo salaryPeriod salaryCurrency location shift').lean(),
+      'id title clientId venue role status minExp minAge maxAge languages schedule requirements headcount salaryNego salaryFrom salaryTo salaryPeriod salaryCurrency location shift').lean(),
     Shortlist.find({ agencyId, id: { $in: apps.map(a => a.shortlistId).filter(Boolean) } }, 'id items').lean()
   ]);
   const clients = await Client.find({ agencyId, id: { $in: [...new Set(vs.map(v => v.clientId))] } }, 'id name status').lean();
@@ -137,6 +137,11 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   const count = t => items.filter(x => x.tab === t).length;
   res.json({
     items, truncated,
+    // Har restoranning o'z talablari (Arizalar: talablar kartasi va har talab bo'yicha tekshiruv, 2026-12-06)
+    vacancies: Object.fromEntries(vs.map(v => [v.id, { id: v.id, title: v.title, client: (K[v.clientId] || {}).name || '', clientStatus: (K[v.clientId] || {}).status || '',
+      status: v.status, minExp: v.minExp, minAge: v.minAge, maxAge: v.maxAge, languages: v.languages || [], shift: v.shift || '', schedule: v.schedule || '',
+      location: v.location || '', requirements: v.requirements || [], headcount: v.headcount || 1, salaryFrom: v.salaryFrom, salaryTo: v.salaryTo,
+      salaryPeriod: v.salaryPeriod || 'month', salaryCurrency: v.salaryCurrency || 'uzs', salaryNego: !!v.salaryNego }])),
     counts: { new: count('new'), work: count('work'), done: count('done'), all: items.length,
               unseen: items.filter(x => x.unseen).length,
               waitingOld: items.filter(x => x.waitingMs > DAY).length }

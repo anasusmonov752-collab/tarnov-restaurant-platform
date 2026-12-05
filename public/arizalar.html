@@ -300,6 +300,30 @@ tbody tr.grp:hover td{ background:rgba(244,247,252,.82); }
   .th-app table.th-stack tr.grp td{ position:static; background:none; padding:0 !important; }
 }
 @media (prefers-reduced-transparency: reduce){ .top,.box,.flt,table{ background:rgba(255,255,255,.96); } }
+
+/* Har restoran talablari (2026-12-06) */
+.rq{ display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,.12); color:var(--ink2); }
+.rq.y{ background:var(--okb); color:var(--ok); } .rq.n{ background:var(--badb); color:var(--bad); } .rq.u{ background:rgba(118,118,128,.12); color:var(--ink2); }
+.rq.t{ background:rgba(255,255,255,.75); color:var(--ink); font-weight:500; box-shadow:inset 0 0 0 .5px rgba(20,33,61,.12); }
+.jq{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.vcard{ margin:0 0 12px; padding:18px 20px; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){ .vcard{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); } }
+.vc-h{ display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+.vc-h b{ display:block; font-size:21px; font-weight:800; letter-spacing:-.5px; color:var(--ink); }
+.vc-h span{ font-size:14px; color:var(--mute); }
+.vc-n{ text-align:right; font-size:13px; color:var(--mute); white-space:nowrap; }
+.vc-n b{ display:inline; font-size:22px; font-weight:800; color:var(--ink); margin-right:5px; letter-spacing:-.4px; }
+.vc-n em{ display:block; font-style:normal; color:var(--ok); font-weight:600; margin-top:2px; }
+.vc-f{ display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:14px; font-size:14.5px; font-weight:600; color:var(--ink); }
+.vc-f small,.vc-r small{ display:block; font-size:12px; font-weight:500; color:var(--mute); margin-bottom:2px; }
+.vc-r{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:14px; padding-top:12px; border-top:.5px solid var(--line); }
+.vc-r small{ flex:1 1 100%; }
+table.vt td.rc{ white-space:nowrap; }
+table.vt td.rc small{ display:block; font-size:12px; color:var(--mute); margin-top:1px; }
+.ck{ display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:13px; font-weight:800; }
+.ck.y{ background:var(--okb); color:var(--ok); } .ck.n{ background:var(--badb); color:var(--bad); } .ck.u{ background:rgba(118,118,128,.12); color:var(--mute); }
+table.vt td.r b.all{ color:var(--ok); }
+@media(max-width:900px){ .vc-h{ flex-direction:column; } .vc-n{ text-align:left; } }
 </style>
 </head>
 <body>
@@ -344,7 +368,52 @@ const FT = {
   fit:    { l: 'Moslik 70+', f: p => ((p.best && p.best.score) || 0) >= 70 },
   anketa: { l: 'Arizasiz anketa', f: p => !p.apps.length }
 };
-let F = new Set(), FVAC = '';
+let F = new Set(), FVAC = '', VACS = {};
+// Har talab: l — talab, ok — true/false/null (ma'lum emas), have — nomzodda nima. Yosh va til — restoran vakansiyada yozgan
+// talab (agentlik ichki tekshiruvi; mijozga ko'rinadigan moslik balliga kirmaydi — services/matchScore)
+const LNG = s => { const t = String(s || '').toLowerCase(); return /^(ru|rus|рус)/.test(t) ? 'ru' : /^(en|ing|анг)/.test(t) ? 'en' : /^(uz|o.?z|узб)/.test(t) ? 'uz' : /^(kk|qoz|каз)/.test(t) ? 'kk' : t; };
+const LNG_L = { ru: 'Rus tili', en: 'Ingliz tili', kk: 'Qozoq tili' };
+function reqs(c, v, a){
+  if (!v) return [];
+  const out = [], why = k => ((a && a.scoreWhy) || []).find(w => w.includes(k)), okOf = w => !w ? null : w[0] === '✓' ? true : w[0] === '✗' ? false : null;
+  if (v.minAge || v.maxAge) out.push({ k: 'age', l: v.minAge && v.maxAge ? v.minAge + '–' + v.maxAge + ' yosh' : v.minAge ? v.minAge + '+ yosh' : v.maxAge + ' yoshgacha',
+    ok: c.age ? (!v.minAge || c.age >= v.minAge) && (!v.maxAge || c.age <= v.maxAge) : null, have: c.age ? c.age + ' yosh' : 'noma\'lum' });
+  if (v.minExp) { const y = (c.experienceYears || 0) || (c.experienceMonths || 0) / 12; out.push({ k: 'exp', l: v.minExp + '+ yil tajriba', ok: y >= v.minExp, have: expTx(c) || 'tajribasiz' }); }
+  const cl = new Set((c.languages || []).map(LNG));
+  [...new Set((v.languages || []).map(LNG))].filter(x => x !== 'uz').forEach(x => out.push({ k: 'lang', l: LNG_L[x] || x, ok: cl.has(x), have: cl.has(x) ? 'biladi' : 'ko\'rsatmagan' }));
+  if (v.shift && v.shift !== 'ikkalasi') out.push({ k: 'shift', l: (SHIFT[v.shift] || v.shift) + ' smena', ok: c.shift ? (c.shift === v.shift || c.shift === 'ikkalasi') : null, have: SHIFT[c.shift] || 'aytmagan' });
+  const sw = why('Maosh'); if (sw) out.push({ k: 'sal', l: 'Maosh ' + salTx(v), ok: okOf(sw), have: c.salaryExpectation || '—' });
+  const pw = why('Yo\'l') || why('tumandan'); if (pw) out.push({ k: 'loc', l: v.location || 'Yo\'l', ok: okOf(pw), have: String(c.location || '').replace(/^Toshkent,?\s*/i, '') || '—' });
+  return out;
+}
+const mln = n => n >= 1e6 ? (Math.round(n / 1e5) / 10 + ' mln').replace('.', ',') : n >= 1e3 ? Math.round(n / 1e3) + ' ming' : String(n);
+const salTx = v => v.salaryNego && !v.salaryFrom && !v.salaryTo ? 'kelishiladi' : (v.salaryFrom >= 1e6 && v.salaryTo >= 1e6 ? mln(v.salaryFrom).replace(' mln', '') + '–' + mln(v.salaryTo) : [v.salaryFrom, v.salaryTo].filter(Boolean).map(mln).join('–')) + (v.salaryFrom || v.salaryTo ? (v.salaryPeriod === 'day' ? ' / kun' : v.salaryPeriod === 'shift' ? ' / smena' : '') : '');
+const okN = rs => rs.filter(x => x.ok === true).length;
+const chk = x => `<span class="rq ${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}">${x.ok === true ? '✓' : x.ok === false ? '✗' : '?'} ${esc(x.l)}</span>`;
+// Talablar kartasi (vakansiya tanlanganda ro'yxat tepasida)
+function vacCard(v, list){
+  const rs = reqs({}, v, { scoreWhy: [] }).map(x => x.l);
+  const full = list.filter(p => { const a = p.apps.find(x => x.vacancyId === v.id); const r = reqs(p.c, v, a); return r.length && r.every(x => x.ok === true); }).length;
+  return `<section class="vcard"><div class="vc-h"><div><b>${esc(v.title)}</b><span>${esc(v.client || '')}${v.clientStatus === 'pending' ? ' · potensial mijoz' : ''}</span></div>
+    <div class="vc-n"><b>${list.length}</b>nomzod<em>${full} tasi hamma talabga mos</em></div></div>
+    <div class="vc-f">${[salTx(v) ? ['Maosh', salTx(v)] : null, v.schedule ? ['Grafik', v.schedule] : null, v.headcount > 1 ? ['Kerak', v.headcount + ' kishi'] : null, v.location ? ['Joy', v.location] : null]
+      .filter(Boolean).map(([k, x]) => `<span><small>${k}</small>${esc(x)}</span>`).join('')}</div>
+    ${rs.length || (v.requirements || []).length ? `<div class="vc-r"><small>Talablar</small>${rs.map(x => `<span class="rq u">${esc(x)}</span>`).join('')}${(v.requirements || []).map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>`
+      : '<div class="vc-r"><small>Talablar</small><span class="sub">Vakansiyada talab yozilmagan — Vakansiyalar bo\'limida qo\'shing</span></div>'}</section>`;
+}
+// Vakansiya jadvali: har talab — alohida ustun
+function vacTable(v, list, grp){
+  const heads = reqs({}, v, { scoreWhy: [v.salaryFrom || v.salaryTo ? '• Maosh' : '', '• Yo\'l'].filter(Boolean) }).map(x => x.l);
+  return `<table class="vt"><thead><tr><th>Nomzod</th>${heads.map(h => `<th>${esc(h)}</th>`).join('')}<th class="r">Mos</th><th>Ariza sanasi</th></tr></thead><tbody>
+    ${list.map(p => { const c = p.c, a = p.apps.find(x => x.vacancyId === v.id), rs = reqs(c, v, a), q = p.q || {};
+      const by = Object.fromEntries(rs.map(x => [x.l, x])), m = okN(rs);
+      return `${grp(p, heads.length + 3)}<tr data-p="${esc(p.id)}">
+        <td data-label=""><div class="nm">${ringAv(c, a && a.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc(a ? a.stageLabel : '')}</small></div></div></td>
+        ${heads.map(h => { const x = by[h]; return `<td class="rc">${x ? `<span class="ck ${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}">${x.ok === true ? '✓' : x.ok === false ? '✗' : '?'}</span><small>${esc(x.have)}</small>` : '<span class="sub">—</span>'}</td>`; }).join('')}
+        <td class="r"><b class="${rs.length && m === rs.length ? 'all' : ''}">${rs.length ? m + '/' + rs.length : '—'}</b></td>
+        <td class="dt">${a ? `<b>${esc(whenTx(a.createdAt))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : ''}</td></tr>`; }).join('')}
+  </tbody></table>`;
+}
 const passF = (p, extra) => (!FVAC || p.apps.some(a => a.vacancyId === FVAC)) && [...F, extra].filter(Boolean).every(k => FT[k].f(p));
 // Kun sarlavhasi (Toshkent vaqti): Bugun, Kecha, "3-dekabr, chorshanba"
 function dayLabel(t){
@@ -418,12 +487,15 @@ async function load(){
     return p;
   });
   const items = inbox.items || [];
+  VACS = inbox.vacancies || {};
   STATS = { due: (calls.counts || {}).due || 0, late: (calls.counts || {}).late || 0,
     talked: new Set(items.filter(a => isToday(a.contactedAt)).map(a => a.candidate && a.candidate.id)).size,
     sent: items.filter(a => a.state === 'shortlisted' && isToday(a.decidedAt)).length };
   draw();
 }
 
+// Vakansiya tanlansa: odamning "eng yangi" sanasi — shu vakansiyaga arizasi
+const newestOf = p => { const a = FVAC && p.apps.find(x => x.vacancyId === FVAC); return a ? new Date(a.createdAt).getTime() : p.newest; };
 function rows(){
   const s = QS.trim().toLowerCase(), sd = s.replace(/\D/g, '');
   let r = P.filter(p => p.bucket === TAB);
@@ -434,7 +506,9 @@ function rows(){
   const base = r;
   if (ROLE) r = r.filter(p => roleKey(p.c) === ROLE);
   // Eng yangi tepada (Anas, 2026-12-06); faqat shoshilinchlar (suhbat javobi yo'q, "gaplasha olaman") undan ham oldin
-  if (SORT === 'new') { const u = p => (p.q && (p.q.ivAsk || p.q.callMe)) ? 1 : 0; r.sort((a, b) => (u(b) - u(a)) || (b.newest - a.newest)); }
+  // Eng yangi tepada — toza sana (2026-12-06: shoshilinchlar tepani egallab, eng yangi ariza pastda qolib ketardi)
+  if (SORT === 'new') r.sort((a, b) => newestOf(b) - newestOf(a));
+  else if (SORT === 'fit' && FVAC && VACS[FVAC]) { const v = VACS[FVAC], k = p => { const a = p.apps.find(x => x.vacancyId === FVAC); return okN(reqs(p.c, v, a)) * 1000 + ((a && a.score) || 0); }; r.sort((a, b) => k(b) - k(a)); }
   else if (SORT === 'fit') r.sort((a, b) => ((b.best && b.best.score) || 0) - ((a.best && a.best.score) || 0));
   else if (SORT === 'wait') r.sort((a, b) => ((b.q && b.q.waitingMs) || 0) - ((a.q && a.q.waitingMs) || 0));
   else if (TAB === 'due' || TAB === 'later') r.sort((a, b) => a.qIdx - b.qIdx);   // navbat — serverdagidek (callQueue)
@@ -462,9 +536,10 @@ function drawList(){
     vc[id] = vc[id] || { n: 0, t: a.vacancy.title + (a.client.name ? ' — ' + a.client.name : '') }; vc[id].n++; }));
   const vopts = Object.entries(vc).sort((a, b) => b[1].n - a[1].n);
   let lastDay = '';
-  const grp = p => { if (SORT !== 'new') return ''; const u = p.q && (p.q.ivAsk || p.q.callMe); const l = u ? 'Shoshilinch' : dayLabel(p.newest);
-    if (l === lastDay) return ''; lastDay = l; const n = list.filter(x => (x.q && (x.q.ivAsk || x.q.callMe)) ? l === 'Shoshilinch' : (l !== 'Shoshilinch' && dayLabel(x.newest) === l)).length;
-    return `<tr class="grp"><td colspan="7" data-label="">${esc(l)}<span>${n}</span></td></tr>`; };
+  const grp = (p, cols) => { if (SORT !== 'new') return ''; const l = dayLabel(newestOf(p));
+    if (l === lastDay) return ''; lastDay = l; const n = list.filter(x => dayLabel(newestOf(x)) === l).length;
+    return `<tr class="grp"><td colspan="${cols || 7}" data-label="">${esc(l)}<span>${n}</span></td></tr>`; };
+  const FV = FVAC && VACS[FVAC];
   const rc = {}; base.forEach(p => { const k = roleKey(p.c); rc[k] = (rc[k] || 0) + 1; });
   $('list').innerHTML = `
     <div class="bar">
@@ -480,7 +555,8 @@ function drawList(){
       ${F.size || FVAC ? '<button class="clr" data-fclr="1">Tozalash</button>' : ''}</div>
     <div class="chips"><button data-r="" class="${ROLE ? '' : 'on'}">Hammasi<span>${base.length}</span></button>${Object.entries(rc).sort((a, b) => b[1] - a[1]).map(([r, n]) =>
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
-    ${list.length ? `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
+    ${FV ? vacCard(FV, list) : ''}
+    ${list.length ? FV ? vacTable(FV, list, grp) : `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
     ${list.map(p => { const c = p.c, b = (FVAC && p.apps.find(a => a.vacancyId === FVAC)) || p.best, q = p.q || {}; return `${grp(p)}<tr data-p="${esc(p.id)}">
       <td data-label=""><div class="nm">${ringAv(c, b && b.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
       <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
@@ -546,7 +622,9 @@ function drawFocus(){
     ${p.open.length ? `<div class="box"><h3>Ishlar<small>${p.open.length} ta. Mos kelganlarini belgilang — o'ngda bitta tugma bilan yuboriladi</small></h3>
       ${p.open.map(a => `<div class="jr ${SEL.has(a.id) ? 'sel' : ''}" data-a="${esc(a.id)}"><div class="cb"></div>
         <div><div class="jt">${esc(a.vacancy.title)}</div><div class="je">${esc(a.client.name || '—')}<span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial mijoz'}</span></div>
-          ${(a.scoreWhy || []).length ? `<div class="jw">${a.scoreWhy.map(w => w[0] === '✗' ? `<span class="n">${esc(w)}</span>` : esc(w)).join('&nbsp;&nbsp; ')}</div>` : ''}
+          ${(() => { const v = VACS[a.vacancyId], rs = reqs(c, v, a), tx = (v && v.requirements) || [];
+            if (!rs.length && !tx.length) return (a.scoreWhy || []).length ? `<div class="jw">${a.scoreWhy.map(w => w[0] === '✗' ? `<span class="n">${esc(w)}</span>` : esc(w)).join('&nbsp;&nbsp; ')}</div>` : '';
+            return `<div class="jq">${rs.map(chk).join('')}${tx.map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>`; })()}
           ${a.message ? `<div class="jw">«${esc(a.message)}»</div>` : ''}</div>
         <div class="jd">${esc(whenTx(a.createdAt))}</div>
         <div class="sc ${a.score != null && a.score < 60 ? 'lo' : ''}">${a.score != null ? a.score : '—'}<small>moslik</small></div></div>`).join('')}

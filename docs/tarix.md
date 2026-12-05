@@ -2612,3 +2612,10 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   Arizalar: suzuvchi shisha asboblar paneli, tepada bugungi ish — 3 HALQA (gaplashildi / yuborildi / navbat),
   avatar atrofida moslik halqasi (80+ firuza, 60–79 kobalt), qo'ng'iroq rejimida katta halqa + "91% mos",
   pult — suzuvchi to'q shisha, kun sarlavhalari yopishqoq. Mantiq va tugmalar joyi o'zgarmagan.
+- **"Oxirgi arizalar ko'rinmayapti" (Anas, 2026-12-06)**: bazada yo'qolgan ariza YO'Q (oxirgisi 01:38, hodisalar ham shunday) —
+  "Eng yangi" tartibida shoshilinchlar (suhbat javobi yo'q, eski 30-noy..4-dek) tepani egallab, eng yangi ariza pastda qolgan.
+  Endi toza sana; shoshilinch belgisi qatorda. **fd805ed**.
+- **Har restoran talablari (fd805ed)**: inbox `vacancies` xaritasi (minAge/maxAge, languages, minExp, shift, schedule, requirements,
+  maosh). Arizalar: vakansiya tanlansa — talablar kartasi + har talab ustuni ✓/✗ (nomzodda nima), "N/M"; qo'ng'iroq rejimida har
+  ish ostida talablar. Yosh/til — faqat agentlik ichki tekshiruvi (matchScore'ga kirmaydi). Jonli: 45 ochiq vakansiyadan yosh 2, til 2,
+  tajriba 18, smena 10 tasida — ma'lumot kam; taklif: vakansiya ochishda 4 savol majburiy (Anas qarori kerak).

@@ -180,3 +180,5 @@ body.th-app::before{ content:''; position:fixed; inset:0; z-index:-1; pointer-ev
 .th-app .th-side-foot{ border-top:.5px solid rgba(20,33,61,.12); }
 /* Sahifa o'z .who klassini ishlatsa (Arizalar — nomzod sarlavhasi) menyu pastidagi yozuv buzilmasin */
 .th-app .th-side-foot .who{ display:block !important; gap:0 !important; }
+/* Sanoq 0 bo'lsa "Yana" yonida bo'sh nuqta qolmasin (.n.hot display qoidasi :empty'ni bosib ketardi) */
+.th-app .th-more > summary .n:empty{ display:none !important; }

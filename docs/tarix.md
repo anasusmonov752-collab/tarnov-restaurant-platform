@@ -2635,3 +2635,8 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   `html[data-os=droid]`). Tipografika: matn 15/-0.011em, sarlavha 750 / -0.022em, jadval raqamlari tabular, katta harfli ustun
   nomlari o'rniga oddiy kulrang 13px. Shaffoflik: kartalar, modal oynalar (blur 40), fon pardasi, oddiy tugmalar; asosiy tugma —
   "prominent glass". Arizalar ro'yxati sarlavhasi yopishqoq shisha. Vakansiyalar: maosh bir qatorda, tugmalar o'raladi.
+- **Shisha ko'rinadigan (2-qadam, Anas: "shaffoflik qani, ko'rmayapman")**: shisha faqat orqasida rang/kontent bo'lsa seziladi —
+  fon nuri kuchaytirildi, kartalar/yon menyu shaffofroq + yorug' qirra. Arizalar (kompyuterda): yuqori panel `position:absolute`
+  kontent USTIDA, ro'yxat (padding-top 104) va nomzod sahifasi uning ostidan xira o'tadi; jadval sarlavhasi va kun sarlavhalari
+  yopishqoq shisha. TUZOQ: jadvalning o'zida backdrop-filter bo'lsa, ichidagi yopishqoq sarlavha qatorlarni xiralashtirmaydi
+  (backdrop ildizi) — jadvaldan olingan; sticky `top` ichki chekinishdan hisoblanadi (top:-24px = panel ostida 80px).

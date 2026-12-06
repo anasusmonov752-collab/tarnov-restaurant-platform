@@ -369,6 +369,26 @@ table.cmp .jq{ margin-top:0; }
 #list tr.grp td{ top:41px; }
 td b, .nm b{ font-weight:600; }
 .fl, .rq, .flt button, .chips button{ letter-spacing:-.005em; }
+
+/* ══ SHISHA ko'rinadigan (2026-12-06, 2-qadam) ══ */
+:root{ --glass:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.4)); --glass-hi:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.55); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .top,.box,.flt,table,.vcard{ -webkit-backdrop-filter:blur(30px) saturate(200%); backdrop-filter:blur(30px) saturate(200%); }
+}
+/* Kompyuterda yuqori panel kontent USTIDA suzadi — ro'yxat va nomzod sahifasi uning ostidan xira o'tadi */
+@media (min-width: 901px){
+  .th-page{ position:relative; }
+  .top{ position:absolute; top:0; left:0; right:0; z-index:30; }
+  .list{ padding-top:104px; }
+  .dos{ padding-top:116px; }
+  .con{ margin-top:104px; }
+  #list table:not(.cmp) thead th{ top:-24px; }   /* sticky ofset ichki chekinishdan (104px) hisoblanadi: panel ostida = 80px */
+  #list tr.grp td{ top:17px; }
+}
+#list table:not(.cmp) thead th{ background:rgba(250,251,253,.72); }
+/* Jadvalning o'zida blur yo'q — aks holda ichidagi yopishqoq sarlavha ostidagi qatorlarni xiralashtira olmaydi (backdrop ildizi) */
+#list table:not(.cmp){ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.58)); }
+#list tr.grp td{ background:rgba(244,247,252,.78); -webkit-backdrop-filter:blur(24px) saturate(190%); backdrop-filter:blur(24px) saturate(190%); }
 </style>
 </head>
 <body>

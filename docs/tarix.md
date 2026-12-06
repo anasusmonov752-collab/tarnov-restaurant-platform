@@ -2785,3 +2785,12 @@ hisobotda "eslatma ketdi" ko'rinardi) — takliflar odatda 17–22 soat oldin, j
 - Bir kun oldin: tasdiqlagan nomzodga "Borasizmi?" emas — "Kutamiz!" + [Bora olmayman] (`ivx.kR24ok`).
 - Keyingi o'lchov: 1 haftadan keyin shu endpoint bilan javob ulushini solishtirish (maqsad 27% -> 60%+).
 - Qilinmagan: SMS (Eskiz shartnomasiz), xarita havolasi tugma bo'lishi.
+
+## Suhbat xabarida xarita — geolokatsiya (2026-12-06)
+
+Anas: "xaritani geopozitsiya ko'rinishida ber". Telegram xarita pini (`sendVenue`, `interviews.pin`) avvaldan bor — taklifda
+filial (`Client.places`, lat/lng) tanlansa yuboriladi. O'lchov: Tarnov'da `places` bo'sh, 12 ochiq vakansiyada `geo` yo'q —
+shuning uchun matnda uzun `yandex.uz/maps/?text=...` havola ketardi. Endi: nuqta bo'lsa — pin (o'zgarmagan); nuqta yo'q —
+matnda havola yo'q, xabar tugmalari ostida **[🗺 Xaritada ochish]** (`mapRow`/`withMap`, `ivx.kMap`) — barcha suhbat xabarlarida.
+Pin ishlashi uchun Tarnov filiallari Mini App'da kiritilishi kerak: Suhbatga chaqirish -> "+ Filial qo'shish" (GPS yoki
+xarita havolasi). Test: `test/ivplace.test.js`.

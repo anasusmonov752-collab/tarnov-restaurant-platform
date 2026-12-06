@@ -125,9 +125,10 @@ async function pin(chatId, iv, client) {
 const placeLines = (iv, client, lang) => [
   `🏢 ${client.name}`,
   iv.address ? `📍 ${iv.address}` : '',
-  // Pin alohida boradi — matnda qidiruv havolasi faqat pin yo'q bo'lsa
-  iv.address && !(iv.geo && iv.geo.lat != null) ? `🗺 ${mapUrl(iv.address)}` : ''
 ].filter(Boolean).join('\n');
+// Xarita: nuqta bo'lsa — pin (alohida xabar); bo'lmasa — matnda havola emas, tugma (2026-12-06)
+const mapRow = (iv, lang) => iv && iv.address && !(iv.geo && iv.geo.lat != null) ? [[{ text: T(lang, 'ivx.kMap'), url: mapUrl(iv.address) }]] : [];
+const withMap = (rows, iv, lang) => [...(rows || []), ...mapRow(iv, lang)];
 
 const cb = (op, iv, arg) => `iv:${op}:${iv.id}` + (arg != null ? ':' + arg : '');
 const kb = rows => (rows && rows.length ? { reply_markup: { inline_keyboard: rows } } : {});
@@ -208,14 +209,14 @@ function slotsView(iv, client, lang, { day = null, again = false, now = new Date
   const head = [T(lang, again ? 'ivx.kOfferAgain' : 'ivx.kOffer', { c: client.name }), '', placeLines(iv, client, lang), ''];
   if (di == null || !days[di]) {
     return { text: [...head, T(lang, 'ivx.kPickDay')].join('\n'),
-      keyboard: [...days.map((g, i) => [{ text: dayLabel(g.first, lang, now), callback_data: cb('d', iv, i) }]),
-        [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]] };
+      keyboard: withMap([...days.map((g, i) => [{ text: dayLabel(g.first, lang, now), callback_data: cb('d', iv, i) }]),
+        [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]], iv, lang) };
   }
   const g = days[di], rows = [];
   for (let k = 0; k < g.idx.length; k += 4) rows.push(g.idx.slice(k, k + 4).map(i => ({ text: timeOf(iv.slots[i]), callback_data: cb('p', iv, i) })));
   return { text: [...head, T(lang, 'ivx.kPickTime', { d: dayLabel(g.first, lang, now) })].join('\n'),
-    keyboard: [...rows, days.length > 1 ? [{ text: T(lang, 'ivx.kBack'), callback_data: cb('b', iv) }] : [],
-      [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]].filter(r => r.length) };
+    keyboard: withMap([...rows, days.length > 1 ? [{ text: T(lang, 'ivx.kBack'), callback_data: cb('b', iv) }] : [],
+      [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]].filter(r => r.length), iv, lang) };
 }
 const slotsText = (iv, client, lang, again) => slotsView(iv, client, lang, { again }).text;
 const slotsKeyboard = (iv, lang, client) => kb(slotsView(iv, client || {}, lang).keyboard);
@@ -226,9 +227,9 @@ function fullView(iv, client, lang) {
   if (iv.status === 'offered') return slotsView(iv, client, lang);
   if (iv.status === 'scheduled') return {
     text: [T(lang, 'ivx.kFixed', { c: client.name, w: whenOf(iv.at, lang) }), '', placeLines(iv, client, lang), '', T(lang, 'ivx.kFixedQ')].join('\n'),
-    keyboard: [[{ text: T(lang, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(lang, 'ivx.kNo'), callback_data: cb('n', iv) }]] };
+    keyboard: withMap([[{ text: T(lang, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(lang, 'ivx.kNo'), callback_data: cb('n', iv) }]], iv, lang) };
   if (iv.status === 'confirmed') return { text: [T(lang, 'ivx.kConfirmed', { w: whenOf(iv.at, lang) }), '', placeLines(iv, client, lang)].join('\n'),
-    keyboard: [[{ text: T(lang, 'ivx.kOnWay'), callback_data: cb('w', iv) }]] };
+    keyboard: withMap([[{ text: T(lang, 'ivx.kOnWay'), callback_data: cb('w', iv) }]], iv, lang) };
   return null;
 }
 // Darhol TO'LIQ taklif (2026-12-06): vaqt, manzil va ✅/❌ birinchi xabarda — bildirishnomada vaqt ko'rinadi, qo'shimcha
@@ -417,7 +418,7 @@ async function agencyAnswer({ agencyId, id, went, appBase = '', now = new Date()
     await Interview.updateOne({ _id: iv._id }, { $set: { status: 'confirmed', confirmedAt: iv.confirmedAt || now, agencyAnswer: 'yes', updatedAt: now } });
     if (iv.status !== 'confirmed') await send(client.tgChatId, T(Lc, 'ivx.cConfirmed', { n: nm, w: whenOf(iv.at, Lc) }));
     if (reachable(cand)) await send(cand.tgChatId, [T(Lk, 'ivx.kConfirmed', { w: whenOf(iv.at, Lk) }), '', placeLines(iv, client, Lk)].join('\n'),
-      kb([[{ text: T(Lk, 'ivx.kOnWay'), callback_data: cb('w', iv) }]]));
+      kb(withMap([[{ text: T(Lk, 'ivx.kOnWay'), callback_data: cb('w', iv) }]], iv, Lk)));
     return { ok: true, status: 'confirmed' };
   }
   const up = await Interview.findOneAndUpdate({ _id: iv._id, status: { $in: ACTIVE } },
@@ -528,7 +529,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       await markItem(up, at);
       await send(client.tgChatId, T(Lc, 'ivx.cPicked', { n: nm, w: whenOf(at, Lc) }), kb(cabBtn(Lc, appBase)));
       await adminSay(iv.agencyId, `📅 ${client.name}: ${nm} — suhbat ${whenOf(at, 'uz')}`);
-      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n') };
+      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'), keyboard: mapRow(up, Lk) };
     }
 
     if (op === 'y') {                                   // boraman
@@ -536,7 +537,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       await Interview.updateOne({ _id: iv._id }, { $set: { status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
       if (iv.status !== 'confirmed') await send(client.tgChatId, T(Lc, 'ivx.cConfirmed', { n: nm, w: whenOf(iv.at, Lc) }));
       return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kConfirmed', { w: whenOf(iv.at, Lk) }), '', placeLines(iv, client, Lk)].join('\n'),
-        keyboard: [[{ text: T(Lk, 'ivx.kOnWay'), callback_data: cb('w', iv) }]] };
+        keyboard: withMap([[{ text: T(Lk, 'ivx.kOnWay'), callback_data: cb('w', iv) }]], iv, Lk) };
     }
 
     if (op === 'n') {                                   // bora olmayman -> boshqa vaqt yoki umuman yo'q
@@ -567,7 +568,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       const first = !iv.onWayAt;
       await Interview.updateOne({ _id: iv._id }, { $set: { onWayAt: iv.onWayAt || now, status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
       if (first) await send(client.tgChatId, T(Lc, 'ivx.cOnWay', { n: nm }));
-      return { ok: true, text: T(Lk, 'ivx.kOnWayOk'), edit: T(Lk, 'ivx.kOnWayOk') + '\n\n' + placeLines(iv, client, Lk) };
+      return { ok: true, text: T(Lk, 'ivx.kOnWayOk'), edit: T(Lk, 'ivx.kOnWayOk') + '\n\n' + placeLines(iv, client, Lk), keyboard: mapRow(iv, Lk) };
     }
 
     if (op === 'kg' || op === 'km') {                   // bordim / bormadim
@@ -768,7 +769,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
       if (!reachable(cand)) continue;
       const L = langCa(cand);
       await send(cand.tgChatId, [T(L, 'ivx.kNudge', { c: client.name, w: whenOf(up.at, L) }), '', placeLines(up, client, L), '', T(L, 'ivx.kFixedQ')].join('\n'),
-        kb([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]));
+        kb(withMap([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]], up, L)));
       out.nudge++;
     }
   }
@@ -787,7 +788,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     // Tasdiqlagan — qayta "Borasizmi?" so'ralmaydi (2026-12-06): eslatma va [Bora olmayman]
     const ok = up.status === 'confirmed';
     if (reachable(cand)) await send(cand.tgChatId, [T(L, ok ? 'ivx.kR24ok' : 'ivx.kR24', { w: whenOf(up.at, L) }), '', placeLines(up, client, L)].join('\n'),
-      kb(ok ? [[{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]] : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]));
+      kb(withMap(ok ? [[{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]] : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]], up, L)));
     if (reachable(cand)) await pin(cand.tgChatId, up, client);
     out.r24++;
   }
@@ -802,7 +803,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     const rows = up.status === 'confirmed'
       ? [[{ text: T(L, 'ivx.kOnWay'), callback_data: cb('w', up) }], [{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]
       : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]];
-    if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR2', { t: timeOf(up.at) }), '', placeLines(up, client, L)].join('\n'), kb(rows));
+    if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR2', { t: timeOf(up.at) }), '', placeLines(up, client, L)].join('\n'), kb(withMap(rows, up, L)));
     if (reachable(cand)) await pin(cand.tgChatId, up, client);
     out.r2++;
   }

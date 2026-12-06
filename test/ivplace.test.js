@@ -49,14 +49,19 @@ test('filial tanlangan taklif: manzil filialdan, Interview.geo saqlanadi, nomzod
   assert.ok(first && /Sebzor/.test(first.text) && !/yandex\.uz\/maps/.test(first.text), 'pin bor — matnda qidiruv havolasi takrorlanmaydi');
 });
 
-test('filialsiz (eski manzil matni): pin yo\'q, matnda xarita havolasi qoladi', async () => {
+test('filialsiz (eski manzil matni): pin yo\'q, matnda uzun havola emas — [🗺 Xaritada ochish] tugmasi', async () => {
   sent = []; venues = [];
   const at = new Date(MON8.getTime() + 28 * H);
   await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k2', mode: 'fixed', at, address: 'Chorsu bozori yonida', now: MON8 });
   const doc = await M.Interview.findOne({ candidateId: 'k2' }).lean();
+  const first = sent.find(x => x.chat === 'k300');
+  assert.ok(first && /Chorsu bozori yonida/.test(first.text) && !/yandex\.uz\/maps/.test(first.text), 'matnda havola yo\'q');
+  const mapBtn = first.extra.reply_markup.inline_keyboard.flat().find(b => b.url);
+  assert.ok(mapBtn && /yandex\.uz\/maps/.test(mapBtn.url), 'xarita tugmasi');
+  // Eski [Ko'rish] tugmasi ham xuddi shunday (tugma bilan)
   const view = await iv.handleCallback({ data: `iv:v:${doc.id}`, chatId: 'k300', now: MON8 });
   assert.equal(venues.length, 0);
-  assert.match(view.edit, /yandex\.uz\/maps/);
+  assert.ok(!/yandex\.uz\/maps/.test(view.edit) && view.keyboard.flat().some(b => b.url));
 });
 
 test('3 soatda javob yo\'q — jamoaga bir marta xabar (ko\'rdi/ko\'rmadi bilan), qo\'ng\'iroq navbatining boshida', async () => {

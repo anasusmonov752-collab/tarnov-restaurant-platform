@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=41"></script>
+<script src="/js/th-i18n.js?v=42"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -2302,6 +2302,8 @@ async function submit(){
 // ══════════════════════════════════════════════════════════
 // Joriy balans — arizadan kontakt ochishda tasdiq matni va oldindan tekshiruv uchun
 let CREDITS = null;
+// VIP (services/vip): { on, cap, used, left, free } — ochish bepul, suhbatga kelganlar sanaladi
+let VIP = null;
 // Agentlik boshqaradigan ish beruvchi (tashqi manbadan): arizada faqat "Suhbatga chaqirish / Kerak emas"
 let MANAGED = false, ME_SHOWN = '';
 async function loadMe(){
@@ -2310,6 +2312,7 @@ async function loadMe(){
     useLang(m.lang);                     // haqiqiy tanlov — serverda (Client.lang)
     $('cName').textContent = m.name || t('cab.client');
     CREDITS = m.credits;                 // "Kontaktni ochish" tasdig'ida balans
+    VIP = m.vip && m.vip.on ? m.vip : null;
     MANAGED = !!m.managed;
     ME_SHOWN = m.showName && m.name ? m.name : '';   // rad xabarining ko'rinishi: «Tarnov» yoki "Ish beruvchi"
     ME_PLAN = m.plan || null;            // Bugun: balans qatori
@@ -3656,12 +3659,12 @@ function showMsg(text){
 }
 
 async function openFromApp(b, refresh){
-  if (CREDITS != null && CREDITS < 1) {
+  if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) {
     showMsg(t('open.noCredit'));
     showPlans(); return;
   }
   const bal = CREDITS != null ? t('open.bal', { a: CREDITS, b: CREDITS - 1 }) : '';
-  const ok = await askConfirm(t('open.confirm', { bal }));
+  const ok = await askConfirm(VIP && VIP.free ? t('open.confirmVip', { u: VIP.used, c: VIP.cap }) : t('open.confirm', { bal }));
   if (!ok) return;
   b.disabled = true; const was = b.innerHTML; b.textContent = t('open.opening');
   try {
@@ -4463,7 +4466,7 @@ function renderToday(){
   const p = ME_PLAN || {};
   const planTxt = p.key ? t('td.planTo', { p: t('plan.' + p.key), d: dShort(p.endsAt) }) : t('td.noPlan');
   const bal = `<button class="bal3" data-go="acc"><span class="bal3-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
-      <span class="cr-m"><b>${esc(t('td.bal', { n: CREDITS == null ? '—' : CREDITS }))}</b><span>${esc(planTxt)}</span></span>
+      <span class="cr-m"><b>${esc(VIP ? t('td.vip', { u: VIP.used, c: VIP.cap }) : t('td.bal', { n: CREDITS == null ? '—' : CREDITS }))}</b><span>${esc(VIP ? t(VIP.free ? 'td.vipSub' : 'td.vipFull', { n: CREDITS || 0 }) : planTxt)}</span></span>
       <svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>`;
 
   // Kun tartibi: natija so'ralganlar, navbatdagi suhbat, hafta jadvali (suhbat bo'lsa — sahifa tepasida)
@@ -4654,7 +4657,7 @@ async function showCand(key){
         ${inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
           : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
       ${MANAGED ? `<div class="cx-g">${CX_IC.shield}${esc(t('ap.managedHint').replace(/^ · /, ''))}</div>`
-        : inst ? `<div class="cx-g">${CX_IC.shield}${esc(t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
+        : inst ? `<div class="cx-g">${CX_IC.shield}${esc(VIP && VIP.free ? t('cx.vipGuar', { u: VIP.used, c: VIP.cap }) : t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
     foot.classList.remove('hide');
     if (realApp && $('cxMvHold')) $('cxMvHold').innerHTML = `<button class="cx-mvrow" id="cxMv"><span class="i">${MV_SVG}</span><span class="m"><b>${esc(t('mv.btn'))}</b><small>${esc(t('mv.rowSub'))}</small></span><span class="ch">›</span></button>`;
     if ($('cxMv')) $('cxMv').onclick = () => { haptic(); mvSheet(it, r.vac || '', () => { closeCand(); loadCab(); }); };

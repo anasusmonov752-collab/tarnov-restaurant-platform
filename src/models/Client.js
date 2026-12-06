@@ -82,6 +82,12 @@ const ClientSchema = new mongoose.Schema({
 
   // Kontakt krediti. Haqiqiy manba — CreditLedger; bu tezlik uchun nusxa.
   credits: { type: Number, default: 0 },
+  // VIP (2026-12-06, services/vip): kontakt ochish bepul; shu oy "suhbatga keldi" soni cap ga yetguncha. Keyin — oddiy kredit.
+  vip: {
+    on:    { type: Boolean, default: false },
+    cap:   { type: Number, default: 35 },
+    since: { type: Date, default: null }
+  },
 
   // Sinov mijozi (admin test rejimi — services/testMode): haqiqiy nomzod
   // kontaktini ocha olmaydi, "Bugun" sanoqlari va kreditlar jamiga kirmaydi

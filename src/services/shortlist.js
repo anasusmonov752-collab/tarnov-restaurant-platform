@@ -264,7 +264,11 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
 
   let balance;
   try {
-    const r = await credits.reveal({ agencyId, clientId: claimed.clientId, shortlistId, candidateId });
+    // VIP (services/vip): shu oy "keldi" soni cap dan kam — ochish bepul (jurnalda delta 0)
+    const cl0 = await Client.findOne({ agencyId, id: claimed.clientId }, 'id agencyId credits vip').lean();
+    const vs = await require('./vip').state(cl0);
+    const r = vs.free ? await require('./vip').revealFree({ agencyId, clientId: claimed.clientId, shortlistId, candidateId, balance: cl0.credits })
+      : await credits.reveal({ agencyId, clientId: claimed.clientId, shortlistId, candidateId });
     balance = r.balance;
   } catch (e) {
     // Kredit yetmadi — bandlikni qaytaramiz, aks holda nomzod "ochilgan"
@@ -331,7 +335,8 @@ async function refund({ agencyId, shortlistId, candidateId, reason }) {
   const prev = (before.items.find(x => x.candidateId === candidateId) || {});
 
   // Bir element uchun bir marta: kelmagan nomzod qayta chaqirilib, yana kelmasa — kredit ikkinchi marta qaytmaydi
-  const paid = await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'reveal' });
+  // VIP bepul ochgan (delta 0) — qaytaradigan kredit yo'q
+  const paid = await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'reveal', delta: { $lt: 0 } });
   const charged = paid && !(await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'refund' }));
   let balance = null;
   if (charged) {

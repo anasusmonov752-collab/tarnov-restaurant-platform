@@ -596,6 +596,7 @@ async function clientSays(iv, came, { appBase = '', now = new Date(), fromBot = 
   if (!up) return { ok: true, text: '✓' };
   const res = await settle(up, appBase);
   if (came) {
+    await require('./vip').countCame({ agencyId: iv.agencyId, clientId: iv.clientId, shortlistId: iv.shortlistId, candidateId: iv.candidateId });
     return { ok: true, text: '✓', edit: T(Lc, 'ivx.cHireQ', { n: nm }), keyboard: [
       [{ text: T(Lc, 'ivx.cHireYes'), callback_data: cb('h1', up) }, { text: T(Lc, 'ivx.cHireThink'), callback_data: cb('h0', up) }],
       [{ text: T(Lc, 'ivx.cNoExp'), callback_data: cb('hn', up, 'experience') }, { text: T(Lc, 'ivx.cNoSalary'), callback_data: cb('hn', up, 'salary_ask') }],
@@ -612,7 +613,7 @@ async function clientSays(iv, came, { appBase = '', now = new Date(), fromBot = 
  * Kredit "kelmadi" uchun qaytgan bo'lsa — qayta yechilmaydi, agentlikka xabar (ziddiyat qoidasi bilan bir xil).
  */
 async function markCame({ agencyId, clientId, shortlistId, candidateId, now = new Date() }) {
-  const { it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
+  const { sl: sl0, it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
   if (!it) throw new Error('Nomzod topilmadi');
   if (it.state === 'hired' || it.state === 'not_fit') throw new Error('Qaror allaqachon qabul qilingan');
   const opened = ['revealed', 'interview'].includes(it.state) || (it.state === 'refunded' && it.reason === 'no_show');
@@ -629,6 +630,7 @@ async function markCame({ agencyId, clientId, shortlistId, candidateId, now = ne
     }
   } else if (iv) at = iv.at || now;
   await markItem({ agencyId, shortlistId, candidateId }, at);
+  await require('./vip').countCame({ agencyId, clientId: clientId || (sl0 && sl0.clientId), shortlistId, candidateId });
   return { ok: true, at };
 }
 

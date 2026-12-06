@@ -28,7 +28,8 @@ function publicClient(c) {
     note: c.note, status: c.status, credits: c.credits, showName: !!c.showName,
     linked: !!c.tgChatId, tgUsername: c.tgUsername,
     hasLogo: !!c.logo, logoAt: c.logoAt,    // logotipning o'zi alohida endpoint'da (GET /:id/logo)
-    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest
+    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest,
+    vip: c.vip && c.vip.on ? { on: true, cap: c.vip.cap || 35 } : { on: false }
   };
 }
 // Logotip: faqat rasm, 200 KB gacha (brauzer oldindan kichraytiradi)
@@ -104,6 +105,11 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   if (b.about !== undefined)       c.about = String(b.about).slice(0, 300);
   if (b.note !== undefined)        c.note = String(b.note).slice(0, 500);
   if (b.showName !== undefined)    c.showName = !!b.showName;
+  // VIP (services/vip): kontakt bepul, suhbatga kelganlar oyiga cap tagacha
+  if (b.vip !== undefined && b.vip && typeof b.vip === 'object') {
+    const cap = Math.max(1, Math.min(1000, parseInt(b.vip.cap, 10) || (c.vip && c.vip.cap) || 35));
+    c.vip = { on: !!b.vip.on, cap, since: b.vip.on ? ((c.vip && c.vip.since) || new Date()) : null };
+  }
   if (b.status !== undefined && VALID_STATUS.includes(b.status)) c.status = b.status;
   if (b.logo !== undefined) {
     const v = String(b.logo || '');

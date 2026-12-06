@@ -2750,3 +2750,16 @@ qaytarib bo'lmasdi, nomzodga "🎉 Tabriklaymiz, qabul qilindingiz" paketi (onbo
 - 2026-12-06 tuzatish: tugma ko'rinmasdi — nomzod sahifasida "Holatni o'zgartirish" ishga olinganlarda yashirilgan (`!hired`),
   "Ishga olinganlar" ro'yxat qatorida holat tugmasi yo'q. Endi nomzod sahifasida "Ishlayapti · N-kun" ostida to'g'ridan-to'g'ri
   "Xato belgilangan — ishga olinmagan" (`data-undo` -> `nfSheet(it, refresh, true)`).
+
+## VIP mijoz: kontakt bepul, suhbatga kelganlar sanaladi (2026-12-06)
+
+Anas: "Tarnov o'zimniki — VIP qil: har nomzod ochilganda kontakt yechmasin; suhbatga keldi bosilganda sanasin — 1 keldi 1,
+2 keldi 2, maksimum 35". `Client.vip { on, cap (35), since }`, `services/vip.js`:
+- VIP yoqilgan va **shu oy** (Toshkent, oy boshidan) "keldi" soni < cap — `shortlist.reveal` kredit yechmaydi (jurnalda `reveal`,
+  delta 0, note "VIP"); Mini App'dagi "balans 0" tekshiruvi ham VIP'ni o'tkazadi. Cap'ga yetsa — oddiy kredit yo'li.
+- "Suhbatga keldi" — bot tugmasi (`interviews.clientSays`) va Mini App holat menyusi (`markCame`) -> `vip.countCame`
+  (`vip_came`, delta 0, bir nomzod-tanlovga bir marta). "Kelmadi" sanalmaydi; suhbatsiz "Ishga oldim" ham sanalmaydi.
+- Tuzoq yopildi: "kelmadi" avtomatik kredit qaytarishi (`shortlist.refund`) endi faqat pul yechilgan (`delta < 0`) ochishda.
+- Mini App: Bugun balans qatori "VIP · bu oy suhbatga keldi: 3 / 35", ochish tasdig'i va nomzod sahifasi izohi VIP matni.
+  Panel: `PATCH /api/clients/:id { vip: { on, cap } }` (UI tugmasi hali yo'q). Lug'at `?v=42`. Test: `test/vip.test.js`.
+- Oy tanlovi (Anas "maksimum 35" dedi, davr aytmadi) — oylik qilindi; kerak bo'lsa `vip.monthStart` o'rniga `since`.

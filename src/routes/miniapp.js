@@ -677,6 +677,7 @@ router.get('/me', clientGuard, asyncHandler(async (req, res) => {
     // Agentlik boshqaradi: arizada faqat "Suhbatga chaqirish / Kerak emas" (kontaktni HR kelishadi)
     managed: vac.isManaged(req.client),
     plan: billing.planView(req.client),
+    vip: await require('../services/vip').state(req.client),   // { on, cap, used, left, free }
     lang: req.lang,
     stats: {
       searches: rows.length,
@@ -1500,7 +1501,7 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
       'id phone jobStatus jobStatusAt').lean();
     const el = applyReveal.eligibility(a, cand);
     if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
-    if ((req.client.credits || 0) < 1) {
+    if ((req.client.credits || 0) < 1 && !(await require('../services/vip').state(req.client)).free) {
       return res.status(400).json({ error: 'Balansda nomzod qolmadi', noCredits: true });
     }
   }

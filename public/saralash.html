@@ -13,7 +13,7 @@
 <link rel="icon" href="/img/talenthub-mark.svg" type="image/svg+xml">
 <script src="/js/th-i18n.js"></script>
 <link rel="stylesheet" href="/css/th.css?v=2">
-<link rel="stylesheet" href="/css/th-app.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=3">
 <script src="/js/th-shell.js?v=9" defer></script>
 <script src="/js/th-resume.js" defer></script>
 <script src="/js/th-viewer.js?v=2" defer></script>
@@ -178,6 +178,16 @@ h3{font-size:15px;font-weight:650;margin:34px 0 12px}
   .kv{grid-template-columns:1fr} .kv .k{border-bottom:0;padding-bottom:0}
 }
 @media (prefers-reduced-motion:reduce){ .sw::after{transition:none} }
+
+/* ══ Panel shishasi (2026-12-06): sarlavha va tablar shaffof, ustunlar fon nurini o'tkazadi ══ */
+.th-app .top, .th-app #tabs.tabs{ background:rgba(255,255,255,.5) !important; border-color:rgba(20,33,61,.07) !important; }
+.th-app section#list.list{ background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.3)) !important; border-color:rgba(255,255,255,.75) !important;
+  box-shadow:inset -1px 0 0 rgba(20,33,61,.05); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .th-app .top, .th-app #tabs.tabs{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); }
+}
+.th-app .lhead{ background:rgba(255,255,255,.62) !important; -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); }
+.th-app .it:hover{ background:rgba(255,255,255,.45) !important; }
 </style>
 </head>
 <body>

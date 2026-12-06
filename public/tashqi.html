@@ -7,7 +7,7 @@
 <!-- Tashqi manbalardan yig'ilgan vakansiyalar: ko'rib, tanlab, platformaga qo'shish (services/extVacancies) -->
 <link rel="icon" href="/img/talenthub-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/th.css?v=2">
-<link rel="stylesheet" href="/css/th-app.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=3">
 <script src="/js/th-shell.js?v=6" defer></script>
 <script src="/js/th-i18n.js?v=27"></script>
 
@@ -119,6 +119,9 @@ button,input,textarea,select{font-family:inherit}
 @media(max-width:760px){ .pr{flex-wrap:wrap} .pr-a{width:100%} }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
 @media(max-width:760px){ .main{padding:14px 16px 110px} .cols{grid-template-columns:minmax(0,1fr)} .ed .r2{grid-template-columns:minmax(0,1fr)} .topbar{flex-wrap:wrap} }
+
+/* Bo'lim nomlari katta harf emas — iOS (2026-12-06) */
+.th-app .col h4, .th-app .pk h4, .th-app .sh, .th-app .tb-sub{ text-transform:none !important; letter-spacing:-.005em !important; font-size:13px !important; font-weight:600 !important; }
 </style>
 </head>
 <body>

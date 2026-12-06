@@ -11,7 +11,7 @@
 <link rel="icon" href="/img/talenthub-mark.svg" type="image/svg+xml">
 <script src="/js/th-i18n.js"></script>
 <link rel="stylesheet" href="/css/th.css?v=2">
-<link rel="stylesheet" href="/css/th-app.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=3">
 <script src="/js/th-shell.js?v=10" defer></script>
 <script src="/js/th-resume.js" defer></script>
 <style>
@@ -53,6 +53,13 @@ button,select{font-family:inherit}
 .empty{padding:60px 20px;text-align:center;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;display:none;z-index:60}
 @media (max-width:700px){ .grid{grid-template-columns:1fr} .vc{grid-template-columns:140px 1fr} .vc video{width:140px;height:249px} .top,.tabs,.body{padding-left:16px;padding-right:16px} }
+
+/* ══ Panel shishasi (2026-12-06): sarlavha va tablar shaffof, ustunlar fon nurini o'tkazadi ══ */
+.th-app .top, .th-app #tabs.tabs{ background:rgba(255,255,255,.5) !important; border-color:rgba(20,33,61,.07) !important; }
+
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .th-app .top, .th-app #tabs.tabs{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); }
+}
 </style>
 </head>
 <body>

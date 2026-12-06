@@ -31,6 +31,11 @@
 .rq4.box{ margin-top:0; border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
 .fld.need > label:first-child{ color:var(--danger, #D93036); }
 .fld.need select, .fld.need input[type=number], .fld.need .rq4.box{ border-color:var(--danger, #D93036) !important; }
+/* Jadval (2026-12-06): maosh bir qatorda; amal tugmalari kerak bo'lsa ikki qatorga o'tadi (maosh 6 qatorga bo'linib ketardi) */
+#list td:nth-child(3){ white-space:nowrap; }
+#list td:last-child{ white-space:normal !important; max-width:430px; }
+#list td:last-child .btn{ margin:3px 0; }
+#list .pill{ white-space:nowrap; }
 </style>  <!-- afzalliklar ro'yxati serverniki bilan bir xil (PERK_KEYS) -->
 <style>
 :root{

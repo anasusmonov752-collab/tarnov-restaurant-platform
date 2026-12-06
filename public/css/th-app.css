@@ -182,3 +182,37 @@ body.th-app::before{ content:''; position:fixed; inset:0; z-index:-1; pointer-ev
 .th-app .th-side-foot .who{ display:block !important; gap:0 !important; }
 /* Sanoq 0 bo'lsa "Yana" yonida bo'sh nuqta qolmasin (.n.hot display qoidasi :empty'ni bosib ketardi) */
 .th-app .th-more > summary .n:empty{ display:none !important; }
+
+/* ══ TIPOGRAFIKA (2026-12-06): iOS o'lchov tizimi — matn 15, ikkilamchi 13, sarlavha 28/22/17; Inter'da SF kabi zich harf oralig'i.
+   Raqamlar jadvalda bir xil enli (tabular) — ustunlar tekis turadi ══ */
+body.th-app{ font-size:15px; letter-spacing:-.011em; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility; font-feature-settings:'cv11' 1, 'ss03' 1; }
+.th-app h1, .th-app h2, .th-app .tb-title{ letter-spacing:-.022em !important; }
+.th-app h1{ font-weight:750 !important; }
+.th-app table, .th-app .num, .th-app .dr b, .th-app .sc{ font-variant-numeric:tabular-nums; }
+.th-app th{ letter-spacing:-.005em; }
+.th-app .th-nav-a{ font-size:15px; letter-spacing:-.012em; }
+.th-app .th-nav-g, .th-app .th-more > summary{ font-size:13px; font-weight:600; letter-spacing:-.005em; }
+.th-app .th-logo{ font-weight:750; letter-spacing:-.03em; }
+/* Eski sahifalardagi KATTA HARFLI ustun nomlari (VAKANSIYA, MIJOZ...) — iOS'da bunday yo'q: oddiy, kulrang, kichik */
+.th-app th{ text-transform:none !important; font-size:13px !important; font-weight:500 !important; color:var(--th-muted) !important; }
+.th-app .fld > label:first-child, .th-app .sec{ text-transform:none !important; letter-spacing:-.005em !important; }
+.th-app .fld > label:first-child{ font-size:13px !important; font-weight:600 !important; color:var(--th-ink-2, #3A3A3C) !important; }
+.th-app .sec{ font-size:15px !important; font-weight:700 !important; color:var(--th-ink) !important; }
+
+/* ══ SHAFFOFLIK: kartalar, oynalar, asosiy tugma — fon nuri ostidan xira ko'rinadi ══ */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .th-app .card{ background:rgba(255,255,255,.66) !important; -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(20,33,61,.04), 0 12px 32px rgba(20,33,61,.07) !important; border-radius:22px !important; }
+  .th-app .md, .th-app .modal{ background:rgba(250,251,253,.84) !important; -webkit-backdrop-filter:blur(40px) saturate(190%); backdrop-filter:blur(40px) saturate(190%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 30px 80px rgba(20,33,61,.28) !important; border-radius:28px !important; }
+  .th-app .ov, .th-app .modal-overlay{ background:rgba(20,33,61,.18) !important; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+  .th-app .topbar{ background:rgba(255,255,255,.55) !important; }
+}
+.th-app .md input:not([type=checkbox]):not([type=radio]), .th-app .md select, .th-app .md textarea{ background:rgba(255,255,255,.85) !important; border-color:rgba(20,33,61,.1) !important; border-radius:12px !important; }
+/* Asosiy tugma — iOS "prominent glass": yuqorida yorug' chiziq, ostida yumshoq ko'k soya */
+.th-app .btn-p, .th-app .btn.primary, .th-app .btn-primary{ background:linear-gradient(180deg,#3FA0FF,#0A6CFF) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(10,108,255,.32) !important; }
+.th-app .btn:not(.btn-p):not(.primary):not(.btn-primary):not(.btn-tg):not(.btn-ok):not(.btn-no):not(.btn-danger){ background:rgba(255,255,255,.62) !important;
+  box-shadow:inset 0 0 0 .5px rgba(20,33,61,.1) !important; }
+.th-app .fld.need > label:first-child{ color:var(--th-danger) !important; }   /* majburiy talab bo'sh — qizil (yuqoridagi !important'dan keyin) */

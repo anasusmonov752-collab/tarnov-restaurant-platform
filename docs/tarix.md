@@ -2630,3 +2630,8 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   kutgan maosh, smena, ishga chiqishi, yo'l, kutmoqda (bo'sh — "So'rang") va ish tajribasi — HAMMA ish joylari (lavozim, joy, muddat).
   "Ishlar" — jadval: har ish ustun (sarlavhani bosish — belgilash, "Ish beruvchiga yuborish" o'sha), qatorlar maosh, ish vaqti,
   smena, joy, talablar ✓/✗, moslik, ariza. Inbox nomzodiga `education gender workNone startWhen workHistory`.
+- **Panel shrifti va shaffoflik (2026-12-06, Anas: "iOS shriftlari eng yaxshisi; cho'tkiroq, professionalroq")**: panel `data-os` qo'ymasdi —
+  Windows'da Segoe UI (sarlavha sun'iy qalin). Endi th-shell: Apple — SF Pro (tizim), boshqalar — Inter (/fonts, o'zimizda; th.css
+  `html[data-os=droid]`). Tipografika: matn 15/-0.011em, sarlavha 750 / -0.022em, jadval raqamlari tabular, katta harfli ustun
+  nomlari o'rniga oddiy kulrang 13px. Shaffoflik: kartalar, modal oynalar (blur 40), fon pardasi, oddiy tugmalar; asosiy tugma —
+  "prominent glass". Arizalar ro'yxati sarlavhasi yopishqoq shisha. Vakansiyalar: maosh bir qatorda, tugmalar o'raladi.

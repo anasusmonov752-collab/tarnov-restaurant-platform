@@ -7,6 +7,13 @@
 // shu fayl (defer bilan). Izohda yopuvchi script tegini yozmang — sahifaga
 // ichki joylashtirilsa skriptni yopib qo'yadi.
 (function () {
+  // Shrift (2026-12-06): Apple qurilmada iOS'ning o'z shrifti SF Pro; Windows/Android'da Inter — SF'ga eng yaqin, haqiqiy 400–800
+  // qalinliklari bor (Segoe UI'da sarlavha sun'iy qalinlashib, xunuk chiqardi). Kabinet va Mini App'dagi bilan bir xil qoida
+  (function () {
+    const ua = navigator.userAgent || '';
+    const apple = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '') || /iPhone|iPad|Macintosh/.test(ua);
+    if (!document.documentElement.dataset.os) document.documentElement.dataset.os = apple ? 'ios' : 'droid';
+  })();
   const I = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',

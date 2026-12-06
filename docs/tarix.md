@@ -2640,3 +2640,5 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   kontent USTIDA, ro'yxat (padding-top 104) va nomzod sahifasi uning ostidan xira o'tadi; jadval sarlavhasi va kun sarlavhalari
   yopishqoq shisha. TUZOQ: jadvalning o'zida backdrop-filter bo'lsa, ichidagi yopishqoq sarlavha qatorlarni xiralashtirmaydi
   (backdrop ildizi) — jadvaldan olingan; sticky `top` ichki chekinishdan hisoblanadi (top:-24px = panel ostida 80px).
+  TEZLIK (o'lchandi, 456 qator): yopishqoq sarlavha/kun katakchalarida blur — 37 kadr/s, faqat yuqori panelda — 56. Blur faqat
+  bitta katta elementda (yuqori panel); jadval sarlavhalari deyarli to'liq rangli.

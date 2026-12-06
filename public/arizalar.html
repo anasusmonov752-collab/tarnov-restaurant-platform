@@ -385,10 +385,11 @@ td b, .nm b{ font-weight:600; }
   #list table:not(.cmp) thead th{ top:-24px; }   /* sticky ofset ichki chekinishdan (104px) hisoblanadi: panel ostida = 80px */
   #list tr.grp td{ top:17px; }
 }
-#list table:not(.cmp) thead th{ background:rgba(250,251,253,.72); }
+#list table:not(.cmp) thead th{ background:rgba(246,248,251,.94); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+/* Tezlik (2026-12-06 o'lchandi, 456 qator): sarlavha katakchalarida blur bilan 37 kadr/s, blur faqat yuqori panelda — 56. Shisha — yuqori panelda */
 /* Jadvalning o'zida blur yo'q — aks holda ichidagi yopishqoq sarlavha ostidagi qatorlarni xiralashtira olmaydi (backdrop ildizi) */
 #list table:not(.cmp){ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.58)); }
-#list tr.grp td{ background:rgba(244,247,252,.78); -webkit-backdrop-filter:blur(24px) saturate(190%); backdrop-filter:blur(24px) saturate(190%); }
+#list tr.grp td{ background:rgba(244,247,252,.94); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 </style>
 </head>
 <body>

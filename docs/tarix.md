@@ -2677,3 +2677,5 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
 - **Mijoz Mini App nomzod sahifasi**: pastki panel — "Kontaktni ochish" (ilgari "Ochish · 1 ta nomzod"), "Rad etish", bitta izoh
   "Balansdan 1 kontakt · suhbatga kelmasa qaytariladi"; "Boshqa vakansiyaga o'tkazish" — sahifa ichida qator; maosh `salNice`
   ("9000000-12000000" -> "9–12 mln so'm"; yopishgan raqamlar — yozilganicha). Rad/ochish oynalari mantiqi o'zgarmagan.
+- **positions-fix QO'LLANDI (Anas: "Ha, to'g'rila", 2026-12-06)**: 04a6288 jonli, apply:false — 91 nomzod (O'qituvchi->Sotuvchi xatosi
+  birinchi harf qoidasi bilan olib tashlangan), apply:true — 91 yozildi, qayta tekshiruvda 0 qoldi.

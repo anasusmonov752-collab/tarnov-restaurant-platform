@@ -2679,3 +2679,11 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   ("9000000-12000000" -> "9–12 mln so'm"; yopishgan raqamlar — yozilganicha). Rad/ochish oynalari mantiqi o'zgarmagan.
 - **positions-fix QO'LLANDI (Anas: "Ha, to'g'rila", 2026-12-06)**: 04a6288 jonli, apply:false — 91 nomzod (O'qituvchi->Sotuvchi xatosi
   birinchi harf qoidasi bilan olib tashlangan), apply:true — 91 yozildi, qayta tekshiruvda 0 qoldi.
+- **Mijozlar sahifasi (2026-12-06, Anas: "Mijozlar bo'limini ko'rib chiq")**: jonli bazada 85 yozuv — 1 haqiqiy mijoz (Tarnov), 4 sinov,
+  qolgani e'lonlardan qo'shilgan potensial ish beruvchilar; ko'pida o'nlab nomzod javob kutyapti (SHOSH ART 124, TETTO 79, GUNAYDIN 74),
+  hech kim yuborilmagan. Ro'yxatda hamma bir xil ustunlarda edi (kredit 0, "Kutilmoqda", "Ulanmagan" — qaror uchun foydasiz).
+  Endi: `GET /api/clients` har mijozga `vacOpen/vacAll/appsWaiting/appsAll/appsSent` va `isTest`; sahifa — Mijozlar / Potensial
+  (kutayotgan nomzod bo'yicha tartib, tepada "N ta nomzod javob kutyapti, eng ko'p: ...") / Sinov / Arxiv, har guruhda kerakli
+  ustunlar; "Arizalar · N" -> `arizalar.html?cl=<id>` (yangi mijoz filtri, ✕ bilan olib tashlanadi); Tahrirlash/Havola/Kredit — "⋯".
+- **Telegram sahifalarida th-i18n ?v=38** (miniapp, profil, anketa): lug'at bugun ko'p o'zgardi — Mini App eski "Ochish · 1 ta nomzod"
+  ni ko'rsatmasin. Mini App fonda ochiq qolsa ham eski sahifa turadi — to'liq yopib qayta ochish kerak.

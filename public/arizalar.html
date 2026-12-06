@@ -456,7 +456,7 @@ const FT = {
   fit:    { l: 'Moslik 70+', f: p => ((p.best && p.best.score) || 0) >= 70 },
   anketa: { l: 'Arizasiz anketa', f: p => !p.apps.length }
 };
-let F = new Set(), FVAC = '', VACS = {}, VSEL = new Set();
+let F = new Set(), FVAC = '', VACS = {}, VSEL = new Set(), FCL = new URLSearchParams(location.search).get('cl') || '';   // ?cl= — Mijozlar sahifasidan
 // Vakansiya ko'rinishida tanlanganlarni ish beruvchiga yuborish — /applications/bulk (20 tadan); nomzodga bot xabari (appLife)
 async function vacSend(){
   const ids = [...VSEL], v = VACS[FVAC] || {};
@@ -524,7 +524,7 @@ function vacTable(v, list, grp){
         <td class="dt">${a ? `<b>${esc(whenTx(a.createdAt))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : ''}</td></tr>`; }).join('')}
   </tbody></table>`;
 }
-const passF = (p, extra) => (!FVAC || p.apps.some(a => a.vacancyId === FVAC)) && [...F, extra].filter(Boolean).every(k => FT[k].f(p));
+const passF = (p, extra) => (!FCL || p.apps.some(a => a.client && a.client.id === FCL)) && (!FVAC || p.apps.some(a => a.vacancyId === FVAC)) && [...F, extra].filter(Boolean).every(k => FT[k].f(p));
 // Kun sarlavhasi (Toshkent vaqti): Bugun, Kecha, "3-dekabr, chorshanba"
 function dayLabel(t){
   if (!t) return 'Sanasiz';
@@ -662,6 +662,7 @@ function drawList(){
     <div class="flt"><span class="flt-l">Saralash</span>
       <select id="fvac" class="${FVAC ? 'on' : ''}"><option value="">Vakansiya: hammasi</option>${vopts.map(([id, v]) => `<option value="${esc(id)}" ${FVAC === id ? 'selected' : ''}>${esc(v.t)} · ${v.n}</option>`).join('')}</select>
       ${Object.entries(FT).map(([k, x]) => { const n = pre.filter(p => passF(p, k)).length; return `<button data-f="${k}" class="${F.has(k) ? 'on' : ''}" ${!n && !F.has(k) ? 'disabled' : ''}>${x.l}<span>${n}</span></button>`; }).join('')}
+      ${FCL ? `<button class="on" data-fcl="1" title="Mijoz filtrini olib tashlash">${esc((((P.find(p => p.apps.some(a => a.client && a.client.id === FCL)) || {}).apps || []).find(a => a.client && a.client.id === FCL) || { client: { name: 'Mijoz' } }).client.name)} ✕</button>` : ''}
       ${F.size || FVAC ? '<button class="clr" data-fclr="1">Tozalash</button>' : ''}</div>
     <div class="chips"><button data-r="" class="${ROLE ? '' : 'on'}">Hammasi<span>${base.length}</span></button>${Object.entries(rc).sort((a, b) => b[1] - a[1]).map(([r, n]) =>
       `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
@@ -684,6 +685,7 @@ function drawList(){
   $('srt').onchange = e => { SORT = e.target.value; drawList(); };
   L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f; F.has(k) ? F.delete(k) : F.add(k); drawList(); });
   L.querySelectorAll('[data-fclr]').forEach(b => b.onclick = () => { F = new Set(); FVAC = ''; drawList(); });
+  L.querySelectorAll('[data-fcl]').forEach(b => b.onclick = () => { FCL = ''; history.replaceState(null, '', location.pathname + '#list'); drawList(); });
   $('fvac').onchange = e => { FVAC = e.target.value; VSEL = new Set(); drawList(); };
   L.querySelectorAll('tbody tr[data-p]').forEach(tr => tr.onclick = () => { openPerson(tr.dataset.p); });
   // Vakansiya ko'rinishi: belgilash (qatorni bosish — nomzodni ochadi, katakchani bosish — belgilaydi)
@@ -936,6 +938,7 @@ document.addEventListener('keydown', e => {
   const p = want && P.find(x => x.id === want);
   if (p) { TAB = p.bucket; openPerson(p.id); }
   else { MODE = location.hash === '#list' ? 'list' : 'focus'; ORDER = rows().list.map(x => x.id); CUR = ORDER[0] || ''; draw(); }
+  if (FCL) { MODE = 'list'; TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.client && a.client.id === FCL))) || TAB; draw(); }
   const wv = new URLSearchParams(location.search).get('v');
   if (wv && VACS[wv]) { FVAC = wv; MODE = 'list';
     TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.vacancyId === wv))) || TAB; draw(); }

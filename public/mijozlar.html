@@ -108,6 +108,26 @@ input:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .toast-success{border-left-color:var(--ok)}       .toast-success .toast-icon{color:var(--ok)}
 .toast-error{border-left-color:var(--danger)}     .toast-error .toast-icon{color:var(--danger)}
 .toast-info{border-left-color:var(--gold)}        .toast-info .toast-icon{color:var(--gold)}
+
+/* Mijozlar guruhlari (2026-12-06) */
+.segs{ display:inline-flex; gap:2px; padding:3px; margin:0 0 14px; border-radius:12px; background:rgba(118,118,128,.13); }
+.segs button{ border:0; background:none; padding:8px 16px; border-radius:9px; font:inherit; font-size:14px; font-weight:500; color:var(--ink); cursor:pointer; }
+.segs button span{ margin-left:6px; color:var(--muted); font-weight:500; }
+.segs button.on{ background:#fff; font-weight:650; box-shadow:0 3px 10px rgba(20,33,61,.12); }
+.lg{ width:34px; height:34px; border-radius:10px; overflow:hidden; flex:none; display:grid; place-items:center; background:var(--soft); font-weight:700; color:var(--gold); font-size:14px; }
+.sm{ font-size:12.5px; color:var(--muted); }
+b.wt{ font-size:16px; font-weight:750; color:#0A6CFF; }
+#cList a.btn{ text-decoration:none !important; }
+.insight{ margin-bottom:14px; border-left:3px solid #0A6CFF !important; } .insight .pad{ padding:14px 18px; font-size:14px; line-height:1.5; }
+#cList td.acts{ white-space:nowrap; text-align:right; }
+#cList td.acts > *{ margin-left:6px; }
+details.more{ display:inline-block; position:relative; vertical-align:middle; }
+details.more > summary{ list-style:none; cursor:pointer; min-width:36px; font-weight:700 !important; letter-spacing:1px; }
+details.more > summary::-webkit-details-marker{ display:none; }
+.more-m{ position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:190px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:16px;
+  background:rgba(250,251,253,.94); -webkit-backdrop-filter:blur(30px) saturate(190%); backdrop-filter:blur(30px) saturate(190%); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 48px rgba(20,33,61,.22); }
+#cList .more-m .btn{ justify-content:flex-start !important; text-align:left; width:100%; background:transparent !important; box-shadow:none !important; border-radius:10px !important; }
+#cList .more-m .btn:hover{ background:rgba(118,118,128,.12) !important; }
 </style>
 </head>
 <body>
@@ -136,6 +156,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--gold)}
       <button class="btn" id="bTestCl" title="Nomi «sinov/test» bo'lgan, lekin sinov deb belgilanmagan mijozlar">Sinov mijozlari</button>
       <button class="btn btn-p" id="bNew">+ Yangi mijoz</button>
     </div>
+    <div class="segs" id="cSeg"></div>
     <div id="qual"></div>
     <div class="card" id="cList"><div class="empty">Yuklanmoqda...</div></div>
   </div>
@@ -178,49 +199,66 @@ const CST = {
   blocked: { cls:'p-no',   lbl:'Bloklangan' }
 };
 
+// Guruhlar: haqiqiy mijoz (faol) / potensial (e'lonidan, ochiq vakansiya yoki kutayotgan nomzod bor) / sinov / arxiv
+let CSEG = 'act';
+const isTestCl = c => c.isTest || /sinov|test|🧪/i.test(c.name || '');
+const segOf = c => isTestCl(c) ? 'test' : c.status === 'active' ? 'act' : (c.status !== 'blocked' && (c.vacOpen || c.appsWaiting)) ? 'pot' : 'arch';
+const SEGS = [['act', 'Mijozlar'], ['pot', 'Potensial'], ['test', 'Sinov'], ['arch', 'Arxiv']];
+const appsLink = c => `/arizalar.html?cl=${encodeURIComponent(c.id)}#list`;
+const moreMenu = (c, withCr) => `<details class="more"><summary class="btn btn-sm" title="Boshqa amallar">⋯</summary><div class="more-m">
+  <button class="btn btn-sm" data-ed="${c.id}">Tahrirlash</button><button class="btn btn-sm" data-link="${c.id}">Telegram havola</button>${withCr ? `<button class="btn btn-sm" data-cr="${c.id}">Kredit</button>` : ''}</div></details>`;
+const nameCell = c => `<td><div style="display:flex;align-items:center;gap:10px"><span class="lg">${logoHtml(c)}</span><div><b>${esc(c.name)}</b>${c.contactName || c.phone ? '<div class="sm">' + esc([c.contactName, c.phone].filter(Boolean).join(' · ')) + '</div>' : ''}</div></div></td>`;
 async function loadClients(){
   try { CLIENTS = await api('/api/clients'); } catch(e){ toast(e.message, 'error'); return; }
+  drawClients();
+}
+function drawClients(){
+  $('qual').innerHTML = '';
   if (!CLIENTS.length) {
     $('cList').innerHTML = '<div class="empty">Hali mijoz yo\'q. "+ Yangi mijoz" bilan boshlang.</div>';
     return;
   }
-  const rows = CLIENTS.map(c => {
-    const st = CST[c.status] || CST.pending;
-    return `<tr>
-      <td><div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:9px;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--soft);font-weight:700;color:var(--gold);font-size:14px">${logoHtml(c)}</span><div><b>${esc(c.name)}</b>${c.contactName ? '<div style="font-size:12px;color:var(--muted)">' + esc(c.contactName) + '</div>' : ''}</div></div></td>
-      <td>${esc(c.phone) || '—'}</td>
-      <td><span class="pill p-cr">${c.credits}</span></td>
-      <td><span class="pill ${st.cls}">${st.lbl}</span></td>
-      <td><span class="pill ${c.linked ? 'p-ok' : 'p-off'}">${c.linked ? 'Ulangan' : 'Ulanmagan'}</span></td>
-      <td>${c.openShortlists || 0}</td>
-      <td style="text-align:right;white-space:nowrap">
-        <button class="btn btn-sm" data-ed="${c.id}">Tahrirlash</button>
-        <button class="btn btn-sm" data-link="${c.id}">Havola</button>
-        <button class="btn btn-sm" data-cr="${c.id}">Kredit</button>
-      </td>
-    </tr>`;
+  const cnt = k => CLIENTS.filter(c => segOf(c) === k).length;
+  $('cSeg').innerHTML = SEGS.map(([k, l]) => `<button data-seg="${k}" class="${CSEG === k ? 'on' : ''}">${l}<span>${cnt(k)}</span></button>`).join('');
+  $('cSeg').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CSEG = b.dataset.seg; drawClients(); });
+  let L = CLIENTS.filter(c => segOf(c) === CSEG);
+  if (CSEG === 'pot') L.sort((a, b) => b.appsWaiting - a.appsWaiting || b.vacOpen - a.vacOpen);
+  else if (CSEG === 'arch') L.sort((a, b) => b.appsAll - a.appsAll);
+  // Potensial: kutayotgan nomzodlar — sotuv imkoniyati (raqamlar bazadan)
+  if (CSEG === 'pot') {
+    const tot = L.reduce((s, c) => s + c.appsWaiting, 0), top = L.filter(c => c.appsWaiting).slice(0, 3);
+    if (tot) $('qual').innerHTML = `<div class="card insight"><div class="pad"><b>Potensial ish beruvchilarda ${tot} ta nomzod javob kutyapti.</b>
+      <div class="sm" style="margin-top:4px">Eng ko'p: ${top.map(c => esc(c.name) + ' — ' + c.appsWaiting).join(', ')}. Ish beruvchi bilan bog'laning — tayyor nomzodlar bor; mos kelganlarini «Arizalar»da ko'rib, tavsiya qiling.</div></div></div>`;
+  }
+  if (!L.length) { $('cList').innerHTML = '<div class="empty">Bu guruhda hech kim yo\'q.</div>'; return; }
+  const W = c => c.appsWaiting ? `<b class="wt">${c.appsWaiting}</b>` : '<span class="sm">—</span>';
+  const head = { act: ['Mijoz', 'Ochiq vakansiya', 'Kutayotgan nomzod', 'Yuborilgan', 'Kredit', 'Telegram', ''],
+    pot: ['Ish beruvchi', 'Ochiq vakansiya', 'Kutayotgan nomzod', 'Yuborilgan', 'Qo\'shilgan', ''],
+    test: ['Mijoz', 'Kredit', 'Telegram', 'Ochiq vakansiya', ''], arch: ['Ish beruvchi', 'Vakansiya', 'Arizalar (jami)', 'Qo\'shilgan', ''] }[CSEG];
+  const rows = L.map(c => {
+    const tg = `<span class="pill ${c.linked ? 'p-ok' : 'p-off'}">${c.linked ? 'Ulangan' : 'Ulanmagan'}</span>`;
+    const arz = `<a class="btn btn-sm btn-p" href="${appsLink(c)}">Arizalar${c.appsWaiting ? ' · ' + c.appsWaiting : ''}</a>`;
+    if (CSEG === 'act') return `<tr>${nameCell(c)}<td>${c.vacOpen}</td><td>${W(c)}</td><td>${c.appsSent || '—'}</td><td><span class="pill p-cr">${c.credits}</span></td><td>${tg}</td>
+      <td class="acts">${arz}<button class="btn btn-sm" data-cr="${c.id}">Kredit</button>${moreMenu(c, false)}</td></tr>`;
+    if (CSEG === 'pot') return `<tr>${nameCell(c)}<td>${c.vacOpen}</td><td>${W(c)}</td><td>${c.appsSent || '—'}</td><td class="sm">${dt(c.createdAt)}</td>
+      <td class="acts">${c.appsWaiting ? arz : ''}${moreMenu(c, true)}</td></tr>`;
+    if (CSEG === 'test') return `<tr>${nameCell(c)}<td><span class="pill p-cr">${c.credits}</span></td><td>${tg}</td><td>${c.vacOpen}</td>
+      <td class="acts"><button class="btn btn-sm" data-cr="${c.id}">Kredit</button>${moreMenu(c, false)}</td></tr>`;
+    return `<tr>${nameCell(c)}<td>${c.vacOpen}/${c.vacAll}</td><td>${c.appsAll || '—'}</td><td class="sm">${dt(c.createdAt)}</td><td class="acts">${moreMenu(c, true)}</td></tr>`;
   }).join('');
-
-  $('cList').innerHTML = `<table>
-    <thead><tr><th>Mijoz</th><th>Telefon</th><th>Kredit</th><th>Holat</th><th>Telegram</th><th>Ochiq tanlov</th><th></th></tr></thead>
-    <tbody>${rows}</tbody></table>`;
-
+  $('cList').innerHTML = `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  wireClientRows();
+  // Lokatsiyasi yo'q mijozlar — nomzod qo'ng'iroqda birinchi "qayerda?" deb so'raydi (faol va potensial)
+  const noLoc = L.filter(c => !c.location && (CSEG === 'act' || CSEG === 'pot')).length;
+  if (noLoc) $('qual').insertAdjacentHTML('beforeend', `<div class="card" style="border-left:3px solid var(--warn);margin-bottom:14px"><div style="padding:13px 18px;font-size:13.5px;line-height:1.6">
+    <b>${noLoc} ta ish beruvchida manzil ko'rsatilmagan.</b> <span style="color:var(--muted)">Nomzod qo'ng'iroqda birinchi "qayerda?" deb so'raydi — "⋯ → Tahrirlash"dan to'ldiring.</span></div></div>`);
+}
+function wireClientRows(){
   $('cList').querySelectorAll('[data-link]').forEach(b => b.onclick = () => showLink(b.dataset.link));
   $('cList').querySelectorAll('[data-cr]').forEach(b => b.onclick = () => showCredits(b.dataset.cr));
   $('cList').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => showEdit(b.dataset.ed));
-
-  // Lokatsiyasi yo'q mijozlar — qo'ng'iroqda birinchi so'raladigan
-  // narsa shu, shuning uchun ko'rinib tursin
-  const noLoc = CLIENTS.filter(c => !c.location).length;
-  $('qual').insertAdjacentHTML('beforeend', noLoc
-    ? `<div class="card" style="border-left:3px solid var(--warn);margin-bottom:14px"><div class="pad"
-        style="font-size:13.5px;line-height:1.6">
-        <b>${noLoc} ta mijozda manzil ko'rsatilmagan.</b>
-        <span style="color:var(--muted)">Nomzodga qo'ng'iroq qilganda birinchi
-        "qayerda?" deb so'raydi — "Tahrirlash" dan to'ldiring.</span></div></div>`
-    : '');
 }
-
+if (!window.__moreClose) window.__moreClose = 1, document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 // ── Logotip ──
 // Rasm brauzerda 256px gacha kichraytiriladi (server 200 KB gacha qabul
 // qiladi). PNG/WebP — shaffoflik saqlanadi; JPEG — 85% sifat.

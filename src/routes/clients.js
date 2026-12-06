@@ -28,7 +28,7 @@ function publicClient(c) {
     note: c.note, status: c.status, credits: c.credits, showName: !!c.showName,
     linked: !!c.tgChatId, tgUsername: c.tgUsername,
     hasLogo: !!c.logo, logoAt: c.logoAt,    // logotipning o'zi alohida endpoint'da (GET /:id/logo)
-    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt
+    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest
   };
 }
 // Logotip: faqat rasm, 200 KB gacha (brauzer oldindan kichraytiradi)
@@ -46,7 +46,22 @@ router.get('/', guard, asyncHandler(async (req, res) => {
   const openMap = {};
   for (const r of open) openMap[r._id] = r.n;
 
-  res.json(list.map(c => Object.assign(publicClient(c), { openShortlists: openMap[c.id] || 0 })));
+  // Mijozlar sahifasi (2026-12-06): har mijozda ochiq vakansiya va arizalar — kim tayyor nomzod kutayotganini ko'rish uchun.
+  // Kutayotgan = qaror qilinmagan (new/seen) va vakansiyasi ochiq; yuborilgan = agentlik ish beruvchiga yuborgan
+  const Vacancy = require('../models/Vacancy'), Application = require('../models/Application');
+  const [vacs, appAgg] = await Promise.all([
+    Vacancy.find({ agencyId: req.user.restaurantId }, 'id clientId status').lean(),
+    Application.aggregate([{ $match: { agencyId: req.user.restaurantId, isTest: { $ne: true } } },
+      { $group: { _id: { c: '$clientId', v: '$vacancyId', s: '$state' }, n: { $sum: 1 } } }])
+  ]);
+  const openV = new Set(vacs.filter(v => ['open', 'paused'].includes(v.status)).map(v => v.id));
+  const stat = {};
+  const S = id => stat[id] || (stat[id] = { vacOpen: 0, vacAll: 0, appsWaiting: 0, appsAll: 0, appsSent: 0 });
+  vacs.forEach(v => { const x = S(v.clientId); x.vacAll++; if (openV.has(v.id)) x.vacOpen++; });
+  appAgg.forEach(r => { const x = S(r._id.c); x.appsAll += r.n;
+    if (r._id.s === 'shortlisted') x.appsSent += r.n;
+    else if (['new', 'seen'].includes(r._id.s) && openV.has(r._id.v)) x.appsWaiting += r.n; });
+  res.json(list.map(c => Object.assign(publicClient(c), { openShortlists: openMap[c.id] || 0 }, S(c.id))));
 }));
 
 router.post('/', guard, asyncHandler(async (req, res) => {

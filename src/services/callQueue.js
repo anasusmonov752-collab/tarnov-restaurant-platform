@@ -70,7 +70,7 @@ async function build(agencyId, now = new Date()) {
   // Suhbat taklifiga 3 soatda javob bermagan (interviews.tick eskalatsiyasi) — shundan keyin qo'ng'iroq qilinmagan bo'lsa
   const Interview = require('../models/Interview');
   const ivs = await Interview.find({ agencyId, status: { $in: ['offered', 'scheduled'] }, escalatedAt: { $ne: null }, confirmedAt: null,
-    $or: [{ at: null }, { at: { $gt: now } }] }, 'candidateId clientId at seenAt deliverFail escalatedAt').lean();
+    $or: [{ at: null }, { at: { $gt: now } }] }, 'id status candidateId clientId at seenAt deliverFail escalatedAt').lean();
   if (ivs.length) {
     const need = ivs.map(x => x.candidateId).filter(id => !cBy[id]);
     if (need.length) (await Candidate.find({ restaurantId: agencyId, id: { $in: need }, isTest: { $ne: true } }, FIELDS).lean()).forEach(c => { cBy[c.id] = c; });
@@ -80,7 +80,7 @@ async function build(agencyId, now = new Date()) {
       if (!c || (k && k.isTest)) continue;
       if (c.callLastAt && new Date(c.callLastAt) > new Date(x.escalatedAt)) continue;   // qo'ng'iroq qilingan
       const r = row(c);
-      r.ivAsk = { client: (k && k.name) || '', at: x.at || null, seen: !!x.seenAt, fail: !!x.deliverFail };
+      r.ivAsk = { id: x.id, status: x.status, client: (k && k.name) || '', at: x.at || null, seen: !!x.seenAt, fail: !!x.deliverFail };
       if (!r.since || new Date(x.escalatedAt) < new Date(r.since)) r.since = x.escalatedAt;
     }
   }

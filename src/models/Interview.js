@@ -46,6 +46,8 @@ const InterviewSchema = new mongoose.Schema({
 
   offeredAt:   { type: Date, default: null },
   offerRemindAt: { type: Date, default: null },      // tanlamagan nomzodga bitta eslatma
+  nudgeAt:     { type: Date, default: null },        // aniq vaqtga javob bermagan nomzodga kunduzgi eslatma (2026-12-06)
+  agencyAnswer: { type: String, default: '' },       // HR telefonda so'radi: yes | no (2026-12-06)
   scheduledAt: { type: Date, default: null },
   confirmedAt: { type: Date, default: null },
   onWayAt:     { type: Date, default: null },

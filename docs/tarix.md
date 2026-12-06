@@ -2763,3 +2763,25 @@ Anas: "Tarnov o'zimniki — VIP qil: har nomzod ochilganda kontakt yechmasin; su
 - Mini App: Bugun balans qatori "VIP · bu oy suhbatga keldi: 3 / 35", ochish tasdig'i va nomzod sahifasi izohi VIP matni.
   Panel: `PATCH /api/clients/:id { vip: { on, cap } }` (UI tugmasi hali yo'q). Lug'at `?v=42`. Test: `test/vip.test.js`.
 - Oy tanlovi (Anas "maksimum 35" dedi, davr aytmadi) — oylik qilindi; kerak bo'lsa `vip.monthStart` o'rniga `since`.
+
+## Suhbat taklifiga javobsizlik — sabab va tuzatish (2026-12-06)
+
+Anas: "suhbatga ko'proq yo'qotyapmiz — boraman ham, bormayman ham demayapti". O'lchov (`GET /api/agency/interviews?days=30`,
+bekor qilinganlarsiz 32 taklif, hammasi Tarnov, hammasi botda): javobsiz 18 (56%), shundan 14 tasi taklifdan keyin botni
+umuman ochmagan. Javob ulushi kunlar bo'yicha: 12-03 55% -> 12-04 33% -> 12-06 27%.
+Sabablar: (1) 12-04 dan birinchi xabar "teaser" — vaqt yo'q, faqat [Taklifni ko'rish] (qo'shimcha bosish, bildirishnomada
+vaqt ko'rinmaydi); (2) "bir kun oldin" eslatmasi <25 soat oldin belgilanganda JIM o'tkazilardi (r24At qo'yilgani uchun
+hisobotda "eslatma ketdi" ko'rinardi) — takliflar odatda 17–22 soat oldin, javobsizga keyingi xabar faqat 2 soat oldin;
+(3) eskalatsiya 3 soatda — kechki taklifda tunga tushardi; (4) HR qo'ng'iroqda "boradi" desa yozib bo'lmasdi.
+- Birinchi xabar darhol to'liq (`sendFull`): vaqt, manzil, ✅/❌ (pick — kun tugmalari). Eski [Ko'rish] tugmasi ishlaydi.
+- Kun nomi to'liq: "Seshanba, 8-dekabr, 12:00" (`whenOf` — `ivx.wdFull`).
+- `tick` 2b: aniq vaqtga javob yo'q — kunduzi, taklifdan 2 soat o'tib, suhbatga >3 soat qolganda BITTA eslatma
+  (`ivx.kNudge`, `Interview.nudgeAt`).
+- Eskalatsiya: suhbat 24 soatdan yaqin — 1.5 soatda (`ESC_SOON`), matn rost ("ochmagan" emas — "tugmani bosmagan"),
+  suhbat vaqti bilan. Mini App holati `ivs.unseen` -> "Javob bermadi".
+- HR: /arizalar.html qo'ng'iroq navbatida "Suhbat — nomzod nima dedi?" -> **Boradi** (tasdiq, mijozga xabar, nomzodga
+  manzil + Yo'ldaman) / **Bormaydi** (yopiladi, mijozga xabar, kontakt qaytadi) — `POST /api/agency/interviews/:id/answer`,
+  `interviews.agencyAnswer`, `Interview.agencyAnswer`.
+- Bir kun oldin: tasdiqlagan nomzodga "Borasizmi?" emas — "Kutamiz!" + [Bora olmayman] (`ivx.kR24ok`).
+- Keyingi o'lchov: 1 haftadan keyin shu endpoint bilan javob ulushini solishtirish (maqsad 27% -> 60%+).
+- Qilinmagan: SMS (Eskiz shartnomasiz), xarita havolasi tugma bo'lishi.

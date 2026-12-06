@@ -224,6 +224,14 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
   res.json({ days, total: rows.length, counts, rows });
 }));
 
+// HR qo'ng'iroq qilib suhbat javobini yozadi (interviews.agencyAnswer): { went: true|false }
+router.post('/interviews/:id/answer', guard, asyncHandler(async (req, res) => {
+  try {
+    res.json(await require('../services/interviews').agencyAnswer({ agencyId: req.user.restaurantId, id: req.params.id,
+      went: !!(req.body || {}).went, appBase: `${req.protocol}://${req.get('host')}` }));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
 router.get('/analytics', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const days = [1, 7, 30, 90].includes(+req.query.days) ? +req.query.days : 7;

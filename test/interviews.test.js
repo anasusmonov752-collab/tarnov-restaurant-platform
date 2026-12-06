@@ -63,15 +63,13 @@ test('bo\'sh vaqtlar: 3 kun, kuniga 4 tagacha, oraliq ichida, yakshanba yo\'q, b
 test('taklif -> nomzod vaqt tanlaydi -> tanlovda "suhbat", mijozga xabar', async () => {
   const v = await offerPick();
   assert.equal(v.status, 'offered');
-  // Birinchi xabar qisqa (2026-12-04): faqat "Ko'rish" — bosilganda to'liq taklif va ko'rdi vaqti
+  // Birinchi xabar darhol TO'LIQ (2026-12-06): manzil va kun tugmalari — "Ko'rish" bosqichi yo'q (teaser javobni kamaytirgan)
   const m = sent.find(x => x.chat === 'k200');
   assert.ok(m && /Rayhon/.test(m.text));
-  const open = btns(m).find(b => /^iv:v:/.test(b.callback_data));
-  assert.ok(open, 'Ko\'rish tugmasi');
-  assert.equal((await M.Interview.findOne({ id: v.id }).lean()).seenAt, null);
-  const view = await iv.handleCallback({ data: open.callback_data, chatId: 'k200', now: MON8 });
-  assert.ok(/Chilonzor 9/.test(view.edit));
-  assert.ok((await M.Interview.findOne({ id: v.id }).lean()).seenAt, 'ko\'rdi vaqti yozildi');
+  assert.ok(/Chilonzor 9/.test(m.text), 'manzil birinchi xabarda');
+  assert.ok(!btns(m).some(b => /^iv:v:/.test(b.callback_data)), 'Ko\'rish tugmasi yo\'q');
+  assert.ok((await M.Interview.findOne({ id: v.id }).lean()).deliveredAt, 'yetkazildi');
+  const view = { keyboard: m.extra.reply_markup.inline_keyboard };
   // Avval kun (to'liq nomi va sanasi bilan), keyin soat; "Orqaga" kunlarga qaytaradi (2026-12-04, "Sh" tushunilmasdi)
   const dayBtn = view.keyboard.flat().find(b => /^iv:d:/.test(b.callback_data));
   assert.ok(dayBtn, 'kun tugmasi');
@@ -268,10 +266,63 @@ test('mijoz aniq soatlarni o\'zi belgilaydi: o\'tganlar, takror va band vaqt chi
   const doc = await M.Interview.findOne({ id: v.id }).lean();
   assert.deepEqual(doc.slots.map(d => new Date(d).getTime()), [t12.getTime(), t15.getTime()]);
   const m = sent.find(x => x.chat === 'k200');
-  const view = await iv.handleCallback({ data: btns(m).find(b => /^iv:v:/.test(b.callback_data)).callback_data, chatId: 'k200', now: MON8 });
-  assert.equal(view.keyboard.flat().filter(b => /^iv:p:/.test(b.callback_data)).length, 2);
+  // Birinchi xabar to'liq (2026-12-06); bitta kun — darhol soatlar
+  assert.equal(btns(m).filter(b => /^iv:p:/.test(b.callback_data)).length, 2);
   // Hammasi o'tib ketgan — tushunarli xato, oldingi taklif buzilmaydi
   await assert.rejects(iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', now: MON8, slots: [past.toISOString()] }),
     /o'tib ketgan yoki band/);
   assert.equal((await M.Interview.findOne({ id: v.id }).lean()).status, 'offered');
+});
+
+// ── Javobsizlikka qarshi (2026-12-06) ──
+test('aniq vaqt: birinchi xabar to\'liq (vaqt, ✅/❌), kun nomi to\'liq', async () => {
+  const at = new Date(MON8.getTime() + 28 * H);                       // Seshanba 12:00
+  await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  const m = sent.find(x => x.chat === 'k200');
+  assert.match(m.text, /Seshanba, 10-noyabr, 12:00/);
+  assert.ok(btns(m).some(b => /^iv:y:/.test(b.callback_data)) && btns(m).some(b => /^iv:n:/.test(b.callback_data)));
+});
+
+test('kechki taklif, ertangi suhbat: kunduzi BITTA eslatma; 1.5 soatda jamoaga', async () => {
+  await M.Restaurant.create({ id: A, name: 'TH', adminEmail: 'n@pl.uz', adminPassword: 'x'.repeat(10), telegram: { adminChatId: 'adm' } });
+  const off = new Date(MON8.getTime() + 10 * H);                      // Du 18:00
+  const at = new Date(MON8.getTime() + 28 * H);                       // Se 12:00 (18 soat — r24 ishlamaydi)
+  await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: off });
+  sent = [];
+  const r1 = await iv.tick(new Date(off.getTime() + 1.6 * H));       // 19:36 — eslatma hali emas, jamoaga — ha
+  assert.equal(r1.escalated, 1);
+  assert.equal(r1.nudge, 0);
+  const r2 = await iv.tick(new Date(off.getTime() + 2.5 * H));       // 20:30 — kunduz, 2 soatdan o'tdi
+  assert.equal(r2.nudge, 1);
+  assert.ok(sent.some(x => x.chat === 'k200' && /Javobingizni kutyapmiz/.test(x.text) && btns(x).some(b => /^iv:y:/.test(b.callback_data))));
+  assert.equal((await iv.tick(new Date(off.getTime() + 15 * H))).nudge, 0, 'takror yo\'q');
+});
+
+test('HR telefonda so\'radi: Boradi — tasdiq, ikki tomonga xabar; Bormaydi — yopiladi, kontakt qaytadi', async () => {
+  const at = new Date(MON8.getTime() + 28 * H);
+  const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  sent = [];
+  const r = await iv.agencyAnswer({ agencyId: A, id: v.id, went: true });
+  assert.equal(r.status, 'confirmed');
+  const d = await M.Interview.findOne({ id: v.id }).lean();
+  assert.equal(d.status, 'confirmed'); assert.equal(d.agencyAnswer, 'yes'); assert.ok(d.confirmedAt);
+  assert.ok(sent.some(x => x.chat === 'c100') && sent.some(x => x.chat === 'k200' && btns(x).some(b => /^iv:w:/.test(b.callback_data))));
+  const b0 = await bal();
+  const v2 = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  await iv.agencyAnswer({ agencyId: A, id: v2.id, went: false });
+  assert.equal((await M.Interview.findOne({ id: v2.id }).lean()).status, 'declined');
+  assert.equal(await bal(), b0 + 1, 'kontakt qaytdi');
+  await assert.rejects(iv.agencyAnswer({ agencyId: 'boshqa', id: v2.id, went: true }));
+});
+
+test('bir kun oldin: tasdiqlagan nomzoddan qayta "Borasizmi?" so\'ralmaydi', async () => {
+  const at = new Date(MON8.getTime() + 52 * H);                       // Chorshanba 12:00
+  const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200', now: MON8 });
+  sent = [];
+  const r = await iv.tick(new Date(at.getTime() - 24 * H + 60e3));
+  assert.equal(r.r24, 1);
+  const m = sent.find(x => x.chat === 'k200');
+  assert.match(m.text, /Kutamiz/);
+  assert.ok(!btns(m).some(b => /^iv:y:/.test(b.callback_data)), '✅ Boraman qayta so\'ralmaydi');
 });

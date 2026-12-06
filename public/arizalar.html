@@ -815,6 +815,10 @@ function drawConsole(p){
       ${tgUrl ? `<a class="cbtn g" href="${esc(tgUrl)}" target="_blank" rel="noopener">Telegram</a>` : '<span></span>'}
       <button class="cbtn g" data-resume="${esc(c.id)}">Rezyume</button>
     </div>
+    ${q.ivAsk && q.ivAsk.id ? `<div class="cl">Suhbat${q.ivAsk.at ? ' · ' + esc(whenTx(q.ivAsk.at)) : ''}${q.ivAsk.client ? ' · ' + esc(q.ivAsk.client) : ''} — nomzod nima dedi?</div><div class="res">
+      ${q.ivAsk.at ? `<button class="rb" data-iva="1" ${BUSY ? 'disabled' : ''}><kbd>✓</kbd><span><b>Boradi</b><small>Tasdiqlanadi: mijozga xabar, nomzodga manzil</small></span></button>` : ''}
+      <button class="rb no" data-iva="0" ${BUSY ? 'disabled' : ''}><kbd>✕</kbd><span><b>Bormaydi</b><small>Suhbat yopiladi, mijozga xabar, kontakt qaytadi</small></span></button>
+    </div>` : ''}
     ${queued ? `<div class="cl">Qo'ng'iroq natijasi</div><div class="res">
       <button class="rb" data-res="noanswer" ${BUSY ? 'disabled' : ''}><kbd>1</kbd><span><b>Javob bermadi</b><small>Ertaga 10:00 da qayta${bot(c) ? '. Nomzodga «ulana olmadik» xabari va «Hozir gaplasha olaman» tugmasi boradi' : ''}</small></span></button>
       <button class="rb ${RES === 'talked' ? 'on' : ''}" data-res="talked" ${BUSY ? 'disabled' : ''}><kbd>2</kbd><span><b>Gaplashdik</b><small>${p.open.length ? 'Pastda ishlar bo\'yicha qaror' : 'Navbatdan chiqadi, bazada qoladi'}</small></span></button>
@@ -836,6 +840,14 @@ function wireConsole(p){
   const C = $('con');
   C.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { WHYV = b.dataset.w; drawFocus(); });
   C.querySelectorAll('[data-res]').forEach(b => b.onclick = () => result(p, b.dataset.res));
+  // Suhbat javobi (HR so'radi): javob yoziladi va qo'ng'iroq "gaplashdik" bo'ladi
+  C.querySelectorAll('[data-iva]').forEach(b => b.onclick = () => act(async () => {
+    const q = p.q || {}, went = b.dataset.iva === '1';
+    await api('/api/agency/interviews/' + encodeURIComponent(q.ivAsk.id) + '/answer', { method: 'POST', body: JSON.stringify({ went }) });
+    try { await api('/api/agency/calls/' + encodeURIComponent(p.id), { method: 'POST', body: JSON.stringify({ result: 'talked' }) }); } catch (_) {}
+    toastMsg(went ? 'Tasdiqlandi — mijoz va nomzodga xabar ketdi' : 'Yopildi — mijozga xabar ketdi');
+    await reloadAndNext(p.id, true);
+  }));
   const s = C.querySelector('[data-send]'); if (s) s.onclick = () => sendSel(p);
   const cl = C.querySelector('[data-close]'); if (cl) cl.onclick = () => closeRest(p);
   const u = C.querySelector('[data-unfit]'); if (u) u.onclick = () => unfit(p);

@@ -41,13 +41,12 @@ test('filial tanlangan taklif: manzil filialdan, Interview.geo saqlanadi, nomzod
   assert.equal(doc.address, 'Sebzor ko\'chasi, 12');
   assert.equal(doc.placeName, 'Sebzor');
   assert.deepEqual([doc.geo.lat, doc.geo.lng], [41.3247, 69.2318]);
-  // Pin — nomzod "Ko'rish" bosganda (to'liq taklif bilan)
-  assert.equal(venues.length, 0);
-  const view = await iv.handleCallback({ data: `iv:v:${doc.id}`, chatId: 'k200', now: MON8 });
+  // Pin — darhol, to'liq taklif bilan birga (2026-12-06: "Ko'rish" bosqichi olib tashlandi)
   assert.equal(venues.length, 1);
   assert.equal(venues[0].chat, 'k200');
   assert.equal(venues[0].title, 'Tarnov — Sebzor');
-  assert.ok(view.edit && !/yandex\.uz\/maps/.test(view.edit), 'pin bor — matnda qidiruv havolasi takrorlanmaydi');
+  const first = sent.find(x => x.chat === 'k200');
+  assert.ok(first && /Sebzor/.test(first.text) && !/yandex\.uz\/maps/.test(first.text), 'pin bor — matnda qidiruv havolasi takrorlanmaydi');
 });
 
 test('filialsiz (eski manzil matni): pin yo\'q, matnda xarita havolasi qoladi', async () => {
@@ -69,10 +68,11 @@ test('3 soatda javob yo\'q — jamoaga bir marta xabar (ko\'rdi/ko\'rmadi bilan)
   assert.equal((await iv.tick(t3)).escalated, 0, 'takror yo\'q');
   const alerts = sent.filter(x => x.chat === 'adm' && /3 soatdan beri javob bermadi/.test(x.text));
   assert.equal(alerts.length, 2);
-  assert.ok(alerts.some(x => /xabarni ko'rgan/.test(x.text)), 'k1, k2 — ikkalasi ham "Ko\'rish" bosgan');
+  assert.ok(alerts.some(x => /xabarni ko'rgan/.test(x.text)), 'k2 — eski [Ko\'rish] tugmasini bosgan');
+  assert.ok(alerts.some(x => /tugmani bosmagan/.test(x.text)), 'k1 — hech narsa bosmagan (rost matn, "ochmagan" emas)');
   const q = await require('../src/services/callQueue').build(A, t3);
-  const row = q.due.find(x => x.cand.id === 'k1');
-  assert.ok(row && row.ivAsk && row.ivAsk.seen);
+  const row = q.due.find(x => x.cand.id === 'k2');
+  assert.ok(row && row.ivAsk && row.ivAsk.seen && row.ivAsk.id, 'suhbat id — panel "Boradi / Bormaydi" uchun');
   assert.equal(q.due[0].ivAsk ? 1 : 0, 1, 'navbat boshida');
 });
 

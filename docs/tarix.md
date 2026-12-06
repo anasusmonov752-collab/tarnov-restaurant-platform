@@ -2726,3 +2726,11 @@ TOP kartalar oq kartalar bilan aralash ("2010 uslubi"); sarlavha aylantirganda k
 - **Panel** (593e86c): AI saralash, Videotanishuvlar, Suhbatlar, Nomzod tanlash — oq sarlavha/tab/ustunlar shishaga; `.th-section`
   va boshqa bo'lim nomlari katta harf emas; th-app.css `?v=3`.
 Lokal (telefon o'lchami) va jonli panelda CSS qo'shib tekshirildi; Telegramda HALI SINALMAGAN.
+
+## Mijoz Mini App, nomzod sahifasi: "Talaba" kataki, tuman nomi sig'adi (2026-12-06)
+
+Anas: "Shayxon…" kesilib qolgan — raqamlar qatori shrifti 17px, 8 belgidan uzun yozuv 14.5px (`.cx-stats b.lg`).
+"Talabami-yo'qmi muhim" — anketa javobi (`education`: "O'qiydi (Kunduzgi ta'lim)" / "O'qimaydi", eski yozuvlarda variant matni
+"Yo'q, talaba emasman") bor edi, lekin "Bir qarashda" 4 katak bilan cheklangani uchun ko'rinmasdi. Endi 5 katak: Ishga chiqish,
+Smena, **Talaba** (Kunduzgi / Kechki / Sirtqi / Talaba emas — mijoz tilida, `cx.stud.*`), Kutgan maosh, Tillar; toq oxirgisi to'liq
+kenglikda. hh'dagi erkin ta'lim matni — "Ta'lim" nomi bilan o'zgarmasdan. Lug'at `?v=40`. Lokal skrinshotda tekshirildi.

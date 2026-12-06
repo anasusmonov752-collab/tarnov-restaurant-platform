@@ -179,6 +179,25 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:var(--green);color:#F5EFDF;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none}
 .stage-m{display:none}
 @media(max-width:1000px){.wrap{grid-template-columns:1fr}.side{display:none}.stage-m{display:block;width:100%;margin-bottom:10px;padding:10px 12px;font-size:15px}.md-grid{grid-template-columns:1fr}}
+
+/* Nomzod kartasi: arizalar, ish joylari, ta'lim; bosqichlar menyusi (2026-12-06) */
+.rc-apps{ display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+.rc-apps .ap{ display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:5px 11px; border-radius:999px; background:rgba(118,118,128,.1); color:var(--ink, #1C1C1E); }
+.rc-apps .ap b{ font-weight:600; }
+.rc-apps .ap i{ font-style:normal; font-weight:600; font-size:12px; padding-left:6px; border-left:1px solid rgba(20,33,61,.15); }
+.rc-apps .ap.n i{ color:#0A6CFF; } .rc-apps .ap.s{ background:rgba(52,199,89,.13); } .rc-apps .ap.s i{ color:#1F7A35; }
+.rc-apps .ap.r{ background:rgba(255,59,48,.08); } .rc-apps .ap.r i{ color:#C0392B; } .rc-apps .ap.c{ opacity:.6; }
+.rc-apps .none{ font-size:13px; color:var(--muted); }
+.wjob{ display:block; } .wjob em{ font-style:normal; color:var(--muted); margin-left:8px; font-size:13px; }
+details.more{ display:inline-block; position:relative; }
+details.more > summary{ list-style:none; cursor:pointer; }
+details.more > summary::-webkit-details-marker{ display:none; }
+.more-m{ position:absolute; left:0; bottom:calc(100% + 6px); z-index:40; min-width:230px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:16px;
+  background:rgba(250,251,253,.94); -webkit-backdrop-filter:blur(30px) saturate(190%); backdrop-filter:blur(30px) saturate(190%); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 48px rgba(20,33,61,.22); }
+.more-m small{ font-size:12px; color:var(--muted); padding:6px 10px 4px; line-height:1.35; }
+#list .more-m .btn, .more-m .btn{ justify-content:flex-start !important; text-align:left; width:100%; background:transparent !important; box-shadow:none !important; border-radius:10px !important; }
+.more-m .btn:hover{ background:rgba(118,118,128,.12) !important; }
+.sbox h3{ text-transform:none !important; letter-spacing:-.005em !important; font-size:13px !important; font-weight:600 !important; }
 </style>
 </head>
 <body>
@@ -196,7 +215,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <div class="wrap">
   <aside class="side">
     <div class="sbox">
-      <h3>Tanlov voronkasi</h3>
+      <h3 title="Bazadagi bosqich — arizalar holati alohida (kartada va Arizalar sahifasida)">Baza bosqichi</h3>
       <div id="funnel"></div>
     </div>
     <div class="sbox">
@@ -214,9 +233,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
       <button class="btn btn-sm btn-p" id="bUpload">⬆ Rezyume yuklash</button>
       <span style="width:1px;height:22px;background:var(--line)"></span>
       <button class="btn btn-sm" id="bSelAll">Barchasini tanlash</button>
-      <button class="btn btn-sm btn-p" id="bInvite" disabled>Suhbatga chaqirish</button>
+      <button class="btn btn-sm" id="bInvite" disabled title="Baza bosqichi — nomzodga xabar bormaydi">Suhbatga chaqirildi</button>
       <button class="btn btn-sm" id="bReserve" disabled>Zaxiraga</button>
-      <button class="btn btn-sm" id="bReject" disabled>Rad etish</button>
+      <button class="btn btn-sm" id="bReject" disabled title="Baza bosqichi — nomzodga xabar bormaydi, arizalariga tegmaydi">Bazada mos emas</button>
       <button class="btn btn-sm tgb" id="bTgInvite" disabled>Telegramga taklif</button>
       <button class="btn btn-sm" id="bPropose" disabled>Mijozga taklif</button>
       <span style="font-size:12.5px;color:var(--muted);font-weight:600" id="selCnt"></span>
@@ -433,6 +452,14 @@ function tgUrl(c){
   let d = String(c.phone || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d;
   return d.length >= 11 ? 'https://t.me/+' + d : '';
 }
+// Arizalari: har biri — ish, ish beruvchi, holat (manba — Application; Arizalar sahifasidagi bilan bir xil)
+const APP_ST = { new: ['Ariza berdi', 'n'], sent: ['Ish beruvchiga yuborildi', 's'], no: ['Rad etildi', 'r'], back: ['O\'zi qaytarib oldi', 'r'], closed: ['Vakansiya yopilgan', 'c'] };
+function appsBlock(c){
+  const a = c.apps || [];
+  if (!a.length) return '<div class="rc-apps"><span class="none">Ariza bermagan — mos ish bo\'lsa, qo\'ng\'iroq qilib taklif qiling</span></div>';
+  const show = a.slice(0, 4);
+  return `<div class="rc-apps">${show.map(x => `<span class="ap ${APP_ST[x.st][1]}"><b>${esc(x.t)}</b>${x.cl ? ' · ' + esc(x.cl) : ''}<i>${APP_ST[x.st][0]}</i></span>`).join('')}${a.length > 4 ? `<span class="ap more-n">yana ${a.length - 4} ta</span>` : ''}</div>`;
+}
 function card(c){
   const st = SMAP[c.status] || STAGES[0];
   const tg = tgInfo(c);
@@ -452,6 +479,8 @@ function card(c){
   const rows = ank ? `
           ${c.startWhen ? `<div class="rc-row"><div class="rc-k">Ishga chiqish</div><div class="rc-v">${esc(START_L[c.startWhen] || c.startWhen)}</div></div>` : ''}
           <div class="rc-row"><div class="rc-k">Tajriba</div><div class="rc-v">${expRow(c)}</div></div>
+          ${(c.work || []).length ? `<div class="rc-row"><div class="rc-k">Ish joylari</div><div class="rc-v">${c.work.map(w => `<span class="wjob"><b>${esc(w.p || 'Lavozim yozilmagan')}</b>${w.c ? ' — ' + esc(w.c) : ''}${w.t ? `<em>${esc(w.t)}</em>` : ''}</span>`).join('')}</div></div>` : ''}
+          ${c.education ? `<div class="rc-row"><div class="rc-k">Ta'lim</div><div class="rc-v">${esc(c.education)}</div></div>` : ''}
           <div class="rc-row"><div class="rc-k">Qayerda yashaydi</div><div class="rc-v">${esc(c.location||'—')}${c.salaryExpectation?`<span class="pt">•</span>${esc(c.salaryExpectation)}`:''}</div></div>
           ${langs?`<div class="rc-row"><div class="rc-k">Tillar</div><div class="rc-v">${langs}</div></div>`:''}
           <div class="rc-row"><div class="rc-k">Telefon</div><div class="rc-v">${c.phone ? `<span class="lnk">${esc(c.phone)}</span>` : '—'}${c.phoneVerifiedAt ? '<span class="pt">•</span><span style="color:var(--ok)">✓ Telegram tasdiqlagan</span>' : ''}</div></div>
@@ -480,6 +509,7 @@ function card(c){
           <span class="tag" style="background:${st.c}1A;color:${st.c}">${st.l}</span>
           ${ank ? '' : (c.aiParsed ? '<span class="tag ok">Tahlil qilingan</span>' : '<span class="tag">Tahlil kutilmoqda</span>')}
         </div>
+        ${appsBlock(c)}
         <div class="rc-rows">${rows}
         </div>
       </div>
@@ -488,9 +518,12 @@ function card(c){
       <div class="cb ${SEL.has(c.id)?'on':''}" data-sel="${c.id}"></div>
       ${ank && c.phone ? `<a class="btn btn-sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}" data-call="${c.id}">Qo'ng'iroq</a>` : ''}
       ${tgUrl(c) ? `<a class="btn btn-sm btn-tg" href="${esc(tgUrl(c))}" target="_blank" rel="noopener" title="Telegram chatini ochish" aria-label="Telegram">${TG_SVG}</a>` : ''}
-      <button class="btn btn-sm btn-p" data-mv="interview|${c.id}">Suhbatga chaqirish</button>
-      <button class="btn btn-sm" data-mv="reserve|${c.id}">Zaxiraga</button>
-      <button class="btn btn-sm" data-mv="rejected|${c.id}">Rad etish</button>
+      ${(c.apps || []).some(a => a.st === 'new') ? `<a class="btn btn-sm btn-p" href="/arizalar.html?c=${encodeURIComponent(c.id)}" title="Talablar bilan solishtirib, ish beruvchiga yuborish yoki yopish">Arizalarda ochish</a>` : ''}
+      <details class="more"><summary class="btn btn-sm" title="Baza bosqichi — nomzodga xabar bormaydi, arizalariga tegmaydi">Bosqich ⋯</summary><div class="more-m">
+        <button class="btn btn-sm" data-mv="interview|${c.id}">Suhbatga chaqirildi</button>
+        <button class="btn btn-sm" data-mv="reserve|${c.id}">Zaxiraga</button>
+        <button class="btn btn-sm" data-mv="rejected|${c.id}">Bazada mos emas</button>
+        <small>Nomzodga xabar bormaydi. Arizalar — «Arizalarda ochish» orqali</small></div></details>
       <div class="foot-sp"></div>
       <button class="btn btn-sm tgb ${tg.cls}" data-tg="${c.id}" title="${esc(tg.hint)}" ${tg.can?'':'disabled'}>
         ${esc(tg.lbl)}${c.tgUnread ? `<span class="dot">${c.tgUnread}</span>` : ''}
@@ -663,6 +696,7 @@ async function openThread(c){
   document.getElementById('tgText').focus();
 }
 
+if (!window.__moreClose) window.__moreClose = 1, document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 async function move(ids, stage){
   try{
     await Promise.all(ids.map(id=>api('/api/recruitment/'+id,{ method:'PATCH', body: JSON.stringify({ status: stage }) })));

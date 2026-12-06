@@ -281,9 +281,29 @@ router.get('/', guard, asyncHandler(async (req, res) => {
   const docs = await Candidate.find({ _id: { $in: page } }, '-fileData -rawText -photo -workHistory -tgInviteToken -tgLinkToken').lean();
   const byId = new Map(docs.map(d => [String(d._id), d]));
   const list = page.map(id => byId.get(String(id))).filter(Boolean);
+  // Kartada (2026-12-06): nomzodning arizalari — qaysi ishga, kimga, qaysi holatda; ish joylari (ro'yxat so'rovida og'ir maydonlar yo'q)
+  await attachApps(req.user.restaurantId, list, page);
   if (res.setHeader) res.setHeader('X-Has-More', list.length > lim ? '1' : '0');
   res.json(list.slice(0, lim));
 }));
+
+// Arizalar holati — Arizalar sahifasidagi bilan bir ma'noda (manba: Application)
+async function attachApps(agencyId, list, page) {
+  if (!list.length) return;
+  const Vacancy = require('../models/Vacancy'), Client = require('../models/Client');
+  const [apps, wh] = await Promise.all([
+    Application.find({ agencyId, candidateId: { $in: list.map(d => d.id) } }, 'candidateId vacancyId state reason createdAt').sort({ createdAt: -1 }).lean(),
+    Candidate.find({ _id: { $in: page } }, 'id workHistory.position workHistory.company workHistory.period').lean()
+  ]);
+  const vs = apps.length ? await Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } }, 'id title clientId status').lean() : [];
+  const cl = vs.length ? await Client.find({ agencyId, id: { $in: [...new Set(vs.map(v => v.clientId))] } }, 'id name').lean() : [];
+  const V = Object.fromEntries(vs.map(v => [v.id, v])), C = Object.fromEntries(cl.map(c => [c.id, c.name])), W = Object.fromEntries(wh.map(w => [w.id, w.workHistory || []]));
+  const st = (a, v) => a.state === 'shortlisted' ? 'sent' : a.state === 'rejected' ? (a.reason === 'withdrawn' ? 'back' : 'no') : (!v || !['open', 'paused'].includes(v.status)) ? 'closed' : 'new';
+  for (const d of list) {
+    d.apps = apps.filter(a => a.candidateId === d.id).map(a => { const v = V[a.vacancyId]; return { t: (v && v.title) || 'Vakansiya o\'chirilgan', cl: v ? (C[v.clientId] || '') : '', st: st(a, v), at: a.createdAt }; });
+    d.work = (W[d.id] || []).filter(w => w && (w.position || w.company)).map(w => ({ p: w.position || '', c: w.company || '', t: w.period || '' }));
+  }
+}
 
 // ── Statistika (holatlar bo'yicha, filtrsiz umumiy) ──
 router.get('/stats', guard, asyncHandler(async (req, res) => {

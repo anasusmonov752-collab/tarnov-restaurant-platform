@@ -2651,3 +2651,9 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
 - **Vakansiyalar qatori (2026-12-06, Anas: "7 tugma tik turib qator ekranni to'ldiryapti")**: 2 asosiy — "Arizalar · N" (Arizalar
   vakansiya ko'rinishini ochadi) va "Tahrirlash"; Anketa havolasi, Kanalga joylash, Tasdiqlash, Tekshirildi, TOP — "⋯" menyusida
   (shisha oyna, tashqarini bosganda yopiladi). Eski "Arizalar" oynasi (faqat ism/telefon bilan Rad etish) endi ochilmaydi.
+- **Nomzodlar (2026-12-06, Anas: "ma'lumoti yo'q odamni qanday rad etaman? nima bu logika?")**: TOPILMA — bazaning bosqichlari
+  (Candidate.status: Yangi/Tel. suhbat/Suhbat/Zaxira/Rad etildi) arizalar (Application) bilan BOG'LANMAGAN: bu yerda "Rad etildi"
+  nomzodga xabar bermaydi, arizalari ochiq qoladi; Arizalarda yuborilgan odam bu yerda "Yangi" turadi. Hozircha: kartada arizalari
+  va holati (`/api/recruitment` -> `apps`, `work` — attachApps), ish joylari, ta'lim; asosiy tugma "Arizalarda ochish"
+  (`arizalar.html?c=`); bosqich tugmalari "Bosqich ⋯" menyusida, nomlari haqiqiy ma'nosida ("Suhbatga chaqirildi", "Bazada mos emas");
+  chap blok "Baza bosqichi". Ochiq savol (Anas qarori): baza bosqichini arizalardan avtomatik hisoblash yoki olib tashlash.

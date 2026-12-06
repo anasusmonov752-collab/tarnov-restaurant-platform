@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=42"></script>
+<script src="/js/th-i18n.js?v=43"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1892,6 +1892,12 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cx-stats b{ font-size:17px !important; }
 .cx-stats b.lg{ font-size:14.5px !important; letter-spacing:-.2px; }
 .cx-gl > div:last-child:nth-child(odd){ grid-column:1 / -1; }
+
+/* "Yangi" tartibi: Eng yangilari | Eng moslari (2026-12-06) — iOS segmentli boshqaruv */
+.srt3{ display:flex; gap:2px; padding:2px; margin:10px 0 2px; border-radius:11px; background:rgba(118,118,128,.12); }
+.srt3 button{ flex:1; border:0; background:transparent; font:600 13.5px var(--th-font, inherit); color:var(--muted); padding:7px 8px; border-radius:9px; cursor:pointer; }
+.srt3 button.on{ background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+:root[data-theme="dark"] .srt3 button.on{ background:#636366; color:#fff; }
 </style>
 </head>
 <body>
@@ -4186,6 +4192,9 @@ async function loadCands(){
   try { await loadPeople(); } catch(e){ $('apList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
   renderCands(); refreshUnread();
 }
+// "Yangi" tartibi: 'new' — eng yangilari (sana, kun guruhlari), 'fit' — eng moslari (vakansiya guruhlari, ball)
+let CD_SORT = (() => { try { return localStorage.getItem('th_cd_sort') === 'fit' ? 'fit' : 'new'; } catch(e){ return 'new'; } })();
+const dayHead = s => { const dd = dayDiff(s); return dd === 0 ? t('cd.dToday') : dd === 1 ? t('td.dYest') : dShort(s); };
 function renderCands(){
   const all = candRows();
   const vacs = [...new Set(all.map(r => r.vac).filter(Boolean))];
@@ -4205,7 +4214,8 @@ function renderCands(){
   if (!CD_SEG) CD_SEG = cnt.new || ofRows.length ? 'new' : cnt.work ? 'work' : 'new';
   if (CD_OF && (!ofRows.length || CD_SEG !== 'new')) CD_OF = false;
   if (CD_OF) { renderOffers(ofRows); return; }
-  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? byScore
+  const byNew = CD_SEG === 'new' && CD_SORT === 'new';
+  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     // Suhbatlar: natija so'ralganlar tepada, keyin eng yaqin suhbat
     : CD_SEG === 'rw' ? (a, b) => new Date((b.it.iv && (b.it.iv.at || b.it.iv.offeredAt)) || b.at) - new Date((a.it.iv && (a.it.iv.at || a.it.iv.offeredAt)) || a.at)
@@ -4215,14 +4225,15 @@ function renderCands(){
   // Vakansiya bo'yicha guruh (filtr "hammasi" bo'lsa); sarlavha — kichik kulrang
   const groups = [], gBy = {};
   for (const r of list) {
-    const g = CD_VAC ? '' : r.vac;
+    const g = byNew ? dayHead(r.at) : CD_VAC ? '' : r.vac;
     if (!gBy[g]) { gBy[g] = { title: g, rows: [] }; groups.push(gBy[g]); }
     gBy[g].rows.push(r);
   }
-  groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
-  const one = groups.length === 1;
+  if (!byNew) groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
+  const one = groups.length === 1 && !byNew;
   $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
+    + (CD_SEG === 'new' && list.length > 1 ? `<div class="srt3" role="tablist">${['new', 'fit'].map(k => `<button class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>` : '')
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
@@ -4232,6 +4243,8 @@ function renderCands(){
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
+  $('apList').querySelectorAll('[data-srt]').forEach(b => b.onclick = () => { if (CD_SORT === b.dataset.srt) return; CD_SORT = b.dataset.srt; haptic('sel');
+    try { localStorage.setItem('th_cd_sort', CD_SORT); } catch(e){} renderCands(); });
   if ($('vfOpen')) $('vfOpen').onclick = () => { haptic(); vfSheet(); };
   CD_ORDER = list.map(r => r.key);
   if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack();

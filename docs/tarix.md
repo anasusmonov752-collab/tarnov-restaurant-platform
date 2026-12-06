@@ -2810,3 +2810,11 @@ qoida; ariza bergan ishlari va rad etilgani chiqmaydi), "Lavozim, joy — maosh"
 "💼 Sizga mos ishlar (N)". Ro'yxat bo'lsa asosiy xabardan umumiy "Profilingiz bazada qoladi…" paragrafi tushiriladi
 (`headOnly`) — xabar qisqa. Mos ish yo'q — avvalgi matn va "Ish o'rinlari" (o'rin yopildi — "hozir N ta ochiq ish").
 Test: `test/rejtail.test.js`. Lokal ko'rinish: `.preview/rejmsg/run.js`.
+
+## Mijoz Mini App, Nomzodlar "Yangi": Eng yangilari / Eng moslari (2026-12-06)
+
+Anas: "yangi ariza qoldirganlar o'rtaga tushib ketyapti; filtr — eng moslari va eng yangilari, tepada". Sabab: "Yangi"
+moslik bali (`byScore`, video birinchi) + vakansiya guruhlari (`vacRank`) bo'yicha edi — yangi ariza past guruhda/o'rtada.
+Panel /arizalar.html allaqachon sana bo'yicha edi. Endi "Yangi" tepasida segmentli almashtirgich (`.srt3`, `CD_SORT`,
+localStorage `th_cd_sort`): **Eng yangilari** (standart) — sana bo'yicha, kun guruhlari "Bugun / Kecha / 4-dek" (`dayHead`);
+**Eng moslari** — avvalgidek. Keyingi nomzodga o'tish (`CD_ORDER`) ham shu tartibda. Lug'at `?v=43`.

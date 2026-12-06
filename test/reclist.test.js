@@ -42,3 +42,21 @@ test('tartib: eski, ism, tajriba', async () => {
   const e = (await call({ sort: 'exp' })).j.map(c => c.experienceYears);
   assert.deepEqual(e, e.slice().sort((x, y) => y - x));
 });
+
+test('kartada arizalar va baza bosqichi arizalardan avtomatik: yuborilgan -> proposed, arizasiz -> bosqich yo\'q', async () => {
+  const Application = require('../src/models/Application'), Vacancy = require('../src/models/Vacancy'), Client = require('../src/models/Client');
+  await Client.create({ id: 'k1', agencyId: A, name: 'Tarnov', status: 'active' });
+  await Vacancy.create({ id: 'v1', agencyId: A, clientId: 'k1', title: 'Ofitsiant', status: 'open' });
+  await Vacancy.create({ id: 'v2', agencyId: A, clientId: 'k1', title: 'Kassir', status: 'open' });
+  await Application.create({ id: 'a1', agencyId: A, candidateId: 'c0', vacancyId: 'v1', clientId: 'k1', state: 'new' });
+  await Application.create({ id: 'a2', agencyId: A, candidateId: 'c0', vacancyId: 'v2', clientId: 'k1', state: 'shortlisted', decidedAt: new Date() });
+  await Application.create({ id: 'a3', agencyId: A, candidateId: 'c1', vacancyId: 'v1', clientId: 'k1', state: 'rejected', reason: 'withdrawn' });
+  const j = (await call({ limit: '7' })).j;
+  const c0 = j.find(c => c.id === 'c0'), c1 = j.find(c => c.id === 'c1'), c2 = j.find(c => c.id === 'c2');
+  assert.equal(c0.stage, 'proposed', 'eng ilg\'or ariza — ish beruvchiga yuborilgan');
+  assert.deepEqual(c0.apps.map(a => [a.t, a.cl, a.st]).sort(), [['Kassir', 'Tarnov', 'sent'], ['Ofitsiant', 'Tarnov', 'new']]);
+  assert.equal(c1.stage, 'closed', 'yagona arizasini qaytarib olgan');
+  assert.equal(c1.apps[0].st, 'back');
+  assert.equal(c2.stage, undefined, 'arizasiz — bosqich qo\'lda (sahifada)');
+  assert.deepEqual(c2.apps, []);
+});

@@ -339,4 +339,28 @@ router.post('/roles-split', guard, asyncHandler(async (req, res) => {
     vacancies: { n: vCh.length, open: vCh.filter(x => x.status === 'open').length, byChange: count(vCh), list: vCh.slice(0, 40) } });
 }));
 
+// ── Ish tajribasidagi lavozim yozuvlarini tozalash (2026-12-06, Anas: "xato yozib tashlashyapti — Ofitsant, Xostes...") ──
+// workHistory[].position: ro'yxatdagi nomga (I18N.canonPos) to'g'ri kelsa — to'g'ri yozuvga. Ro'yxatda yo'q kasb — tegilmaydi.
+// apply:false — nima o'zgarishini ko'rsatadi; apply:true — yozadi (Anas tasdig'i bilan).
+router.post('/positions-fix', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const apply = !!(req.body && req.body.apply === true);
+  const I18N = require('../../public/js/th-i18n');
+  const cands = await Candidate.find({ restaurantId: agencyId, 'workHistory.0': { $exists: true } }, 'id workHistory').lean();
+  const ch = [], pairs = {};
+  for (const c of cands) {
+    const wh = (c.workHistory || []).map(w => {
+      const p = String((w && w.position) || '').trim(); if (!p) return w;
+      const cp = I18N.canonPos(p); if (!cp) return w;
+      const to = cp.k ? I18N.t(/[а-яё]/i.test(p) ? 'ru' : 'uz', 'role.' + cp.k) : (/[а-яё]/i.test(p) ? cp.t.ru : cp.t.uz);
+      if (to === p) return w;
+      pairs[p + ' → ' + to] = (pairs[p + ' → ' + to] || 0) + 1;
+      return Object.assign({}, w, { position: to });
+    });
+    if (wh.some((w, i) => w !== c.workHistory[i])) ch.push({ id: c.id, wh });
+  }
+  if (apply && ch.length) await Candidate.bulkWrite(ch.map(x => ({ updateOne: { filter: { restaurantId: agencyId, id: x.id }, update: { $set: { workHistory: x.wh } } } })));
+  res.json({ apply, candidates: ch.length, changes: Object.entries(pairs).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ change: k, n })) });
+}));
+
 module.exports = router;

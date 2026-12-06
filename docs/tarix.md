@@ -2662,3 +2662,18 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   Ishga olindi; hammasi yopilgan bo'lsa "Arizalari yopilgan". Qo'lda bosqich FAQAT arizasiz nomzodda ("Ariza bermaganlar":
   Arizasiz, Zaxira, Bazada mos emas; eski phone/interview/trial -> Gaplashildi/Suhbat). Ariza bergan nomzodni qo'lda ko'chirib
   bo'lmaydi (move filtrlaydi, kartada menyu yo'q, tepadagi tugmalar yashirin). Candidate.status bazada o'zgartirilmagan.
+
+## 2026-12-06 — Anketa tajribasi: lavozim va ish joyi ro'yxatdan; Mini App nomzod sahifasi
+
+- **Lavozim (Anas: "yozganda pastida ishlar ro'yxati chiqsin, filtrlansin — xato yozishyapti")**: `th-i18n` `WORK_POS` (asosiy 9 +
+  ~29 ta: Ranner, Salatchi, Idish yuvuvchi, Qo'riqchi, HR yordamchisi...), har biriga boshqacha yozilishi va keng tarqalgan xatolar;
+  `posSearch` (boshlanishi/so'z/ichida/Levenshtein) va `canonPos`. Anketa lavozim qadami: maydon + tagida ro'yxat (bosish — tanlash),
+  "«...» deb qoldirish" qatori; "Davom etish" bu qadamda yashirin. Server `survey.cleanWork`: "Boshqa" matni ro'yxatdagi nomga
+  to'g'ri kelsa — o'sha (kalit yoki to'g'ri nom). Jonli bazada (406 nomzod) ~85% lavozim to'g'ri edi, xatolar "Boshqa" matnida.
+- **Ish joyi**: `GET /api/anketa/:rid/places?q=` — agentlik nomzodlari kamida 2 marta yozgan joylar + mijozlar (umumiy so'zlar,
+  nomdagi muddat tashlanadi, 1 soat kesh); anketa joy qadamida tagida takliflar. 338 xil yozuv bor edi.
+- **Tozalash**: `POST /api/agency/positions-fix` — apply:false ro'yxat (Xostes→Xostess, Afisant→Ofitsiant, Posuda maykaga→Idish
+  yuvuvchi...), apply:true faqat Anas tasdig'i bilan. Ro'yxatda yo'q kasblar va ko'p lavozimli yozuvlar ("Kassir, sotuvchi") tegilmaydi.
+- **Mijoz Mini App nomzod sahifasi**: pastki panel — "Kontaktni ochish" (ilgari "Ochish · 1 ta nomzod"), "Rad etish", bitta izoh
+  "Balansdan 1 kontakt · suhbatga kelmasa qaytariladi"; "Boshqa vakansiyaga o'tkazish" — sahifa ichida qator; maosh `salNice`
+  ("9000000-12000000" -> "9–12 mln so'm"; yopishgan raqamlar — yozilganicha). Rad/ochish oynalari mantiqi o'zgarmagan.

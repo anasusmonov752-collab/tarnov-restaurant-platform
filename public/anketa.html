@@ -224,6 +224,14 @@ input.in:focus,textarea.in:focus{box-shadow:inset 0 0 0 2px var(--blue);backgrou
 .dsel{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px;margin-top:6px}
 .dsel select{width:100%;padding:14px 10px;border-radius:14px;border:1px solid var(--th-line);background:var(--th-surface);
   color:var(--th-ink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;text-align:center}
+
+/* Lavozim: yozganda tagida ro'yxat (2026-12-06) */
+.sh-sug{ display:flex; flex-direction:column; margin-top:10px; border-radius:14px; overflow:hidden; background:var(--card, #fff); box-shadow:0 0 0 1px rgba(0,0,0,.06); }
+.sh-sug:empty{ display:none; }
+.sh-sug .sg{ text-align:left; border:0; background:none; padding:15px 16px; font-family:inherit; font-size:16.5px; font-weight:500; line-height:1.25; color:var(--ink, #111); border-top:1px solid rgba(0,0,0,.06); cursor:pointer; }
+.sh-sug .sg:first-child{ border-top:0; }
+.sh-sug .sg:active{ background:rgba(0,122,255,.08); }
+.sh-sug .sg.free{ color:var(--muted, #8a8a8e); font-size:15px; }
 </style>
 </head>
 <body>
@@ -680,11 +688,9 @@ function openEditor(i){
       const typed = w.role === 'boshqa' ? w.other : '';
       body = `<div class="sh-q">${esc(t('ank.w.qRole'))}</div>
         <div class="sh-h">${esc(w.place)}</div>
-        <input class="in sh-in" id="shIn" maxlength="60" value="${esc(typed)}" placeholder="${esc(t('ank.w.rolePh'))}">
-        <button class="btn" id="shGo" style="margin-top:14px">${esc(t('ank.w.cont'))}</button>
-        <div class="sh-or">${esc(t('ank.w.orPick'))}</div>
-        <div class="sh-chips">${I18N.WORK_ROLES.filter(r => r !== 'boshqa').map(r =>
-          `<button class="sh-chip ${w.role === r ? 'on' : ''}" data-k="${esc(r)}">${esc(t('role.' + r))}</button>`).join('')}</div>`;
+        <input class="in sh-in" id="shIn" maxlength="60" value="${esc(typed || (w.role && w.role !== 'boshqa' ? t('role.' + w.role) : ''))}" placeholder="${esc(t('ank.w.rolePh'))}" autocomplete="off" autocapitalize="sentences">
+        <div class="sh-sug" id="shSug" role="listbox"></div>
+        <button class="btn" id="shGo" style="display:none">${esc(t('ank.w.cont'))}</button>`;
     } else if (!durExact(ed, w)) {
       // 2026-12-04 (Anas: "yillarni tushunarliroq, zamonaviyroq"): 23 ta raqam o'rniga — bir bosishda tayyor muddatlar
       // (aniq qiymat, oraliq EMAS: 2026-11-30 qarori saqlanadi), kamdan-kam kerak bo'ladigani — "Boshqa muddat" (yil va oy).
@@ -714,15 +720,26 @@ function openEditor(i){
       const inp = $('shIn'), go = $('shGo');
       const ok = () => inp.value.trim().length >= 2;
       go.disabled = !ok();
-      inp.oninput = () => { go.disabled = !ok(); };
+      // Lavozim: yozganda tagida ro'yxat (I18N.posSearch — xato yozilsa ham topadi), bosish — tanlash (2026-12-06, Anas)
+      const pick = p => { w.role = p.k || 'boshqa'; w.other = p.k ? '' : I18N.posLabel(p, LANG); haptic(); ed.step = 'dur'; draw(); };
+      const sug = () => {
+        const box = $('shSug'); if (!box) return;
+        const q = inp.value.trim(), res = I18N.posSearch(q, LANG, 7);
+        const exact = res.some(x => x.label.toLowerCase() === q.toLowerCase());
+        box.innerHTML = res.map((x, i) => `<button type="button" class="sg" data-pi="${i}">${esc(x.label)}</button>`).join('') +
+          (q.length >= 2 && !exact ? `<button type="button" class="sg free" data-free="1">${esc(t('ank.w.sugFree', { v: q }))}</button>` : '');
+        box.querySelectorAll('[data-pi]').forEach(b => b.onclick = () => pick(res[+b.dataset.pi].p));
+        const fr = box.querySelector('[data-free]'); if (fr) fr.onclick = () => next();
+      };
+      inp.oninput = () => { go.disabled = !ok(); if (s === 'role') sug(); };
+      if (s === 'role') sug();
       const next = () => {
         if (!ok()) return;
         const val = inp.value.trim().replace(/\s+/g, ' ');
         if (s === 'place') { w.place = val; ed.step = 'role'; }
         else if (s === 'role') {
-          const low = val.toLowerCase();
-          const hit = I18N.WORK_ROLES.find(r => r !== 'boshqa' && I18N.LANGS.some(l => I18N.t(l, 'role.' + r).toLowerCase() === low));
-          w.role = hit || 'boshqa'; w.other = hit ? '' : val; ed.step = 'dur';
+          const cp = I18N.canonPos(val);
+          w.role = (cp && cp.k) || 'boshqa'; w.other = cp && cp.k ? '' : cp ? I18N.posLabel(cp, LANG) : val; ed.step = 'dur';
         }
         else { w.other = val; ed.step = 'dur'; }
         draw();

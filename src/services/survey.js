@@ -599,13 +599,20 @@ function cleanWork(value, opts = {}) {
   return list.map(raw => {
     const w = raw || {};
     const place = String(w.place || '').trim().replace(/\s+/g, ' ');
-    const role = String(w.role || '');
+    let role = String(w.role || '');
+    // "Boshqa" deb yozilgan lavozim ro'yxatda bo'lsa (xato yozilgan bo'lsa ham) — to'g'ri nomga (I18N.canonPos, 2026-12-06)
+    let otherIn = String(w.other || '').trim().replace(/\s+/g, ' ');
+    if (role === 'boshqa' && otherIn) {
+      const cp = I18N.canonPos(otherIn);
+      if (cp && cp.k) { role = cp.k; otherIn = ''; }
+      else if (cp && cp.t) otherIn = /[а-яё]/i.test(otherIn) ? cp.t.ru : cp.t.uz;
+    }
     // Aniq muddat (oy, 2026-11-30): nomzod "1 yil 4 oy" kiritadi; oraliq kaliti (dur) shundan — filtr unga tayanadi.
     // mo yo'q bo'lsa (ovozli anketa, eski javob) — oraliq kaliti bilan, avvalgidek
     const mo = Number.isInteger(+w.mo) && +w.mo > 0 ? Math.min(600, +w.mo) : 0;
     const dur = mo ? I18N.durOf(mo) : String(w.dur || '');
     // "Boshqa" lavozim — nomini nomzod yozadi
-    const other = role === 'boshqa' ? String(w.other || '').trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+    const other = role === 'boshqa' ? otherIn.slice(0, 60) : '';
     if (place.length < 2 || place.length > 80 || !I18N.WORK_ROLES.includes(role) || !I18N.WORK_DURS.includes(dur)
         || (role === 'boshqa' && other.length < 2)) workErr('work');
     const out = { place, role, other, dur };

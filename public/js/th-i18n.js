@@ -1530,7 +1530,8 @@
       'ank.w.add': 'Yana ish joyi qo\'shish',
       'ank.w.moreQ': 'Boshqa joyda ham ishlaganmisiz? Hammasini qo\'shing — tajribangiz to\'liq ko\'rinadi.',
       'ank.w.noneLink': 'Hali tajribam yo\'q',
-      'ank.w.rolePh': 'Masalan: sotuvchi-konsultant',
+      'ank.w.rolePh': 'Yozing: masalan, ofitsiant',
+      'ank.w.sugFree': '«{v}» deb qoldirish',
       'ank.w.orPick': 'Yoki tanlang',
       'ank.w.askH': 'Ish tajribangiz bormi?',
       // Anas, 2026-11-28: "tushunarsiz" — bitta savol, ikki oddiy javob, izoh faqat "Ha" ostida (keyin nima bo'ladi)
@@ -3033,7 +3034,8 @@
       'ank.w.add': 'Добавить ещё место работы',
       'ank.w.moreQ': 'Работали ещё где-то? Добавьте все места — опыт будет виден полностью.',
       'ank.w.noneLink': 'У меня пока нет опыта',
-      'ank.w.rolePh': 'Например: продавец-консультант',
+      'ank.w.rolePh': 'Начните писать: например, официант',
+      'ank.w.sugFree': 'Оставить «{v}»',
       'ank.w.orPick': 'Или выберите',
       'ank.w.askH': 'У вас есть опыт работы?',
       'ank.w.askHint': '',
@@ -3259,9 +3261,88 @@
     const y = Math.floor((+mo || 0) / 12), m = (+mo || 0) % 12;
     return [y ? tr(lang, 'ank.w.yN', { n: y }) : '', m ? tr(lang, 'ank.w.mN', { n: m }) : ''].filter(Boolean).join(' ');
   };
+
+  // ── Lavozimlar ro'yxati (anketa tajribasi, 2026-12-06): yozganda tagida chiqadi, xatoni ham taniydi ──
+  // k — WORK_ROLES kaliti (asosiy lavozim); t — qolganlari ('boshqa' + shu nom). a — boshqacha yozilishi va keng tarqalgan xatolar
+  const WORK_POS = [
+    { k: 'ofitsiant', a: ['ofitsant', 'afitsant', 'afisant', 'ofisant', 'ofisiant', 'oficiant', 'afitsiant', 'ofitsiantka', 'официант', 'официантка', 'waiter'] },
+    { k: 'xostess', a: ['xostes', 'hostes', 'hostess', 'xostesa', 'хостес', 'хостесс', 'xosttes'] },
+    { k: 'oshpaz', a: ['oshpas', 'povar', 'повар', 'cook', 'chef', 'shef'] },
+    { k: 'barmen', a: ['barmenn', 'бармен', 'bartender'] },
+    { k: 'kassir', a: ['kasir', 'kassira', 'кассир', 'кассирша', 'cashier'] },
+    { k: 'menejer', a: ['menedjer', 'menedger', 'meneger', 'manager', 'менеджер'] },
+    { k: 'administrator', a: ['admistrator', 'adminstrator', 'administartor', 'admin', 'администратор'] },
+    { k: 'operator', a: ['call operator', 'call markaz', 'call-markaz', 'call center', 'kol markaz', 'koll markaz', 'operator', 'оператор', 'колл-центр', 'колл центр'] },
+    { k: 'sotuvchi', a: ['sotuvchi', 'sotuvchi kassir', 'prodavets', 'prodavec', 'продавец', 'savdo'] },
+    { t: { uz: 'Ranner', ru: 'Раннер' }, a: ['runner', 'raner', 'ranner', 'раннер', 'ovqat tashuvchi'] },
+    { t: { uz: 'Ofitsiant yordamchisi', ru: 'Помощник официанта' }, a: ['salat tashuvchi', 'yordamchi ofitsiant'] },
+    { t: { uz: 'Barista', ru: 'Бариста' }, a: ['бариста'] },
+    { t: { uz: 'Oshpaz yordamchisi', ru: 'Помощник повара' }, a: ['povar yordamchisi', 'yordamchi oshpaz'] },
+    { t: { uz: 'Salatchi', ru: 'Салатник' }, a: ['salat', 'salatchi', 'салат'] },
+    { t: { uz: 'Shashlikchi', ru: 'Шашлычник' }, a: ['shashlik', 'шашлык', 'mangal'] },
+    { t: { uz: 'Pitsa ustasi', ru: 'Пиццамейкер' }, a: ['pizza', 'pitsa', 'пицца'] },
+    { t: { uz: 'Novvoy', ru: 'Пекарь' }, a: ['nonvoy', 'пекарь', 'non'] },
+    { t: { uz: 'Qandolatchi', ru: 'Кондитер' }, a: ['konditer', 'кондитер', 'tort'] },
+    { t: { uz: 'Xamirchi', ru: 'Тестомес' }, a: ['xamir', 'тесто'] },
+    { t: { uz: 'Somsapaz', ru: 'Самсапаз' }, a: ['somsa', 'самса'] },
+    { t: { uz: 'Idish yuvuvchi', ru: 'Посудомойщик' }, a: ['posuda', 'posudamoyka', 'posuda moyka', 'posuda maykaga', 'посудомойка', 'посуда'] },
+    { t: { uz: 'Farrosh', ru: 'Уборщица' }, a: ['uborshitsa', 'tozalovchi', 'уборщица', 'уборщик'] },
+    { t: { uz: 'Kuryer', ru: 'Курьер' }, a: ['kurer', 'курьер', 'yetkazib beruvchi', 'dostavka'] },
+    { t: { uz: 'Haydovchi', ru: 'Водитель' }, a: ['voditel', 'водитель', 'shofyor'] },
+    { t: { uz: 'Qo\'riqchi', ru: 'Охранник' }, a: ['oxrana', 'oxranik', 'oxrannik', 'охрана', 'охранник'] },
+    { t: { uz: 'Omborchi', ru: 'Кладовщик' }, a: ['sklad', 'kladovshik', 'склад', 'кладовщик'] },
+    { t: { uz: 'Yuk tashuvchi', ru: 'Грузчик' }, a: ['gruzchik', 'грузчик'] },
+    { t: { uz: 'Sotuvchi-konsultant', ru: 'Продавец-консультант' }, a: ['konsultant', 'консультант'] },
+    { t: { uz: 'Savdo agenti', ru: 'Торговый агент' }, a: ['agent', 'агент'] },
+    { t: { uz: 'Merchandayzer', ru: 'Мерчендайзер' }, a: ['merchendayzer', 'мерчендайзер'] },
+    { t: { uz: 'Resepshn', ru: 'Ресепшионист' }, a: ['resepshen', 'ressepshon', 'reception', 'ресепшн', 'ресепшен'] },
+    { t: { uz: 'HR menejer', ru: 'HR-менеджер' }, a: ['hr', 'kadrlar', 'hr yordamchisi', 'hr stajor'] },
+    { t: { uz: 'Rekruter', ru: 'Рекрутер' }, a: ['recruiter', 'рекрутер'] },
+    { t: { uz: 'Kotiba', ru: 'Секретарь' }, a: ['kotib', 'sekretar', 'rahbar kotibi', 'секретарь'] },
+    { t: { uz: 'Buxgalter', ru: 'Бухгалтер' }, a: ['hisobchi', 'бухгалтер'] },
+    { t: { uz: 'Tikuvchi', ru: 'Швея' }, a: ['швея'] },
+    { t: { uz: 'Ishchi', ru: 'Разнорабочий' }, a: ['oddiy ishchi', 'разнорабочий'] }
+  ];
+  // Taqqoslash: kichik harf, tutuq belgilarisiz, faqat harf va bo'shliq
+  const posNorm = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`'"]/g, '').replace(/[^a-zа-яё0-9ўқғҳ ]+/gi, ' ').replace(/\s+/g, ' ').trim();
+  const lev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n]; };
+  const posLabel = (p, lang) => p.k ? tr(lang, 'role.' + p.k) : (p.t[lang] || p.t.uz);
+  const posNames = p => [posLabel(p, 'uz'), posLabel(p, 'ru')].concat(p.a || []).map(posNorm);
+  // Ro'yxatdan yozilganiga mos keladiganlar (eng mosi birinchi). Bo'sh so'rov — asosiy lavozimlar
+  function posSearch(q, lang, max) {
+    const s = posNorm(q);
+    if (!s) return WORK_POS.filter(p => p.k).map(p => ({ p, label: posLabel(p, lang) }));
+    const tol = s.length >= 7 ? 2 : s.length >= 4 ? 1 : 0;
+    return WORK_POS.map(p => {
+      let sc = 0;
+      for (const n of posNames(p)) {
+        if (n === s) sc = Math.max(sc, 5);
+        else if (n.startsWith(s)) sc = Math.max(sc, 4);
+        else if (n.split(' ').some(w => w.startsWith(s))) sc = Math.max(sc, 3);
+        else if (s.length >= 3 && n.includes(s)) sc = Math.max(sc, 2);
+        else if (tol && lev(s, n.slice(0, s.length)) <= tol) sc = Math.max(sc, 1);
+      }
+      return { p, label: posLabel(p, lang), sc };
+    }).filter(x => x.sc).sort((a, b) => b.sc - a.sc || a.label.localeCompare(b.label)).slice(0, max || 8);
+  }
+  // Yozilgan lavozimni ro'yxatdagi nomga keltirish: aniq/xato yozilishi bir xil bo'lsa — o'sha (k yoki t), aks holda null
+  function canonPos(text) {
+    const s = posNorm(text); if (s.length < 3) return null;
+    let best = null, bd = 9;
+    for (const p of WORK_POS) for (const n of posNames(p)) {
+      if (n === s) return p;
+      const d = s.length >= 5 ? lev(s, n) : 9;
+      if (d < bd) { bd = d; best = p; }
+    }
+    return bd <= (s.length >= 8 ? 2 : 1) ? best : null;
+  }
+
   // Ish joyi muddati matni: aniq (mo) bo'lsa — shu, bo'lmasa oraliq
   const workDur = (w, lang) => (w && +w.mo > 0 ? moText(w.mo, lang) : w && w.dur ? tr(lang, 'ank.w.dur.' + w.dur) : '');
 
   return { LANGS, D, t: tr, ruForm, fromTelegram, errText, vacTitle, resolve, perksText, place, PERK_KEYS,
-           WORK_ROLES, WORK_DURS, DUR_MONTHS, durOf, moText, workDur };
+           WORK_ROLES, WORK_DURS, DUR_MONTHS, durOf, moText, workDur, WORK_POS, posSearch, canonPos, posLabel };
 });

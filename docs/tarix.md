@@ -2696,3 +2696,19 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
 - **Shisha yaqqolroq (Anas: "glaze yaxshi bilinsin, fonni o'zgartirsa ham bo'ladi")**: fon dog'lari yorqinroq (alpha .34–.42) va kattaroq,
   kartalar ~55% shaffof, yaltiroq gradient va yorug' qirra; blur — profil, raqamlar, bo'limlar, sarlavha, pastki panel; Hisob/Bugun/
   Vakansiya/chat kartalari ham shaffof. Ro'yxat kartalarida blur yo'q (tezlik).
+
+## Platforma yagona shisha uslubda — kabinet, Mini App, chat (2026-12-06)
+
+Anas: "yarmi bunaqa bo'lmasin, platformaning hammasi bir xil bo'lsin" — nomzod kabineti (`profil.html`) va mijoz
+Mini App (`miniapp.html`) barcha bo'limlari (Bugun, Nomzodlar, Vakansiya, Aloqa/chat, Hisob, sheet'lar) panel bilan
+bir xil "Toshkent shishasi"da: koshin nuri fon (`--aurora`), shaffof kartalar (`--gcard` + `--gedge` qirra),
+blur faqat sarlavha/pastki panel/chat ro'yxati/HR yordamchi kirishida (ro'yxat kartalarida yo'q — telefon sekinlashmasin).
+Bo'lim yozuvlari katta harf emas (iOS). Faqat kunduzgi rejim (`:root:not([data-theme="dark"])`), mantiq va tugmalar joyi o'zgarmagan.
+- **Mijoz "Bugun"**: "Qo'ng'iroq qiling" ro'yxati o'rniga **"Vakansiyalar bo'yicha"** — har ochiq vakansiyada yangi /
+  jarayonda / suhbat soni (`vacProgressHtml`), bosilsa o'sha vakansiya nomzodlari ochiladi. Qo'ng'iroq tugmasi nomzod kartasida qoldi.
+- **Kabinet profil kartasi**: eski bir tekis "Karta rangi" o'rniga mesh-gradient + yaltiroq qatlam, shisha avatar halqasi;
+  rang nomlari: Anor, Lavanda, Shafaq, Oltin kuz.
+- Tuzoq: Arizalarim'dagi suhbat belgilangan to'q jonli karta (`#appList .jb.ac:has(.as.iv)`) umumiy oq shisha qoidasiga
+  tushib, oq matn ko'rinmay qolgandi — unga to'q shisha alohida qaytarildi. Chat qatorlari (`.ch-row`) o'z oq foni bilan
+  ro'yxat shishasini yopardi — shaffof qilindi.
+- Lug'at `?v=39` (miniapp, profil, anketa). Lokal skrinshotlarda tekshirildi; Telegramda HALI SINALMAGAN.

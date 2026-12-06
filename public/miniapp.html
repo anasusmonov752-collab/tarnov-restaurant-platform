@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=38"></script>
+<script src="/js/th-i18n.js?v=39"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1852,6 +1852,41 @@ textarea.vfi{line-height:1.45;min-height:64px}
 
 /* Qolgan bo'limlar kartalari ham shisha (Hisob, Bugun, Vakansiya sahifasi, chatlar ro'yxati) */
 :root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .ac-card, :root:not([data-theme="dark"]) .ac-list, :root:not([data-theme="dark"]) .pl-card, :root:not([data-theme="dark"]) .vc, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .vp-facts div, :root:not([data-theme="dark"]) .td-nudge, :root:not([data-theme="dark"]) .cl-i, :root:not([data-theme="dark"]) .vk, :root:not([data-theme="dark"]) .cd{ background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-color:transparent !important; }
+
+/* Bugun — Vakansiyalar bo'yicha (2026-12-06) */
+.td-vacs{ padding:2px 0; }
+.td-vrow{ display:flex; align-items:center; gap:12px; width:100%; padding:13px 14px 13px 16px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; position:relative; }
+.td-vrow + .td-vrow::before{ content:''; position:absolute; top:0; left:16px; right:0; border-top:.5px solid var(--line); }
+.td-vrow .m{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.td-vrow .m b{ font-size:15.5px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.td-vrow .m > span{ font-size:13px; color:var(--muted); margin-top:2px; }
+.td-vrow .m small{ font-size:12px; color:var(--muted); margin-top:3px; }
+.td-vbar{ display:block; height:5px; border-radius:3px; background:rgba(118,118,128,.18); margin-top:7px; overflow:hidden; }
+.td-vbar > i{ display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,#34C759,#12A8A3); }
+.td-vn{ flex:none; text-align:center; min-width:46px; padding:5px 8px; border-radius:12px; background:rgba(10,132,255,.12); color:var(--blue); }
+.td-vn b{ display:block; font-size:17px; font-weight:800; line-height:1.1; } .td-vn small{ font-size:11px; font-weight:600; }
+.td-vrow .chev3{ width:16px; height:16px; color:var(--muted); flex:none; }
+/* Suhbatlar, oynalar va qolgan qismlar ham shisha (Mini App butunlay bir xil) */
+:root:not([data-theme="dark"]) #chatList, :root:not([data-theme="dark"]) .ch-row, :root:not([data-theme="dark"]) .sh, :root:not([data-theme="dark"]) .pay-o, :root:not([data-theme="dark"]) .ac-plan, :root:not([data-theme="dark"]) .vfx{ border-color:transparent !important; }
+:root:not([data-theme="dark"]) #chatList{ background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-radius:22px; overflow:hidden; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root:not([data-theme="dark"]) .sh{ background:rgba(250,251,253,.82) !important; -webkit-backdrop-filter:blur(36px) saturate(190%); backdrop-filter:blur(36px) saturate(190%); }
+  :root:not([data-theme="dark"]) #chatList{ -webkit-backdrop-filter:blur(22px) saturate(190%); backdrop-filter:blur(22px) saturate(190%); }
+}
+
+/* iOS: kichik sarlavhalar katta harfda emas — butun Mini App bir xil (2026-12-06) */
+.sec h3, .h3, .nx-k, .ac-sec.sm h3, .vd-sec, .rs-sec, .nxh-k, .td-k, .ok3-k, .rj-pv small{ text-transform:none !important; letter-spacing:-.005em !important; }
+.td-k, .nxh-k, .nx-k{ font-size:13.5px !important; }
+:root:not([data-theme="dark"]) .bal3{ background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; }
+
+/* Chat qatorlari — ro'yxat shishasi ko'rinsin (qator o'z oq fonini bermaydi) */
+:root:not([data-theme="dark"]) #chatList .ch-row{ background:transparent !important; }
+:root:not([data-theme="dark"]) #chatList .ch-row:active{ background:rgba(118,118,128,.12) !important; }
+/* HR yordamchi kirishi — shisha */
+:root:not([data-theme="dark"]) .sx-entry{ background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-color:transparent !important; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root:not([data-theme="dark"]) .sx-entry{ -webkit-backdrop-filter:blur(22px) saturate(190%); backdrop-filter:blur(22px) saturate(190%); }
+}
 </style>
 </head>
 <body>
@@ -4370,6 +4405,22 @@ function weekHtml(up, tbd){
     <div class="bx wkb"><div class="wk3s">${strip}</div><div class="ag3s">${agenda}</div>
       ${tbd.length ? `<button class="ag3-tbd" data-go="iv">${NX_IC.cal}<span>${esc(t('td.tbd', { n: tbd.length }))}</span>${NX_IC.go}</button>` : ''}</div>`;
 }
+// Bugun: "Vakansiyalar bo'yicha" — har vakansiyada yangi / jarayonda / suhbat / ishga olindi (shu yerdagi nomzod qatorlaridan);
+// bosilsa — Nomzodlar shu vakansiya bilan. Kerakli odam soni (headcount) vakansiyalar yuklangan bo'lsa — "ishga olindi 1/3"
+function vacProgressHtml(all){
+  const by = {};
+  all.forEach(r => { if (!r.vac || r.seg === 'arch') return; const v = by[r.vac] || (by[r.vac] = { n: 0, w: 0, iv: 0, h: 0 });
+    if (r.seg === 'new') v.n++; else if (r.seg === 'iv') v.iv++; else if (r.seg === 'hired') v.h++; else v.w++; });
+  const rows = Object.entries(by).sort((a, b) => (b[1].n - a[1].n) || (b[1].iv - a[1].iv)).slice(0, 5);
+  if (!rows.length) return '';
+  const hc = title => { const v = (VACS || []).find(x => x.title === title); return v && v.headcount > 1 ? v.headcount : 0; };
+  return `<div class="gh3"><span>${esc(t('td.byVac'))}</span><button data-go="vac">${esc(t('td.all'))}</button></div><div class="bx td-vacs">${rows.map(([title, v]) => {
+    const parts = [v.n ? t('td.vNew', { n: v.n }) : '', v.w ? t('td.vWork', { n: v.w }) : '', v.iv ? t('td.vIv', { n: v.iv }) : '', v.h ? t('td.vHired', { n: v.h }) : ''].filter(Boolean);
+    const need = hc(title), pct = need ? Math.min(100, Math.round(v.h * 100 / need)) : 0;
+    return `<button class="td-vrow" data-tdv="${esc(title)}"><span class="m"><b>${esc(title)}</b><span>${esc(parts.join(' · ') || t('td.vNone'))}</span>
+      ${need ? `<i class="td-vbar"><i style="width:${pct}%"></i></i><small>${esc(t('td.vNeed', { a: v.h, b: need }))}</small>` : ''}</span>
+      ${v.n ? `<span class="td-vn"><b>${v.n}</b><small>${esc(t('td.vNewS'))}</small></span>` : ''}<svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>`; }).join('')}</div>`;
+}
 function renderToday(){
   const all = candRows();
   const wait = all.filter(r => r.seg === 'new' && !r.of).sort(byScore);   // qo'shimcha nomzodlar — Nomzodlar bo'limida, tugma ortida
@@ -4412,7 +4463,7 @@ function renderToday(){
   $('tTD').classList.toggle('dot3', up.some(([, d]) => dayDiff(d) === 0) || ask.length > 0);
 
   $('tdBody').innerHTML = sxEntryHtml() + ivBlock + hero
-    + (calls.length ? sec(t('td.call'), calls.slice(0, 4).map(callRow3).join(''), calls.length > 4 ? 'work' : '') : '')
+    + vacProgressHtml(all)   // 2026-12-06 (Anas): "Qo'ng'iroq qiling" o'rniga — har vakansiya qayerda (qo'ng'iroqlar Nomzodlar -> Jarayonda)
     + (hired.length ? sec(t('td.hired'), hired.slice(0, 3).map(rowHtml3).join(''), hired.length > 3 ? 'hired' : '') : '')
     + bal;
 
@@ -4428,6 +4479,7 @@ function renderToday(){
   });
   wireCards(root, loadToday);                    // Keldi / Kelmadi (data-ivo)
   root.querySelectorAll('[data-tdd]').forEach(b => b.onclick = () => { haptic('sel'); TD_DAY = +b.dataset.tdd; renderToday(); });
+  root.querySelectorAll('[data-tdv]').forEach(b => b.onclick = () => { haptic('sel'); CD_VAC = b.dataset.tdv; CD_SEG = 'new'; pickTab('tAP'); });
   root.querySelectorAll('[data-wch]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic(); openChatWith(b.dataset.wch); });
   if (TD_TIMER) clearInterval(TD_TIMER);
   TD_TIMER = up.length ? setInterval(() => { if (!$('vTD').classList.contains('hide') && !document.hidden) tdTick(); }, 30e3) : null;

@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=38"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=39"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
@@ -916,6 +916,58 @@ body.vp-lock{overflow:hidden}
 #appList .jb.ac:has(.as.iv) .ahr{color:#8FB4FF}
 #appList .jb.ac:has(.as.iv) .avac,#appList .jb.ac:has(.as.iv) .amore{color:#8E8E93}
 #appList .apb button{border-radius:14px}
+
+/* ══ TOSHKENT SHISHASI — nomzod kabineti (2026-12-06): mijoz Mini App'i va panel bilan bir xil. Tungi rejimga tegilmaydi ══ */
+:root:not([data-theme="dark"]){
+  --aurora: radial-gradient(70% 42% at -5% -2%, rgba(10,108,255,.40), transparent 68%), radial-gradient(62% 38% at 105% 8%, rgba(18,180,170,.38), transparent 68%),
+            radial-gradient(70% 40% at 108% 72%, rgba(255,166,40,.32), transparent 66%), radial-gradient(64% 38% at -8% 96%, rgba(130,92,255,.32), transparent 66%),
+            radial-gradient(40% 26% at 50% 46%, rgba(255,255,255,.55), transparent 70%);
+  --gcard: linear-gradient(160deg, rgba(255,255,255,.66) 0%, rgba(255,255,255,.44) 100%);
+  --gedge: inset 0 1.5px 0 rgba(255,255,255,1), inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.25);
+  --glift: 0 2px 6px rgba(20,33,61,.05), 0 14px 34px rgba(20,33,61,.10);
+}
+:root:not([data-theme="dark"]) body{ background:var(--aurora), #E9EEF7; background-attachment:fixed; }
+:root:not([data-theme="dark"]) .vp{ background:var(--aurora), #E9EEF7; }
+:root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .stat, :root:not([data-theme="dark"]) .jb, :root:not([data-theme="dark"]) .js, :root:not([data-theme="dark"]) #chatList, :root:not([data-theme="dark"]) .vp-hero, :root:not([data-theme="dark"]) .vp-facts div, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .jc2:not(.top), :root:not([data-theme="dark"]) .jsav, :root:not([data-theme="dark"]) .asim, :root:not([data-theme="dark"]) .rc, :root:not([data-theme="dark"]) #appList .jb{
+  background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-color:transparent !important; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root:not([data-theme="dark"]) .vp-hero, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .stat, :root:not([data-theme="dark"]) #chatList{ -webkit-backdrop-filter:blur(22px) saturate(190%); backdrop-filter:blur(22px) saturate(190%); }
+  :root:not([data-theme="dark"]) .lt, :root:not([data-theme="dark"]) .vp-h{ background:rgba(255,255,255,.38) !important; -webkit-backdrop-filter:blur(26px) saturate(200%); backdrop-filter:blur(26px) saturate(200%); }
+  :root:not([data-theme="dark"]) .vp-f{ background:rgba(255,255,255,.5) !important; -webkit-backdrop-filter:blur(26px) saturate(200%); backdrop-filter:blur(26px) saturate(200%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 -8px 30px rgba(20,33,61,.08); }
+  :root:not([data-theme="dark"]) .sh{ background:rgba(250,251,253,.82) !important; -webkit-backdrop-filter:blur(36px) saturate(190%); backdrop-filter:blur(36px) saturate(190%); }
+}
+.lt h1{ letter-spacing:-.028em; }
+
+/* ══ Profil kartasi — zamonaviy (2026-12-06): iOS uslubidagi yorqin rang dog'lari + shisha yaltiroq, rasm shisha halqada ══
+   Kalitlar o'sha (blue, graphite, ...) — nomzod oldin tanlagan rang saqlanadi; nomlari yangilandi (cb.col.*) */
+.hero{ border-radius:30px; box-shadow:0 18px 44px rgba(20,33,61,.22), inset 0 0 0 1px rgba(255,255,255,.18); isolation:isolate; }
+.hero::before{ content:''; position:absolute; inset:0; right:auto; top:auto; width:auto; height:auto; border-radius:inherit; z-index:0;
+  background:linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.06) 38%, rgba(255,255,255,0) 60%); }
+.hero::after{ content:''; position:absolute; inset:0; border-radius:inherit; z-index:0; pointer-events:none;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12); }
+.hero .av{ border:0 !important; padding:4px; background:rgba(255,255,255,.22) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 10px 24px rgba(0,0,0,.22) !important;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.hero .av img{ border-radius:50%; }
+.hero.c-blue,.sty-c.c-blue{ background:radial-gradient(60% 70% at 12% 10%,#6AD4FF 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#2E7BFF 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#5E5CE6 0%,transparent 62%),#123A9C; }
+.hero.c-graphite,.sty-c.c-graphite{ background:radial-gradient(60% 70% at 15% 8%,#A1A7B3 0%,transparent 60%),radial-gradient(70% 70% at 90% 35%,#5B6472 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#3A4B6B 0%,transparent 62%),#1F242D; }
+.hero.c-emerald,.sty-c.c-emerald{ background:radial-gradient(60% 70% at 12% 10%,#6EEB9A 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#1FBF84 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#0E7D8C 0%,transparent 62%),#0B4D3A; }
+.hero.c-teal,.sty-c.c-teal{ background:radial-gradient(60% 70% at 12% 10%,#7CE7FF 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#16B8C9 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#1F6FB8 0%,transparent 62%),#0B4B5C; }
+.hero.c-burgundy,.sty-c.c-burgundy{ background:radial-gradient(60% 70% at 12% 10%,#FF8FA3 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#E0364F 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#8E2DE2 0%,transparent 64%),#5A0F22; }
+.hero.c-plum,.sty-c.c-plum{ background:radial-gradient(60% 70% at 12% 10%,#D59BFF 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#8F6BFF 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#3F6BFF 0%,transparent 62%),#2D1B6B; }
+.hero.c-rose,.sty-c.c-rose{ background:radial-gradient(60% 70% at 12% 10%,#FFC6D6 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#FF7AA8 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#B455D6 0%,transparent 62%),#8E3561; }
+.hero.c-bronze,.sty-c.c-bronze{ background:radial-gradient(60% 70% at 12% 10%,#FFE07A 0%,transparent 60%),radial-gradient(70% 70% at 92% 30%,#FFA53D 0%,transparent 62%),radial-gradient(80% 80% at 40% 110%,#D9583B 0%,transparent 62%),#7A4310; }
+.sty-c{ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5), 0 4px 10px rgba(0,0,0,.15); }
+
+/* iOS: kichik sarlavhalar katta harfda emas — kabinet Mini App bilan bir xil (2026-12-06) */
+.h3, .vd-sec, .ag-h, .asim-h, .jsec, .jsec2 b{ text-transform:none !important; letter-spacing:-.005em !important; font-size:14px !important; font-weight:600 !important; }
+
+/* Suhbat belgilangan jonli karta — to'q shisha qoladi (oq shisha qatlami uni bosib ketardi: oq matn oq fonda) */
+:root:not([data-theme="dark"]) #appList .jb.ac:has(.as.iv){ background:linear-gradient(160deg, rgba(28,28,30,.94), rgba(44,44,52,.9)) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px rgba(20,33,61,.28) !important; }
+
+/* Chat qatorlari — ro'yxat shishasi ko'rinsin (qator o'z oq fonini bermaydi) */
+:root:not([data-theme="dark"]) #chatList .ch-row{ background:transparent !important; }
+:root:not([data-theme="dark"]) #chatList .ch-row:active{ background:rgba(118,118,128,.12) !important; }
 </style>
 </head>
 <body>

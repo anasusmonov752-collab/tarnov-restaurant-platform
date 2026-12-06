@@ -70,6 +70,17 @@ function missing(v, company) {
 const MISSING_TX = { kompaniya: 'kompaniya nomi', nomi: 'vakansiya nomi', maosh: 'maosh', grafik: 'ish grafigi', manzil: 'manzil',
   talablar: 'talablar', vazifa: 'vazifalar' };
 const missingText = list => list.map(k => MISSING_TX[k] || k).join(', ');
+// 4 asosiy talab (2026-12-06, Anas): HR har restoran talabini nomzod bilan solishtiradi — Arizalar ✓/✗.
+// "Farqi yo'q" ham javob hisoblanadi (bo'sh qoldirish — yo'q). Faqat panel formasi; tashqi import bunga bog'lanmaydi
+function missingReq(v) {
+  return [
+    !(v.minAge || v.maxAge || v.ageAny) && 'yosh',
+    (v.minExp === null || v.minExp === undefined) && 'tajriba',
+    !((v.languages || []).length) && 'til',
+    !v.shift && 'smena'
+  ].filter(Boolean);
+}
+Object.assign(MISSING_TX, { yosh: 'yosh talabi', tajriba: 'tajriba talabi', til: 'til talabi', smena: 'smena' });
 
 // ── Asosiy mijoz (2026-11-29): faol va sinov bo'lmagan mijoz — hozir Tarnov. Uning vakansiyalari nomzodga birinchi
 // (kabinetda alohida blok, botda ro'yxat boshida): ariza shu yerga yig'ilsin. Tashqi manbalardan olinganlar —
@@ -125,6 +136,7 @@ function clean(b, prev = {}) {
   if (b.minExp !== undefined)     out.minExp = num(b.minExp, 0, 50);
   if (b.minAge !== undefined)     out.minAge = num(b.minAge, 14, 80);
   if (b.maxAge !== undefined)     out.maxAge = num(b.maxAge, 14, 80);
+  if (b.ageAny !== undefined)     out.ageAny = !!b.ageAny;
   if (b.shift !== undefined)      out.shift = SHIFTS.includes(b.shift) ? b.shift : '';
   if (b.location !== undefined)   out.location = String(b.location).trim().slice(0, 80);
   if (b.salaryFrom !== undefined) out.salaryFrom = num(b.salaryFrom, 0, 1e9);
@@ -239,7 +251,7 @@ function full(v, extra = {}, lang) {
   return Object.assign({
     id: v.id, clientId: v.clientId,
     title: titleFor(v, lang), role: v.role,
-    minExp: v.minExp, minAge: v.minAge, maxAge: v.maxAge,
+    minExp: v.minExp, minAge: v.minAge, maxAge: v.maxAge, ageAny: !!v.ageAny, reqMissing: missingReq(v),
     // Mini App'da tillar o'quvchi tilida ("Rus" -> "Русский"); panelda — kiritilgandek
     languages: lang ? langsLabel(v.languages, lang) : (v.languages || []),
     shift: v.shift, location: v.location,
@@ -426,6 +438,6 @@ function topIds(list, day = Math.floor(Date.now() / 864e5)) {
   return out;
 }
 
-module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, studyClash, reqsFor, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, studyClash, reqsFor, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingReq, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

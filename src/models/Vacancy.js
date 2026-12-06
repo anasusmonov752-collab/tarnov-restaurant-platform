@@ -23,6 +23,7 @@ const VacancySchema = new mongoose.Schema({
   minExp:    { type: Number, default: null },   // yil
   minAge:    { type: Number, default: null },
   maxAge:    { type: Number, default: null },
+  ageAny:    { type: Boolean, default: false },   // yosh "farqi yo'q" deb aniq aytilgan (4 asosiy talab, 2026-12-06)
   languages: { type: [String], default: [] },
   shift:     { type: String, default: '' },     // kunduzgi | kechki | ikkalasi
   location:  { type: String, default: '' },     // tuman; bo'sh bo'lsa mijoznikidan olinadi

@@ -2619,3 +2619,9 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   maosh). Arizalar: vakansiya tanlansa — talablar kartasi + har talab ustuni ✓/✗ (nomzodda nima), "N/M"; qo'ng'iroq rejimida har
   ish ostida talablar. Yosh/til — faqat agentlik ichki tekshiruvi (matchScore'ga kirmaydi). Jonli: 45 ochiq vakansiyadan yosh 2, til 2,
   tajriba 18, smena 10 tasida — ma'lumot kam; taklif: vakansiya ochishda 4 savol majburiy (Anas qarori kerak).
+- **4 asosiy talab majburiy (Anas: "Ha, majburiy qil", 2026-12-06)**: panel vakansiya formasida Yosh (dan–gacha yoki "Farqi yo'q" —
+  `Vacancy.ageAny`), Tajriba (Shart emas = 0 / 1 / 2 / 3 / 5 yil), Til (O'zbek / Rus / Ingliz — "faqat o'zbek" = O'zbek),
+  Smena ("Farqi yo'q" = ikkalasi). Bo'sh qolsa saqlanmaydi: forma qizil bilan ko'rsatadi, server `vac.missingReq` (POST va
+  nomli PATCH). `vac.missing` (tashqi import, autoReady) — O'ZGARMAGAN, import bunga bog'lanmaydi. `full().reqMissing` —
+  Vakansiyalar ro'yxatida "so'ralmagan: ..." belgisi va tepada "N ta ochiq vakansiyada asosiy talablar so'ralmagan".
+  Eslatma: Story "+ Yangi lavozim" (POST faqat nom+maosh) `vac.missing` tufayli 2026-12-03 dan beri 400 qaytarishi mumkin — tekshirilmagan.

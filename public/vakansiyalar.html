@@ -25,6 +25,12 @@
 .geo-res button:last-child{border-bottom:none}
 .geo-res button:hover{background:#F3F7FD}
 .thm-pin{background:none;border:none}
+
+/* 4 asosiy talab (2026-12-06) */
+.rq4{ display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:13.5px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; }
+.rq4.box{ margin-top:0; border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+.fld.need > label:first-child{ color:var(--danger, #D93036); }
+.fld.need select, .fld.need input[type=number], .fld.need .rq4.box{ border-color:var(--danger, #D93036) !important; }
 </style>  <!-- afzalliklar ro'yxati serverniki bilan bir xil (PERK_KEYS) -->
 <style>
 :root{
@@ -234,6 +240,8 @@ async function load(){
   // Tasdiqlanmaganlar — nomzodlarga ko'rsatilmayapti, bu yo'qotish
   // Yopiq (avtomatik) vakansiyalar baribir ro'yxatda yo'q — ogohlantirishga kirmaydi
   const stale = ROWS.filter(v => v.listed && v.stale && v.status === 'open');
+  // 4 asosiy talab so'ralmagan ochiq vakansiyalar — Arizalarda nomzodni solishtirib bo'lmaydi
+  const noReq = ROWS.filter(v => v.status === 'open' && (v.reqMissing || []).length);
   $('warn').innerHTML = stale.length
     ? `<div class="card" style="border-left:3px solid var(--warn);margin-bottom:14px"><div style="padding:14px">
         <b style="font-size:15px">${stale.length} ta vakansiya tasdiqlanmagan</b>
@@ -241,6 +249,10 @@ async function load(){
           14 kundan ortiq tasdiqlanmagan vakansiya nomzodlarga <b>ko'rsatilmaydi</b>.
           Mijozdan so'rang: o'rin hali ochiqmi?</div></div></div>`
     : '';
+  if (noReq.length) $('warn').innerHTML += `<div class="card" style="border-left:3px solid var(--warn);margin-bottom:14px"><div style="padding:14px">
+        <b style="font-size:15px">${noReq.length} ta ochiq vakansiyada asosiy talablar so'ralmagan</b>
+        <div style="font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.6">Yosh, tajriba, til, smena — restorandan so'rab, «Tahrirlash»da belgilang.
+          Shunda Arizalarda har nomzod shu restoran talablari bilan solishtiriladi.</div></div></div>`;
 
   if (!ROWS.length) {
     $('list').innerHTML = '<div class="empty">Vakansiya yo\'q. Mijoz o\'zi ochadi yoki siz kiritasiz.</div>';
@@ -254,7 +266,8 @@ async function load(){
       return `<tr>
         <td><b>${esc(v.title)}</b>${v.status === 'open' && !v.hasRu ? ` <span title="Rus tilidagi nomzod o'zbekcha matnni ko'radi — Tahrirlash → Ruscha" style="font-size:11px;font-weight:600;color:var(--warn);border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-left:4px">RU yo'q</span>` : ''}
           ${v.venue ? `<div style="font-size:12px;color:var(--muted)">${esc(v.venue)}</div>` : ''}
-          ${v.headcount > 1 ? `<div style="font-size:12px;color:var(--muted)">${v.headcount} ta odam</div>` : ''}</td>
+          ${v.headcount > 1 ? `<div style="font-size:12px;color:var(--muted)">${v.headcount} ta odam</div>` : ''}
+          ${v.status === 'open' && (v.reqMissing || []).length ? `<div><span class="pill p-no" style="margin-top:4px" title="Restorandan so'rang va Tahrirlash'da belgilang">so'ralmagan: ${esc(v.reqMissing.join(', '))}</span></div>` : ''}</td>
         <td>${esc(v.clientName)}
           ${v.clientLocation ? `<div style="font-size:12px;color:var(--muted)">${esc(v.clientLocation)}</div>` : ''}</td>
         <td>${esc(v.salaryText) || '<span style="color:var(--warn)">ko\'rsatilmagan</span>'}
@@ -396,6 +409,7 @@ const autoTitle = (r, s) => {
   return l ? (SHIFT_T[s] ? l + ', ' + SHIFT_T[s] : l) : '';
 };
 
+const langKey = x => { const t = String(x || '').toLowerCase(); return /^(ru|rus|рус)/.test(t) ? 'ru' : /^(en|ing|анг)/.test(t) ? 'en' : /^(uz|o.?z|узб)/.test(t) ? 'uz' : t; };
 function form(v){
   const d = v || {};
   const ru = d.ru || {};
@@ -407,18 +421,34 @@ function form(v){
     <div class="fld"><label>Lavozim *</label><select id="fRo">${roleOpts}</select></div>
     <div class="fld"><label>Sarlavha *</label><input type="text" id="fTi" value="${esc(d.title)}" placeholder="Ofitsiant, kechki smena"></div>
 
-    <div class="sec">Talab</div>
+    <!-- 4 asosiy talab — majburiy (2026-12-06, Anas). Arizalarda har nomzod shular bilan ✓/✗ solishtiriladi.
+         "Farqi yo'q" ham javob: yosh — ageAny, tajriba — 0, til — faqat O'zbek, smena — ikkalasi -->
+    <div class="sec">Asosiy talablar — restorandan so'rang <span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">Arizalarda har nomzod shu bilan solishtiriladi</span></div>
     <div class="row2">
-      <div class="fld"><label>Tajriba (yil)</label><input type="number" id="fEx" value="${d.minExp ?? ''}"></div>
-      <div class="fld"><label>Nechta odam</label><input type="number" id="fHc" value="${d.headcount || 1}" min="1"></div>
+      <div class="fld" id="qAge"><label>Yosh *</label>
+        <div style="display:flex;gap:8px;align-items:center"><input type="number" id="fAg1" min="14" max="80" placeholder="dan" value="${d.minAge ?? ''}" ${d.ageAny ? 'disabled' : ''}>
+          <span style="color:var(--muted)">–</span><input type="number" id="fAg2" min="14" max="80" placeholder="gacha" value="${d.maxAge ?? ''}" ${d.ageAny ? 'disabled' : ''}></div>
+        <label class="rq4"><input type="checkbox" id="fAgA" ${d.ageAny ? 'checked' : ''}> Farqi yo'q</label></div>
+      <div class="fld" id="qExp"><label>Tajriba *</label><select id="fEx">
+        <option value="">— tanlang —</option>
+        ${[[0, 'Shart emas'], [1, 'Kamida 1 yil'], [2, 'Kamida 2 yil'], [3, 'Kamida 3 yil'], [5, 'Kamida 5 yil']]
+          .concat(d.minExp != null && ![0, 1, 2, 3, 5].includes(d.minExp) ? [[d.minExp, 'Kamida ' + d.minExp + ' yil']] : [])
+          .map(([n, l]) => `<option value="${n}" ${d.minExp === n ? 'selected' : ''}>${l}</option>`).join('')}
+      </select></div>
     </div>
     <div class="row2">
-      <div class="fld"><label>Smena</label><select id="fSh">
-        <option value="">Farqi yo'q</option>
+      <div class="fld" id="qLang"><label>Til * <span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">faqat o'zbek yetarli bo'lsa — «O'zbek»</span></label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${[["O'zbek", 'uz'], ['Rus', 'ru'], ['Ingliz', 'en']].map(([l, k]) =>
+          `<label class="rq4 box"><input type="checkbox" data-lg="${l}" ${(d.languages || []).some(x => langKey(x) === k) ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
+      <div class="fld" id="qShift"><label>Smena *</label><select id="fSh">
+        <option value="">— tanlang —</option>
         <option value="kunduzgi" ${d.shift==='kunduzgi'?'selected':''}>Kunduzgi</option>
         <option value="kechki"   ${d.shift==='kechki'?'selected':''}>Kechki</option>
-        <option value="ikkalasi" ${d.shift==='ikkalasi'?'selected':''}>Ikkalasi</option>
+        <option value="ikkalasi" ${d.shift==='ikkalasi'?'selected':''}>Farqi yo'q (ikkalasi)</option>
       </select></div>
+    </div>
+    <div class="row2">
+      <div class="fld"><label>Nechta odam</label><input type="number" id="fHc" value="${d.headcount || 1}" min="1"></div>
       <div class="fld"><label>Tuman</label><input type="text" id="fLo" value="${esc(d.location)}" placeholder="Chilonzor"></div>
     </div>
 
@@ -531,12 +561,22 @@ function form(v){
     b.disabled = false; b.textContent = 'Ruschaga tarjima (AI)';
   };
 
+  $('fAgA').onchange = () => { const on = $('fAgA').checked; ['fAg1', 'fAg2'].forEach(id => { $(id).disabled = on; if (on) $(id).value = ''; }); };
   $('fSave').onclick = async () => {
     const role = $('fRo').value;
     if (!role) return toast('Lavozimni tanlang', 'error');
+    // 4 asosiy talab — bo'sh qolsa saqlanmaydi (server ham tekshiradi: vac.missingReq)
+    const langs = [...document.querySelectorAll('[data-lg]:checked')].map(x => x.dataset.lg);
+    const miss = [[!($('fAg1').value || $('fAg2').value || $('fAgA').checked), 'qAge', 'yosh'], [$('fEx').value === '', 'qExp', 'tajriba'],
+      [!langs.length, 'qLang', 'til'], [!$('fSh').value, 'qShift', 'smena']];
+    miss.forEach(([bad, id]) => $(id).classList.toggle('need', bad));
+    const left = miss.filter(x => x[0]).map(x => x[2]);
+    if (left.length) { $(miss.find(x => x[0])[1]).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return toast('Restorandan so\'rang: ' + left.join(', ') + ' («Farqi yo\'q» ham javob)', 'error'); }
     const title = $('fTi').value.trim() || autoTitle(role, $('fSh').value);
     const body = {
       role, title, minExp: $('fEx').value, headcount: $('fHc').value,
+      minAge: $('fAg1').value, maxAge: $('fAg2').value, ageAny: $('fAgA').checked, languages: [...document.querySelectorAll('[data-lg]:checked')].map(x => x.dataset.lg),
       shift: $('fSh').value, location: $('fLo').value.trim(),
       salaryFrom: $('fSf').value, salaryTo: $('fSt2').value,
       schedule: $('fSc').value.trim(), conditions: $('fCo').value.trim(),

@@ -157,7 +157,15 @@ test('vakansiya: kompaniya, nomi, maosh, grafik, manzil, talablar, vazifalar maj
   assert.match(bad.j.error, /manzil, talablar, vazifalar/);
   const ok = await callRoute('post', '/', { clientId: 'k1', title: 'Kassir', salaryFrom: 4000000, schedule: '6/1, 09:00–18:00',
     location: 'Chilonzor', requirements: ['Kassa bilan ishlash'], duties: ['Mijozlar bilan hisob-kitob'] });
-  assert.equal(ok.code, 200);
+  // 4 asosiy talab (yosh, tajriba, til, smena) ham majburiy — "farqi yo'q" javob hisoblanadi
+  assert.equal(ok.code, 400);
+  assert.match(ok.j.error, /yosh talabi, tajriba talabi, til talabi, smena/);
+  const ok2 = await callRoute('post', '/', { clientId: 'k1', title: 'Kassir', salaryFrom: 4000000, schedule: '6/1, 09:00–18:00',
+    location: 'Chilonzor', requirements: ['Kassa bilan ishlash'], duties: ['Mijozlar bilan hisob-kitob'],
+    ageAny: true, minExp: 0, languages: ["O'zbek"], shift: 'ikkalasi' });
+  assert.equal(ok2.code, 200);
+  assert.equal(ok2.j.minExp, 0, 'tajriba "shart emas" — 0, bo\'sh emas');
+  assert.deepEqual(ok2.j.reqMissing, []);
   const r = require('../src/routes/vacancies');
   const l = r.stack.find(x => x.route && x.route.path === '/:id' && x.route.methods.patch);
   const patch = body => new Promise((resolve, reject) => {

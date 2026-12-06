@@ -380,7 +380,7 @@ router.post('/', guard, asyncHandler(async (req, res) => {
   const data = vac.clean(b);
   if (!data.title) return res.status(400).json({ error: 'Vakansiya nomi kiritilmadi' });
   // Majburiy maydonlar (vac.missing): HR nomzodni shular bilan solishtiradi
-  const miss = vac.missing(Object.assign({ location: client.location || '' }, data), client.name);
+  const miss = vac.missing(Object.assign({ location: client.location || '' }, data), client.name).concat(vac.missingReq(data));
   if (miss.length) return res.status(400).json({ error: 'To\'ldiring: ' + vac.missingText(miss), missing: miss });
 
   const v = await Vacancy.create(Object.assign({
@@ -404,7 +404,7 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   const next = Object.assign({}, v.toObject(), vac.clean(req.body || {}, v.toObject()));
   if (req.body && req.body.title !== undefined && next.status !== 'closed') {
     const cl = await Client.findOne({ agencyId, id: v.clientId }, 'name').lean();
-    const miss = vac.missing(next, cl ? cl.name : '');
+    const miss = vac.missing(next, cl ? cl.name : '').concat(vac.missingReq(next));
     if (miss.length) return res.status(400).json({ error: 'To\'ldiring: ' + vac.missingText(miss), missing: miss });
   }
   Object.assign(v, vac.clean(req.body || {}, v.toObject()));

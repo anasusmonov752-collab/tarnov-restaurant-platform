@@ -324,6 +324,37 @@ table.vt td.rc small{ display:block; font-size:12px; color:var(--mute); margin-t
 .ck.y{ background:var(--okb); color:var(--ok); } .ck.n{ background:var(--badb); color:var(--bad); } .ck.u{ background:rgba(118,118,128,.12); color:var(--mute); }
 table.vt td.r b.all{ color:var(--ok); }
 @media(max-width:900px){ .vc-h{ flex-direction:column; } .vc-n{ text-align:left; } }
+
+/* Qo'ng'iroq rejimi: Nomzod kartasi va Ishlar solishtiruvi (2026-12-06) */
+.ask .q{ color:#B86E00; font-weight:600; }
+.wh{ border-top:.5px solid var(--line); padding:12px 20px 14px; }
+.wh h4{ font-size:13px; font-weight:600; color:var(--mute); margin-bottom:6px; }
+.wh h4 span{ margin-left:8px; color:var(--ink2); font-weight:500; }
+.wj{ display:flex; gap:10px; align-items:baseline; padding:5px 0; font-size:14.5px; flex-wrap:wrap; }
+.wj b{ font-weight:650; color:var(--ink); }
+.wj span{ color:var(--ink2); }
+.wj em{ font-style:normal; color:var(--mute); margin-left:auto; font-size:13.5px; }
+.cmpw{ overflow-x:auto; border-top:.5px solid var(--line); }
+table.cmp{ width:100%; min-width:520px; border-collapse:separate; border-spacing:0; background:transparent; border:0; border-radius:0; box-shadow:none; overflow:visible;
+  -webkit-backdrop-filter:none; backdrop-filter:none; table-layout:fixed; }
+table.cmp th, table.cmp td{ padding:11px 14px; border-bottom:.5px solid var(--line); vertical-align:top; font-size:14px; text-align:left; background:transparent; white-space:normal; }
+table.cmp tr:last-child td, table.cmp tr:last-child th{ border-bottom:0; }
+table.cmp th.rl{ width:104px; font-size:12.5px; font-weight:500; color:var(--mute); }
+table.cmp td + td, table.cmp th + th{ border-left:.5px solid var(--line); }
+table.cmp th.jh{ cursor:pointer; position:relative; padding-left:44px; }
+table.cmp th.jh .cb{ position:absolute; left:14px; top:13px; }
+table.cmp th.jh b{ display:block; font-size:15px; font-weight:700; color:var(--ink); line-height:1.25; }
+table.cmp th.jh small{ display:block; font-size:12.5px; font-weight:500; color:var(--ink2); margin-top:2px; }
+table.cmp th.jh:hover{ background:rgba(255,255,255,.55); }
+table.cmp .sel{ background:rgba(10,108,255,.07); }
+table.cmp th.jh.sel .cb{ background:var(--acc); border-color:var(--acc); }
+table.cmp th.jh.sel .cb:after{ content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
+table.cmp em{ font-style:normal; font-weight:800; } table.cmp em.y{ color:var(--ok); } table.cmp em.n{ color:var(--bad); }
+table.cmp .q{ color:var(--mute); }
+table.cmp .msc{ font-size:20px; font-weight:800; letter-spacing:-.3px; } table.cmp .msc.lo{ color:var(--mute); }
+table.cmp .jq{ margin-top:0; }
+@media(max-width:760px){ .th-app table.cmp.th-stack tr{ background:transparent; box-shadow:none; } }
+.wh h4 em{ font-style:normal; font-weight:600; } .wh h4 em.n{ color:var(--bad); } .wh h4 em.y{ color:var(--ok); }
 </style>
 </head>
 <body>
@@ -585,6 +616,27 @@ function openPerson(id){
   ORDER = rows().list.map(p => p.id);
   draw();
 }
+const GENDER = { female: 'Ayol', male: 'Erkak' };
+const START = { now: 'Darhol', w1: '1 hafta ichida', w2: '2 hafta ichida', m1: '1 oydan keyin' };
+// Ishlar — yonma-yon: har ish bitta ustun. Sarlavhani bosish — belgilash (o'ngdagi "Ish beruvchiga yuborish" o'sha)
+function cmpBox(c, apps){
+  const V = a => VACS[a.vacancyId] || {};
+  const col = a => SEL.has(a.id) ? 'sel' : '';
+  const row = (label, fn) => `<tr><th class="rl">${label}</th>${apps.map(a => `<td class="${col(a)}">${fn(a, V(a))}</td>`).join('')}</tr>`;
+  const tick = (a, k) => { const w = (a.scoreWhy || []).find(x => x.includes(k)); return !w ? '' : w[0] === '✓' ? ' <em class="y">✓</em>' : w[0] === '✗' ? ' <em class="n">✗</em>' : ''; };
+  return `<div class="box"><h3>Ishlar<small>${apps.length} ta — solishtiring, moslarini belgilang; o'ngda bitta tugma bilan yuboriladi</small></h3>
+    <div class="cmpw"><table class="cmp"><thead><tr><th class="rl"></th>${apps.map(a => `<th class="jh ${col(a)}" data-a="${esc(a.id)}">
+      <span class="cb"></span><b>${esc(a.vacancy.title)}</b><small>${esc(a.client.name || '—')} · <span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial'}</span></small></th>`).join('')}</tr></thead><tbody>
+      ${row('Maosh', (a, v) => (salTx(v) ? esc(salTx(v)) : '<span class="q">—</span>') + tick(a, 'Maosh'))}
+      ${row('Ish vaqti', (a, v) => v.schedule ? esc(v.schedule) : '<span class="q">yozilmagan</span>')}
+      ${row('Smena', (a, v) => (v.shift ? esc(v.shift === 'ikkalasi' ? 'Farqi yo\'q' : (SHIFT[v.shift] || v.shift)) : '<span class="q">—</span>') + tick(a, 'Smena'))}
+      ${row('Joy', (a, v) => (v.location ? esc(v.location) : '<span class="q">—</span>') + tick(a, "Yo'l") + tick(a, 'tumandan'))}
+      ${row('Talablar', (a, v) => { const rs = reqs(c, v, a).filter(x => x.k !== 'sal' && x.k !== 'loc' && x.k !== 'shift'), tx = v.requirements || [];
+        return rs.length || tx.length ? `<div class="jq">${rs.map(chk).join('')}${tx.map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>` : '<span class="q">yozilmagan</span>'; })}
+      ${row('Moslik', a => `<b class="msc ${a.score != null && a.score < 60 ? 'lo' : ''}">${a.score != null ? a.score : '—'}</b>`)}
+      ${row('Ariza', a => esc(whenTx(a.createdAt)) + (a.message ? `<div class="jw">«${esc(a.message)}»</div>` : ''))}
+    </tbody></table></div></div>`;
+}
 function drawFocus(){
   if (!ORDER.length || !CUR) { ORDER = rows().list.map(p => p.id); if (!CUR) CUR = ORDER[0] || ''; }
   const p = P.find(x => x.id === CUR);
@@ -611,24 +663,20 @@ function drawFocus(){
       <h2 data-resume="${esc(c.id)}" title="Rezyumeni ochish">${esc(c.fullName || 'Nomsiz')}${c.age ? `, ${c.age} yosh` : ''}</h2>
       <p>${esc([ROLES[c.role] || c.desiredPosition || 'Nomzod', expTx(c) ? expTx(c) + ' tajriba' : 'tajribasiz', c.location].filter(Boolean).join(', '))}</p>
       <div class="flags">${flags}</div></div></div>
-    <div class="box ask"><h3>Suhbatda aniqlang<small>anketadagi javoblar ish shartlari bilan solishtirilgan</small></h3><dl>
-      <div><dt>Kutgan maoshi</dt><dd>${esc(c.salaryExpectation || '—')}${mark('Maosh', 'ba\'zi ishdan yuqori')}</dd></div>
-      <div><dt>Smena</dt><dd>${esc(SHIFT[c.shift] || c.shift || '—')}${mark('Smena', 'ba\'zi ishga mos emas')}</dd></div>
-      <div><dt>Tajriba</dt><dd>${esc(expTx(c) || 'Yo\'q')}${mark('ajriba', 'ba\'zi ishga kam')}</dd></div>
-      <div><dt>Ishga chiqishi</dt><dd>${startW ? esc(startW.slice(2)) : '<span class="q">So\'rang</span>'}</dd></div>
-      <div><dt>Yo'l</dt><dd>${roadW ? esc(roadW.slice(2)) : '<span class="q">So\'rang</span>'}</dd></div>
-      <div><dt>${p.q ? 'Kutmoqda' : 'Oxirgi ariza'}</dt><dd>${p.q ? (q.late ? '<span style="color:var(--warn)">' + waitTx(q.waitingMs) + '</span>' : waitTx(q.waitingMs || 0)) : esc(p.last ? whenTx(p.last) : '—')}</dd></div>
-    </dl></div>
-    ${p.open.length ? `<div class="box"><h3>Ishlar<small>${p.open.length} ta. Mos kelganlarini belgilang — o'ngda bitta tugma bilan yuboriladi</small></h3>
-      ${p.open.map(a => `<div class="jr ${SEL.has(a.id) ? 'sel' : ''}" data-a="${esc(a.id)}"><div class="cb"></div>
-        <div><div class="jt">${esc(a.vacancy.title)}</div><div class="je">${esc(a.client.name || '—')}<span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial mijoz'}</span></div>
-          ${(() => { const v = VACS[a.vacancyId], rs = reqs(c, v, a), tx = (v && v.requirements) || [];
-            if (!rs.length && !tx.length) return (a.scoreWhy || []).length ? `<div class="jw">${a.scoreWhy.map(w => w[0] === '✗' ? `<span class="n">${esc(w)}</span>` : esc(w)).join('&nbsp;&nbsp; ')}</div>` : '';
-            return `<div class="jq">${rs.map(chk).join('')}${tx.map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>`; })()}
-          ${a.message ? `<div class="jw">«${esc(a.message)}»</div>` : ''}</div>
-        <div class="jd">${esc(whenTx(a.createdAt))}</div>
-        <div class="sc ${a.score != null && a.score < 60 ? 'lo' : ''}">${a.score != null ? a.score : '—'}<small>moslik</small></div></div>`).join('')}
-    </div>` : ''}
+    <div class="box ask"><h3>Nomzod<small>bo'sh joylarni qo'ng'iroqda so'rang</small></h3><dl>
+      ${[['Yosh', c.age ? c.age + ' yosh' : ''], ['Jinsi', GENDER[c.gender] || ''], ['Tuman', String(c.location || '').replace(/^Toshkent,?\s*/i, '')],
+         ["Ta'lim", c.education || ''], ['Tillar', ["O'zbek"].concat((c.languages || []).filter(x => !/^o.?zbek/i.test(x))).join(', ')],
+         ['Kutgan maoshi', c.salaryExpectation ? esc(c.salaryExpectation) + mark('Maosh', 'ba\'zi ishdan yuqori') : '', 1],
+         ['Smena', c.shift ? esc(SHIFT[c.shift] || c.shift) + mark('Smena', 'ba\'zi ishga mos emas') : '', 1],
+         ['Ishga chiqishi', START[c.startWhen] || (startW ? startW.slice(2) : '')], ["Yo'l", roadW ? roadW.slice(2) : ''],
+         [p.q ? 'Kutmoqda' : 'Oxirgi ariza', p.q ? (q.late ? '<span style="color:var(--warn)">' + waitTx(q.waitingMs) + '</span>' : waitTx(q.waitingMs || 0)) : esc(p.last ? whenTx(p.last) : ''), 1]]
+        .map(([k, x, raw]) => `<div><dt>${k}</dt><dd>${x ? (raw ? x : esc(x)) : '<span class="q">So\'rang</span>'}</dd></div>`).join('')}
+    </dl>
+    <div class="wh"><h4>Ish tajribasi<span>${esc(expTx(c) ? 'jami ' + expTx(c) : '')}${mark('ajriba', 'ba\'zi ishga kam')}</span></h4>
+      ${(c.workHistory || []).filter(w => w && (w.position || w.company)).length
+        ? (c.workHistory || []).filter(w => w && (w.position || w.company)).map(w => `<div class="wj"><b>${esc(w.position || 'Lavozim yozilmagan')}</b>${w.company ? `<span>${esc(w.company)}</span>` : ''}<em>${esc(w.period || '')}</em></div>`).join('')
+        : c.workNone ? '<div class="wj"><b>Tajribasi yo\'q</b><span>anketada o\'zi belgilagan</span></div>' : '<div class="wj"><span class="q">Ish joylari yozilmagan — qayerda, qancha ishlaganini so\'rang</span></div>'}</div></div>
+    ${p.open.length ? cmpBox(c, p.open) : ''}
     ${!p.apps.length ? `<div class="box"><h3>Arizasi yo'q</h3><div class="note">Anketani o'zi to'ldirgan, hali hech qayerga ariza bermagan. Gaplashib, mos ishni ayting — nomzod kabinetidagi «Ish o'rinlari»dan ariza beradi va u shu yerda chiqadi.</div></div>` : ''}
     ${past.length ? `<div class="box"><h3>Qaror qilingan<small>${past.length} ta</small></h3>${past.map(a =>
       `<div class="past"><span><b style="font-weight:600">${esc(a.vacancy.title)}</b>, ${esc(a.client.name || '')}</span><span class="tag ${a.tone === 'no' ? 'no' : a.tone === 'ok' ? 'ok' : ''}">${esc(a.stageLabel)}</span></div>`).join('')}</div>` : ''}`;

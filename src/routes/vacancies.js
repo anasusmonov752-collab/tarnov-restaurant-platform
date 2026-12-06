@@ -96,7 +96,9 @@ router.get('/applications/inbox', guard, asyncHandler(async (req, res) => {
   if (truncated) apps.length = CAP;
   const [cands, vs, sls] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(apps.map(a => a.candidateId))] } },
-      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt createdAt languages voiceIntro.dur videoIntro.status').lean(),
+      'id publicCode fullName phone role desiredPosition experienceYears experienceMonths salaryExpectation shift age location source channel phoneVerifiedAt hasPhoto tgState tgUsername updatedAt createdAt languages voiceIntro.dur videoIntro.status ' +
+      // Qo'ng'iroq rejimidagi "Nomzod" kartasi: ta'lim, jins, ish tarixi (hammasi), qachondan chiqa oladi
+      'education gender workNone startWhen workHistory.position workHistory.company workHistory.period').lean(),
     Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } },
       'id title clientId venue role status minExp minAge maxAge languages schedule requirements headcount salaryNego salaryFrom salaryTo salaryPeriod salaryCurrency location shift').lean(),
     Shortlist.find({ agencyId, id: { $in: apps.map(a => a.shortlistId).filter(Boolean) } }, 'id items').lean()

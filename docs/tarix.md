@@ -2625,3 +2625,8 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   nomli PATCH). `vac.missing` (tashqi import, autoReady) — O'ZGARMAGAN, import bunga bog'lanmaydi. `full().reqMissing` —
   Vakansiyalar ro'yxatida "so'ralmagan: ..." belgisi va tepada "N ta ochiq vakansiyada asosiy talablar so'ralmagan".
   Eslatma: Story "+ Yangi lavozim" (POST faqat nom+maosh) `vac.missing` tufayli 2026-12-03 dan beri 400 qaytarishi mumkin — tekshirilmagan.
+- **Qo'ng'iroq rejimi: Nomzod kartasi + Ishlar solishtiruvi (2026-12-06, Anas: "HR'ga yosh, ta'lim, tuman, tajriba to'liq, til kerak;
+  3-4 ta ariza pastda, ish vaqti va talablar yo'q")**: "Suhbatda aniqlang" o'rniga "Nomzod" — yosh, jinsi, tuman, ta'lim, tillar,
+  kutgan maosh, smena, ishga chiqishi, yo'l, kutmoqda (bo'sh — "So'rang") va ish tajribasi — HAMMA ish joylari (lavozim, joy, muddat).
+  "Ishlar" — jadval: har ish ustun (sarlavhani bosish — belgilash, "Ish beruvchiga yuborish" o'sha), qatorlar maosh, ish vaqti,
+  smena, joy, talablar ✓/✗, moslik, ariza. Inbox nomzodiga `education gender workNone startWhen workHistory`.

@@ -110,6 +110,7 @@
       'foot.next': 'Keyingi bosqichni bosing',
       'nf.btn': 'Mos kelmadi',
       'nf.why': 'Nega mos kelmadi?',
+      'st.undo': 'Xato belgilangan — ishga olinmagan', 'st.undoWhy': 'Aslida nima bo\'ldi?',
       'nf.other': 'Boshqa',
       'act.call': 'Qo\'ng\'iroq',
       // Qo'ng'iroq oynasi (miniapp callSheet, 2026-12-03)
@@ -1093,6 +1094,7 @@
 
       // ── Birinchi ish kuni paketi (services/onboard) ──
       'ob.hello': '🎉 Tabriklaymiz! Siz «{c}» jamoasiga qabul qilindingiz.\nBirinchi ish kuningiz uchun kerakli ma\'lumot:',
+      'pl.undo': 'Kechirasiz, «{c}» bo\'yicha oldingi xabar xato yuborilgan edi — bu ishga qabul qilinmadingiz. Birinchi ish kuni haqidagi ma\'lumot bekor.\nBoshqa ish o\'rinlari botda — /start',
       'ob.addr': 'Manzil',
       'ob.time': 'Kelish vaqti',
       'ob.contact': 'Kim kutib oladi',
@@ -1682,6 +1684,7 @@
       'foot.next': 'Нажмите следующий этап',
       'nf.btn': 'Не подошёл',
       'nf.why': 'Почему не подошёл?',
+      'st.undo': 'Отмечен по ошибке — не нанят', 'st.undoWhy': 'Что было на самом деле?',
       'nf.other': 'Другое',
       'act.call': 'Позвонить',
       'call.title': 'Позвонить', 'call.phone': 'По телефону', 'call.phoneSub': 'Обычный звонок — телефон наберёт номер',
@@ -2619,6 +2622,7 @@
 
       // ── Пакет первого рабочего дня (services/onboard) ──
       'ob.hello': '🎉 Поздравляем! Вы приняты в команду «{c}».\nВсё, что нужно для первого рабочего дня:',
+      'pl.undo': 'Извините, предыдущее сообщение по «{c}» было отправлено по ошибке — вы не приняты на эту работу. Информация о первом рабочем дне отменяется.\nДругие вакансии — в боте: /start',
       'ob.addr': 'Адрес',
       'ob.time': 'Время прихода',
       'ob.contact': 'Кто встретит',

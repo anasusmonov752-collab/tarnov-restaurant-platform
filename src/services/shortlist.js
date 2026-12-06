@@ -142,6 +142,38 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
   return sl;
 }
 
+// ── "Ishga oldim" xato bosilgan — bekor qilish (2026-12-06) ──
+// Faqat 'hired' va 14 kun ichida (xato tuzatish; undan keyin — "Ketdi", placements.markLeft). Aslida nima bo'lgani —
+// mijoz sababi (CLIENT_REASONS: no_show, other...). Kanban 'hired' dan qaytadi (isForward orqaga yurmaydi — shu yerda
+// to'g'ridan-to'g'ri), nomzod yana "faol ish qidirmoqda". Rad xabari: paket ketgan bo'lsa — tuzatish xabarining o'zi
+// yetadi (ikki xabar emas); paket ketmagan va sabab "kelmadi" emas — oddiy yumshoq rad (setClientState bilan bir xil).
+const UNDO_DAYS = 14;
+async function undoHire({ agencyId, shortlistId, clientId, candidateId, reason = 'other', appBase = process.env.APP_URL || '' }) {
+  if (!pipeline.CLIENT_REASON_KEYS.includes(reason)) throw new Error('Sabab noto\'g\'ri');
+  const now = new Date();
+  const filter = { agencyId, id: shortlistId,
+    items: { $elemMatch: { candidateId, state: 'hired', decidedAt: { $gte: new Date(now.getTime() - UNDO_DAYS * 864e5) } } } };
+  if (clientId) filter.clientId = clientId;
+  const sl = await Shortlist.findOneAndUpdate(filter,
+    { $set: { 'items.$.state': 'not_fit', 'items.$.reason': reason, 'items.$.decidedAt': now, updatedAt: now } }, { new: true });
+  if (!sl) throw new Error('Bu nomzod ishga olingan holatda emas yoki ' + UNDO_DAYS + ' kundan oshgan');
+  const c = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();
+  if (c && c.status === 'hired') {
+    await Candidate.updateOne({ restaurantId: agencyId, id: candidateId }, { $set: {
+      status: reason === 'no_show' ? 'phone' : 'interview', statusChangedAt: now,
+      jobStatus: 'active', jobStatusAt: now, updatedAt: now } });
+  }
+  const r = await require('./placements').cancel({ agencyId, shortlistId, candidateId });
+  if (!r.packSent && reason !== 'no_show' && c) {
+    try {
+      const vacancy = sl.vacancyId
+        ? await require('../models/Vacancy').findOne({ agencyId, id: sl.vacancyId }, 'id title role shift ru').lean() : null;
+      await require('./appLife').notify(c, 'rejected', { vacancy, vacTitle: sl.summary || '', appBase });
+    } catch (e) { console.error('[SL] rad xabari:', e.message); }
+  }
+  return { sl, told: r.told };
+}
+
 // ── Kontaktni mijozga ochish (-1 kredit) ──
 //
 // Tartib muhim:
@@ -429,7 +461,7 @@ function cbKeyboard(shortlistId, candidateId) {
 }
 
 module.exports = {
-  setItemState, setClientState, reveal, refund, notifyClient, notifyCandidate,
+  setItemState, setClientState, undoHire, reveal, refund, notifyClient, notifyCandidate,
   MANUAL_STATES, isManualState,
   cbData, parseCb, cbKeyboard
 };

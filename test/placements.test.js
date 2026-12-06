@@ -138,3 +138,34 @@ test('ishonchlilik: suhbatlar (kelgan/kelmagan) va ishda qolgani', async () => {
   r = await rel.forCandidates(A, ['k1']);
   assert.equal(r.k1.stayed, true);
 });
+
+// ── "Ishga oldim" xato bosilgan — bekor qilish (shortlist.undoHire, 2026-12-06) ──
+test('undoHire: holat not_fit, kuzatuv o\'chadi, nomzod yana faol, paket ketgan bo\'lsa — tuzatish xabari', async () => {
+  await sl.setClientState({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', state: 'hired' });
+  const p0 = await M.Placement.findOne({}).lean();
+  assert.ok(p0 && p0.packAt, 'paket yuborilgan');
+  assert.equal((await M.Candidate.findOne({ id: 'k1' }).lean()).jobStatus, 'not_looking');
+  sent = [];
+  const r = await sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'no_show' });
+  assert.equal(r.told, true);
+  const it = (await M.Shortlist.findOne({ id: 's1' }).lean()).items[0];
+  assert.equal(it.state, 'not_fit');
+  assert.equal(it.reason, 'no_show');
+  assert.equal(await M.Placement.countDocuments({}), 0);
+  const c = await M.Candidate.findOne({ id: 'k1' }).lean();
+  assert.equal(c.jobStatus, 'active');
+  assert.notEqual(c.status, 'hired');
+  const toCand = sent.filter(x => x.chat === 'k200');
+  assert.equal(toCand.length, 1, 'nomzodga bitta xabar');
+  assert.match(toCand[0].text, /xato/);
+});
+
+test('undoHire: boshqa mijoz, ishga olinmagan yoki 14 kundan eski — rad etiladi', async () => {
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }));
+  await sl.setClientState({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', state: 'hired' });
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'boshqa', candidateId: 'k1', reason: 'other' }));
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'yolg\'on' }));
+  await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.decidedAt': new Date(Date.now() - 15 * DAY) } });
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }));
+  assert.equal(await M.Placement.countDocuments({}), 1);
+});

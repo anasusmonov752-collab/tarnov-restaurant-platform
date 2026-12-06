@@ -61,6 +61,24 @@ async function create({ agencyId, shortlistId, candidateId, hiredAt = new Date()
   }
 }
 
+/**
+ * "Ishga olindi" xato belgilangan (shortlist.undoHire) — kuzatuv yozuvi o'chadi (1/7/30-kun savollari, kafolat, ishonchlilik
+ * hisobiga kirmasin). Nomzodga "qabul qilindingiz" paketi ketgan bo'lsa — bitta tuzatish xabari (birinchi kuni kelib qolmasin).
+ * @returns {{packSent:boolean, told:boolean}}
+ */
+async function cancel({ agencyId, shortlistId, candidateId }) {
+  const p = await Placement.findOneAndDelete({ agencyId, shortlistId, candidateId }).lean();
+  if (!p) return { packSent: false, told: false };
+  let told = false;
+  if (p.packAt) {
+    try {
+      const { client, cand } = await partiesOf(p);
+      if (reachable(cand)) { await send(cand.tgChatId, T(langOf(cand), 'pl.undo', { c: client.name || '' })); told = true; }
+    } catch (e) { console.error('[PL] tuzatish xabari:', e.message); }
+  }
+  return { packSent: !!p.packAt, told };
+}
+
 async function partiesOf(p) {
   const [client, cand] = await Promise.all([
     Client.findOne({ agencyId: p.agencyId, id: p.clientId }).lean(),
@@ -240,4 +258,4 @@ async function forItems(agencyId, clientId, pairs, now = new Date()) {
     { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt }]));
 }
 
-module.exports = { create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE };
+module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE };

@@ -1101,6 +1101,26 @@ router.post('/shortlists/:id/items/:candidateId', clientGuard, asyncHandler(asyn
   }
 }));
 
+// "Ishga oldim" xato bosilgan — bekor qilish (shortlist.undoHire): holat menyusidagi "Xato belgilangan"
+router.post('/shortlists/:id/items/:candidateId/undo-hire', clientGuard, asyncHandler(async (req, res) => {
+  const reason = String((req.body || {}).reason || 'other');
+  try {
+    const r = await shortlistSvc.undoHire({ agencyId: req.client.agencyId, shortlistId: req.params.id, clientId: req.client.id,
+      candidateId: req.params.candidateId, reason, appBase: publicBase(req) });
+    try {
+      const agency = await Restaurant.findOne({ id: req.client.agencyId });
+      const adminChat = agency && agency.telegram && agency.telegram.adminChatId;
+      if (adminChat) {
+        const c = await Candidate.findOne({ restaurantId: req.client.agencyId, id: req.params.candidateId }, 'fullName publicCode').lean();
+        const who = (c && (c.fullName || c.publicCode)) || 'Nomzod';
+        await tg.sendMessage(tg.platformToken(), adminChat, `↩️ ${req.client.name}: ${who} — «ishga olindi» bekor qilindi (xato belgilangan)` +
+          `\nAslida: ${pipeline.reasonLabel(reason) || reason}${r.told ? '\nNomzodga tuzatish xabari ketdi' : ''}`);
+      }
+    } catch (e) { console.error('[MA] bekor xabari ketmadi:', e.message); }
+    res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
 // ══ MIJOZNING VAKANSIYALARI ══════════════════════════════════
 // Mijoz o'zi yaratadi va yangilaydi. Siz ham panel orqali kirita
 // olasiz (/api/vacancies) — telefonda aytsa qo'lda yozasiz.

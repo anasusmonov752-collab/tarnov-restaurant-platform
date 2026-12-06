@@ -3969,11 +3969,12 @@ function stSheet(it, refresh){
     openSheet(t('st.title'), `<div class="st-who">${esc(whoOf(it).title)}</div>
       <div class="st-l">${ST_KEYS.map((k, i) => `<button type="button" class="st-o ${i <= cur ? 'done' : ''}${i === sel ? ' on' : ''}" data-sti="${i}" ${i <= cur ? 'disabled' : ''}>
         <i>${i <= cur ? OK_SVG : ''}</i><span><b>${esc(t('st.' + k))}</b>${i > cur && sub(i) ? `<small>${esc(sub(i))}</small>` : ''}</span></button>`).join('')}</div>
-      <button class="btn st-save" id="stSave" ${sel < 0 ? 'disabled' : ''}>${esc(sel < 0 ? t('st.pick') : t('st.save', { s: t('st.' + ST_KEYS[sel]) }))}</button>
+      ${cur >= 3 ? '' : `<button class="btn st-save" id="stSave" ${sel < 0 ? 'disabled' : ''}>${esc(sel < 0 ? t('st.pick') : t('st.save', { s: t('st.' + ST_KEYS[sel]) }))}</button>`}
       ${cur < 3 ? `<div class="st-x">${iv && iv.canAnswer ? `<button type="button" id="stNo">${esc(t('ivm.noShowBtn'))}</button>` : ''}
-        <button type="button" class="nf" id="stNf">${esc(t('nf.btn'))}</button></div>` : ''}`);
+        <button type="button" class="nf" id="stNf">${esc(t('nf.btn'))}</button></div>`
+        : `<div class="st-x"><button type="button" class="nf" id="stUndo">${esc(t('st.undo'))}</button></div>`}`);
     $('shB').querySelectorAll('[data-sti]').forEach(b => b.onclick = () => { sel = +b.dataset.sti; haptic('sel'); draw(); });
-    $('stSave').onclick = async () => {
+    if ($('stSave')) $('stSave').onclick = async () => {
       if (sel < 0) return;
       if (sel === 1) { ivSheet(it, refresh); return; }
       const b = $('stSave'); b.disabled = true;
@@ -3986,6 +3987,8 @@ function stSheet(it, refresh){
       } catch(e){ showMsg(e.message); b.disabled = false; }
     };
     if ($('stNf')) $('stNf').onclick = () => nfSheet(it, refresh);
+    // Ishga olindi xato bosilgan (2026-12-06): aslida nima bo'lgani so'raladi -> /undo-hire
+    if ($('stUndo')) $('stUndo').onclick = () => nfSheet(it, refresh, true);
     if ($('stNo')) $('stNo').onclick = async () => {
       try { await api('/api/ma/interviews/' + encodeURIComponent(iv.id) + '/outcome', { method: 'POST', body: JSON.stringify({ came: false }) });
         closeSheet(); refresh(); }
@@ -4018,12 +4021,17 @@ function rwCard(r){
   </div>`;
 }
 // Mos kelmadi — sabab bilan (NOT_FIT), kartani ochmasdan
-function nfSheet(it, refresh){
+function nfSheet(it, refresh, undo){
   closeSheet();
-  openSheet(t('nf.why'), `<div class="rj-l">${NOT_FIT.map(k => `<button type="button" class="rj-o" data-nfk="${k}"><i></i><span>${esc(nfLabel(k))}</span></button>`).join('')}</div>`);
+  openSheet(undo ? t('st.undoWhy') : t('nf.why'), `<div class="rj-l">${NOT_FIT.map(k => `<button type="button" class="rj-o" data-nfk="${k}"><i></i><span>${esc(nfLabel(k))}</span></button>`).join('')}</div>`);
   $('shB').querySelectorAll('[data-nfk]').forEach(b => b.onclick = async () => {
     b.disabled = true;
-    try { await decide(it.shortlistId, it.candidateId, { state: 'not_fit', reason: b.dataset.nfk }); closeSheet(); refresh(); }
+    try {
+      if (undo) await api(`/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/undo-hire`,
+        { method: 'POST', body: JSON.stringify({ reason: b.dataset.nfk }) });
+      else await decide(it.shortlistId, it.candidateId, { state: 'not_fit', reason: b.dataset.nfk });
+      closeSheet(); refresh();
+    }
     catch(e){ showMsg(e.message); b.disabled = false; }
   });
 }

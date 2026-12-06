@@ -2734,3 +2734,16 @@ Anas: "Shayxon…" kesilib qolgan — raqamlar qatori shrifti 17px, 8 belgidan u
 "Yo'q, talaba emasman") bor edi, lekin "Bir qarashda" 4 katak bilan cheklangani uchun ko'rinmasdi. Endi 5 katak: Ishga chiqish,
 Smena, **Talaba** (Kunduzgi / Kechki / Sirtqi / Talaba emas — mijoz tilida, `cx.stud.*`), Kutgan maosh, Tillar; toq oxirgisi to'liq
 kenglikda. hh'dagi erkin ta'lim matni — "Ta'lim" nomi bilan o'zgarmasdan. Lug'at `?v=40`. Lokal skrinshotda tekshirildi.
+
+## "Ishga oldim" xato bosilsa — bekor qilish (2026-12-06)
+
+Anas botdagi "Suhbatga keldimi?" xabarida ismni adashtirib, boshqa qizni "Ishga oldim" deb belgiladi — 'hired' yakuniy edi,
+qaytarib bo'lmasdi, nomzodga "🎉 Tabriklaymiz, qabul qilindingiz" paketi (onboard.sendPack) ketgan, 30 kunlik kuzatuv yozilgan.
+- Mijoz Mini App, holat menyusi (ishga olingan nomzodda): **"Xato belgilangan — ishga olinmagan"** -> "Aslida nima bo'ldi?"
+  (mijoz rad sabablari: kelmadi, tajriba, til, maosh, boshqa) -> `POST /api/ma/shortlists/:id/items/:cid/undo-hire`.
+  Ishga olinganda ma'nosiz "Yangi holatni tanlang" tugmasi endi chiqmaydi.
+- `shortlist.undoHire`: faqat 'hired' va 14 kun ichida (undan keyin — "Ketdi", kafolat); holat 'not_fit' + sabab; kanban
+  'hired'dan qaytadi (kelmadi -> phone, boshqa -> interview), `jobStatus: active`. `placements.cancel`: Placement o'chadi
+  (1/7/30-kun savollari, kafolat, ishonchlilik hisobiga kirmaydi); paket ketgan bo'lsa nomzodga bitta tuzatish xabari
+  (`pl.undo`), ketmagan va sabab "kelmadi" emas — oddiy yumshoq rad. Agentlikka "↩️ ... bekor qilindi" xabari.
+- Test: `test/placements.test.js` (2 ta). Panel tomonida (agentlik belgilagan 'hired') bekor qilish tugmasi YO'Q — kerak bo'lsa keyin.

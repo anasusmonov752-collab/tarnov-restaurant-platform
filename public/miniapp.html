@@ -1764,6 +1764,25 @@ textarea.vfi{line-height:1.45;min-height:64px}
 #apList .wk .wk-t b{font-size:18px;font-weight:800;letter-spacing:-.4px}
 #apList .wk .st-pill{background:rgba(255,255,255,.55);border:.5px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
   -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}
+
+/* Nomzod sahifasi — pastki panel ixcham (2026-12-06): asosiy + ikkilamchi + bitta izoh; shisha fon */
+#cxFoot .row3 .btn:not(.s):not(.cx-tel){ flex:1; }
+#cxFoot .btn.s{ flex:0 0 32%; font-weight:600; }
+#cxFoot .cx-g{ margin-top:7px; font-size:12px; }
+#cxFoot .cx-g svg{ width:14px; height:14px; }
+.cx-mvrow{ display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 2px; padding:12px 14px; border:0; border-radius:18px; background:var(--card);
+  font:inherit; text-align:left; color:var(--ink); cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.cx-mvrow .i{ flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:rgba(10,132,255,.12); color:var(--blue); }
+.cx-mvrow .i svg{ width:18px; height:18px; }
+.cx-mvrow .m{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.cx-mvrow .m b{ font-size:15px; font-weight:600; }
+.cx-mvrow .m small{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+.cx-mvrow .ch{ color:var(--muted); font-size:22px; line-height:1; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  #cxFoot{ background:rgba(255,255,255,.72); background:color-mix(in srgb, var(--card) 74%, transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+}
+.cx-ring b{ font-size:14.5px !important; letter-spacing:-.4px; }   /* "100%" halqadan chiqmasin (2026-12-06) */
 </style>
 </head>
 <body>
@@ -4405,6 +4424,18 @@ function closeCand(){
 $('cxBack').onclick = closeCand;
 $('cxBody').addEventListener('scroll', () => $('cx').classList.toggle('scrolled', $('cxBody').scrollTop > 90), { passive: true });
 
+// Kutgan maosh: nomzod raqamni o'zicha yozadi ("9000000-12000000", "9 000 000 dan 12 000 000 gacha") — "9–12 mln so'm" qilib ko'rsatamiz.
+// Tushunib bo'lmasa (raqamlar yopishib ketgan) — yozilganicha
+function salNice(s){
+  const raw = String(s || '').trim(); if (!raw) return '';
+  if (/mln|млн|ming|тыс|kelish|договор/i.test(raw)) return raw;
+  const parts = raw.split(/\s*(?:-|–|—|dan|до|gacha|to)\s*/i).map(x => x.replace(/[^\d]/g, '')).filter(Boolean);
+  const nums = parts.map(Number).filter(n => n >= 100000 && n <= 200000000);
+  if (!nums.length || nums.length !== parts.length || nums.length > 2) return raw;
+  const m = n => (Math.round(n / 1e5) / 10).toString().replace('.', ',');
+  const lo = Math.min(...nums), hi = Math.max(...nums);
+  return (nums.length === 2 && lo !== hi ? m(lo) + '–' + m(hi) : m(lo)) + ' ' + t('cx.mlnSum');
+}
 async function showCand(key){
   const r = ROW_BY[key]; if (!r) return;
   CX_KEY = key;
@@ -4453,6 +4484,7 @@ async function showCand(key){
   } else if (r.seg === 'arch') {
     html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(rowLine(r)[0])}</div>`);
   }
+  html += '<div id="cxMvHold"></div>';
 
   // Ishonch: telefon, anketa, suhbatlarga kelgani, ovozli tanishuv
   const voiceApp = r.k === 'ap' && it.screen && it.screen.voice;
@@ -4480,10 +4512,10 @@ async function showCand(key){
     foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
         ${inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
           : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
-      ${realApp ? `<button class="cx-mv" id="cxMv">${MV_SVG}${esc(t('mv.btn'))}</button>` : ''}
       ${MANAGED ? `<div class="cx-g">${CX_IC.shield}${esc(t('ap.managedHint').replace(/^ · /, ''))}</div>`
         : inst ? `<div class="cx-g">${CX_IC.shield}${esc(t('cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
     foot.classList.remove('hide');
+    if (realApp && $('cxMvHold')) $('cxMvHold').innerHTML = `<button class="cx-mvrow" id="cxMv"><span class="i">${MV_SVG}</span><span class="m"><b>${esc(t('mv.btn'))}</b><small>${esc(t('mv.rowSub'))}</small></span><span class="ch">›</span></button>`;
     if ($('cxMv')) $('cxMv').onclick = () => { haptic(); mvSheet(it, r.vac || '', () => { closeCand(); loadCab(); }); };
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)
@@ -4527,7 +4559,7 @@ async function showCand(key){
   // Bir qarashda: menejer birinchi so'raydigan 4 savol — qachon chiqadi, qaysi smena,
   // qancha so'raydi, qaysi tilda gapiradi
   const start = rz.availableFrom && new Date(rz.availableFrom) > new Date() ? t('cx.from2', { d: dShort(rz.availableFrom) }) : startL(rz.startWhen);
-  const tiles = [[t('rz.start'), start], [t('d.shift'), shiftL(rz.shift)], [t('cx.salary'), rz.salaryExpectation],
+  const tiles = [[t('rz.start'), start], [t('d.shift'), shiftL(rz.shift)], [t('cx.salary'), salNice(rz.salaryExpectation)],
                  [t('d.langs'), (rz.languages || []).join(', ')], [t('d.edu'), rz.education]].filter(x => x[1]).slice(0, 4);
   if (tiles.length) $('cxGlance').innerHTML = `<div class="cx-gl">${tiles.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
   if (!voiceApp && rz.voice) mountVoice($('cxVoice'), `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice.m4a`, rz.voiceDur,

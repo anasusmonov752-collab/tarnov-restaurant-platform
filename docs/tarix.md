@@ -2747,3 +2747,6 @@ qaytarib bo'lmasdi, nomzodga "🎉 Tabriklaymiz, qabul qilindingiz" paketi (onbo
   (1/7/30-kun savollari, kafolat, ishonchlilik hisobiga kirmaydi); paket ketgan bo'lsa nomzodga bitta tuzatish xabari
   (`pl.undo`), ketmagan va sabab "kelmadi" emas — oddiy yumshoq rad. Agentlikka "↩️ ... bekor qilindi" xabari.
 - Test: `test/placements.test.js` (2 ta). Panel tomonida (agentlik belgilagan 'hired') bekor qilish tugmasi YO'Q — kerak bo'lsa keyin.
+- 2026-12-06 tuzatish: tugma ko'rinmasdi — nomzod sahifasida "Holatni o'zgartirish" ishga olinganlarda yashirilgan (`!hired`),
+  "Ishga olinganlar" ro'yxat qatorida holat tugmasi yo'q. Endi nomzod sahifasida "Ishlayapti · N-kun" ostida to'g'ridan-to'g'ri
+  "Xato belgilangan — ishga olinmagan" (`data-undo` -> `nfSheet(it, refresh, true)`).

@@ -2445,7 +2445,8 @@ function stepsHtml(it, { inCx = false } = {}){
     </div>
     ${!hired ? `<button class="st-chg" data-stm="${id}" data-sl="${sl}">${esc(t('st.title'))} ›</button>` : ''}
     <div class="nx">${!hired && next ? `<div class="nx-k">${esc(t('nx.title'))}</div>` : ''}${next}
-      ${!hired ? `<button class="cd-nf nx-nf" data-nf="${id}" data-sl="${sl}">${esc(t('nf.btn'))}</button>` : ''}
+      ${!hired ? `<button class="cd-nf nx-nf" data-nf="${id}" data-sl="${sl}">${esc(t('nf.btn'))}</button>`
+        : `<button class="cd-nf nx-nf" data-undo="${id}" data-sl="${sl}">${esc(t('st.undo'))}</button>`}
     </div>
     ${iv && iv.canAnswer && !hired ? `<div class="iv-ans">
       <button class="sbtn p" data-ivo="${esc(iv.id)}" data-came="1">${esc(t('ivm.came'))}</button>
@@ -2965,6 +2966,11 @@ function wireCards(root, refresh){
     } catch(e){ showMsg(e.message); b.disabled = false; }
   });
 
+  // Ishga olindi xato bosilgan (2026-12-06): nomzod sahifasida to'g'ridan-to'g'ri — 'Aslida nima bo'ldi?' -> /undo-hire
+  root.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => {
+    const it = ITEM_BY[b.dataset.sl + ':' + b.dataset.undo];
+    if (it) nfSheet(it, refresh, true);
+  });
   // Holat menyusi (stSheet)
   root.querySelectorAll('[data-stm]').forEach(b => b.onclick = () => {
     const it = ITEM_BY[b.dataset.sl + ':' + b.dataset.stm];

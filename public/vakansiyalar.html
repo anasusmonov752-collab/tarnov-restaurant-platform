@@ -33,9 +33,18 @@
 .fld.need select, .fld.need input[type=number], .fld.need .rq4.box{ border-color:var(--danger, #D93036) !important; }
 /* Jadval (2026-12-06): maosh bir qatorda; amal tugmalari kerak bo'lsa ikki qatorga o'tadi (maosh 6 qatorga bo'linib ketardi) */
 #list td:nth-child(3){ white-space:nowrap; }
-#list td:last-child{ white-space:normal !important; max-width:430px; }
-#list td:last-child .btn{ margin:3px 0; }
 #list .pill{ white-space:nowrap; }
+/* Qator amallari: 2 asosiy + "⋯" menyusi (2026-12-06) */
+#list td.acts{ white-space:nowrap; text-align:right; position:relative; }
+#list td.acts > .btn{ margin-left:6px; }
+details.more{ display:inline-block; position:relative; margin-left:6px; vertical-align:middle; }
+details.more > summary{ list-style:none; cursor:pointer; min-width:36px; justify-content:center; font-weight:700 !important; letter-spacing:1px; }
+details.more > summary::-webkit-details-marker{ display:none; }
+.more-m{ position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:200px; display:flex; flex-direction:column; gap:2px; padding:6px;
+  border-radius:16px; background:rgba(250,251,253,.92); -webkit-backdrop-filter:blur(30px) saturate(190%); backdrop-filter:blur(30px) saturate(190%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 48px rgba(20,33,61,.22); }
+#list .more-m .btn{ justify-content:flex-start !important; text-align:left; width:100%; background:transparent !important; box-shadow:none !important; border-radius:10px !important; }
+#list .more-m .btn:hover{ background:rgba(118,118,128,.12) !important; }
 </style>  <!-- afzalliklar ro'yxati serverniki bilan bir xil (PERK_KEYS) -->
 <style>
 :root{
@@ -284,20 +293,23 @@ async function load(){
           ${v.listed && v.stale && v.status === 'open' ? '<div><span class="pill p-no" style="margin-top:4px">tasdiqlang</span></div>' : ''}
           ${v.verifiedAt ? '<div><span class="pill p-ok" style="margin-top:4px" title="Nomzod «TalentHub tekshirgan ✓» belgisini ko\'radi">tekshirilgan ✓</span></div>' : ''}
           ${v.topUntil ? `<div><span class="pill p-top" style="margin-top:4px" title="Nomzod ro'yxatida tepada, «TOP» belgisi bilan">TOP · ${esc(new Date(v.topUntil).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' }))} gacha${v.topFree ? ' (bepul)' : ''}</span></div>` : ''}</td>
-        <td style="text-align:right;white-space:nowrap">
-          <button class="btn btn-sm" data-app="${v.id}">Arizalar</button>
-          <button class="btn btn-sm" data-ank="${v.id}">Anketa</button>
+        <td class="acts">
+          <button class="btn btn-sm btn-p" data-app="${v.id}">Arizalar${v.apps ? ' · ' + v.apps : ''}</button>
+          <button class="btn btn-sm" data-ed="${v.id}">Tahrirlash</button>
+          <details class="more"><summary class="btn btn-sm" title="Boshqa amallar" aria-label="Boshqa amallar">⋯</summary><div class="more-m">
+          <button class="btn btn-sm" data-ank="${v.id}">Anketa havolasi</button>
           ${v.channelUrl ? `<a class="btn btn-sm" href="${esc(v.channelUrl)}" target="_blank" rel="noopener" title="${v.alertedN ? v.alertedN + ' ta mos nomzodga xabar ketgan' : ''}">Kanalda ↗</a>`
             : !v.channelPosted && v.status === 'open' && v.listed && !v.isTest ? `<button class="btn btn-sm" data-chp="${v.id}">Kanalga joylash</button>` : ''}
           <button class="btn btn-sm" data-cf="${v.id}">Tasdiqlash</button>
           <button class="btn btn-sm" data-vf="${v.id}" title="Ish beruvchiga qo'ng'iroq qilib o'rin ochiqligini tasdiqlatdingizmi?">${v.verifiedAt ? 'Tekshiruvni olish' : 'Tekshirildi'}</button>
           ${v.status === 'open' && v.listed ? `<button class="btn btn-sm" data-top="${v.id}" title="7 kun nomzod ro'yxatida tepada, «TOP» belgisi bilan">${v.topUntil ? 'TOP\'dan olish' : 'TOP 7 kun'}</button>` : ''}
-          <button class="btn btn-sm" data-ed="${v.id}">Tahrirlash</button>
+          </div></details>
         </td></tr>`;
     }).join('')}</tbody></table>`;
 
   // "Arizalar" — Arizalar sahifasidagi vakansiya ko'rinishi (talablar kartasi, ✓/✗, belgilab bittada yuborish), 2026-12-06
   $('list').querySelectorAll('[data-app]').forEach(b => b.onclick = () => { location.href = '/arizalar.html?v=' + encodeURIComponent(b.dataset.app) + '#list'; });
+  if (!window.__moreClose) window.__moreClose = 1, document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
   $('list').querySelectorAll('[data-ank]').forEach(b => b.onclick = () => {
     const v = ROWS.find(x => x.id === b.dataset.ank);
     showAnketaLink(v.id, v.title);

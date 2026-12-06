@@ -2648,3 +2648,6 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   chap ustun qotgan, eng mos ish birinchi. Vakansiya ko'rinishida (Saralash -> vakansiya yoki `?v=<id>`; Vakansiyalar ->
   "Arizalar" endi shuni ochadi) har qatorda belgilash, "Hamma talabga moslar", "Ish beruvchiga yuborish · N" — tasdiq so'raydi,
   `/applications/bulk` 20 tadan, nomzodga bot xabari (appLife). Qaror qilingan ariza belgilanmaydi.
+- **Vakansiyalar qatori (2026-12-06, Anas: "7 tugma tik turib qator ekranni to'ldiryapti")**: 2 asosiy — "Arizalar · N" (Arizalar
+  vakansiya ko'rinishini ochadi) va "Tahrirlash"; Anketa havolasi, Kanalga joylash, Tasdiqlash, Tekshirildi, TOP — "⋯" menyusida
+  (shisha oyna, tashqarini bosganda yopiladi). Eski "Arizalar" oynasi (faqat ism/telefon bilan Rad etish) endi ochilmaydi.

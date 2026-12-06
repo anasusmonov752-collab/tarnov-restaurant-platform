@@ -2730,6 +2730,7 @@ async function loadChats(quiet){
   try {
     CHATS = await api('/api/cand/chats');
     drawChats();
+    if (OPEN_CHAT) { const oc = CHATS.find(x => !x.pinned && x.clientId === OPEN_CHAT); OPEN_CHAT = null; if (oc) openChat(oc); }
   } catch(e){
     if (!quiet) $('chatList').innerHTML = '<div class="ch-empty">' + esc(e.message) + '</div>';
   }
@@ -2892,8 +2893,10 @@ $('cvIn').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
 // Element tekshiriladi: INIT bo'lmasa tablar yo'qoladi.
 // 2026-12-04: tab /me (nomzod tili) yuklangandan KEYIN ochiladi — ilgari #apps darhol ochilib, kartada Telegram tili
 // ("Отклик · Собеседование · Написать HR") va server matni (o'zbekcha) aralash chiqardi.
+// #chat=<clientId> — suhbat xabaridagi "Ish beruvchiga yozish" (2026-12-06): Xabarlar va shu ish beruvchi chati darhol
+let OPEN_CHAT = (location.hash.match(/^#chat=([\w-]{4,64})$/) || [])[1] || null;
 function hashTab(){
-  if (location.hash === '#chat') { if ($('tM')) pickTab('tM'); }
+  if (location.hash === '#chat' || OPEN_CHAT) { if ($('tM')) pickTab('tM'); }
   // Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
   else if (location.hash === '#apps') { if ($('tA')) pickTab('tA'); }
   else if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) { if ($('tJ')) pickTab('tJ'); }

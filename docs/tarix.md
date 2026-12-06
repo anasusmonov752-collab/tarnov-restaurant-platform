@@ -2794,3 +2794,7 @@ shuning uchun matnda uzun `yandex.uz/maps/?text=...` havola ketardi. Endi: nuqta
 matnda havola yo'q, xabar tugmalari ostida **[🗺 Xaritada ochish]** (`mapRow`/`withMap`, `ivx.kMap`) — barcha suhbat xabarlarida.
 Pin ishlashi uchun Tarnov filiallari Mini App'da kiritilishi kerak: Suhbatga chaqirish -> "+ Filial qo'shish" (GPS yoki
 xarita havolasi). Test: `test/ivplace.test.js`.
+- 2026-12-06: uchinchi variant **[💬 Ish beruvchiga yozish]** (Anas: "savoli bo'lsa yozadi") — barcha suhbat xabarlarida
+  (`askRow` -> `withMap`); web_app `profil.html#chat=<clientId>` — kabinet Xabarlar va shu ish beruvchi chati darhol ochiladi
+  (`OPEN_CHAT`, `loadChats`). Manzil: `APP_URL` yoki cron so'rovidan (`LAST_BASE`). Tuzoq: `ivx.kAsk` kaliti BAND edi
+  ("{c} bilan suhbatga bordingizmi?") — yangi kalit `ivx.kWrite`.

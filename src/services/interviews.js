@@ -128,7 +128,12 @@ const placeLines = (iv, client, lang) => [
 ].filter(Boolean).join('\n');
 // Xarita: nuqta bo'lsa — pin (alohida xabar); bo'lmasa — matnda havola emas, tugma (2026-12-06)
 const mapRow = (iv, lang) => iv && iv.address && !(iv.geo && iv.geo.lat != null) ? [[{ text: T(lang, 'ivx.kMap'), url: mapUrl(iv.address) }]] : [];
-const withMap = (rows, iv, lang) => [...(rows || []), ...mapRow(iv, lang)];
+// Ish beruvchiga yozish (2026-12-06): kabinet chat'i (web_app). Manzil — APP_URL yoki cron so'rovidan eslab qolingan
+let LAST_BASE = '';
+const baseUrl = () => String(process.env.APP_URL || LAST_BASE || '').replace(/\/+$/, '');
+const askRow = (iv, lang) => baseUrl() && iv && iv.clientId
+  ? [[{ text: T(lang, 'ivx.kWrite'), web_app: { url: `${baseUrl()}/profil.html#chat=${encodeURIComponent(iv.clientId)}` } }]] : [];
+const withMap = (rows, iv, lang) => [...(rows || []), ...askRow(iv, lang), ...mapRow(iv, lang)];
 
 const cb = (op, iv, arg) => `iv:${op}:${iv.id}` + (arg != null ? ':' + arg : '');
 const kb = rows => (rows && rows.length ? { reply_markup: { inline_keyboard: rows } } : {});
@@ -529,7 +534,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       await markItem(up, at);
       await send(client.tgChatId, T(Lc, 'ivx.cPicked', { n: nm, w: whenOf(at, Lc) }), kb(cabBtn(Lc, appBase)));
       await adminSay(iv.agencyId, `📅 ${client.name}: ${nm} — suhbat ${whenOf(at, 'uz')}`);
-      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'), keyboard: mapRow(up, Lk) };
+      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'), keyboard: withMap([], up, Lk) };
     }
 
     if (op === 'y') {                                   // boraman
@@ -568,7 +573,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       const first = !iv.onWayAt;
       await Interview.updateOne({ _id: iv._id }, { $set: { onWayAt: iv.onWayAt || now, status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
       if (first) await send(client.tgChatId, T(Lc, 'ivx.cOnWay', { n: nm }));
-      return { ok: true, text: T(Lk, 'ivx.kOnWayOk'), edit: T(Lk, 'ivx.kOnWayOk') + '\n\n' + placeLines(iv, client, Lk), keyboard: mapRow(iv, Lk) };
+      return { ok: true, text: T(Lk, 'ivx.kOnWayOk'), edit: T(Lk, 'ivx.kOnWayOk') + '\n\n' + placeLines(iv, client, Lk), keyboard: withMap([], iv, Lk) };
     }
 
     if (op === 'kg' || op === 'km') {                   // bordim / bormadim
@@ -711,6 +716,7 @@ const daytime = now => { const h = local(now).hh; return h >= 9 && h < 21; };
 
 async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = {}) {
   const base = String(appBase || '').replace(/\/+$/, '');
+  if (base) LAST_BASE = base;
   const out = { offerRemind: 0, expired: 0, nudge: 0, r24: 0, r2: 0, warn: 0, asked: 0, reasked: 0, escalated: 0 };
   const t = now.getTime();
 

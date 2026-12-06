@@ -326,3 +326,16 @@ test('bir kun oldin: tasdiqlagan nomzoddan qayta "Borasizmi?" so\'ralmaydi', asy
   assert.match(m.text, /Kutamiz/);
   assert.ok(!btns(m).some(b => /^iv:y:/.test(b.callback_data)), '✅ Boraman qayta so\'ralmaydi');
 });
+
+test('taklifda uchinchi variant: [💬 Ish beruvchiga yozish] — kabinet chat\'i (web_app)', async () => {
+  process.env.APP_URL = 'https://th.example';
+  try {
+    const at = new Date(MON8.getTime() + 28 * H);
+    await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+    const m = sent.find(x => x.chat === 'k200');
+    const ask = btns(m).find(b => b.web_app);
+    assert.ok(ask, 'ish beruvchiga yozish tugmasi');
+    assert.equal(ask.web_app.url, 'https://th.example/profil.html#chat=cl1');
+    assert.ok(btns(m).some(b => /^iv:y:/.test(b.callback_data)) && btns(m).some(b => /^iv:n:/.test(b.callback_data)));
+  } finally { delete process.env.APP_URL; }
+});

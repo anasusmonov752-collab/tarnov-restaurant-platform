@@ -678,7 +678,8 @@ function openEditor(i){
       const isP = s === 'place';
       body = `<div class="sh-q">${esc(t(isP ? 'ank.w.qPlace' : 'ank.w.qOther'))}</div>
         ${isP ? `<div class="sh-h">${esc(t('ank.w.placeHint'))}</div>` : ''}
-        <input class="in sh-in" id="shIn" maxlength="${isP ? 80 : 60}" value="${esc(isP ? w.place : w.other)}" placeholder="${esc(t(isP ? 'ank.w.placePh' : 'ank.w.otherPh'))}">
+        <input class="in sh-in" id="shIn" maxlength="${isP ? 80 : 60}" value="${esc(isP ? w.place : w.other)}" placeholder="${esc(t(isP ? 'ank.w.placePh' : 'ank.w.otherPh'))}" autocomplete="off">
+        ${isP ? '<div class="sh-sug" id="shSug" role="listbox"></div>' : ''}
         <button class="btn" id="shGo" style="margin-top:14px">${esc(t('ank.w.cont'))}</button>
         ${isP && ed.i >= 0 ? `<button class="lnk sh-del" id="shDel">${esc(t('ank.w.delete'))}</button>` : ''}`;
     } else if (s === 'role') {
@@ -731,7 +732,16 @@ function openEditor(i){
         box.querySelectorAll('[data-pi]').forEach(b => b.onclick = () => pick(res[+b.dataset.pi].p));
         const fr = box.querySelector('[data-free]'); if (fr) fr.onclick = () => next();
       };
-      inp.oninput = () => { go.disabled = !ok(); if (s === 'role') sug(); };
+      // Ish joyi: yozganda tagida bazadagi joylar (GET /places) — bosilsa shu nom, keyingi qadam
+      let pt = 0;
+      const placeSug = () => { clearTimeout(pt); const q = inp.value.trim(); const box = $('shSug'); if (!box) return;
+        if (q.length < 2) { box.innerHTML = ''; return; }
+        pt = setTimeout(async () => { let items = []; try { items = (await api('/places?q=' + encodeURIComponent(q))).items || []; } catch (e) {}
+          if (inp.value.trim() !== q) return;
+          box.innerHTML = items.filter(x => x.toLowerCase() !== q.toLowerCase()).map((x, i) => `<button type="button" class="sg" data-pl="${i}">${esc(x)}</button>`).join('');
+          box.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { w.place = items.filter(x => x.toLowerCase() !== q.toLowerCase())[+b.dataset.pl]; haptic(); ed.step = 'role'; draw(); });
+        }, 220); };
+      inp.oninput = () => { go.disabled = !ok(); if (s === 'role') sug(); if (s === 'place') placeSug(); };
       if (s === 'role') sug();
       const next = () => {
         if (!ok()) return;

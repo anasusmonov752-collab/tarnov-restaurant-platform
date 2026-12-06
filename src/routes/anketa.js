@@ -194,4 +194,44 @@ router.post('/:rid/submit', guard, asyncHandler(async (req, res) => {
     jobs, matches, next });
 }));
 
+// ── Ish joyi nomi takliflari (tajriba qadami) ──
+// Manba: shu agentlik nomzodlari yozgan joylar (kamida 2 marta — tasodifiy/xato yozuv chiqmaydi) va mijozlar nomi.
+// "Ресторан", "Компания" kabi umumiy so'zlar va nom ichidagi muddat ("1 yil") tashlanadi. Agentlik bo'yicha 1 soat keshlanadi.
+const PLACE_GENERIC = new Set(['restoran', 'restaran', 'restaranda', 'restoranda', 'kafe', 'kafeda', 'cafe', 'ресторан', 'кафе', 'компания', 'kompaniya',
+  'firma', 'magazin', 'магазин', 'do\'kon', 'dokon', 'sex', 'sexda', 'ofis', 'office', 'milliy taomlar', 'milliy taom', 'fast food', 'fastfood', 'oshxona', 'yo\'q', 'yoq', 'нет']);
+const placeKey = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`'"«»]/g, '').replace(/\s+/g, ' ').trim();
+const placeClean = s => String(s || '').replace(/\s*\d+([.,]\d+)?\s*(yil|yildan|oy|oydan|год|года|лет|мес\.?|месяц\w*)\b.*$/i, '')
+  .replace(/\s(ishlaganman|ishladim|работал\w*)\b.*$/i, '').replace(/[\s,.;:-]+$/, '').trim();
+const PLACES = new Map();   // agencyId -> { at, list: [{ name, key, n }] }
+async function placeList(agencyId) {
+  const c = PLACES.get(agencyId);
+  if (c && Date.now() - c.at < 36e5) return c.list;
+  const Candidate = require('../models/Candidate');
+  const [rows, clients] = await Promise.all([
+    Candidate.aggregate([{ $match: { restaurantId: agencyId, 'workHistory.0': { $exists: true } } }, { $unwind: '$workHistory' },
+      { $group: { _id: '$workHistory.company', n: { $sum: 1 } } }]),
+    Client.find({ agencyId, isTest: { $ne: true } }, 'name').lean()
+  ]);
+  const by = new Map();
+  const add = (raw, n, force) => {
+    const name = placeClean(raw); const key = placeKey(name);
+    if (key.length < 3 || key.length > 40 || PLACE_GENERIC.has(key) || /^\d+$/.test(key)) return;
+    const cur = by.get(key) || { name, key, n: 0, force: false };
+    cur.n += n; cur.force = cur.force || force; by.set(key, cur);
+  };
+  rows.forEach(r => add(r._id, r.n, false));
+  clients.forEach(k => add(k.name, 1, true));
+  const list = [...by.values()].filter(x => x.force || x.n >= 2).sort((a, b) => b.n - a.n);
+  PLACES.set(agencyId, { at: Date.now(), list });
+  return list;
+}
+router.get('/:rid/places', guard, asyncHandler(async (req, res) => {
+  const q = placeKey(req.query.q).slice(0, 40);
+  if (q.length < 2) return res.json({ items: [] });
+  const list = await placeList(req.resp.agencyId);
+  const items = list.filter(x => x.key.startsWith(q) || x.key.split(' ').some(w => w.startsWith(q))).slice(0, 6).map(x => x.name);
+  res.json({ items });
+}));
+
 module.exports = router;
+module.exports._placeClean = placeClean;   // test uchun

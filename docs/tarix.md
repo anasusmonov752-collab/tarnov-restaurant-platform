@@ -2712,3 +2712,17 @@ Bo'lim yozuvlari katta harf emas (iOS). Faqat kunduzgi rejim (`:root:not([data-t
   tushib, oq matn ko'rinmay qolgandi — unga to'q shisha alohida qaytarildi. Chat qatorlari (`.ch-row`) o'z oq foni bilan
   ro'yxat shishasini yopardi — shaffof qilindi.
 - Lug'at `?v=39` (miniapp, profil, anketa). Lokal skrinshotlarda tekshirildi; Telegramda HALI SINALMAGAN.
+
+## Kabinet v2: ish kartalari, vakansiya sahifasi, Arizalarim; panel shishasi (2026-12-06)
+
+Anas (jonli skrinshotlar): vakansiya sahifasida oq yozuv oq shisha ustida ko'rinmasdi (139f3a6 dagi umumiy `.vp-hero` shisha
+qoidasi to'q "story" kartani oqartirgan — oq matnli to'q kartalarni umumiy shisha selektoriga qo'shmaslik kerak); Ish o'rinlarida qora
+TOP kartalar oq kartalar bilan aralash ("2010 uslubi"); sarlavha aylantirganda kartalar ustiga tushardi; Arizalarim tushunarsiz.
+- **Ish kartasi** (`JOB_CARD`, `.jc2.v2`): hamma karta yorug' shisha; TOP — oltin halqa + oltin plitka (qora emas); TOP/Yangi/Ariza
+  berilgan belgilari sarlavha ustida bitta qatorda; "nega mos" va grafik — chiplar (jami 3 tadan oshmaydi); ikonka — rangli plitka.
+- **Vakansiya sahifasi boshi** (`.vph-top`): plitka + nom + ish beruvchi, maosh alohida yashil panelda. Tungi rejimda eski to'q karta.
+- **Arizalarim**: plitka, ish beruvchi kulrang (havola emas), bosqichlar — nuqtali qadamlar (`.apg2`: o'tgan ✓, hozirgi halqa).
+- Sarlavha `.lt` zichroq shisha (.82). 
+- **Panel** (593e86c): AI saralash, Videotanishuvlar, Suhbatlar, Nomzod tanlash — oq sarlavha/tab/ustunlar shishaga; `.th-section`
+  va boshqa bo'lim nomlari katta harf emas; th-app.css `?v=3`.
+Lokal (telefon o'lchami) va jonli panelda CSS qo'shib tekshirildi; Telegramda HALI SINALMAGAN.

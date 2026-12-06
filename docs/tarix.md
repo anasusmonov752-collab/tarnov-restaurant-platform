@@ -2798,3 +2798,15 @@ xarita havolasi). Test: `test/ivplace.test.js`.
   (`askRow` -> `withMap`); web_app `profil.html#chat=<clientId>` — kabinet Xabarlar va shu ish beruvchi chati darhol ochiladi
   (`OPEN_CHAT`, `loadChats`). Manzil: `APP_URL` yoki cron so'rovidan (`LAST_BASE`). Tuzoq: `ivx.kAsk` kaliti BAND edi
   ("{c} bilan suhbatga bordingizmi?") — yangi kalit `ivx.kWrite`.
+
+## Rad xabari — xafa qilmaydi, mos ishlarni ko'rsatadi (2026-12-06)
+
+Anas: "otkaz bosganlar xafa bo'lmasligi uchun — boshqa ishlarga ariza topshir, o'zingga mossiga; kreativ motivatsiya".
+Oldin: "bu safar o'tmadi… boshqa ishlarni ham ko'ring" — umumiy, qaysi ish mosligi yo'q.
+`appLife.rejectTail` — barcha rad xabarlari oxirida (`notify` closed/vacClosed, `notifyClientReject`, `notifyRejected`,
+AI saralash `notifyDecisions` rad bo'lsa): (1) bitta qo'llab-quvvatlovchi gap `rj.mot1..3` (nomzod id bo'yicha bittasi;
+to'qima raqam va va'da yo'q), (2) bazadan 3 tagacha MOS ish (`matchScore.forCandidate` — kabinet "Sizga mos" bilan yagona
+qoida; ariza bergan ishlari va rad etilgani chiqmaydi), "Lavozim, joy — maosh" (`vacancy.salaryText`), (3) tugma
+"💼 Sizga mos ishlar (N)". Ro'yxat bo'lsa asosiy xabardan umumiy "Profilingiz bazada qoladi…" paragrafi tushiriladi
+(`headOnly`) — xabar qisqa. Mos ish yo'q — avvalgi matn va "Ish o'rinlari" (o'rin yopildi — "hozir N ta ochiq ish").
+Test: `test/rejtail.test.js`. Lokal ko'rinish: `.preview/rejmsg/run.js`.

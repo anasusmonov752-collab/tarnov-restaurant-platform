@@ -91,16 +91,61 @@ async function notify(cand, kind, { vacancy = null, vacTitle = '', appBase = '',
     const key = kind === 'proposed' ? 'al.nProposed' : kind === 'vacClosed' ? 'al.nVacClosed' : 'al.nClosed';
     let text = I18N.t(lang, key, { v: title });
     // Hozir nechta ochiq ish bor — bazadan; nol bo'lsa umuman aytilmaydi (to'qima raqam yo'q)
-    if (kind === 'vacClosed' && openJobs > 0) text += '\n\n' + I18N.t(lang, 'al.nOpenJobs', { n: openJobs });
-    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+    let opts = appBase ? { reply_markup: { inline_keyboard: [[
       { text: I18N.t(lang, kind === 'proposed' ? 'al.bApps' : 'al.bJobs'), web_app: { url: `${appBase}/profil.html#${kind === 'proposed' ? 'apps' : 'jobs'}` } }
     ]] } } : {};
+    // Rad / o'rin yopildi — qo'llab-quvvatlash va bazadan mos ishlar (rejectTail)
+    if (kind !== 'proposed') {
+      const tl = await rejectTail(cand, lang, appBase, vacancy ? [vacancy.id] : []);
+      // Mos ish topilmadi — umumiy ochiq ishlar soni (bazadan; nol bo'lsa aytilmaydi)
+      if (!tl.matched && kind === 'vacClosed' && openJobs > 0) text += '\n\n' + I18N.t(lang, 'al.nOpenJobs', { n: openJobs });
+      text = headOnly(text, tl) + tl.text; if (tl.kb.length) opts = { reply_markup: { inline_keyboard: tl.kb } };
+    }
     await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
     return true;
   } catch (e) {
     console.error('[APP] nomzodga holat xabari ketmadi:', e.message);
     return false;
   }
+}
+
+
+// ── Rad xabari oxiri (2026-12-06): qo'llab-quvvatlash + bazadan mos ishlar + bitta tugma ──
+// Matn nomzod uchun (docs/auditoriya.md): agentlik tili yo'q, raqamlar BAZADAN, va'da yo'q. Yiqilsa — bo'sh (asosiy xabar ketadi).
+const MOT_N = 3;
+const headOnly = (text, tl) => tl && tl.matched ? String(text).split('\n\n')[0] : text;
+async function rejectTail(cand, lang, appBase, excludeVacIds = []) {
+  const out = { text: '', matched: false, kb: appBase ? [[{ text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] : [] };
+  try {
+    // Har nomzodga o'z gapi (id bo'yicha) — bir odam har safar boshqasini emas, hamma bir xilini ham emas
+    const h = [...String(cand.id || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const parts = [I18N.t(lang, 'rj.mot' + (1 + (h % MOT_N)))];
+    const agencyId = cand.restaurantId;
+    if (agencyId) {
+      const Candidate = require('../models/Candidate'), Vacancy = require('../models/Vacancy'), Application = require('../models/Application');
+      const full = await Candidate.findOne({ restaurantId: agencyId, id: cand.id }).lean() || cand;
+      const fresh = new Date(Date.now() - require('./vacancy').STALE_DAYS * 864e5);
+      const [vacs, applied] = await Promise.all([
+        Vacancy.find({ agencyId, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh }, isTest: { $ne: true } }).limit(300).lean(),
+        Application.find({ agencyId, candidateId: cand.id }, 'vacancyId').lean()
+      ]);
+      const skip = new Set([...excludeVacIds, ...applied.map(a => a.vacancyId)].filter(Boolean));
+      const ms = require('./matchScore'), vac = require('./vacancy');
+      const fit = vacs.filter(v => !skip.has(v.id)).map(v => ({ v, m: ms.forCandidate(full, v) })).filter(x => x.m.match)
+        .sort((a, b) => b.m.score - a.m.score);
+      if (fit.length) {
+        const placeOf = v => String(v.location || '').split(/\s*[,;·]\s*/).filter(Boolean).length > 1 ? '' : String(v.location || '').trim();
+        parts.push(I18N.t(lang, 'rj.mHead', { n: fit.length }) + '\n' + fit.slice(0, 3).map(({ v }) => {
+          const sal = vac.salaryText(v, lang), pl = placeOf(v);
+          return '• ' + vac.titleFor(v, lang) + (pl ? ', ' + pl : '') + (sal ? ' — ' + sal : '');
+        }).join('\n'));
+        out.matched = true;
+        if (appBase) out.kb = [[{ text: I18N.t(lang, 'rj.bMatch', { n: fit.length }), web_app: { url: `${appBase}/profil.html#jobs` } }]];
+      }
+    }
+    out.text = '\n\n' + parts.join('\n\n');
+  } catch (e) { console.error('[APP] rad oxiri:', e.message); }
+  return out;
 }
 
 // ── Mijoz arizani SABAB bilan rad etdi (2026-12-03, Anas: "rad etishda sabab tanlansin, nomzodga muloyimlik bilan
@@ -114,9 +159,9 @@ async function notifyClientReject(cand, { vacancy = null, client = null, why = '
     const lang = I18N.resolve(cand.lang, cand.tgLang);
     const title = vacancy && vacancy.title ? require('./vacancy').titleFor(vacancy, lang) : '';
     const who = client && client.showName && client.name ? `«${client.name}»` : I18N.t(lang, 'rj.emp');
-    const text = I18N.t(lang, 'rj.msg', { who, v: title, w: I18N.t(lang, 'rj.w.' + (RJ_KEYS.includes(why) ? why : 'other')) });
-    const opts = appBase ? { reply_markup: { inline_keyboard: [[
-      { text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] } } : {};
+    const tl = await rejectTail(cand, lang, appBase, vacancy ? [vacancy.id] : []);
+    const text = headOnly(I18N.t(lang, 'rj.msg', { who, v: title, w: I18N.t(lang, 'rj.w.' + (RJ_KEYS.includes(why) ? why : 'other')) }), tl) + tl.text;
+    const opts = tl.kb.length ? { reply_markup: { inline_keyboard: tl.kb } } : {};
     await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
     return true;
   } catch (e) {
@@ -244,9 +289,10 @@ async function notifyRejected(cand, vacs, why, { appBase = '' } = {}) {
     const key = WHY_KEY[why] || WHY_KEY.unfit;
     // Ko'plik shakli faqat kerak joyda ("arizalaringizni"); yo'q bo'lsa birlik matni
     const keyN = key + 'N';
-    const text = I18N.t(lang, vacs.length > 1 && I18N.t(lang, keyN) !== keyN ? keyN : key, { v });
-    const opts = appBase ? { reply_markup: { inline_keyboard: [[
-      { text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] } } : {};
+    // "Bormayman" degan (declined) — o'zi voz kechgan, mos ishlar ro'yxati baribir foydali
+    const tl = await rejectTail(cand, lang, appBase, vacs.map(x => x.id));
+    const text = headOnly(I18N.t(lang, vacs.length > 1 && I18N.t(lang, keyN) !== keyN ? keyN : key, { v }), tl) + tl.text;
+    const opts = tl.kb.length ? { reply_markup: { inline_keyboard: tl.kb } } : {};
     await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
     return true;
   } catch (e) {
@@ -288,9 +334,14 @@ async function notifyDecisions(cand, items, { appBase = '' } = {}) {
   try {
     if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState) || !items.length) return false;
     const lang = I18N.resolve(cand.lang, cand.tgLang);
-    const opts = appBase ? { reply_markup: { inline_keyboard: [[
+    let opts = appBase ? { reply_markup: { inline_keyboard: [[
       { text: I18N.t(lang, 'al.bJobs'), web_app: { url: `${appBase}/profil.html#jobs` } }]] } } : {};
-    await tg.sendMessage(tg.platformToken(), cand.tgChatId, decisionsText(items, lang), opts);
+    let text = decisionsText(items, lang);
+    if (items.some(d => d.kind === 'reject')) {
+      const tl = await rejectTail(cand, lang, appBase, items.map(d => d.v && d.v.id));
+      text += tl.text; if (tl.kb.length) opts = { reply_markup: { inline_keyboard: tl.kb } };
+    }
+    await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);
     return true;
   } catch (e) {
     console.error('[APP] saralash xabari ketmadi:', e.message);
@@ -315,4 +366,4 @@ async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, notifyRejected, notifyClientReject, notifyMoved, RJ_KEYS, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+module.exports = { stepsFor, notify, notifyRejected, rejectTail, notifyClientReject, notifyMoved, RJ_KEYS, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

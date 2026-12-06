@@ -2642,3 +2642,9 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   (backdrop ildizi) — jadvaldan olingan; sticky `top` ichki chekinishdan hisoblanadi (top:-24px = panel ostida 80px).
   TEZLIK (o'lchandi, 456 qator): yopishqoq sarlavha/kun katakchalarida blur — 37 kadr/s, faqat yuqori panelda — 56. Blur faqat
   bitta katta elementda (yuqori panel); jadval sarlavhalari deyarli to'liq rangli.
+- **Yuborish tugmasi va vakansiya bo'yicha tanlash (2026-12-06, Anas: "mos keldi — mijozga qanday o'tkazaman? knopka yo'q";
+  "jadval pastga uzun"; "vakansiya ichida arizalar")**: qo'ng'iroq rejimida ish belgilansa jadval ostida "N ta tanlandi —
+  Ish beruvchiga yuborish" (pultdagi blok ham "Gaplashdik"ni kutmasdan chiqadi). Solishtirish ustunlari 212px, yonga suriladi,
+  chap ustun qotgan, eng mos ish birinchi. Vakansiya ko'rinishida (Saralash -> vakansiya yoki `?v=<id>`; Vakansiyalar ->
+  "Arizalar" endi shuni ochadi) har qatorda belgilash, "Hamma talabga moslar", "Ish beruvchiga yuborish · N" — tasdiq so'raydi,
+  `/applications/bulk` 20 tadan, nomzodga bot xabari (appLife). Qaror qilingan ariza belgilanmaydi.

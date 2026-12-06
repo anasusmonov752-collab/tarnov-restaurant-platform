@@ -390,6 +390,28 @@ td b, .nm b{ font-weight:600; }
 /* Jadvalning o'zida blur yo'q — aks holda ichidagi yopishqoq sarlavha ostidagi qatorlarni xiralashtira olmaydi (backdrop ildizi) */
 #list table:not(.cmp){ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.58)); }
 #list tr.grp td{ background:rgba(244,247,252,.94); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+
+/* Yuborish paneli va keng solishtirish ustunlari, vakansiya ko'rinishida belgilash (2026-12-06) */
+.sendbar{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px 14px 20px; border-top:.5px solid var(--line); font-size:14px; color:var(--mute); }
+.sendbar.on{ background:rgba(10,108,255,.07); color:var(--ink); }
+.sendbar b{ font-weight:650; }
+.sb-go, .vb-go{ border:0; border-radius:12px; padding:10px 16px; font:inherit; font-size:14px; font-weight:650; color:#fff; white-space:nowrap; cursor:pointer;
+  background:linear-gradient(180deg,#3FA0FF,#0A6CFF); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(10,108,255,.3); }
+.sb-go:disabled, .vb-go:disabled{ opacity:.42; cursor:default; box-shadow:none; }
+table.cmp{ table-layout:auto; width:auto; min-width:100%; }
+table.cmp th.jh, table.cmp td{ min-width:212px; width:212px; }
+table.cmp th.rl{ position:sticky; left:0; z-index:2; min-width:96px; width:96px; background:rgba(248,250,252,.97); }
+table.cmp th.jh b{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+table.cmp th.jh small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+table.cmp th.jh .kind{ display:block; margin:3px 0 0; font-size:12px; font-weight:600; }
+.cmpw{ scroll-snap-type:x proximity; } table.cmp th.jh{ scroll-snap-align:start; scroll-margin-left:96px; }
+.vbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; padding:10px 10px 10px 18px; border-radius:20px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
+.vbar > span{ flex:1; min-width:200px; font-size:14px; color:var(--ink2); } .vbar > span b{ color:var(--ink); font-weight:650; }
+.vbar .lnk{ border:0; background:rgba(118,118,128,.12); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
+table.vt th.pk, table.vt td.pk{ width:46px; padding-right:0; cursor:pointer; }
+table.vt tr.vsel td{ background:rgba(10,108,255,.06); }
+.cb.on{ background:var(--acc); border-color:var(--acc); }
+.cb.on:after{ content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
 </style>
 </head>
 <body>
@@ -434,7 +456,18 @@ const FT = {
   fit:    { l: 'Moslik 70+', f: p => ((p.best && p.best.score) || 0) >= 70 },
   anketa: { l: 'Arizasiz anketa', f: p => !p.apps.length }
 };
-let F = new Set(), FVAC = '', VACS = {};
+let F = new Set(), FVAC = '', VACS = {}, VSEL = new Set();
+// Vakansiya ko'rinishida tanlanganlarni ish beruvchiga yuborish — /applications/bulk (20 tadan); nomzodga bot xabari (appLife)
+async function vacSend(){
+  const ids = [...VSEL], v = VACS[FVAC] || {};
+  if (!ids.length) return;
+  if (!confirm(`${ids.length} ta nomzod «${v.title || ''}» — ${v.client || 'ish beruvchi'}ga yuboriladi. Har bir nomzodga botda xabar boradi. Yuborilsinmi?`)) return;
+  try {
+    for (let i = 0; i < ids.length; i += 20) await api('/api/vacancies/applications/bulk', { method: 'POST', body: JSON.stringify({ action: 'shortlist', appIds: ids.slice(i, i + 20) }) });
+    toastMsg(`${ids.length} ta nomzod ish beruvchiga yuborildi`);
+    VSEL = new Set(); await load(); window.thShell && thShell.refreshCounts && thShell.refreshCounts();
+  } catch (e) { toastMsg(e.message); }
+}
 // Har talab: l — talab, ok — true/false/null (ma'lum emas), have — nomzodda nima. Yosh va til — restoran vakansiyada yozgan
 // talab (agentlik ichki tekshiruvi; mijozga ko'rinadigan moslik balliga kirmaydi — services/matchScore)
 const LNG = s => { const t = String(s || '').toLowerCase(); return /^(ru|rus|рус)/.test(t) ? 'ru' : /^(en|ing|анг)/.test(t) ? 'en' : /^(uz|o.?z|узб)/.test(t) ? 'uz' : /^(kk|qoz|каз)/.test(t) ? 'kk' : t; };
@@ -470,10 +503,21 @@ function vacCard(v, list){
 // Vakansiya jadvali: har talab — alohida ustun
 function vacTable(v, list, grp){
   const heads = reqs({}, v, { scoreWhy: [v.salaryFrom || v.salaryTo ? '• Maosh' : '', '• Yo\'l'].filter(Boolean) }).map(x => x.l);
-  return `<table class="vt"><thead><tr><th>Nomzod</th>${heads.map(h => `<th>${esc(h)}</th>`).join('')}<th class="r">Mos</th><th>Ariza sanasi</th></tr></thead><tbody>
+  // Belgilash: faqat qaror qilinmagan ariza (yuborilgan/rad etilgani qayta yuborilmaydi)
+  const openA = p => { const a = p.apps.find(x => x.vacancyId === v.id); return a && isOpenApp(a) ? a : null; };
+  const pickable = list.map(openA).filter(Boolean);
+  const fullOk = list.filter(p => { const a = openA(p); const r = a ? reqs(p.c, v, a) : []; return r.length && r.every(x => x.ok === true); }).map(openA);
+  VSEL = new Set([...VSEL].filter(id => pickable.some(a => a.id === id)));
+  const allOn = pickable.length && pickable.every(a => VSEL.has(a.id));
+  return `<div class="vbar"><span>${VSEL.size ? `<b>${VSEL.size} ta tanlandi</b> — «${esc(v.title)}», ${esc(v.client || 'ish beruvchi')}` : 'Nomzodlarni belgilang va bittada ish beruvchiga yuboring'}</span>
+    ${fullOk.length ? `<button class="lnk" data-vfull="1">Hamma talabga moslar · ${fullOk.length}</button>` : ''}${VSEL.size ? '<button class="lnk" data-vclr="1">Tozalash</button>' : ''}
+    <button class="vb-go" data-vsend="1" ${VSEL.size ? '' : 'disabled'}>Ish beruvchiga yuborish${VSEL.size ? ' · ' + VSEL.size : ''}</button></div>
+  <table class="vt"><thead><tr><th class="pk">${pickable.length ? `<span class="cb ${allOn ? 'on' : ''}" data-vall="1" title="Hammasini belgilash"></span>` : ''}</th><th>Nomzod</th>${heads.map(h => `<th>${esc(h)}</th>`).join('')}<th class="r">Mos</th><th>Ariza sanasi</th></tr></thead><tbody>
     ${list.map(p => { const c = p.c, a = p.apps.find(x => x.vacancyId === v.id), rs = reqs(c, v, a), q = p.q || {};
       const by = Object.fromEntries(rs.map(x => [x.l, x])), m = okN(rs);
-      return `${grp(p, heads.length + 3)}<tr data-p="${esc(p.id)}">
+      const oa = openA(p);
+      return `${grp(p, heads.length + 4)}<tr data-p="${esc(p.id)}" class="${oa && VSEL.has(oa.id) ? 'vsel' : ''}">
+        <td class="pk" data-label="" ${oa ? `data-vp="${esc(oa.id)}"` : ''}>${oa ? `<span class="cb ${VSEL.has(oa.id) ? 'on' : ''}"></span>` : ''}</td>
         <td data-label=""><div class="nm">${ringAv(c, a && a.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc(a ? a.stageLabel : '')}</small></div></div></td>
         ${heads.map(h => { const x = by[h]; return `<td class="rc">${x ? `<span class="ck ${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}">${x.ok === true ? '✓' : x.ok === false ? '✗' : '?'}</span><small>${esc(x.have)}</small>` : '<span class="sub">—</span>'}</td>`; }).join('')}
         <td class="r"><b class="${rs.length && m === rs.length ? 'all' : ''}">${rs.length ? m + '/' + rs.length : '—'}</b></td>
@@ -640,8 +684,15 @@ function drawList(){
   $('srt').onchange = e => { SORT = e.target.value; drawList(); };
   L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f; F.has(k) ? F.delete(k) : F.add(k); drawList(); });
   L.querySelectorAll('[data-fclr]').forEach(b => b.onclick = () => { F = new Set(); FVAC = ''; drawList(); });
-  $('fvac').onchange = e => { FVAC = e.target.value; drawList(); };
+  $('fvac').onchange = e => { FVAC = e.target.value; VSEL = new Set(); drawList(); };
   L.querySelectorAll('tbody tr[data-p]').forEach(tr => tr.onclick = () => { openPerson(tr.dataset.p); });
+  // Vakansiya ko'rinishi: belgilash (qatorni bosish — nomzodni ochadi, katakchani bosish — belgilaydi)
+  L.querySelectorAll('td.pk').forEach(td => td.onclick = e => { e.stopPropagation(); const k = td.dataset.vp; if (!k) return; VSEL.has(k) ? VSEL.delete(k) : VSEL.add(k); drawList(); });
+  L.querySelectorAll('[data-vall]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = VACS[FVAC]; const ids = rows().list.map(p => p.apps.find(x => x.vacancyId === FVAC)).filter(a => a && isOpenApp(a)).map(a => a.id);
+    const all = ids.every(id => VSEL.has(id)); VSEL = all ? new Set() : new Set(ids); drawList(); });
+  L.querySelectorAll('[data-vfull]').forEach(b => b.onclick = () => { const v = VACS[FVAC]; VSEL = new Set(rows().list.map(p => { const a = p.apps.find(x => x.vacancyId === FVAC); const r = a && isOpenApp(a) ? reqs(p.c, v, a) : []; return r.length && r.every(x => x.ok === true) ? a.id : null; }).filter(Boolean)); drawList(); });
+  L.querySelectorAll('[data-vclr]').forEach(b => b.onclick = () => { VSEL = new Set(); drawList(); });
+  L.querySelectorAll('[data-vsend]').forEach(b => b.onclick = vacSend);
 }
 
 // ── Qo'ng'iroq rejimi ──
@@ -654,14 +705,16 @@ function openPerson(id){
 const GENDER = { female: 'Ayol', male: 'Erkak' };
 const START = { now: 'Darhol', w1: '1 hafta ichida', w2: '2 hafta ichida', m1: '1 oydan keyin' };
 // Ishlar — yonma-yon: har ish bitta ustun. Sarlavhani bosish — belgilash (o'ngdagi "Ish beruvchiga yuborish" o'sha)
-function cmpBox(c, apps){
+function cmpBox(c, apps0){
+  const apps = apps0.slice().sort((x, y) => ((y.score == null ? -1 : y.score) - (x.score == null ? -1 : x.score)));   // eng mos — birinchi ustun
   const V = a => VACS[a.vacancyId] || {};
   const col = a => SEL.has(a.id) ? 'sel' : '';
   const row = (label, fn) => `<tr><th class="rl">${label}</th>${apps.map(a => `<td class="${col(a)}">${fn(a, V(a))}</td>`).join('')}</tr>`;
   const tick = (a, k) => { const w = (a.scoreWhy || []).find(x => x.includes(k)); return !w ? '' : w[0] === '✓' ? ' <em class="y">✓</em>' : w[0] === '✗' ? ' <em class="n">✗</em>' : ''; };
-  return `<div class="box"><h3>Ishlar<small>${apps.length} ta — solishtiring, moslarini belgilang; o'ngda bitta tugma bilan yuboriladi</small></h3>
+  const picked = apps.filter(a => SEL.has(a.id));
+  return `<div class="box"><h3>Ishlar<small>${apps.length} ta — solishtiring, mosini belgilang va ish beruvchiga yuboring</small></h3>
     <div class="cmpw"><table class="cmp"><thead><tr><th class="rl"></th>${apps.map(a => `<th class="jh ${col(a)}" data-a="${esc(a.id)}">
-      <span class="cb"></span><b>${esc(a.vacancy.title)}</b><small>${esc(a.client.name || '—')} · <span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial'}</span></small></th>`).join('')}</tr></thead><tbody>
+      <span class="cb"></span><b title="${esc(a.vacancy.title)}">${esc(a.vacancy.title)}</b><small title="${esc(a.client.name || '')}">${esc(a.client.name || '—')}</small><span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial mijoz'}</span></th>`).join('')}</tr></thead><tbody>
       ${row('Maosh', (a, v) => (salTx(v) ? esc(salTx(v)) : '<span class="q">—</span>') + tick(a, 'Maosh'))}
       ${row('Ish vaqti', (a, v) => v.schedule ? esc(v.schedule) : '<span class="q">yozilmagan</span>')}
       ${row('Smena', (a, v) => (v.shift ? esc(v.shift === 'ikkalasi' ? 'Farqi yo\'q' : (SHIFT[v.shift] || v.shift)) : '<span class="q">—</span>') + tick(a, 'Smena'))}
@@ -670,7 +723,10 @@ function cmpBox(c, apps){
         return rs.length || tx.length ? `<div class="jq">${rs.map(chk).join('')}${tx.map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>` : '<span class="q">yozilmagan</span>'; })}
       ${row('Moslik', a => `<b class="msc ${a.score != null && a.score < 60 ? 'lo' : ''}">${a.score != null ? a.score : '—'}</b>`)}
       ${row('Ariza', a => esc(whenTx(a.createdAt)) + (a.message ? `<div class="jw">«${esc(a.message)}»</div>` : ''))}
-    </tbody></table></div></div>`;
+    </tbody></table></div>
+    <div class="sendbar ${picked.length ? 'on' : ''}">${picked.length
+      ? `<span><b>${picked.length} ta tanlandi</b> — ${esc(picked.map(a => a.client.name || a.vacancy.title).join(', '))}</span><button class="sb-go" data-send2="1" ${BUSY ? 'disabled' : ''}>Ish beruvchiga yuborish</button>`
+      : '<span>Mos ishning sarlavhasini bosib belgilang — shu yerda «Ish beruvchiga yuborish» tugmasi chiqadi</span>'}</div></div>`;
 }
 function drawFocus(){
   if (!ORDER.length || !CUR) { ORDER = rows().list.map(p => p.id); if (!CUR) CUR = ORDER[0] || ''; }
@@ -720,6 +776,7 @@ function drawFocus(){
   const tl = (TABS.find(t => t[0] === TAB) || [])[1] || '';
   $('pos').innerHTML = (i >= 0 ? `<b>${i + 1}</b> / ${ORDER.length}` : `${ORDER.length} ta`) + ` <span style="opacity:.75">${esc(tl.toLowerCase())}</span>`;
   $('dos').querySelectorAll('[data-a]').forEach(el => el.onclick = () => { const k = el.dataset.a; SEL.has(k) ? SEL.delete(k) : SEL.add(k); drawFocus(); });
+  $('dos').querySelectorAll('[data-send2]').forEach(b => b.onclick = () => sendSel(p));
 }
 
 function msgText(apps, why){
@@ -743,7 +800,7 @@ function drawConsole(p){
   const tgUrl = c.tgUsername ? 'https://t.me/' + String(c.tgUsername).replace(/^@/, '') : (tgd.length >= 11 ? 'https://t.me/+' + tgd : '');
   const queued = p.bucket === 'due' || p.bucket === 'later';
   const tries = (q.cand && q.cand.callTries) || c.callTries || 0;
-  const talkedView = RES === 'talked' || (!queued && p.open.length);
+  const talkedView = RES === 'talked' || (!queued && p.open.length) || SEL.size > 0;   // belgilansa — yuborish darhol ko'rinadi
   const rest = p.open.filter(a => !SEL.has(a.id));
   let waitLine = '';
   if (queued) waitLine = q.callMe ? '<b>Gaplashishga tayyorligini aytdi</b>' : q.late ? `<b>${waitTx(q.waitingMs)}dan beri kutmoqda</b>` : (isToday(p.q && p.q.since) ? 'Bugun kelgan' : 'Kecha kelgan');
@@ -879,6 +936,9 @@ document.addEventListener('keydown', e => {
   const p = want && P.find(x => x.id === want);
   if (p) { TAB = p.bucket; openPerson(p.id); }
   else { MODE = location.hash === '#list' ? 'list' : 'focus'; ORDER = rows().list.map(x => x.id); CUR = ORDER[0] || ''; draw(); }
+  const wv = new URLSearchParams(location.search).get('v');
+  if (wv && VACS[wv]) { FVAC = wv; MODE = 'list';
+    TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.vacancyId === wv))) || TAB; draw(); }
 })();
 </script>
 </body>

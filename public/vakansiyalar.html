@@ -296,7 +296,8 @@ async function load(){
         </td></tr>`;
     }).join('')}</tbody></table>`;
 
-  $('list').querySelectorAll('[data-app]').forEach(b => b.onclick = () => showApps(b.dataset.app));
+  // "Arizalar" — Arizalar sahifasidagi vakansiya ko'rinishi (talablar kartasi, ✓/✗, belgilab bittada yuborish), 2026-12-06
+  $('list').querySelectorAll('[data-app]').forEach(b => b.onclick = () => { location.href = '/arizalar.html?v=' + encodeURIComponent(b.dataset.app) + '#list'; });
   $('list').querySelectorAll('[data-ank]').forEach(b => b.onclick = () => {
     const v = ROWS.find(x => x.id === b.dataset.ank);
     showAnketaLink(v.id, v.title);

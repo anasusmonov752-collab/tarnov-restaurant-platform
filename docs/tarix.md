@@ -2687,3 +2687,9 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   ustunlar; "Arizalar · N" -> `arizalar.html?cl=<id>` (yangi mijoz filtri, ✕ bilan olib tashlanadi); Tahrirlash/Havola/Kredit — "⋯".
 - **Telegram sahifalarida th-i18n ?v=38** (miniapp, profil, anketa): lug'at bugun ko'p o'zgardi — Mini App eski "Ochish · 1 ta nomzod"
   ni ko'rsatmasin. Mini App fonda ochiq qolsa ham eski sahifa turadi — to'liq yopib qayta ochish kerak.
+- **Mijozlar jonli (803e8fa)**: Mijozlar 1 · Potensial 26 · Sinov 4 · Arxiv 54; "Potensial ish beruvchilarda 650 ta nomzod javob kutyapti".
+- **Mijoz Mini App — "Toshkent shishasi" (2026-12-06, Anas: "nomzod sahifasi hali eski; boshqa bo'limlar ham yangicha, qulaylik
+  yo'qolmasin")**: kunduzgi rejimda koshin nuri fon (body va .vp), kartalar shaffof oq + yorug' qirra (ro'yxatda blur yo'q),
+  sarlavha shisha. Nomzod sahifasi boshi — katta rasm o'rniga profil kartasi: rasm moslik halqasi ichida (`.cxp-ring`/`.cxp-img`;
+  `.cx-av` band — rezyume oynasida), yonida lavozim va kontekst; "Qanchalik mos"dagi takror halqa olib tashlandi. Bo'lim
+  sarlavhalari katta harf emas. Tugmalar va mantiq o'zgarmagan; tungi rejimga tegilmagan.

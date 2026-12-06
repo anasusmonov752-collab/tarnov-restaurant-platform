@@ -1783,6 +1783,43 @@ textarea.vfi{line-height:1.45;min-height:64px}
     -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
 }
 .cx-ring b{ font-size:14.5px !important; letter-spacing:-.4px; }   /* "100%" halqadan chiqmasin (2026-12-06) */
+
+/* ══ TOSHKENT SHISHASI — Mini App (2026-12-06). Faqat kunduzgi rejim; mantiq o'zgarmagan ══ */
+:root:not([data-theme="dark"]){
+  --aurora: radial-gradient(60% 34% at 0% 0%, rgba(10,108,255,.16), transparent 70%), radial-gradient(55% 30% at 100% 6%, rgba(18,168,163,.15), transparent 70%),
+            radial-gradient(60% 34% at 100% 100%, rgba(240,160,32,.12), transparent 70%), radial-gradient(50% 28% at 0% 92%, rgba(124,92,255,.10), transparent 70%);
+  --gcard: rgba(255,255,255,.7); --gedge: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.6); --glift: 0 1px 2px rgba(20,33,61,.04), 0 10px 26px rgba(20,33,61,.07);
+}
+:root:not([data-theme="dark"]) body{ background:var(--aurora), var(--bg); background-attachment:fixed; }
+:root:not([data-theme="dark"]) .vp{ background:var(--aurora), var(--bg); }
+/* Kartalar — shaffof oq, yorug' qirra */
+:root:not([data-theme="dark"]) .bx, :root:not([data-theme="dark"]) #apList .rc, :root:not([data-theme="dark"]) #apList .wk,
+:root:not([data-theme="dark"]) .cx-stats div, :root:not([data-theme="dark"]) .cx-gl div, :root:not([data-theme="dark"]) .vp-hero,
+:root:not([data-theme="dark"]) .cx-mvrow{ background:var(--gcard); box-shadow:var(--gedge), var(--glift); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root:not([data-theme="dark"]) .vp-h{ background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+  :root:not([data-theme="dark"]) .vp.scrolled .vp-h{ background:rgba(255,255,255,.72); }
+  :root:not([data-theme="dark"]) .cx-pro{ -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+}
+/* Nomzod profili: halqa ichida rasm, yonida lavozim */
+.cx-pro{ display:flex; align-items:center; gap:16px; padding:18px 18px 18px 16px; margin-top:2px; border-radius:26px; background:var(--gcard, var(--card)); box-shadow:var(--gedge, none), var(--glift, none); }
+.cxp-ring{ --rc:#A6ACB8; position:relative; flex:none; display:grid; place-items:center; padding:4px; border-radius:50%;
+  background:conic-gradient(var(--rc) calc(var(--p) * 1%), rgba(118,118,128,.18) 0); }
+.cxp-ring.hi{ --rc:#12A8A3; } .cxp-ring.md{ --rc:#0A6CFF; } .cxp-ring.lo{ --rc:#A6ACB8; } .cxp-ring.na{ background:rgba(118,118,128,.18); }
+.cxp-img{ width:92px; height:92px; border-radius:50%; overflow:hidden; border:3px solid #fff; display:grid; place-items:center; background:linear-gradient(160deg,#E9EEF7,#DCE3EF); }
+.cxp-img img{ width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
+.cxp-img .cx-hic{ color:var(--blue); display:grid; place-items:center; font-size:28px; font-weight:700; }
+.cxp-img .cx-hic .role-ic{ width:38px; height:38px; }
+.cxp-ring em{ position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); font-style:normal; font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;
+  padding:2px 9px; border-radius:999px; background:var(--rc); box-shadow:0 0 0 2.5px #fff; }
+.cx-pt{ flex:1; min-width:0; }
+.cx-pt h1{ font-size:24px; font-weight:var(--th-fw-h); letter-spacing:calc(-.5px * var(--th-lsk)); line-height:1.15; margin:0; }
+.cx-pt p{ font-size:14px; color:var(--muted); margin-top:6px; line-height:1.4; }
+/* Raqamlar va bir qarashda — kattaroq raqam, ixcham yozuv */
+.cx-stats div, .cx-gl div{ border-radius:18px; }
+.cx-stats b{ font-size:19px; }
+/* Bo'lim sarlavhalari — katta harf emas (iOS) */
+.gh3{ text-transform:none; letter-spacing:-.1px; font-size:14px; font-weight:600; }
 </style>
 </head>
 <body>
@@ -4460,8 +4497,11 @@ async function showCand(key){
   const sub = w.open ? [w.sub, ctx] : [ctx];
   const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
   const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
-  let html = `<div class="cx-hero ${ph ? 'xph' : 'xnp'}">${ph ? `<img src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}
-      <div class="cx-hcap"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
+  // Profil kartasi (2026-12-06): rasm moslik halqasi ichida (bosilsa — to'liq ko'rinish), yonida lavozim va kontekst
+  const sc0 = r.k === 'ap' && it && it.score != null ? Math.max(0, Math.min(100, it.score)) : null;
+  const tone0 = sc0 == null ? 'na' : sc0 >= 75 ? 'hi' : sc0 >= 50 ? 'md' : 'lo';
+  let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${sc0 != null ? `<em>${sc0}%</em>` : ''}</span>
+      <div class="cx-pt"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
     <div class="cx-stats">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
 
@@ -4476,9 +4516,7 @@ async function showCand(key){
     const why = (it.scoreWhy || []).slice().sort((a, b) => (b.ok === true) - (a.ok === true)).slice(0, 5);
     const dash = (Math.max(0, Math.min(100, it.score)) / 100 * 97.4).toFixed(1);
     html += cxSec(t('cx.match'), `<div class="cx-match">
-        <div class="cx-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--th-fill)" stroke-width="4"/>
-          <circle cx="18" cy="18" r="15.5" fill="none" stroke="${it.score >= 75 ? 'var(--ok)' : it.score >= 50 ? 'var(--warn)' : 'var(--muted)'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${dash} 97.4"/></svg>
-          <b>${it.score}%</b></div>
+        <!-- foiz profil kartasida (halqa) — bu yerda takrorlanmaydi, 2026-12-06 -->
         <div class="cx-why">${why.map(x => `<div class="${x.ok === true ? 'cw-y' : x.ok === false ? 'cw-n' : ''}"><i>${x.ok === true ? '✓' : x.ok === false ? '!' : '·'}</i>${esc(x.t)}</div>`).join('')}</div>
       </div>${it.screen && it.screen.waiting ? `<div class="cx-note">${esc(t('ms.wait'))}</div>` : ''}`);
   } else if (r.seg === 'arch') {

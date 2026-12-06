@@ -3326,7 +3326,7 @@
         else if (n.startsWith(s)) sc = Math.max(sc, 4);
         else if (n.split(' ').some(w => w.startsWith(s))) sc = Math.max(sc, 3);
         else if (s.length >= 3 && n.includes(s)) sc = Math.max(sc, 2);
-        else if (tol && lev(s, n.slice(0, s.length)) <= tol) sc = Math.max(sc, 1);
+        else if (tol && s[0] === n[0] && lev(s, n.slice(0, s.length)) <= tol) sc = Math.max(sc, 1);
       }
       return { p, label: posLabel(p, lang), sc };
     }).filter(x => x.sc).sort((a, b) => b.sc - a.sc || a.label.localeCompare(b.label)).slice(0, max || 8);
@@ -3337,7 +3337,8 @@
     let best = null, bd = 9;
     for (const p of WORK_POS) for (const n of posNames(p)) {
       if (n === s) return p;
-      const d = s.length >= 5 ? lev(s, n) : 9;
+      // Xato yozuv faqat birinchi harfi bir xil bo'lsa ("O'qituvchi" -> "Sotuvchi" bo'lib ketmasin, 2026-12-06)
+      const d = s.length >= 5 && s[0] === n[0] ? lev(s, n) : 9;
       if (d < bd) { bd = d; best = p; }
     }
     return bd <= (s.length >= 8 ? 2 : 1) ? best : null;

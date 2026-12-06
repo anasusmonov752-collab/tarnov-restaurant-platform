@@ -2657,3 +2657,8 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   va holati (`/api/recruitment` -> `apps`, `work` — attachApps), ish joylari, ta'lim; asosiy tugma "Arizalarda ochish"
   (`arizalar.html?c=`); bosqich tugmalari "Bosqich ⋯" menyusida, nomlari haqiqiy ma'nosida ("Suhbatga chaqirildi", "Bazada mos emas");
   chap blok "Baza bosqichi". Ochiq savol (Anas qarori): baza bosqichini arizalardan avtomatik hisoblash yoki olib tashlash.
+- **Baza bosqichi arizalardan avtomatik (Anas: "Ha, avtomatik qil", 2026-12-06)**: `attachApps` har nomzodga `stage` — arizalari
+  (appLife.stepsFor + tanlov elementi) dan eng ilg'ori: Ariza berdi -> Gaplashildi -> Ish beruvchiga yuborildi -> Suhbat ->
+  Ishga olindi; hammasi yopilgan bo'lsa "Arizalari yopilgan". Qo'lda bosqich FAQAT arizasiz nomzodda ("Ariza bermaganlar":
+  Arizasiz, Zaxira, Bazada mos emas; eski phone/interview/trial -> Gaplashildi/Suhbat). Ariza bergan nomzodni qo'lda ko'chirib
+  bo'lmaydi (move filtrlaydi, kartada menyu yo'q, tepadagi tugmalar yashirin). Candidate.status bazada o'zgartirilmagan.

@@ -292,16 +292,27 @@ async function attachApps(agencyId, list, page) {
   if (!list.length) return;
   const Vacancy = require('../models/Vacancy'), Client = require('../models/Client');
   const [apps, wh] = await Promise.all([
-    Application.find({ agencyId, candidateId: { $in: list.map(d => d.id) } }, 'candidateId vacancyId state reason createdAt').sort({ createdAt: -1 }).lean(),
+    Application.find({ agencyId, candidateId: { $in: list.map(d => d.id) } }, 'id candidateId vacancyId state reason createdAt agencySeenAt seenAt contactedAt decidedAt shortlistId').sort({ createdAt: -1 }).lean(),
     Candidate.find({ _id: { $in: page } }, 'id workHistory.position workHistory.company workHistory.period').lean()
   ]);
   const vs = apps.length ? await Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } }, 'id title clientId status').lean() : [];
   const cl = vs.length ? await Client.find({ agencyId, id: { $in: [...new Set(vs.map(v => v.clientId))] } }, 'id name').lean() : [];
   const V = Object.fromEntries(vs.map(v => [v.id, v])), C = Object.fromEntries(cl.map(c => [c.id, c.name])), W = Object.fromEntries(wh.map(w => [w.id, w.workHistory || []]));
+  // Tanlov elementi (suhbat, ishga olindi) — arizaning hayot yo'li appLife.stepsFor bilan (Arizalar va nomzod kabinetidagi bilan bir xil)
+  const sls = apps.some(a => a.shortlistId) ? await Shortlist.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.shortlistId).filter(Boolean))] } }, 'id items.candidateId items.state items.interviewAt items.decidedAt').lean() : [];
+  const SL = Object.fromEntries(sls.map(x => [x.id, x]));
+  const appLife = require('../services/appLife');
+  const RANK = { closed: 1, applied: 2, contacted: 3, proposed: 4, interview: 5, hired: 6 };
+  const stageOfApp = a => { const sl = SL[a.shortlistId]; const item = sl ? (sl.items || []).find(i => i.candidateId === a.candidateId) : null;
+    const k = appLife.stepsFor(a, item).stage;
+    return k === 'hired' ? 'hired' : ['closed', 'withdrawn', 'vacClosed'].includes(k) ? 'closed' : k === 'interview' ? 'interview' : k === 'proposed' ? 'proposed' : k === 'contacted' ? 'contacted' : 'applied'; };
   const st = (a, v) => a.state === 'shortlisted' ? 'sent' : a.state === 'rejected' ? (a.reason === 'withdrawn' ? 'back' : 'no') : (!v || !['open', 'paused'].includes(v.status)) ? 'closed' : 'new';
   for (const d of list) {
     d.apps = apps.filter(a => a.candidateId === d.id).map(a => { const v = V[a.vacancyId]; return { t: (v && v.title) || 'Vakansiya o\'chirilgan', cl: v ? (C[v.clientId] || '') : '', st: st(a, v), at: a.createdAt }; });
     d.work = (W[d.id] || []).filter(w => w && (w.position || w.company)).map(w => ({ p: w.position || '', c: w.company || '', t: w.period || '' }));
+    // Baza bosqichi — arizalardan eng ilg'ori (ariza bo'lmasa — qo'lda bosqich, sahifada)
+    const mine = apps.filter(a => a.candidateId === d.id);
+    if (mine.length) d.stage = mine.map(stageOfApp).sort((x, y) => RANK[y] - RANK[x])[0];
   }
 }
 

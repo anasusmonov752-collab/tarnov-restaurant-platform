@@ -198,6 +198,8 @@ details.more > summary::-webkit-details-marker{ display:none; }
 #list .more-m .btn, .more-m .btn{ justify-content:flex-start !important; text-align:left; width:100%; background:transparent !important; box-shadow:none !important; border-radius:10px !important; }
 .more-m .btn:hover{ background:rgba(118,118,128,.12) !important; }
 .sbox h3{ text-transform:none !important; letter-spacing:-.005em !important; font-size:13px !important; font-weight:600 !important; }
+
+.sgrp{ font-size:12px; font-weight:600; color:var(--muted); padding:12px 12px 4px; }
 </style>
 </head>
 <body>
@@ -281,16 +283,22 @@ details.more > summary::-webkit-details-marker{ display:none; }
 <div class="toast" id="toast"></div>
 
 <script>
+// Baza bosqichi (2026-12-06): ariza bergan nomzodda — ARIZALARDAN avtomatik (server attachApps -> c.stage); arizasizda — qo'lda
 const STAGES = [
-  { k:'new', l:'Yangi', c:'#2563EB' },
-  { k:'phone', l:'Tel. suhbat', c:'#3B82C4' },
-  { k:'interview', l:'Suhbat', c:'#7C5CBF' },
-  { k:'interview2', l:'2-bosqich', c:'#B5539C' },
-  { k:'trial', l:'Sinov muddati', c:'#D98E2B' },
+  { k:'applied', l:'Ariza berdi', c:'#2563EB' },
+  { k:'contacted', l:'Gaplashildi', c:'#3B82C4' },
+  { k:'proposed', l:'Ish beruvchiga yuborildi', c:'#7C5CBF' },
+  { k:'interview', l:'Suhbat', c:'#B5539C' },
   { k:'hired', l:'Ishga olindi', c:'#2E9E5B' },
-  { k:'reserve', l:'Zaxira', c:'#6B7A70' },
-  { k:'rejected', l:'Rad etildi', c:'#C25B4C' },
+  { k:'closed', l:'Arizalari yopilgan', c:'#8A8F98' },
+  { k:'new', l:'Arizasiz', c:'#0E7490', manual:true },
+  { k:'reserve', l:'Zaxira', c:'#6B7A70', manual:true },
+  { k:'rejected', l:'Bazada mos emas', c:'#C25B4C', manual:true },
 ];
+// Arizasiz nomzodning eski qo'lda bosqichlari yangi nomga: Tel. suhbat -> Gaplashildi, Suhbat/2-bosqich/Sinov -> Suhbat
+const MANUAL_MAP = { phone:'contacted', interview:'interview', interview2:'interview', trial:'interview', hired:'hired', reserve:'reserve', rejected:'rejected', new:'new' };
+const hasApps = c => !!(c.apps || []).length;
+const stageOf = c => c.stage || MANUAL_MAP[c.status || 'new'] || 'new';
 const SMAP = Object.fromEntries(STAGES.map(s=>[s.k,s]));
 const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', administrator:'Administrator', operator:'Call-markaz operatori', sotuvchi:'Sotuvchi, savdo vakili', boshqa:'Boshqa' };
 const SRC = { hh:'hh.uz', manual:"Qo'lda", referral:'Tavsiya', telegram:'Telegram', anketa:'Anketa', other:'Boshqa' };
@@ -310,7 +318,7 @@ const expRow = c => {
 // Anketa havolasidagi e'lon manbasi (services/survey CHANNELS bilan bir xil)
 const CHANNEL_L = { vakuz:'vakansiya.uz kanali', tg:'Telegram', ig:'Instagram', fb:'Facebook', olx:'OLX', hh:'hh.uz', qr:'QR kod', ref:'Tanish orqali', site:'Sayt', bot:"Botni o'zi topgan", other:'Boshqa' };
 
-let ALL = [], FS = 'new', FR = '', Q = '', SEL = new Set();
+let ALL = [], FS = 'applied', FR = '', Q = '', SEL = new Set();
 
 // ── Bo'lim: manba bo'yicha ──
 // ?src=anketa — o'zi anketa to'ldirganlar (rozilik bor, telefon tasdiqlangan,
@@ -394,10 +402,10 @@ async function api(url, opt){
 function renderSide(){
   const byStage = {}, byRole = {};
   ALL.forEach(c=>{
-    byStage[c.status||'new'] = (byStage[c.status||'new']||0)+1;
-    if((c.status||'new')===FS) byRole[c.role||'boshqa'] = (byRole[c.role||'boshqa']||0)+1;
+    byStage[stageOf(c)] = (byStage[stageOf(c)]||0)+1;
+    if(stageOf(c)===FS) byRole[c.role||'boshqa'] = (byRole[c.role||'boshqa']||0)+1;
   });
-  document.getElementById('funnel').innerHTML = STAGES.map(s=>`
+  document.getElementById('funnel').innerHTML = STAGES.map((s, i)=>`${s.manual && !STAGES[i-1].manual ? '<div class="sgrp">Ariza bermaganlar</div>' : ''}
     <div class="sitem ${FS===s.k?'on':''}" data-stage="${s.k}">
       <span class="dot" style="background:${s.c}"></span>
       <span class="lbl">${s.l}</span>
@@ -406,7 +414,7 @@ function renderSide(){
 
   const rs = Object.keys(byRole).sort((a,b)=>byRole[b]-byRole[a]);
   document.getElementById('roles').innerHTML =
-    `<div class="sitem ${FR===''?'on':''}" data-role=""><span class="lbl">Barchasi</span><span class="cnt">${ALL.filter(c=>(c.status||'new')===FS).length}</span></div>` +
+    `<div class="sitem ${FR===''?'on':''}" data-role=""><span class="lbl">Barchasi</span><span class="cnt">${ALL.filter(c=>stageOf(c)===FS).length}</span></div>` +
     rs.map(r=>`<div class="sitem sub ${FR===r?'on':''}" data-role="${r}"><span class="lbl">${ROLES[r]||r}</span><span class="cnt">${byRole[r]}</span></div>`).join('');
 
   // Telefon: chap ustun yashirin — bosqich tanlovi ochiladigan ro'yxatda
@@ -440,7 +448,7 @@ function matchQ(c){
 // Qidiruv barcha bosqichlar bo'ylab ishlaydi — nomzod qaysi bosqichda ekanini bilmasligingiz mumkin
 function visible(){
   if(Q) return ALL.filter(matchQ);
-  return ALL.filter(c=>(c.status||'new')===FS && (!FR || (c.role||'boshqa')===FR));
+  return ALL.filter(c=>stageOf(c)===FS && (!FR || (c.role||'boshqa')===FR));
 }
 
 // Nomzodning Telegram chati: username bo'lsa — t.me/<username>, aks holda raqam
@@ -461,7 +469,7 @@ function appsBlock(c){
   return `<div class="rc-apps">${show.map(x => `<span class="ap ${APP_ST[x.st][1]}"><b>${esc(x.t)}</b>${x.cl ? ' · ' + esc(x.cl) : ''}<i>${APP_ST[x.st][0]}</i></span>`).join('')}${a.length > 4 ? `<span class="ap more-n">yana ${a.length - 4} ta</span>` : ''}</div>`;
 }
 function card(c){
-  const st = SMAP[c.status] || STAGES[0];
+  const st = SMAP[stageOf(c)] || STAGES[0];
   const tg = tgInfo(c);
   const ph = c.hasPhoto
     ? `<img src="/api/recruitment/${c.id}/photo?v=${encodeURIComponent(c.updatedAt||'')}" alt="">`
@@ -519,11 +527,11 @@ function card(c){
       ${ank && c.phone ? `<a class="btn btn-sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}" data-call="${c.id}">Qo'ng'iroq</a>` : ''}
       ${tgUrl(c) ? `<a class="btn btn-sm btn-tg" href="${esc(tgUrl(c))}" target="_blank" rel="noopener" title="Telegram chatini ochish" aria-label="Telegram">${TG_SVG}</a>` : ''}
       ${(c.apps || []).some(a => a.st === 'new') ? `<a class="btn btn-sm btn-p" href="/arizalar.html?c=${encodeURIComponent(c.id)}" title="Talablar bilan solishtirib, ish beruvchiga yuborish yoki yopish">Arizalarda ochish</a>` : ''}
-      <details class="more"><summary class="btn btn-sm" title="Baza bosqichi — nomzodga xabar bormaydi, arizalariga tegmaydi">Bosqich ⋯</summary><div class="more-m">
+      ${hasApps(c) ? '' : `<details class="more"><summary class="btn btn-sm" title="Arizasiz nomzodning bosqichi — nomzodga xabar bormaydi">Bosqich ⋯</summary><div class="more-m">
         <button class="btn btn-sm" data-mv="interview|${c.id}">Suhbatga chaqirildi</button>
         <button class="btn btn-sm" data-mv="reserve|${c.id}">Zaxiraga</button>
         <button class="btn btn-sm" data-mv="rejected|${c.id}">Bazada mos emas</button>
-        <small>Nomzodga xabar bormaydi. Arizalar — «Arizalarda ochish» orqali</small></div></details>
+        <small>Faqat ariza bermagan nomzod uchun. Nomzodga xabar bormaydi</small></div></details>`}
       <div class="foot-sp"></div>
       <button class="btn btn-sm tgb ${tg.cls}" data-tg="${c.id}" title="${esc(tg.hint)}" ${tg.can?'':'disabled'}>
         ${esc(tg.lbl)}${c.tgUnread ? `<span class="dot">${c.tgUnread}</span>` : ''}
@@ -548,6 +556,8 @@ function render(){
   const n = SEL.size;
   document.getElementById('selCnt').textContent = n ? `${n} ta tanlandi` : '';
   ['bInvite','bReserve','bReject','bTgInvite','bPropose'].forEach(id=>document.getElementById(id).disabled = !n);
+  // Qo'lda bosqich tugmalari — faqat 'Ariza bermaganlar' guruhida (ariza berganlarniki arizalardan o'zi hisoblanadi)
+  ['bInvite','bReserve','bReject'].forEach(id=>{ document.getElementById(id).hidden = !(SMAP[FS]||{}).manual; });
 
   document.querySelectorAll('[data-sel]').forEach(el=>el.onclick=e=>{
     e.stopPropagation();
@@ -697,13 +707,17 @@ async function openThread(c){
 }
 
 if (!window.__moreClose) window.__moreClose = 1, document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
-async function move(ids, stage){
+async function move(ids0, stage){
+  // Ariza bergan nomzodning bosqichi arizalaridan o'zi hisoblanadi — qo'lda o'zgartirilmaydi
+  const ids = ids0.filter(id => !hasApps(ALL.find(x => x.id === id) || {}));
+  const skip = ids0.length - ids.length;
+  if (!ids.length) { toast(skip ? 'Ariza bergan nomzodning bosqichi arizalaridan o\'zi hisoblanadi — Arizalar sahifasida hal qiling' : 'Nomzod tanlanmagan'); return; }
   try{
     await Promise.all(ids.map(id=>api('/api/recruitment/'+id,{ method:'PATCH', body: JSON.stringify({ status: stage }) })));
     const now = new Date().toISOString();
     // Bosqich qarori = aloqa (server ham shunday yozadi — contactLog)
     ids.forEach(id=>{ const c = ALL.find(x=>x.id===id); if(c){ c.status=stage; c.statusChangedAt=now; c.firstContactAt=c.firstContactAt||now; c.seenAt=c.seenAt||now; } SEL.delete(id); });
-    toast(`${ids.length} ta → ${SMAP[stage].l}`);
+    toast(`${ids.length} ta → ${(SMAP[MANUAL_MAP[stage]] || SMAP[stage] || {}).l || stage}` + (skip ? ` · ${skip} tasi ariza bergan — o'zgartirilmadi` : ''));
     render(); loadMx(); window.thShell && thShell.refreshCounts();
   }catch(e){ toast('Xato: '+e.message); }
 }
@@ -734,7 +748,7 @@ function openCard(id){
   // o'rniga anketaning HAMMA javobi (Anas, 2026-10-23)
   const ank = isAnk(c);
   const answers = ank ? ankAnswers(c) : [];
-  const st = SMAP[c.status] || STAGES[0];
+  const st = SMAP[stageOf(c)] || STAGES[0];
   const hist = [
     { t:`Qo'shildi · ${SRC[c.source]||c.source}`, d:c.createdAt },
     // Anketa nomzodi shablon bo'yicha tuzilgan (aiParsed:true), AI tahlil qilmagan

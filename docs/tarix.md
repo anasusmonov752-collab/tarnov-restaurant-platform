@@ -2693,3 +2693,6 @@ Anas: "dizayn zo'r, ishlatish noqulay". `c776038` qaytarildi (`889574b`, jonli).
   sarlavha shisha. Nomzod sahifasi boshi — katta rasm o'rniga profil kartasi: rasm moslik halqasi ichida (`.cxp-ring`/`.cxp-img`;
   `.cx-av` band — rezyume oynasida), yonida lavozim va kontekst; "Qanchalik mos"dagi takror halqa olib tashlandi. Bo'lim
   sarlavhalari katta harf emas. Tugmalar va mantiq o'zgarmagan; tungi rejimga tegilmagan.
+- **Shisha yaqqolroq (Anas: "glaze yaxshi bilinsin, fonni o'zgartirsa ham bo'ladi")**: fon dog'lari yorqinroq (alpha .34–.42) va kattaroq,
+  kartalar ~55% shaffof, yaltiroq gradient va yorug' qirra; blur — profil, raqamlar, bo'limlar, sarlavha, pastki panel; Hisob/Bugun/
+  Vakansiya/chat kartalari ham shaffof. Ro'yxat kartalarida blur yo'q (tezlik).

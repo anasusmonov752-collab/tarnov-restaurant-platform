@@ -1820,6 +1820,38 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cx-stats b{ font-size:19px; }
 /* Bo'lim sarlavhalari — katta harf emas (iOS) */
 .gh3{ text-transform:none; letter-spacing:-.1px; font-size:14px; font-weight:600; }
+/* ══ SHISHA — yaqqolroq (2026-12-06, Anas: "glaze effekti yaxshi bilinsin, fonni o'zgartirsa ham bo'ladi") ══
+   Shisha faqat orqasida rang bo'lsa seziladi: fon dog'lari yorqinroq va kattaroq; kartalar ~55% shaffof, ustida yaltiroq, yorug' qirra;
+   blur — profil, raqamlar, bo'limlar, sarlavha, pastki panel (ro'yxat kartalarida blur yo'q — telefon sekinlashmasin) */
+:root:not([data-theme="dark"]){
+  --aurora: radial-gradient(70% 42% at -5% -2%, rgba(10,108,255,.42), transparent 68%),
+            radial-gradient(62% 38% at 105% 8%, rgba(18,180,170,.40), transparent 68%),
+            radial-gradient(70% 40% at 108% 72%, rgba(255,166,40,.34), transparent 66%),
+            radial-gradient(64% 38% at -8% 96%, rgba(130,92,255,.34), transparent 66%),
+            radial-gradient(40% 26% at 50% 46%, rgba(255,255,255,.55), transparent 70%);
+  --gcard: linear-gradient(160deg, rgba(255,255,255,.66) 0%, rgba(255,255,255,.44) 100%);
+  --gedge: inset 0 1.5px 0 rgba(255,255,255,1), inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.25);
+  --glift: 0 2px 6px rgba(20,33,61,.05), 0 14px 34px rgba(20,33,61,.10);
+}
+:root:not([data-theme="dark"]) body{ background:var(--aurora), #E9EEF7; background-attachment:fixed; }
+:root:not([data-theme="dark"]) .vp{ background:var(--aurora), #E9EEF7; }
+:root:not([data-theme="dark"]) .bx, :root:not([data-theme="dark"]) #apList .rc, :root:not([data-theme="dark"]) #apList .wk,
+:root:not([data-theme="dark"]) .cx-stats div, :root:not([data-theme="dark"]) .cx-gl div, :root:not([data-theme="dark"]) .vp-hero,
+:root:not([data-theme="dark"]) .cx-mvrow, :root:not([data-theme="dark"]) .cx-pro{ background:var(--gcard); box-shadow:var(--gedge), var(--glift); }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  :root:not([data-theme="dark"]) .cx-pro, :root:not([data-theme="dark"]) .cx-stats div, :root:not([data-theme="dark"]) .cx-gl div,
+  :root:not([data-theme="dark"]) #cxBody .bx, :root:not([data-theme="dark"]) .cx-mvrow, :root:not([data-theme="dark"]) .vp-hero{
+    -webkit-backdrop-filter:blur(22px) saturate(190%); backdrop-filter:blur(22px) saturate(190%); }
+  :root:not([data-theme="dark"]) .vp-h, :root:not([data-theme="dark"]) .lt{ background:rgba(255,255,255,.38) !important; -webkit-backdrop-filter:blur(26px) saturate(200%); backdrop-filter:blur(26px) saturate(200%); }
+  :root:not([data-theme="dark"]) #cxFoot{ background:rgba(255,255,255,.5) !important; -webkit-backdrop-filter:blur(26px) saturate(200%); backdrop-filter:blur(26px) saturate(200%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 -8px 30px rgba(20,33,61,.08); }
+}
+/* Ro'yxatdagi rezyume kartasining rangli boshi ham shaffof — ostidan fon ko'rinsin */
+:root:not([data-theme="dark"]) #apList .rc2-top{ background-blend-mode:normal; opacity:1; }
+:root:not([data-theme="dark"]) #apList .rc2{ background:linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.42)); }
+
+/* Qolgan bo'limlar kartalari ham shisha (Hisob, Bugun, Vakansiya sahifasi, chatlar ro'yxati) */
+:root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .ac-card, :root:not([data-theme="dark"]) .ac-list, :root:not([data-theme="dark"]) .pl-card, :root:not([data-theme="dark"]) .vc, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .vp-facts div, :root:not([data-theme="dark"]) .td-nudge, :root:not([data-theme="dark"]) .cl-i, :root:not([data-theme="dark"]) .vk, :root:not([data-theme="dark"]) .cd{ background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-color:transparent !important; }
 </style>
 </head>
 <body>

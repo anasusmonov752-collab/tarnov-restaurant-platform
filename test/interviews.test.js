@@ -363,3 +363,18 @@ test('suhbat xabarida mijozning "suhbat bo\'yicha telefoni" (Client.ivPhone); bo
   await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
   assert.match(sent.find(x => x.chat === 'k200').text, /📞 Savol bo'lsa: \+998 90 111 22 33/);
 });
+
+test('qayta eslatish (agentlik): javobsiz nomzodga "Javobingizni kutyapmiz" + ✅/❌; tasdiqlagan / o\'tgan — rad', async () => {
+  const at = new Date(Date.now() + 28 * H);
+  const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at });
+  sent = [];
+  const r = await iv.remindNow({ agencyId: A, id: v.id });
+  assert.equal(r.delivered, true);
+  const m = sent.find(x => x.chat === 'k200');
+  assert.match(m.text, /Javobingizni kutyapmiz/);
+  assert.ok(btns(m).some(b => /^iv:y:/.test(b.callback_data)));
+  assert.ok((await M.Interview.findOne({ id: v.id }).lean()).nudgeAt);
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200' });
+  await assert.rejects(iv.remindNow({ agencyId: A, id: v.id }), /tasdiqlangan/);
+  await assert.rejects(iv.remindNow({ agencyId: 'boshqa', id: v.id }), /topilmadi/);
+});

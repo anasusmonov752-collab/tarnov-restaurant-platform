@@ -238,6 +238,12 @@ router.post('/interviews/:id/answer', guard, asyncHandler(async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 }));
 
+// Javobsiz nomzodga qayta eslatish (interviews.remindNow, 2026-12-07) — Analitika "Suhbat takliflari"
+router.post('/interviews/:id/remind', guard, asyncHandler(async (req, res) => {
+  try { res.json(await require('../services/interviews').remindNow({ agencyId: req.user.restaurantId, id: req.params.id })); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
 router.get('/analytics', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const days = [1, 7, 30, 90].includes(+req.query.days) ? +req.query.days : 7;

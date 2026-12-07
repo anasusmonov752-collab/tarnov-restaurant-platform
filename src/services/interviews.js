@@ -436,6 +436,30 @@ async function agencyAnswer({ agencyId, id, went, appBase = '', now = new Date()
   return { ok: true, status: 'declined' };
 }
 
+/**
+ * Qayta eslatish (2026-12-07, Anas: "tasdiqlanmaganlarga qayta xabar yoz") — agentlik paneli. Aniq vaqt (scheduled):
+ * "⏰ Javobingizni kutyapmiz" + manzil/telefon + ✅/❌; vaqt tanlanmagan (offered): vaqtlar qayta. Yetmasa — deliverFail.
+ * @returns {{ ok:boolean, delivered:boolean }}
+ */
+async function remindNow({ agencyId, id, now = new Date() }) {
+  const iv = await Interview.findOne({ agencyId, id }).lean();
+  if (!iv) throw new Error('Suhbat topilmadi');
+  if (!['scheduled', 'offered'].includes(iv.status) || iv.confirmedAt) throw new Error('Bu suhbat tasdiqlangan yoki yopilgan');
+  if (iv.at && new Date(iv.at) <= now) throw new Error('Suhbat vaqti o\'tib ketgan');
+  const { client, cand } = await partiesOf(iv);
+  if (!reachable(cand)) throw new Error('Nomzod botda emas — telefon qiling');
+  const L = langCa(cand);
+  const r = iv.status === 'scheduled'
+    ? await send(cand.tgChatId, [T(L, 'ivx.kNudge', { c: client.name, w: whenOf(iv.at, L) }), '', placeLines(iv, client, L), '', T(L, 'ivx.kFixedQ')].join('\n'),
+        kb(withMap([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', iv) }]], iv, L)))
+    : await send(cand.tgChatId, slotsText(iv, client, L, true), slotsKeyboard(iv, L, client));
+  await Interview.updateOne({ _id: iv._id }, { $set: r
+    ? { nudgeAt: now, deliveredAt: iv.deliveredAt || now, deliverFail: false, updatedAt: now }
+    : { deliverFail: true, updatedAt: now } });
+  if (r) await pin(cand.tgChatId, iv, client);
+  return { ok: true, delivered: !!r };
+}
+
 /** Mijoz bekor qiladi */
 async function cancel({ agencyId, clientId, id, now = new Date() }) {
   const iv = await Interview.findOneAndUpdate({ agencyId, clientId, id, status: { $in: ACTIVE } },
@@ -889,5 +913,5 @@ async function latestFor(agencyId, clientId, pairs) {
   return out;
 }
 
-module.exports = { pin, offer, agencySchedule, agencyAnswer, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { pin, offer, agencySchedule, agencyAnswer, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

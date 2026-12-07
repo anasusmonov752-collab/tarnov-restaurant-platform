@@ -2856,3 +2856,6 @@ Anas: "bugun 12:00 gacha chaqirganlardan hech kim kelmadi". 12:00 gacha 4 suhbat
 - Anas: "nomzodga suhbat yuborilganda raqam ham bo'lsin". `Client.ivPhone` ("Suhbat bo'yicha telefon") — suhbat xabarlarida
   `📞 Savol bo'lsa: …` (`placeLines`, `ivx.kPhone`); bo'sh — chiqmaydi (agentlik boshqaradigan mijozda raqam ko'rinmasin).
   Raqam BAZADA (PATCH /api/clients/:id { ivPhone }), ochiq repoda emas.
+- 2026-12-07: "Qayta eslatish" (Anas: "tasdiqlanmaganlarga qayta xabar yoz") — `interviews.remindNow`,
+  `POST /api/agency/interviews/:id/remind`; Analitika "Suhbat takliflari"da javobsiz, oldindagi suhbat qatorida tugma.
+  Aniq vaqt — `ivx.kNudge` + manzil/telefon + ✅/❌; vaqt tanlanmagan — vaqtlar qayta. Yetmasa `deliverFail`.

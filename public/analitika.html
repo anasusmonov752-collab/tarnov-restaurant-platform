@@ -106,6 +106,7 @@
   .pill.wait{ background:rgba(240,160,32,.16); color:#995C00; } .pill.blue{ background:rgba(10,108,255,.11); color:#0A5FD6; }
   table.t td .s{ display:block; color:var(--th-muted); font-size:12.5px; margin-top:2px; }
   table.t td b[data-resume]{ cursor:pointer; }
+  .ivre{ display:block; margin-top:6px; padding:4px 10px !important; font-size:12.5px !important; min-height:0 !important; }
   table.t td b[data-resume]:hover{ color:var(--th-link); }
   @media (max-width:760px){ .ivk{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .sty{margin:0 0 10px;font-size:14px}
@@ -325,11 +326,20 @@ function drawIv(){
         <td><b ${r.candidateId ? `data-resume="${esc(r.candidateId)}" title="Rezyumeni ochish"` : ''}>${esc(r.candidate || 'Ismsiz')}</b><span class="s">${esc(r.phone || '')}</span></td>
         <td>${esc(r.vacancy || '—')}<span class="s">${esc(r.client || '')}</span></td>
         <td>${esc(fmtDT(r.at))}</td>
-        <td><span class="pill ${a[0]}">${a[1]}</span>${bot ? `<span class="s">${bot}</span>` : ''}</td>
+        <td><span class="pill ${a[0]}">${a[1]}</span>${bot ? `<span class="s">${bot}</span>` : ''}${r._a === 'none' && r._r === 'upcoming' && r.bot
+          ? `<button class="th-btn ivre" data-ivre="${esc(r.id)}">${r.nudgeAt ? 'Yana eslatish' : 'Qayta eslatish'}</button>` : ''}</td>
         <td>${s ? `<span class="pill ${s[0]}">${s[1]}</span>` : '—'}</td></tr>`; }).join('')}</table>`
       : '<div class="empty">Bu filtrda hech kim yo\'q.</div>'}`;
 }
-$('iv').addEventListener('click', e => { const b = e.target.closest('[data-ivf]'); if (b) { IVF = b.dataset.ivf; drawIv(); } });
+$('iv').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ivf]'); if (b) { IVF = b.dataset.ivf; drawIv(); return; }
+  // Qayta eslatish (2026-12-07): javobsiz nomzodga "Javobingizni kutyapmiz" + ✅/❌ qayta
+  const re = e.target.closest('[data-ivre]'); if (!re) return;
+  re.disabled = true; re.textContent = 'Yuborilmoqda…';
+  try { const r = await api('/api/agency/interviews/' + encodeURIComponent(re.dataset.ivre) + '/remind', { method: 'POST', body: '{}' });
+    re.textContent = r.delivered ? 'Yuborildi ✓' : 'Yetmadi — telefon qiling'; }
+  catch (err) { re.textContent = err.message; }
+});
 
 let DAYS = 7;
 async function load(){

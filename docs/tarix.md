@@ -2859,3 +2859,13 @@ Anas: "bugun 12:00 gacha chaqirganlardan hech kim kelmadi". 12:00 gacha 4 suhbat
 - 2026-12-07: "Qayta eslatish" (Anas: "tasdiqlanmaganlarga qayta xabar yoz") — `interviews.remindNow`,
   `POST /api/agency/interviews/:id/remind`; Analitika "Suhbat takliflari"da javobsiz, oldindagi suhbat qatorida tugma.
   Aniq vaqt — `ivx.kNudge` + manzil/telefon + ✅/❌; vaqt tanlanmagan — vaqtlar qayta. Yetmasa `deliverFail`.
+
+## E'lon kanali avto-arizasi — Tarnov (2026-12-07)
+
+Anas: "yangi e'londan kelganlar anketa to'ldirsa — Tarnov vakansiyasiga ariza o'zi ketsin: ofitsiant, xostess, call operator,
+salatchi, HR; nomzod Arizalarim'ga emas, Ish o'rinlari'ga tushsin". 2026-12-04 dagi umumiy avto-ariza o'chirilgani o'zgarmaydi —
+bu TOR qoida: `survey.AUTO_APPLY.trn` — faqat `trn` kanal kaliti (havola `…?start=a_<kod>_trn`), faqat Tarnov (mijoz nomi
+bo'yicha), faqat nomzod tanlagan lavozimning vakansiyasi: ofitsiant -> "Ofitsiant*" (Ranner emas), xostess -> Xostess,
+operator -> Call operator, oshpaz yoki matnda "salat" -> Salatchi, matnda HR/rekruter/kadr -> HR-rekruter. `finalize` -> `out.auto`;
+`anketaDone`: next='jobs', rahmat xabari `ank.botAuto` ("Arizangiz Tarnov Restaurant'ga yuborildi: «…»"), tugma "Ishlarni ko'rish".
+Test: `test/anketaflow.test.js` (2 ta).

@@ -128,3 +128,42 @@ test('birinchi ekran: ish umuman yo\'q bo\'lsa — hamma lavozim (anketa kelajak
   const pick = await ft.candidatePick({ agencyId: 'bosh-agentlik', lang: 'uz' });
   assert.ok(pick.keyboard.flat().some(b => b.callback_data === 'ft:c:barmen'));
 });
+
+// ── E'lon kanali avto-arizasi (survey.AUTO_APPLY.trn, 2026-12-07) ──
+test('Tarnov e\'loni (kanal trn): anketa tugagach tanlagan lavozimi bo\'yicha Tarnov vakansiyasiga ariza o\'zi; nomzod "Ish o\'rinlari"ga', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await M.Client.create({ id: 'clX', agencyId: A, name: 'Boshqa kafe', status: 'active' });
+  await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
+  await vacancy('t2', { clientId: 'clT', title: 'Ranner (ovqat tashuvchi)' });
+  await vacancy('t3', { clientId: 'clT', title: 'Xostess', role: 'xostess' });
+  await vacancy('x1', { clientId: 'clX', title: 'Ofitsiant' });
+  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '601', chatId: '601', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '601' });
+  r.channel = 'trn';
+  r.answers = { fullName: 'Madina Karimova', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234599'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  sent = [];
+  const done = await require('../src/services/anketaDone').afterFinalize(r, out, { appBase: 'https://x', lang: 'uz' });
+  const apps = await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean();
+  assert.deepEqual(apps.map(a => a.vacancyId), ['t1'], 'faqat Tarnov "Ofitsiant" (Ranner, Xostess, boshqa mijoz — yo\'q)');
+  assert.equal(out.auto, true);
+  assert.equal(done.next, 'jobs', 'Arizalarim emas — Ish o\'rinlari');
+  const msg = sent.find(m => m.chat === '601');
+  assert.match(msg.text, /Tarnov Restaurant'ga yuborildi: «Ofitsiant»/);
+  assert.ok(/#jobs/.test(JSON.stringify(msg.extra)) && !/#apps/.test(JSON.stringify(msg.extra)));
+});
+
+test('kanal trn emas — avto-ariza yo\'q (2026-12-04 qoidasi o\'zgarmagan)', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
+  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '602', chatId: '602', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '602' });
+  r.channel = 'tg';
+  r.answers = { fullName: 'Aziz Karimov', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234598'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  assert.equal(await M.Application.countDocuments({ agencyId: A, candidateId: out.candidate.id }), 0);
+});

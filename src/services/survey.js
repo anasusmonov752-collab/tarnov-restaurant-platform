@@ -35,6 +35,7 @@ const CHANNELS = {
   ref:   'Tanish orqali',
   site:  'Sayt',
   bot:   'Botni o\'zi topgan',      // havolasiz /start (routes/telegram plainStart)
+  trn:   'Tarnov e\'loni (avto-ariza)', // AUTO_APPLY.trn — anketadan keyin Tarnov vakansiyasiga ariza o'zi (2026-12-07)
   other: 'Boshqa'
 };
 
@@ -464,6 +465,29 @@ function parsePayload(p) {
   m = /^v_([0-9a-f-]{36})(?:_([a-z]{1,8}))?$/.exec(p || '');
   if (m) return { vacancyId: m[1], channel: cleanChannel(m[2]) };
   return null;
+}
+
+// ── E'lon kanali bo'yicha avtomatik ariza (2026-12-07, Anas) ──
+// Kanal kaliti -> mijoz (nomi bo'yicha, agentlik ichida) va lavozim qoidalari: nomzod TANLAGAN lavozimga mos vakansiya(lar)ga
+// ariza. Salatchi va HR alohida lavozim kaliti emas: salatchi — "Oshpaz" yoki lavozim matnida "salat"; HR — matnda HR/rekruter/kadr.
+const AUTO_APPLY = {
+  trn: { client: /tarnov/i, rules: [
+    { vac: /^ofitsiant/i, cand: c => c.role === 'ofitsiant' },
+    { vac: /xostess|hostess|хостес/i, cand: c => c.role === 'xostess' },
+    { vac: /call|оператор|operator/i, cand: c => c.role === 'operator' },
+    { vac: /salatchi|салат/i, cand: c => c.role === 'oshpaz' || /salat|салат/i.test(c.desiredPosition || '') },
+    { vac: /(^|[^a-z])hr([^a-z]|$)|rekrut|рекрут/i, cand: c => /(^|[^a-z])hr([^a-z]|$)|rekrut|рекрут|kadr|кадр|подбор/i.test(c.desiredPosition || '') }
+  ] }
+};
+async function autoTargets(agencyId, channel, cand) {
+  const rule = AUTO_APPLY[channel];
+  if (!rule) return [];
+  const cls = await require('../models/Client').find({ agencyId, status: 'active', isTest: { $ne: true } }, 'id name').lean();
+  const cl = cls.find(c => rule.client.test(c.name || ''));
+  if (!cl) return [];
+  const fresh = new Date(Date.now() - require('./vacancy').STALE_DAYS * 864e5);
+  const vacs = await Vacancy.find({ agencyId, clientId: cl.id, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh } }).lean();
+  return vacs.filter(v => rule.rules.some(x => x.vac.test(v.title || '') && x.cand(cand)));
 }
 
 // ── Ko'rinadigan savollar ──
@@ -947,6 +971,14 @@ async function finalizeOwned(r, { appBase } = {}) {
       if (e.code !== 11000) console.error('[SURVEY] ariza berilmadi:', e.message);   // 11000 — allaqachon bergan
     }
   }
+  // E'lon kanali avto-arizasi (AUTO_APPLY, 2026-12-07): faqat shu kalit bilan kelgan, vakansiya havolasisiz anketa
+  let auto = false;
+  if (!vacancy && r.channel && AUTO_APPLY[r.channel]) {
+    for (const v of await autoTargets(r.agencyId, r.channel, cand).catch(e => { console.error('[SURVEY] avto-ariza:', e.message); return []; })) {
+      try { await applications.submit({ cand, vacancy: v, appBase, via: 'anketa', prescreen: false }); appliedTo.push(v); applied = true; auto = true; }
+      catch (e) { if (e.code !== 11000) console.error('[SURVEY] avto-ariza berilmadi:', e.message); }
+    }
+  }
   // Botda lavozim tanlaganda ko'rsatilgan ishlarga (r.offerIds) ariza ENDI O'ZI KETMAYDI (2026-12-04, Anas:
   // "avtomatik 5 ta ishga ariza berilib ketyapti — kerak emas, nomzod o'zi ariza bersin"). O'lchov: 7 kunda
   // 1483 ariza, vakansiyani ko'rganlar 1037 — mijozga nomzod o'qimagan ishga ariza borardi. Anketa tugagach
@@ -955,7 +987,7 @@ async function finalizeOwned(r, { appBase } = {}) {
 
   await SurveyResponse.updateOne({ agencyId: r.agencyId, id: r.id },
     { $set: { status: 'done', candidateId: cand.id, completedAt: new Date(), updatedAt: new Date() } });
-  return { candidate: cand, created, applied, vacancy, appliedTo, prescreenFor };
+  return { candidate: cand, created, applied, auto, vacancy, appliedTo, prescreenFor };
 }
 
 /**
@@ -1015,7 +1047,7 @@ async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel
   return r;
 }
 
-module.exports = {
+module.exports = { AUTO_APPLY, autoTargets,
   isShell, openResponse, presetRoleOf,
   CHANNELS, DISTRICTS, CATALOG, CUSTOM_TYPES, START_DAYS, catalogInfo, cleanQuestions, surveyForVacancy,
   isShown, skipped, shownQuestions, forRole, ruleHides, arrange, EXP_ONLY, ROLE_ONLY, withMeta, rolePreset, upgradeQuestions, PRESET_ROLES,

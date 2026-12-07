@@ -23,7 +23,8 @@ async function afterFinalize(r, out, { appBase, lang, via = 'anketa' }) {
     Vacancy.countDocuments(vq),
     c.role && c.role !== 'boshqa' ? Vacancy.countDocuments(Object.assign({ role: c.role }, vq)) : 0
   ]);
-  const next = out.applied ? 'apps' : 'jobs';    // ariza(lar) bo'lsa — "Arizalarim"
+  // ariza(lar) bo'lsa — "Arizalarim"; e'lon avto-arizasi (survey.AUTO_APPLY) — "Ish o'rinlari" (Anas, 2026-12-07)
+  const next = out.applied && !out.auto ? 'apps' : 'jobs';
 
   // Nomzodga — rahmat va TUGMA bilan
   try {
@@ -34,14 +35,17 @@ async function afterFinalize(r, out, { appBase, lang, via = 'anketa' }) {
     // Vakansiya havolasidan kelgan ham ARIZA bergan — matn buni aytadi (ovozli yo'lda boshqa
     // "ariza ketdi" ekrani yo'q). Ariza bo'lsa xulosa gap tugmaga mos: "Arizalarim", ishlar emas.
     const nApplied = !out.applied ? 0 : ((out.appliedTo || []).length || (out.vacancy ? 1 : 0));
+    // Avto-ariza: qaysi ish beruvchiga va qaysi ishga ketgani aytiladi, tugma — boshqa ishlar
+    const autoTxt = out.auto ? I18N.t(lang, 'ank.botAuto', { name: (c.fullName || '').split(' ')[0] || '',
+      v: (out.appliedTo || []).map(v => '«' + vac.titleFor(v, lang) + '»').join(', ') }) : '';
     await tg.sendMessage(token, chat,
-      I18N.t(lang, nApplied ? 'ank.botThanksA' : 'ank.botThanks2', { name: (c.fullName || '').split(' ')[0] || '',
+      autoTxt ? autoTxt + (!c.hasPhoto ? '\n\n' + I18N.t(lang, 'ank.botNoPhoto') : '') : (I18N.t(lang, nApplied ? 'ank.botThanksA' : 'ank.botThanks2', { name: (c.fullName || '').split(' ')[0] || '',
         jobs: nApplied ? I18N.t(lang, 'ank.botApplied', { n: nApplied })
           : matches ? I18N.t(lang, 'ank.botThanksJobs', { n: matches }) : '' })
         // Rasmsiz yuborgan ("Keyinroq qo'shaman") — eslatma, kabinetda 1 daqiqa
-        + (!c.hasPhoto ? '\n\n' + I18N.t(lang, 'ank.botNoPhoto') : ''),
+        + (!c.hasPhoto ? '\n\n' + I18N.t(lang, 'ank.botNoPhoto') : '')),
       { reply_markup: { inline_keyboard: [[
-        out.applied
+        out.applied && !out.auto
           ? { text: I18N.t(lang, 'ank.botApps'), web_app: { url: `${appBase}/profil.html#apps` } }
           : { text: I18N.t(lang, 'ank.botJobs'), web_app: { url: `${appBase}/profil.html#jobs` } },
         { text: I18N.t(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }

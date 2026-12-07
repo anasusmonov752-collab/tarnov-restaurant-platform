@@ -167,3 +167,18 @@ test('kanal trn emas — avto-ariza yo\'q (2026-12-04 qoidasi o\'zgarmagan)', as
   const out = await survey.finalize(r, { appBase: 'https://x' });
   assert.equal(await M.Application.countDocuments({ agencyId: A, candidateId: out.candidate.id }), 0);
 });
+
+test('Tarnov e\'loni: "Menejer" tanlagan — Zal menejeri vakansiyasiga ariza o\'zi', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await vacancy('zm', { clientId: 'clT', title: 'Zal menejeri', role: 'menejer' });
+  await vacancy('of', { clientId: 'clT', title: 'Ofitsiant' });
+  await ft.candidateRole({ agencyId: A, role: 'menejer', lang: 'uz', tgUserId: '603', chatId: '603', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '603' });
+  r.channel = 'trn';
+  r.answers = { fullName: 'Sardor Aliyev', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234597'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  const apps = await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean();
+  assert.deepEqual(apps.map(a => a.vacancyId), ['zm']);
+});

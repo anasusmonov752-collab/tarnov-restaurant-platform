@@ -2869,3 +2869,6 @@ bo'yicha), faqat nomzod tanlagan lavozimning vakansiyasi: ofitsiant -> "Ofitsian
 operator -> Call operator, oshpaz yoki matnda "salat" -> Salatchi, matnda HR/rekruter/kadr -> HR-rekruter. `finalize` -> `out.auto`;
 `anketaDone`: next='jobs', rahmat xabari `ank.botAuto` ("Arizangiz Tarnov Restaurant'ga yuborildi: «…»"), tugma "Ishlarni ko'rish".
 Test: `test/anketaflow.test.js` (2 ta).
+- 2026-12-07: Tarnov "Servis menejeri" -> **"Zal menejeri"** (Anas: zal menejeri ochish; bir xil vazifali ikki vakansiya arizani
+  bo'lardi — eski arizalar saqlanishi uchun aylantirildi): 9–15 mln so'm/oy, 12 soatlik smena, tajriba 3+ yil, o'zbek+rus,
+  yosh farqi yo'q, 6 filial, 3 mahal ovqat/forma/o'qitish. `AUTO_APPLY.trn` ga "Menejer" -> Zal menejeri qo'shildi.

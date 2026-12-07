@@ -472,6 +472,8 @@ function parsePayload(p) {
 // ariza. Salatchi va HR alohida lavozim kaliti emas: salatchi — "Oshpaz" yoki lavozim matnida "salat"; HR — matnda HR/rekruter/kadr.
 const AUTO_APPLY = {
   trn: { client: /tarnov/i, rules: [
+    // Zal menejeri (2026-12-07, Anas: "Servis menejeri"dan aylantirildi) — "Menejer" lavozimi
+    { vac: /zal menejer|servis menejer|менеджер зала/i, cand: c => c.role === 'menejer' },
     { vac: /^ofitsiant/i, cand: c => c.role === 'ofitsiant' },
     { vac: /xostess|hostess|хостес/i, cand: c => c.role === 'xostess' },
     { vac: /call|оператор|operator/i, cand: c => c.role === 'operator' },

@@ -164,4 +164,49 @@ router.post('/:id/messages', guard, asyncHandler(async (req, res) => {
   }
 }));
 
+// ── Botga yozilgan javoblarni mijoz chatiga qaytarish (2026-12-07) ──
+// Nomzod mijozning xabariga botda javob bergan (chat.routeCandidateReply'dan oldin) — mijoz ko'rmagan.
+// Qoida: 'cc' suhbatdagi mijoz xabaridan keyin 72 soat ichida nomzod botga yozgan matn; suhbatda shu matn yo'q.
+// body: { days: 7 (≤14), apply: false }. apply:true — ChatMessage (asl vaqti bilan) + suhbat oxirgi xabari va unreadClient.
+router.post('/relink-bot', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId, b = req.body || {};
+  const days = Math.max(1, Math.min(+b.days || 7, 14)), apply = b.apply === true;
+  const ChatMessage = require('../models/ChatMessage');
+  const W = 72 * 3600e3, since = new Date(Date.now() - days * 864e5);
+  const clientMsgs = await ChatMessage.find({ agencyId, from: 'client', createdAt: { $gte: since } }, 'threadId createdAt').lean();
+  const ths = await ChatThread.find({ agencyId, kind: 'cc', id: { $in: [...new Set(clientMsgs.map(m => m.threadId))] } }).lean();
+  const byTh = Object.fromEntries(ths.map(t => [t.id, t]));
+  const out = [];
+  for (const th of ths) {
+    const firstClient = clientMsgs.filter(m => m.threadId === th.id).sort((x, y) => x.createdAt - y.createdAt)[0];
+    const lastClient = clientMsgs.filter(m => m.threadId === th.id).sort((x, y) => y.createdAt - x.createdAt)[0];
+    const bots = await BotMessage.find({ restaurantId: agencyId, candidateId: th.candidateId, direction: 'in', kind: 'text',
+      createdAt: { $gt: firstClient.createdAt, $lte: new Date(new Date(lastClient.createdAt).getTime() + W) } }).sort({ createdAt: 1 }).lean();
+    if (!bots.length) continue;
+    const have = new Set((await ChatMessage.find({ agencyId, threadId: th.id, from: 'candidate' }, 'text').lean()).map(m => String(m.text).trim()));
+    const miss = bots.filter(m => String(m.text || '').trim() && !have.has(String(m.text).trim()));
+    if (!miss.length) continue;
+    out.push({ threadId: th.id, clientId: th.clientId, candidateId: th.candidateId, n: miss.length,
+      msgs: miss.map(m => ({ at: m.createdAt, text: String(m.text).slice(0, 120) })) });
+    if (apply) {
+      const { v4: uuidv4 } = require('uuid');
+      await ChatMessage.insertMany(miss.map(m => ({ id: uuidv4(), agencyId, threadId: th.id, from: 'candidate', kind: 'text',
+        text: String(m.text).trim().slice(0, 4000), createdAt: m.createdAt })));
+      const last = miss[miss.length - 1];
+      const set = { updatedAt: new Date() };
+      if (!byTh[th.id].lastMsgAt || new Date(last.createdAt) > new Date(byTh[th.id].lastMsgAt)) {
+        Object.assign(set, { lastMsgAt: last.createdAt, lastMsgText: String(last.text).slice(0, chat.PREVIEW), lastMsgFrom: 'candidate' });
+      }
+      await ChatThread.updateOne({ agencyId, id: th.id }, { $set: set, $inc: { unreadClient: miss.length } });
+    }
+  }
+  const [cls, cds] = await Promise.all([
+    Client.find({ agencyId, id: { $in: out.map(x => x.clientId) } }, 'id name').lean(),
+    Candidate.find({ restaurantId: agencyId, id: { $in: out.map(x => x.candidateId) } }, 'id fullName publicCode').lean()
+  ]);
+  const C = Object.fromEntries(cls.map(c => [c.id, c.name])), K = Object.fromEntries(cds.map(c => [c.id, c.fullName || c.publicCode]));
+  res.json({ apply, days, threads: out.length, messages: out.reduce((a, x) => a + x.n, 0),
+    rows: out.map(x => Object.assign(x, { client: C[x.clientId] || '', candidate: K[x.candidateId] || '' })) });
+}));
+
 module.exports = router;

@@ -558,6 +558,17 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     }
     const body = said ? (voice && !text ? '🎤 ' + said : said) : '[ovozli xabar — Telegramda tinglang]';
 
+    // ── Ish beruvchi yozgan bo'lsa — javob o'sha suhbatga (2026-12-07) ──
+    // Nomzod push xabariga botning o'zida javob beradi; ilgari bu AI yordamchiga ketardi va mijoz ko'rmasdi
+    if (said) {
+      const routed = await require('../services/chat').routeCandidateReply({ agencyId: rest.id, candidateId: cand.id, text: body, appBase: publicBase(req) })
+        .catch(e => { console.error('[TG] mijozga javob yo\'naltirilmadi:', e.message); return null; });
+      if (routed) {
+        await tg.sendMessage(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'push.sentTo', { c: routed.clientName || 'TalentHub' })).catch(() => {});
+        return;
+      }
+    }
+
     // ── Agent: profil o'zgarishini o'zi qabul qiladi ──
     // Lekin SIZ nomzod bilan yozishayotgan bo'lsangiz aralashmaydi:
     // oxirgi sutkada javob yozgan bo'lsangiz, bu tirik suhbat va

@@ -2831,3 +2831,17 @@ Jonli ma'lumotda (30 kun): 38 taklif, 22 javob berdi (58%; 2026-12-06 o'lchovida
 - 2026-12-07: Mini App suhbat kartasidagi "Belgilangan / Назначено" (Interview yozuvi yo'q — bot taklifi ketmagan: nomzod botda emas
   yoki vaqt qo'lda kiritilgan; tasdiq/eslatma bormaydi) yashil edi — "hammasi joyida" ko'rinardi. Endi "Belgilangan · botsiz /
   Назначено · без бота", neytral rang. Lug'at `?v=44`.
+
+## Nomzod botda javob yozsa — ish beruvchi chatiga (2026-12-07)
+
+Anas: "menga yangi xabarlar kelgandi, lekin Связь'da ko'rinmayapti". O'lchov: Tarnov 'cc' suhbatlarining oxirgisi 12-06 20:09,
+agentlik bot qutisida esa keyingi nomzod javoblari bor (masalan, 12-06 21:02 "hop tushunarli"). Sabab: mijoz Mini App'da
+yozadi -> nomzodga bot push "💬 Yangi xabar …"; nomzod BOTNING o'zida javob yozadi -> matn AI yordamchiga
+(`agent.handleCandidate` — nomzodga o'zi javob qaytaradi!) va agentlik qutisiga (`relay.receiveFromCandidate`) ketardi.
+- `chat.routeCandidateReply`: so'nggi 72 soatda mijoz yozgan 'cc' suhbat bo'lsa — nomzodning bot matni (ovoz — matnga
+  aylantirilgan) o'sha suhbatga `from: 'candidate'`, mijozga push; nomzodga `push.sentTo` "✓ «X»ga yuborildi". telegram.js —
+  AI yordamchidan OLDIN.
+- Push nomzodga: `push.fromC` "«X» sizga yozdi:" + matn + `push.replyHere`; tugma `profil.html#chat=<clientId>`.
+- Yo'qolganlarni qaytarish: `POST /api/chats/relink-bot { days, apply:false }` — ro'yxat; `apply:true` — ko'chiradi
+  (asl vaqti bilan, unreadClient oshadi). Anas tasdig'isiz apply:true yo'q.
+- Test: `test/chatreply.test.js`.

@@ -105,14 +105,18 @@ async function pushNotify({ agencyId, th, from, text, appBase }) {
         lang: I18N.resolve(cl.lang, cl.tgLang) });
     }
     if (from !== 'candidate' && th.kind === 'cc' && th.candidateId) {
-      const cd = await Candidate.findOne({ restaurantId: agencyId, id: th.candidateId }, 'tgChatId').lean();
-      if (cd && cd.tgChatId) targets.push({ chatId: cd.tgChatId, url: appBase + '/profil.html#chat', lang: 'uz' });
+      const cd = await Candidate.findOne({ restaurantId: agencyId, id: th.candidateId }, 'tgChatId lang tgLang').lean();
+      const cl = from === 'client' ? await Client.findOne({ agencyId, id: th.clientId }, 'name').lean() : null;
+      if (cd && cd.tgChatId) targets.push({ chatId: cd.tgChatId, url: appBase + '/profil.html#chat=' + encodeURIComponent(th.clientId), lang: I18N.resolve(cd.lang, cd.tgLang),
+        cand: true, who: (cl && cl.name) || '' });
     }
     if (!targets.length) return;
 
     await Promise.all(targets.map(t => {
       const label = from === 'agency' ? 'TalentHub' : I18N.t(t.lang, 'push.new');
-      return tg.sendMessage(token, t.chatId, `💬 ${label}\n\n${cut}`, {
+      // Nomzodga: kim yozdi va javobni botning o'zida yozsa ham yetadi (telegram.js -> routeCandidateReply)
+      const body = t.cand && t.who ? `💬 ${I18N.t(t.lang, 'push.fromC', { c: t.who })}\n\n${cut}\n\n${I18N.t(t.lang, 'push.replyHere')}` : `💬 ${label}\n\n${cut}`;
+      return tg.sendMessage(token, t.chatId, body, {
         reply_markup: { inline_keyboard: [[{ text: I18N.t(t.lang, 'push.open'), web_app: { url: t.url } }]] }
       }).catch(e => console.error('[CHAT] push:', e.message));
     }));
@@ -298,8 +302,23 @@ async function messages({ agencyId, threadId, candidateId = '', limit = 200, sid
       ...(r === undefined ? {} : { read: !!(r && new Date(r) >= new Date(m.createdAt)) }) };
   });
 }
+// ── Nomzod BOTDA javob yozdi (2026-12-07) — mijoz kutayotgan suhbatga ──
+// So'nggi 72 soatda mijoz yozgan 'cc' suhbat (eng yangisi). Bo'lmasa null — eski yo'l (AI yordamchi / agentlik).
+const REPLY_WINDOW = 72 * 3600e3;
+async function routeCandidateReply({ agencyId, candidateId, text, appBase = '' }) {
+  const since = new Date(Date.now() - REPLY_WINDOW);
+  const ths = await ChatThread.find({ agencyId, candidateId, kind: 'cc', lastMsgAt: { $gte: since } }).sort({ lastMsgAt: -1 }).limit(5).lean();
+  for (const th of ths) {
+    if (!await ChatMessage.exists({ agencyId, threadId: th.id, from: 'client', createdAt: { $gte: since } })) continue;
+    await post({ agencyId, threadId: th.id, from: 'candidate', text, appBase });
+    const cl = await Client.findOne({ agencyId, id: th.clientId }, 'name').lean();
+    return { threadId: th.id, clientName: (cl && cl.name) || '' };
+  }
+  return null;
+}
+
 module.exports = {
-  ensureThread, post, markRead, readerAt, onReveal, backfill, sysText,
+  routeCandidateReply, ensureThread, post, markRead, readerAt, onReveal, backfill, sysText,
   inboxForClient, inboxForCandidate, supportUnread, messages,
   PREVIEW, AGENCY_THREAD
 };

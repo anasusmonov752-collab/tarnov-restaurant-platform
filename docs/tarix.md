@@ -2818,3 +2818,13 @@ moslik bali (`byScore`, video birinchi) + vakansiya guruhlari (`vacRank`) bo'yic
 Panel /arizalar.html allaqachon sana bo'yicha edi. Endi "Yangi" tepasida segmentli almashtirgich (`.srt3`, `CD_SORT`,
 localStorage `th_cd_sort`): **Eng yangilari** (standart) — sana bo'yicha, kun guruhlari "Bugun / Kecha / 4-dek" (`dayHead`);
 **Eng moslari** — avvalgidek. Keyingi nomzodga o'tish (`CD_ORDER`) ham shu tartibda. Lug'at `?v=43`.
+
+## Analitika: "Suhbat takliflari" (2026-12-07)
+
+Anas: "suhbatga chaqirganlarimdan nechtasi xabarni ko'rgan va qanday javob bergan — platformada ko'rinmayapti".
+`GET /api/agency/interviews` (2026-12-04) UI'siz edi. Endi /analitika.html Voronkadan keyin blok: Chaqirildi · Javob berdi (%)
+· Boraman (shundan HR telefonda) · Bora olmayman · Javobsiz (%); natija qatori (keldi, kelmadi, ziddiyat, oldinda, natija
+kutilmoqda, vaqt tanlamadi); filtr tugmalari; har taklif — chaqirilgan vaqt, nomzod (rezyume), vakansiya · mijoz, suhbat vaqti,
+javob va natija belgisi. "Ko'rdi" — Telegram "o'qildi" bermaydi: rost yozuv "botda harakat bor / yo'q". Endpoint qo'shimcha
+maydonlari: candidateId, vacancy, scheduledAt, declinedAt, seenAt, deliveredAt, deliverFail, agencyAnswer, clientSaid, nudgeAt, onWayAt.
+Jonli ma'lumotda (30 kun): 38 taklif, 22 javob berdi (58%; 2026-12-06 o'lchovida 44% edi), 16 javobsiz.

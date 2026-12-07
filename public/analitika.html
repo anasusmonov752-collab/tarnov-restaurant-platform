@@ -90,6 +90,24 @@
     .fun{ grid-template-columns:repeat(2, minmax(0,1fr)); }
     .grid2{ grid-template-columns:1fr; }
   }
+
+  /* Suhbat takliflari (2026-12-07) */
+  .ivk{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; }
+  .ivk .st .v small{ font-size:14px; font-weight:600; color:var(--th-muted); margin-left:4px; }
+  .ivk .st.ok .v{ color:#138A4B; } .ivk .st.no .v{ color:#C93A3A; } .ivk .st.wait .v{ color:#B26B00; }
+  .ivr{ margin-top:12px; font-size:13.5px; color:var(--th-muted); }
+  .ivr b{ color:var(--th-ink); }
+  .ivf{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 6px; }
+  .ivf button{ border:0; border-radius:999px; padding:6px 12px; background:var(--th-fill); font:inherit; font-size:13.5px; cursor:pointer; color:var(--th-ink); }
+  .ivf button.on{ background:var(--th-ink); color:#fff; }
+  .ivf button b{ margin-left:4px; font-weight:700; }
+  .pill{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:600; white-space:nowrap; background:var(--th-fill); color:var(--th-ink-2,#3A3A3C); }
+  .pill.ok{ background:rgba(30,158,87,.13); color:#138A4B; } .pill.no{ background:rgba(229,72,77,.12); color:#C93A3A; }
+  .pill.wait{ background:rgba(240,160,32,.16); color:#995C00; } .pill.blue{ background:rgba(10,108,255,.11); color:#0A5FD6; }
+  table.t td .s{ display:block; color:var(--th-muted); font-size:12.5px; margin-top:2px; }
+  table.t td b[data-resume]{ cursor:pointer; }
+  table.t td b[data-resume]:hover{ color:var(--th-link); }
+  @media (max-width:760px){ .ivk{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .sty{margin:0 0 10px;font-size:14px}
 .sty span{color:var(--muted,#888)}
 </style>
@@ -110,6 +128,12 @@
     <div class="sub">Davr ichida botga kirganlar keyin qaysi bosqichga yetdi</div>
     <div class="fun" id="fun"></div>
     <div id="verdict"></div>
+  </div>
+
+  <div class="th-card card">
+    <h3>Suhbat takliflari</h3>
+    <div class="sub">Suhbatga chaqirilganlar: xabar yetdimi, nima deb javob berdi, keldimi. «Botda harakat» — taklifdan keyin tugma bosgan yoki yozgan (Telegram «o'qildi» belgisini bermaydi)</div>
+    <div id="iv"><div class="empty">Yuklanmoqda…</div></div>
   </div>
 
   <div class="grid2">
@@ -248,8 +272,68 @@ async function openUser(tg){
   } catch (e) { $('mdBox').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
+// ── Suhbat takliflari (2026-12-07): GET /api/agency/interviews ──
+// Javob: yes (o'zi "Boraman") · hr (HR telefonda tasdiqladi) · picked (vaqt tanladi) · no (bora olmayman) · none (javobsiz)
+// Natija: came · noshow · conflict · expired (vaqt tanlamadi) · upcoming · ask (suhbat o'tdi, natija so'ralmoqda)
+let IV = [], IVF = 'all';
+function ivAns(r){
+  if (r.status === 'declined' || r.declinedAt) return 'no';
+  if (r.agencyAnswer === 'yes') return 'hr';
+  if (r.confirmedAt || r.candSaid || r.onWayAt) return 'yes';
+  if (r.mode === 'pick' && r.at && r.status !== 'offered' && r.status !== 'expired') return 'picked';
+  return 'none';
+}
+function ivRes(r){
+  if (r.status === 'done') return 'came';
+  if (r.status === 'noshow') return 'noshow';
+  if (r.status === 'conflict') return 'conflict';
+  if (r.status === 'expired') return 'expired';
+  if (r.status === 'declined') return '';
+  return r.at && new Date(r.at) > new Date() ? 'upcoming' : r.at ? 'ask' : 'upcoming';
+}
+const ANS = { yes: ['ok', 'Boraman'], hr: ['ok', 'HR tasdiqladi'], picked: ['ok', 'Vaqt tanladi'], no: ['no', 'Bora olmayman'], none: ['wait', 'Javobsiz'] };
+const RES = { came: ['ok', 'Keldi'], noshow: ['no', 'Kelmadi'], conflict: ['no', 'Ziddiyat'], expired: ['', 'Vaqt tanlamadi'], upcoming: ['blue', 'Oldinda'], ask: ['wait', 'Natija kutilmoqda'] };
+const fmtDT = d => { if (!d) return '—'; const x = new Date(d), wd = ['Yak','Du','Se','Ch','Pa','Ju','Sh'][x.getDay()];
+  return wd + ' ' + String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0') + ' ' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+async function loadIv(){
+  try { const d = await api('/api/agency/interviews?days=' + Math.min(DAYS, 60)); IV = (d.rows || []).filter(r => r.status !== 'cancelled'); }
+  catch (e) { $('iv').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  drawIv();
+}
+function drawIv(){
+  const R = IV.map(r => Object.assign(r, { _a: ivAns(r), _r: ivRes(r) }));
+  if (!R.length) { $('iv').innerHTML = '<div class="empty">Bu davrda suhbatga hech kim chaqirilmagan.</div>'; return; }
+  const n = k => R.filter(r => r._a === k).length, m = k => R.filter(r => r._r === k).length;
+  const ansN = R.length - n('none'), yesN = n('yes') + n('hr') + n('picked'), act = R.filter(r => r._a !== 'none' || r.activeAfterOffer).length;
+  const fail = R.filter(r => r.deliverFail).length;
+  const F = [['all', 'Hammasi', R.length], ['none', 'Javobsiz', n('none')], ['yes', 'Boraman', yesN], ['no', 'Bora olmayman', n('no')],
+    ['came', 'Keldi', m('came')], ['noshow', 'Kelmadi', m('noshow')], ['ask', 'Natija kutilmoqda', m('ask')]];
+  const show = R.filter(r => IVF === 'all' ? true : IVF === 'yes' ? ['yes', 'hr', 'picked'].includes(r._a) : ['none', 'no'].includes(IVF) ? r._a === IVF : r._r === IVF);
+  $('iv').innerHTML = `<div class="ivk">
+      <div class="st"><div class="l">Chaqirildi</div><div class="v">${R.length}</div><div class="p">${fail ? fail + ' tasiga xabar yetmagan' : 'hammasiga xabar ketgan'}</div></div>
+      <div class="st"><div class="l">Javob berdi</div><div class="v">${ansN}<small>${pct(ansN, R.length)}%</small></div><div class="p">botda harakat: ${act}</div></div>
+      <div class="st ok"><div class="l">Boraman</div><div class="v">${yesN}</div><div class="p">${n('hr') ? 'shundan HR telefonda: ' + n('hr') : '&nbsp;'}</div></div>
+      <div class="st no"><div class="l">Bora olmayman</div><div class="v">${n('no')}</div><div class="p">&nbsp;</div></div>
+      <div class="st wait"><div class="l">Javobsiz</div><div class="v">${n('none')}<small>${pct(n('none'), R.length)}%</small></div><div class="p">qo'ng'iroq kerak</div></div>
+    </div>
+    <div class="ivr">Natija: <b>${m('came')}</b> keldi · <b>${m('noshow')}</b> kelmadi${m('conflict') ? ' · <b>' + m('conflict') + '</b> ziddiyat' : ''} · <b>${m('upcoming')}</b> oldinda · <b>${m('ask')}</b> natija kutilmoqda${m('expired') ? ' · <b>' + m('expired') + '</b> vaqt tanlamadi' : ''}</div>
+    <div class="ivf">${F.map(([k, l, c]) => `<button data-ivf="${k}" class="${IVF === k ? 'on' : ''}">${l}<b>${c}</b></button>`).join('')}</div>
+    ${show.length ? `<table class="t"><tr><th>Chaqirildi</th><th>Nomzod</th><th>Vakansiya</th><th>Suhbat</th><th>Javob</th><th>Natija</th></tr>${show.map(r => {
+      const a = ANS[r._a], s = RES[r._r];
+      const bot = r.deliverFail ? 'xabar yetmagan' : r._a !== 'none' ? '' : r.activeAfterOffer ? 'botda harakat bor' : 'botda harakat yo\'q';
+      return `<tr><td>${esc(ago(r.offeredAt))}</td>
+        <td><b ${r.candidateId ? `data-resume="${esc(r.candidateId)}" title="Rezyumeni ochish"` : ''}>${esc(r.candidate || 'Ismsiz')}</b><span class="s">${esc(r.phone || '')}</span></td>
+        <td>${esc(r.vacancy || '—')}<span class="s">${esc(r.client || '')}</span></td>
+        <td>${esc(fmtDT(r.at))}</td>
+        <td><span class="pill ${a[0]}">${a[1]}</span>${bot ? `<span class="s">${bot}</span>` : ''}</td>
+        <td>${s ? `<span class="pill ${s[0]}">${s[1]}</span>` : '—'}</td></tr>`; }).join('')}</table>`
+      : '<div class="empty">Bu filtrda hech kim yo\'q.</div>'}`;
+}
+$('iv').addEventListener('click', e => { const b = e.target.closest('[data-ivf]'); if (b) { IVF = b.dataset.ivf; drawIv(); } });
+
 let DAYS = 7;
 async function load(){
+  loadIv();
   let d;
   try { d = await api('/api/agency/analytics?days=' + DAYS); }
   catch (e) {

@@ -194,11 +194,13 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
   const days = Math.max(1, Math.min(+req.query.days || 14, 60));
   const ivs = await Interview.find({ agencyId, createdAt: { $gte: new Date(Date.now() - days * 864e5) } })
     .sort({ createdAt: -1 }).limit(400).lean();
-  const [cls, cds] = await Promise.all([
+  const [cls, cds, vcs] = await Promise.all([
     Client.find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.clientId))] } }, 'id name').lean(),
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(ivs.map(x => x.candidateId))] } },
-      'id fullName phone tgChatId tgState lang').lean()
+      'id fullName phone tgChatId tgState lang').lean(),
+    require('../models/Vacancy').find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.vacancyId).filter(Boolean))] } }, 'id title').lean()
   ]);
+  const VT = Object.fromEntries(vcs.map(x => [x.id, x.title]));
   const C = Object.fromEntries(cls.map(x => [x.id, x])), K = Object.fromEntries(cds.map(x => [x.id, x]));
   const chats = cds.map(c => String(c.tgChatId || '')).filter(Boolean);
   const [evs, msgs] = await Promise.all([
@@ -213,6 +215,10 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
     const sent = iv.offeredAt || iv.createdAt;
     return {
       id: iv.id, client: (C[iv.clientId] || {}).name || '', candidate: k.fullName || '', phone: k.phone || '',
+      candidateId: iv.candidateId, vacancy: VT[iv.vacancyId] || '',
+      // Analitika "Suhbat takliflari" (2026-12-07): javob va natija uchun
+      scheduledAt: iv.scheduledAt || null, declinedAt: iv.declinedAt || null, seenAt: iv.seenAt || null, deliveredAt: iv.deliveredAt || null,
+      deliverFail: !!iv.deliverFail, agencyAnswer: iv.agencyAnswer || '', clientSaid: iv.clientSaid || '', nudgeAt: iv.nudgeAt || null, onWayAt: iv.onWayAt || null,
       status: iv.status, mode: iv.mode, slots: (iv.slots || []).length, at: iv.at, offeredAt: sent,
       remindedAt: iv.offerRemindAt || iv.r24At || null, confirmedAt: iv.confirmedAt || null, candSaid: iv.candSaid || '',
       bot: !!(k.tgChatId && !['blocked', 'stopped'].includes(k.tgState)), tgState: k.tgState || '',

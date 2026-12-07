@@ -2883,3 +2883,16 @@ nomzod kabinetidagi "Arizalarim" va panel `arizalar.html` ham xuddi shunday — 
 - Kabinet (profil.html): `appsTick` — har 24 s va qaytganda, "Arizalarim" ochiq va pastki oyna yopiq bo'lsa.
 - Panel arizalar.html: ro'yxat rejimida har 60 s va qaytganda `load(true)` (jim — xato ro'yxatni o'chirmaydi);
   fokus rejimida va qidiruvga yozayotganda yangilanmaydi.
+
+## "Telegramda xabar bor, Nomzodlarda yo'q" (2026-12-07)
+
+Anas: yangi ariza haqida bot xabari keldi, Mini App "Nomzodlar"da yo'q. Baza tekshirildi: Tarnov'ga bugungi 2 ariza
+(Zal menejeri 17:32, Ranner 17:44) mijozga ko'rinadigan holatda (isTest yo'q, clientId to'g'ri) — server qaytaradi.
+Sabab Mini App'da: (1) bot "Ko'rish" tugmasi `?apps=<vakansiya>` bilan VAKANSIYA FILTRINI qo'yardi va u ochiq qolardi —
+keyingi ariza boshqa vakansiyaga tushsa filtr ortida yashirinardi; (2) "Eng moslari" tartibida yangi ariza 400+ ochiq
+ariza orasida ballga qarab ko'milardi; (3) ro'yxat jonli yangilanmasdi (275cc15 da tuzatildi).
+- Bot xabari tugmasi: `?apps=<vakansiya>&a=<ariza>` — o'sha nomzodning o'zi ochiladi, ro'yxat filtrsiz. Ariza topilmasa
+  (hal qilingan) — eski yo'l, vakansiya filtri. Boshqa `?apps=` havolalari (yig'ma xabarlar) o'zgarmadi.
+- "Yangi tushgan" = 24 soat ichida, mijoz hali ochmagan (`isNew`). "Eng moslari"da — eng tepada o'z guruhi.
+- Filtr boshqa vakansiyada bo'lsa — ustida "Boshqa vakansiyada yana N ta yangi ariza · Ko'rsatish" (bosilsa filtr olinadi).
+Lokal `.preview/ma-fresh.html` da tekshirildi; Telegramda haqiqiy ariza bilan HALI SINALMAGAN.

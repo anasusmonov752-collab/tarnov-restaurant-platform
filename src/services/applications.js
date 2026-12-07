@@ -87,7 +87,8 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
       await tg.sendMessage(tg.platformToken(), cl.tgChatId,
         `${T('na.title', { v: vac.titleFor(v, lang) })}\n\n${who}`,
         { reply_markup: { inline_keyboard: [[
-          { text: T('bot.view'), web_app: { url: `${appBase}/miniapp.html?apps=${encodeURIComponent(v.id)}` } }
+          // &a= — tugma o'sha nomzodning o'zini ochadi (filtr qoldirmaydi; miniapp renderCands)
+          { text: T('bot.view'), web_app: { url: `${appBase}/miniapp.html?apps=${encodeURIComponent(v.id)}&a=${encodeURIComponent(a.id)}` } }
         ]] } });
     }
   } catch (e) { console.error('[APP] mijozga ariza xabari ketmadi:', e.message); }

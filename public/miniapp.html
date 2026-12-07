@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=44"></script>
+<script src="/js/th-i18n.js?v=45"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1012,6 +1012,11 @@ body.vp-lock{overflow:hidden}
 /* margin = .wrap padding (12px): -16px edi — qator ekrandan 4px chiqib, butun sahifa yon tomonga surilardi (2026-12-03) */
 .vfx{display:flex;align-items:center;gap:7px;width:100%;margin:0 0 12px;padding:11px 12px 11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .vfx .vf-k{color:var(--muted);flex:none}
+/* Filtr ortida qolgan yangi arizalar — bir qator, bosilsa filtr olinadi */
+.frx{display:flex;align-items:center;gap:10px;width:100%;margin:-4px 0 12px;padding:11px 14px;border:none;border-radius:14px;
+  background:color-mix(in srgb, var(--blue) 10%, transparent);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.frx span{flex:1;min-width:0}
+.frx b{flex:none;color:var(--blue);font-weight:650}
 .vfx b{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vfx .vf-n{flex:none;color:var(--muted);font-weight:600}
 .vfx svg{flex:none;width:18px;height:18px;margin-left:auto;color:var(--muted)}
@@ -3849,7 +3854,7 @@ const appWaiting = it => it.state !== 'shortlisted' && it.state !== 'rejected';
 // nomzod qaysi yo'l bilan kelgani emas, HOLATI muhim. Ro'yxat faqat
 // ko'rsatadi; qaror va tafsilot — nomzod sahifasida (showCand). Amallar
 // mavjud ishlovchilardan o'tadi (wireApps, wireCards) — mantiq takrorlanmaydi.
-let CD_SEG = '', CD_VAC = '', CD_VAC_ID = '', CX_KEY = null, ME_PLAN = null;
+let CD_SEG = '', CD_VAC = '', CD_VAC_ID = '', CD_OPEN_AP = '', CX_KEY = null, ME_PLAN = null;
 // CD_OF — "Tajribali nomzodlar" ko'rinishi (agentlik bazasidan qo'shimcha nomzodlar, 2026-12-01): arizachilar
 // ostidagi tugma ochadi; "‹" va Telegram "Orqaga" arizachilarga qaytaradi
 let CD_OF = false;
@@ -4200,6 +4205,12 @@ const dayHead = s => { const dd = dayDiff(s); return dd === 0 ? t('cd.dToday') :
 function renderCands(){
   const all = candRows();
   const vacs = [...new Set(all.map(r => r.vac).filter(Boolean))];
+  // ?apps=<vakansiya>&a=<ariza> (bot "yangi ariza" tugmasi) — o'sha nomzodning o'zi ochiladi, ro'yxat filtrsiz qoladi.
+  // 2026-12-07: avval faqat vakansiya filtri qo'yilardi va u ochiq qolardi — keyingi ariza boshqa vakansiyaga tushsa
+  // "Telegramda xabar bor, Nomzodlarda yo'q" bo'lardi. Ariza topilmasa (allaqachon hal qilingan) — eski yo'l, filtr.
+  let openKey = '';
+  if (CD_OPEN_AP) { const k = 'ap:' + CD_OPEN_AP; CD_OPEN_AP = '';
+    if (ROW_BY[k]) { openKey = k; CD_VAC_ID = ''; CD_VAC = ''; CD_SEG = ROW_BY[k].seg; } }
   // ?apps=<vakansiya id> (bot "yangi ariza" tugmasi) — shu vakansiya filtri, bir marta
   if (CD_VAC_ID) {
     const hit = all.find(r => r.it && (r.it.vacancyId === CD_VAC_ID || r.it.shortlistVacancyId === CD_VAC_ID));
@@ -4212,6 +4223,10 @@ function renderCands(){
   // "Tajribali nomzodlarni ko'rish" tugmasi ortida (ilmoq: avval arizachilar, keyin "yana bor")
   const ofRows = rows0.filter(r => r.of && r.seg === 'new').sort(byScore);
   const rows = rows0.filter(r => !(r.of && r.seg === 'new'));
+  // Yangi tushgan (24 soat ichida, mijoz hali ochmagan) ariza hech qachon ko'milmasin: "Eng moslari" tartibida — eng
+  // tepada o'z guruhi; vakansiya filtri boshqasiga qo'yilgan bo'lsa — ustida "boshqa vakansiyada yana N ta" qatori
+  const isFresh = r => r.k === 'ap' && !r.of && r.seg === 'new' && r.it.isNew && hoursAgo(r.at) < 24;
+  const freshOther = CD_VAC && (CD_SEG || 'new') === 'new' ? all.filter(r => isFresh(r) && r.vac !== CD_VAC).length : 0;
   const cnt = Object.fromEntries(CD_SEGS.map(s => [s, rows.filter(r => r.seg === s).length]));
   if (!CD_SEG) CD_SEG = cnt.new || ofRows.length ? 'new' : cnt.work ? 'work' : 'new';
   if (CD_OF && (!ofRows.length || CD_SEG !== 'new')) CD_OF = false;
@@ -4226,18 +4241,21 @@ function renderCands(){
 
   // Vakansiya bo'yicha guruh (filtr "hammasi" bo'lsa); sarlavha — kichik kulrang
   const groups = [], gBy = {};
+  const FRESH = '\u0001fresh';
   for (const r of list) {
-    const g = byNew ? dayHead(r.at) : CD_VAC ? '' : r.vac;
-    if (!gBy[g]) { gBy[g] = { title: g, rows: [] }; groups.push(gBy[g]); }
+    const g = byNew ? dayHead(r.at) : CD_SEG === 'new' && isFresh(r) ? FRESH : CD_VAC ? '' : r.vac;
+    if (!gBy[g]) { gBy[g] = { title: g, label: g === FRESH ? t('cd.freshG') : '', rows: [] }; groups.push(gBy[g]); }
     gBy[g].rows.push(r);
   }
-  if (!byNew) groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
+  if (!byNew) groups.sort((a, b) => ((b.title === FRESH) - (a.title === FRESH)) || (vacRank(a.title) - vacRank(b.title)));
   const one = groups.length === 1 && !byNew;
-  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all) + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
+  $('apList').innerHTML = sxEntryHtml() + vacTabsHtml(vacs, all)
+    + (freshOther ? `<button class="frx" id="frOther"><span>${esc(t('cd.freshOther', { n: freshOther }))}</span><b>${esc(t('cd.freshShow'))}</b></button>` : '')
+    + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (CD_SEG === 'new' && list.length > 1 ? `<div class="srt3" role="tablist">${['new', 'fit'].map(k => `<button class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>` : '')
     + (list.length
-      ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
+      ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.label || g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
       : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : CD_SEG === 'rw' ? 'cd.emptyRw' : 'cd.empty'))}</div>`)
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
@@ -4248,6 +4266,7 @@ function renderCands(){
   $('apList').querySelectorAll('[data-srt]').forEach(b => b.onclick = () => { if (CD_SORT === b.dataset.srt) return; CD_SORT = b.dataset.srt; haptic('sel');
     try { localStorage.setItem('th_cd_sort', CD_SORT); } catch(e){} renderCands(); });
   if ($('vfOpen')) $('vfOpen').onclick = () => { haptic(); vfSheet(); };
+  if ($('frOther')) $('frOther').onclick = () => { haptic('sel'); CD_VAC = ''; renderCands(); window.scrollTo(0, 0); };
   CD_ORDER = list.map(r => r.key);
   if ($('ofOpen')) $('ofOpen').onclick = () => { haptic(); CD_OF = true; renderCands(); window.scrollTo(0, 0); syncBack();
     api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
@@ -4274,6 +4293,7 @@ function renderCands(){
     try { await decide(r.it.shortlistId, r.it.candidateId, { state: 'hired' }); loadCands(); }
     catch(err){ showMsg(err.message); b.disabled = false; } });
   if (CD_SEG === 'new') drawCandStories(list);
+  if (openKey) showCand(openKey);
 }
 
 // ══ NOMZOD STORY'LARI (videotanishuv, 2026-12-03) ══
@@ -6284,7 +6304,8 @@ $('bBackCab').onclick = backToCab;
 
   // Telegram'dagi "yangi ariza" xabarining "Ko'rish" tugmasi: ?apps=<vakansiya>
   const APPS = new URLSearchParams(location.search).get('apps');
-  if (APPS) { CD_VAC_ID = APPS; pickTab('tAP'); }   // Nomzodlar — shu vakansiya arizalari
+  // &a=<ariza> — o'sha nomzodning o'zi ochiladi (renderCands); topilmasa — shu vakansiya arizalari (filtr)
+  if (APPS) { CD_VAC_ID = APPS; CD_OPEN_AP = new URLSearchParams(location.search).get('a') || ''; pickTab('tAP'); }
   // Bot "kredit kam qoldi" xabarining tugmasi: ?open=plans
   // Botdagi to'lov xabari / eslatma: ?open=pay&o=<buyurtma>
   const QS = new URLSearchParams(location.search);

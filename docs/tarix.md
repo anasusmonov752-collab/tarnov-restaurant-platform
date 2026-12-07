@@ -2872,3 +2872,14 @@ Test: `test/anketaflow.test.js` (2 ta).
 - 2026-12-07: Tarnov "Servis menejeri" -> **"Zal menejeri"** (Anas: zal menejeri ochish; bir xil vazifali ikki vakansiya arizani
   bo'lardi — eski arizalar saqlanishi uchun aylantirildi): 9–15 mln so'm/oy, 12 soatlik smena, tajriba 3+ yil, o'zbek+rus,
   yosh farqi yo'q, 6 filial, 3 mahal ovqat/forma/o'qitish. `AUTO_APPLY.trn` ga "Menejer" -> Zal menejeri qo'shildi.
+
+## Ro'yxatlar jonli yangilanadi (2026-12-07)
+
+Anas: "mijoz akkauntimda yangi tushgan arizalar ko'rinmayapti, ancha vaqtdan keyin paydo bo'lyapti". Sabab: Mini App
+"Nomzodlar"/"Bugun" ma'lumoti faqat bo'lim bosilganda yuklanardi (`liveTick` faqat chat va nishonni yangilardi);
+nomzod kabinetidagi "Arizalarim" va panel `arizalar.html` ham xuddi shunday — sahifa qayta ochilmaguncha eski.
+- Mini App: `peopleTick` — har 20 s va ilovaga qaytganda (`visibilitychange`) `loadPeople`; imzo (`id:state`) o'zgarsa
+  qayta chiziladi. Ustida oyna ochiq (cx/sheet/sx/vx) yoki input fokusda bo'lsa — tegmaydi. Nishon har 16 s.
+- Kabinet (profil.html): `appsTick` — har 24 s va qaytganda, "Arizalarim" ochiq va pastki oyna yopiq bo'lsa.
+- Panel arizalar.html: ro'yxat rejimida har 60 s va qaytganda `load(true)` (jim — xato ro'yxatni o'chirmaydi);
+  fokus rejimida va qidiruvga yozayotganda yangilanmaydi.

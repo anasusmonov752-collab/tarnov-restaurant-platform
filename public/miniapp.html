@@ -6054,11 +6054,33 @@ function liveTick(){
   LIVE_N++;
   if (CUR && !$('cv').classList.contains('hide')) { reloadMsgs(true); return; }
   if ($('chatList').offsetParent) { if (LIVE_N % 3 === 0) loadChats(true); return; }
-  if (LIVE_N % 8 === 0) refreshUnread();
+  if (LIVE_N % 4 === 0) refreshUnread();
+  // Yangi arizalar o'zi chiqsin (2026-12-07, Anas: "yangi tushgan arizalar ancha vaqtdan keyin paydo bo'lyapti"):
+  // ilgari ro'yxat faqat tab bosilganda yuklanardi — tugmadagi son oshardi, ro'yxat eski qolardi
+  if (LIVE_N % 5 === 0) peopleTick();
 }
 setInterval(liveTick, 4000);
+// Nomzodlar / Bugun ochiq va ustida hech narsa ochilmagan — jim yangilanadi; o'zgargan bo'lsa qayta chiziladi
+const peopleSig = () => (AP_ROWS || []).map(a => a.id + ':' + a.state).join(',') + '|' + (SL_ROWS || []).map(s => (s.items || []).map(i => i.candidateId + ':' + i.state).join(',')).join(';');
+let PEOPLE_BUSY = false;
+async function peopleTick(){
+  if (PEOPLE_BUSY || document.hidden || !INIT) return;
+  const onAP = !$('vAP').classList.contains('hide'), onTD = !$('vTD').classList.contains('hide');
+  if (!onAP && !onTD) return;
+  if (['cx', 'sheet', 'sx', 'vx'].some(id => $(id) && $(id).classList.contains('on'))) return;
+  const ae = document.activeElement;   // yozayotgan bo'lsa — qayta chizish klaviaturani yopadi
+  if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+  PEOPLE_BUSY = true;
+  const sig0 = peopleSig();
+  try { await loadPeople(); if (peopleSig() !== sig0) renderCab(); }
+  catch(e){ /* tarmoq — keyingi safar */ }
+  PEOPLE_BUSY = false;
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !CUR || $('cv').classList.contains('hide')) return;
+  if (document.hidden) return;
+  // Telegram Mini App'ni xotirada ushlaydi — qaytib kirganda eski ro'yxat turmasin
+  if (INIT) { refreshUnread(); peopleTick(); }
+  if (!CUR || $('cv').classList.contains('hide')) return;
   reloadMsgs(true);
 });
 $('cvSend').onclick = sendMsg;

@@ -2879,10 +2879,26 @@ function liveTick(){
   if (CUR && !$('cv').classList.contains('hide')) { reloadMsgs(true); return; }
   if ($('chatList').offsetParent) { if (LIVE_N % 3 === 0) loadChats(true); return; }
   if (LIVE_N % 8 === 0) refreshUnread();
+  // Arizalarim holati o'zi yangilansin (2026-12-07): ilgari faqat tab bosilganda yuklanardi
+  if (LIVE_N % 6 === 0) appsTick();
 }
 setInterval(liveTick, 4000);
+// Arizalarim ochiq va ustida oyna yo'q — jim yangilanadi; o'zgargan bo'lsa qayta chiziladi (ochilgan kartalar — APP_OPEN — saqlanadi)
+let APPS_BUSY = false;
+async function appsTick(){
+  if (APPS_BUSY || document.hidden || !INIT || $('vA').classList.contains('hide') || $('sheet').classList.contains('on')) return;
+  if (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  APPS_BUSY = true;
+  try {
+    const rows = await api('/api/cand/applications');
+    if (JSON.stringify(rows) !== JSON.stringify(APPS)) { APPS = rows; drawApps(); }
+  } catch(e){ /* tarmoq — keyingi safar */ }
+  APPS_BUSY = false;
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !CUR || $('cv').classList.contains('hide')) return;
+  if (document.hidden) return;
+  if (INIT) appsTick();
+  if (!CUR || $('cv').classList.contains('hide')) return;
   reloadMsgs(true);
 });
 $('cvSend').onclick = sendMsg;

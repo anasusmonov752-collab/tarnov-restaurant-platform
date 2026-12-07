@@ -569,10 +569,10 @@ const roleKey = c => (ROLES[c.role] && c.role !== 'boshqa' ? c.role : 'boshqa');
 const bestApp = p => (p.open[0] || p.apps[0] || null);
 
 // ── Ma'lumot: navbat (callQueue) + arizalar (inbox) -> bitta odam = bitta yozuv ──
-async function load(){
+async function load(quiet){
   let calls, inbox;
   try { [calls, inbox] = await Promise.all([api('/api/agency/calls'), api('/api/vacancies/applications/inbox')]); }
-  catch(e){ $('dos').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  catch(e){ if (!quiet) $('dos').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const by = {};
   const get = (id, c) => by[id] || (by[id] = { id, c: c || {}, apps: [], bucket: '', q: null, qIdx: 1e9 });
   for (const a of inbox.items || []) { if (a.candidate) get(a.candidate.id, a.candidate).apps.push(a); }
@@ -954,6 +954,17 @@ document.addEventListener('keydown', e => {
   const wv = new URLSearchParams(location.search).get('v');
   if (wv && VACS[wv]) { FVAC = wv; MODE = 'list';
     TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.vacancyId === wv))) || TAB; draw(); }
+  // Yangi arizalar o'zi chiqsin: ro'yxat rejimida har daqiqa va sahifaga qaytganda.
+  // Fokus rejimida (bitta nomzod bilan ishlash) tegilmaydi — ish o'rtasida karta almashmasin.
+  // Qidiruvga yozayotgan yoki ro'yxatdan tanlayotgan bo'lsa — kutamiz (qayta chizish fokusni oladi)
+  const quietLoad = () => {
+    if (document.hidden || MODE !== 'list' || BUSY) return;
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+    load(true).catch(() => {});
+  };
+  setInterval(quietLoad, 60000);
+  document.addEventListener('visibilitychange', quietLoad);
 })();
 </script>
 </body>

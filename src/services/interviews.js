@@ -125,6 +125,8 @@ async function pin(chatId, iv, client) {
 const placeLines = (iv, client, lang) => [
   `🏢 ${client.name}`,
   iv.address ? `📍 ${iv.address}` : '',
+  // Suhbat bo'yicha telefon (Client.ivPhone, 2026-12-07) — nomzod savol bo'lsa qo'ng'iroq qiladi
+  client.ivPhone ? T(lang, 'ivx.kPhone', { p: client.ivPhone }) : '',
 ].filter(Boolean).join('\n');
 // Xarita: nuqta bo'lsa — pin (alohida xabar); bo'lmasa — matnda havola emas, tugma (2026-12-06)
 const mapRow = (iv, lang) => iv && iv.address && !(iv.geo && iv.geo.lat != null) ? [[{ text: T(lang, 'ivx.kMap'), url: mapUrl(iv.address) }]] : [];
@@ -814,13 +816,19 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     out.r2++;
   }
 
-  // 5. 30 daqiqa qoldi, nomzod tasdiqlamagan — mijozga ogohlantirish
-  for (const iv of await Interview.find({ status: 'scheduled', warnAt: null, r2At: { $ne: null },
-    at: { $gt: now, $lte: new Date(t + 30 * MIN) } }).limit(50).lean()) {
+  // 5. Nomzod tasdiqlamagan — mijozga ERTA ogohlantirish telefon bilan (2026-12-07; avval 30 daqiqa oldin, telefonsiz edi —
+  //    qo'ng'iroq qilib, kerak bo'lsa boshqasini chaqirishga vaqt qolmasdi). O'lchov (30 kun): "Boraman" bosmaganlarning 75% kelmagan.
+  //    Kunduzi, suhbatga ≤15 soat qolganda (kechki taklif -> o'sha kechqurun, tushdan keyingi suhbat -> ertalab), taklifdan 2 soat o'tib
+  for (const iv of daytime(now) ? await Interview.find({ status: 'scheduled', confirmedAt: null, warnAt: null,
+    offeredAt: { $lte: new Date(t - 2 * H) }, at: { $gt: now, $lte: new Date(t + 15 * H) } }).limit(50).lean() : []) {
     const up = await claim({ _id: iv._id, status: 'scheduled', warnAt: null }, { warnAt: now });
     if (!up) continue;
     const { client, cand } = await partiesOf(up);
-    await send(client.tgChatId, T(langCl(client), 'ivx.cWarn', { n: candName(cand), t: timeOf(up.at) }));
+    const ph = await Candidate.findOne({ restaurantId: up.agencyId, id: up.candidateId }, 'phone').lean();
+    const phone = (ph && ph.phone) || '';
+    const Lc = langCl(client);
+    await send(client.tgChatId, T(Lc, 'ivx.cWarn2', { n: candName(cand), w: whenOf(up.at, Lc), p: phone || '—' }));
+    await adminSay(up.agencyId, `⚠️ ${client.name}: ${candName(cand)} — suhbat ${whenOf(up.at, 'uz')}, hali TASDIQLAMADI. Qo'ng'iroq qiling${phone ? ': ' + phone : ''}`);
     out.warn++;
   }
 

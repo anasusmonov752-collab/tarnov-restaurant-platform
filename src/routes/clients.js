@@ -28,7 +28,7 @@ function publicClient(c) {
     note: c.note, status: c.status, credits: c.credits, showName: !!c.showName,
     linked: !!c.tgChatId, tgUsername: c.tgUsername,
     hasLogo: !!c.logo, logoAt: c.logoAt,    // logotipning o'zi alohida endpoint'da (GET /:id/logo)
-    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest,
+    createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest, ivPhone: c.ivPhone || '',
     vip: c.vip && c.vip.on ? { on: true, cap: c.vip.cap || 35 } : { on: false }
   };
 }
@@ -105,6 +105,8 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   if (b.about !== undefined)       c.about = String(b.about).slice(0, 300);
   if (b.note !== undefined)        c.note = String(b.note).slice(0, 500);
   if (b.showName !== undefined)    c.showName = !!b.showName;
+  // Suhbat bo'yicha telefon (nomzodga suhbat xabarlarida) — faqat raqam belgilari
+  if (b.ivPhone !== undefined)     c.ivPhone = String(b.ivPhone || '').replace(/[^\d+ ()-]/g, '').trim().slice(0, 30);
   // VIP (services/vip): kontakt bepul, suhbatga kelganlar oyiga cap tagacha
   if (b.vip !== undefined && b.vip && typeof b.vip === 'object') {
     const cap = Math.max(1, Math.min(1000, parseInt(b.vip.cap, 10) || (c.vip && c.vip.cap) || 35));

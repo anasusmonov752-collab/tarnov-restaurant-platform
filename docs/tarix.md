@@ -2845,3 +2845,14 @@ yozadi -> nomzodga bot push "💬 Yangi xabar …"; nomzod BOTNING o'zida javob 
 - Yo'qolganlarni qaytarish: `POST /api/chats/relink-bot { days, apply:false }` — ro'yxat; `apply:true` — ko'chiradi
   (asl vaqti bilan, unreadClient oshadi). Anas tasdig'isiz apply:true yo'q.
 - Test: `test/chatreply.test.js`.
+
+## Tasdiqlamagan nomzod — erta ogohlantirish; suhbat xabarida telefon (2026-12-07)
+
+Anas: "bugun 12:00 gacha chaqirganlardan hech kim kelmadi". 12:00 gacha 4 suhbat: biri Anasning sinovi, biri "bora olmayman"
+(bekor qildi), biri "Boraman" deb kelmadi, biri (11:00) umuman tasdiqlamagan. 30 kun (15 natija): "Boraman" bosmaganlar 2 keldi /
+6 kelmadi; bosganlar 4/3. Mijozga ogohlantirish 30 daqiqa oldin, telefonsiz edi — qo'ng'iroq/almashtirishga vaqt yo'q.
+- `tick` 5-qadam: kunduzi, suhbatga ≤15 soat qolganda, taklifdan 2 soat o'tib, tasdiqlamagan bo'lsa — mijozga `ivx.cWarn2`
+  (kim, qachon, telefon, "hozir qo'ng'iroq qiling, kelmasa boshqasini chaqirishga vaqt bor") va agentlikka. Bir marta (`warnAt`).
+- Anas: "nomzodga suhbat yuborilganda raqam ham bo'lsin". `Client.ivPhone` ("Suhbat bo'yicha telefon") — suhbat xabarlarida
+  `📞 Savol bo'lsa: …` (`placeLines`, `ivx.kPhone`); bo'sh — chiqmaydi (agentlik boshqaradigan mijozda raqam ko'rinmasin).
+  Raqam BAZADA (PATCH /api/clients/:id { ivPhone }), ochiq repoda emas.

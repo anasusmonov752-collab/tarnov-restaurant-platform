@@ -100,7 +100,7 @@ test('boshqa chatdan bosilgan tugma rad etiladi', async () => {
   assert.equal((await M.Interview.findOne({ id: v.id }).lean()).status, 'offered');
 });
 
-test('eslatmalar: 2 soat oldin bir marta, 30 daqiqada tasdiqlamasa mijozga ogohlantirish', async () => {
+test('eslatmalar: 2 soat oldin bir marta; tasdiqlamasa mijozga ogohlantirish — ERTA (2026-12-07), bir marta', async () => {
   const at = new Date(MON8.getTime() + 6 * H);
   const v = await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
   assert.equal(v.status, 'scheduled');
@@ -108,11 +108,12 @@ test('eslatmalar: 2 soat oldin bir marta, 30 daqiqada tasdiqlamasa mijozga ogohl
   const t2 = new Date(at.getTime() - 2 * H + 60e3);
   let r = await iv.tick(t2);
   assert.equal(r.r2, 1);
+  assert.equal(r.warn, 1, 'taklifdan 2 soat o\'tdi, suhbatga 15 soatdan kam — ogohlantirish shu yerda');
   assert.equal((await iv.tick(t2)).r2, 0);                       // takror yo'q
   assert.ok(btns(sent.find(x => x.chat === 'k200')).some(b => /^iv:y:/.test(b.callback_data)));
-  r = await iv.tick(new Date(at.getTime() - 20 * 60e3));
-  assert.equal(r.warn, 1);
   assert.ok(sent.some(x => x.chat === 'c100' && /tasdiqlamadi/.test(x.text)));
+  r = await iv.tick(new Date(at.getTime() - 20 * 60e3));
+  assert.equal(r.warn, 0, 'ikkinchi marta yo\'q');
 });
 
 test('nomzod "umuman bormayman" — kredit qaytadi, mijozga xabar', async () => {
@@ -338,4 +339,27 @@ test('taklifda uchinchi variant: [💬 Ish beruvchiga yozish] — kabinet chat\'
     assert.equal(ask.web_app.url, 'https://th.example/profil.html#chat=cl1');
     assert.ok(btns(m).some(b => /^iv:y:/.test(b.callback_data)) && btns(m).some(b => /^iv:n:/.test(b.callback_data)));
   } finally { delete process.env.APP_URL; }
+});
+
+test('tasdiqlamagan nomzod: mijozga ERTA ogohlantirish telefon bilan (kechki taklif -> o\'sha kechqurun), bir marta', async () => {
+  const off = new Date(MON8.getTime() + 10 * H);                      // Du 18:00
+  const at = new Date(MON8.getTime() + 27 * H);                       // Se 11:00
+  await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: off });
+  sent = [];
+  assert.equal((await iv.tick(new Date(off.getTime() + 1.5 * H))).warn, 0, '2 soat o\'tmagan');
+  const r = await iv.tick(new Date(off.getTime() + 2.2 * H));        // 20:12 — kunduz, suhbatga 14.8 soat
+  assert.equal(r.warn, 1);
+  const w = sent.find(x => x.chat === 'c100' && /tasdiqlamadi/.test(x.text));
+  assert.ok(w && /\+998901112233/.test(w.text), 'telefon bilan');
+  assert.equal((await iv.tick(new Date(off.getTime() + 3 * H))).warn, 0, 'takror yo\'q');
+});
+
+test('suhbat xabarida mijozning "suhbat bo\'yicha telefoni" (Client.ivPhone); bo\'sh bo\'lsa — chiqmaydi', async () => {
+  const at = new Date(MON8.getTime() + 28 * H);
+  await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  assert.ok(!/Savol bo'lsa/.test(sent.find(x => x.chat === 'k200').text), 'bo\'sh — yo\'q');
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { ivPhone: '+998 90 111 22 33' } });
+  sent = [];
+  await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
+  assert.match(sent.find(x => x.chat === 'k200').text, /📞 Savol bo'lsa: \+998 90 111 22 33/);
 });

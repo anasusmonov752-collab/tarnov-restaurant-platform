@@ -30,6 +30,9 @@ const ClientSchema = new mongoose.Schema({
   // tanilgan brend uchun nomni yashirish ariza sonini kamaytiradi — shunda
   // yoqiladi (Anas qarori, 2026-11-15: Tarnov ochiq).
   showName: { type: Boolean, default: false },
+  // Suhbat bo'yicha telefon (2026-12-07, Anas): nomzodga suhbat xabarlarida "📞 Savol bo'lsa: …". Bo'sh — chiqmaydi
+  // (agentlik boshqaradigan mijozda ish beruvchi raqami nomzodga ko'rinmasin). Raqam BAZADA — ochiq repoda emas.
+  ivPhone: { type: String, default: '' },
   // Suhbat vaqtlari (services/interviews.js): nomzodga shu oraliqdan bo'sh
   // vaqtlar taklif qilinadi. days — 1 (Du) .. 7 (Ya), Toshkent vaqti.
   // Birinchi ish kuni ma'lumoti (services/onboard): ishga olingan xodimga bot yuboradi

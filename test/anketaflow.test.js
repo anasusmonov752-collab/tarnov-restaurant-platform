@@ -155,12 +155,12 @@ test('Tarnov e\'loni (kanal trn): anketa tugagach tanlagan lavozimi bo\'yicha Ta
   assert.ok(/#jobs/.test(JSON.stringify(msg.extra)) && !/#apps/.test(JSON.stringify(msg.extra)));
 });
 
-test('kanal trn emas — avto-ariza yo\'q (2026-12-04 qoidasi o\'zgarmagan)', async () => {
+test('avto-ariza kanali emas (vakuz) — avto-ariza yo\'q (2026-12-04 qoidasi o\'zgarmagan)', async () => {
   await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
   await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
   await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '602', chatId: '602', appBase: 'https://x' });
   const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '602' });
-  r.channel = 'tg';
+  r.channel = 'vakuz';
   r.answers = { fullName: 'Aziz Karimov', consent: true, startWhen: 'now', photoLater: true };
   r.phone = '+998901234598'; r.phoneVerifiedAt = new Date();
   await r.save();
@@ -181,4 +181,43 @@ test('Tarnov e\'loni: "Menejer" tanlagan — Zal menejeri vakansiyasiga ariza o\
   const out = await survey.finalize(r, { appBase: 'https://x' });
   const apps = await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean();
   assert.deepEqual(apps.map(a => a.vacancyId), ['zm']);
+});
+
+// 2026-12-07 kech: Tarnov e'loniga javob matni `a_<kod>_tg` havolasini beradi — `tg` ham Tarnov qoidalari bilan
+test('kanal tg (Telegram e\'loni) — Tarnov avto-arizasi trn bilan bir xil', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
+  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '604', chatId: '604', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '604' });
+  r.channel = 'tg';
+  r.answers = { fullName: 'Dilnoza Aliyeva', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234596'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  assert.equal(out.auto, true);
+  assert.deepEqual((await M.Application.find({ agencyId: A, candidateId: out.candidate.id }).lean()).map(a => a.vacancyId), ['t1']);
+});
+
+test('autoBackfill: tushmay qolgan arizalar — apply:false faqat ro\'yxat, apply:true jim yaratadi, bori takrorlanmaydi', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
+  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '605', chatId: '605', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '605' });
+  r.channel = 'vakuz';   // avto-arizasiz tugaydi
+  r.answers = { fullName: 'Kamola Yusupova', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234595'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  await M.SurveyResponse.updateOne({ id: r.id }, { $set: { channel: 'tg' } });   // eski havola: kalit tg edi
+  const since = new Date(Date.now() - 864e5);
+  sent = [];
+  const pre = await survey.autoBackfill({ agencyId: A, since, apply: false });
+  assert.equal(pre.length, 1);
+  assert.deepEqual(pre[0].vacancies, ['Ofitsiant']);
+  assert.equal(await M.Application.countDocuments({ agencyId: A, candidateId: out.candidate.id }), 0, 'apply:false yozmaydi');
+  const done = await survey.autoBackfill({ agencyId: A, since, apply: true });
+  assert.equal(done[0].applied, 1);
+  assert.equal(await M.Application.countDocuments({ agencyId: A, candidateId: out.candidate.id, vacancyId: 't1' }), 1);
+  assert.equal(sent.length, 0, 'jim — hech kimga xabar ketmaydi');
+  assert.equal((await survey.autoBackfill({ agencyId: A, since, apply: false })).length, 0, 'ikkinchi marta — bo\'sh');
 });

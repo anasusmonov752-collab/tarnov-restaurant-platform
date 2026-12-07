@@ -2896,3 +2896,17 @@ ariza orasida ballga qarab ko'milardi; (3) ro'yxat jonli yangilanmasdi (275cc15 
 - "Yangi tushgan" = 24 soat ichida, mijoz hali ochmagan (`isNew`). "Eng moslari"da — eng tepada o'z guruhi.
 - Filtr boshqa vakansiyada bo'lsa — ustida "Boshqa vakansiyada yana N ta yangi ariza · Ko'rsatish" (bosilsa filtr olinadi).
 Lokal `.preview/ma-fresh.html` da tekshirildi; Telegramda haqiqiy ariza bilan HALI SINALMAGAN.
+
+## Tarnov e'lonidan kelganlar Tarnov'ga tushmasdi — `tg` kaliti (2026-12-07 kech)
+
+Anas (5-marta): "yangi topshirgan nomzodlar bazada ham, Tarnov Mini App'da ham ko'rinmayapti". O'lchov: nomzodlar bazada
+BOR (anketa tugagan), lekin Tarnov'ga arizasi yo'q. 30 kunlik kanal statistikasi: tg 421, vakuz 57, bot 23, sms 9, ref 8 —
+`trn` bilan BIRORTA kirish yo'q. Sabab: Anas Tarnov e'loniga javob matnida va botdagi tugmali e'londa (`announce.js`)
+`a_HMXT37_tg` havolasini beradi; avto-ariza faqat `trn` da ishlardi, 2026-12-04 dan beri esa anketa tugashi bilan ariza
+o'zi ketmaydi — Tarnov e'lonidan kelgan nomzod hech qaysi Tarnov vakansiyasiga tushmasdi (bir qismi "Ish o'rinlari"dan
+boshqa restoranlarga ariza berdi).
+- `AUTO_APPLY.tg = AUTO_APPLY.trn` — faqat qoidadagi lavozimlar (ofitsiant, xostess, operator, menejer, salatchi, HR).
+  Boshqa mijozga Telegram e'loni chiqsa — o'z kaliti bilan.
+- Tiklash: `POST /api/agency/auto-apply/backfill {since, apply}` (`survey.autoBackfill`) — apply:false ro'yxat,
+  apply:true arizalar JIM (`applications.submit({quiet})` — mijozga, agentlikka, nomzodga xabar yo'q). Bor ariza qayta ochilmaydi.
+Test: `test/anketaflow.test.js` (tg avto-ariza, backfill).

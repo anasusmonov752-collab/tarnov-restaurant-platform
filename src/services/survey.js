@@ -481,6 +481,12 @@ const AUTO_APPLY = {
     { vac: /(^|[^a-z])hr([^a-z]|$)|rekrut|рекрут/i, cand: c => /(^|[^a-z])hr([^a-z]|$)|rekrut|рекрут|kadr|кадр|подбор/i.test(c.desiredPosition || '') }
   ] }
 };
+// 2026-12-07 kech (Anas: "yangi topshirganlar Tarnov Mini App'da ham, bazada ham yo'q" — 5-marta): Tarnov e'loniga javob
+// matni va botdagi tugmali e'lon (announce.js) `a_<kod>_tg` havolasini beradi — 30 kunda `trn` bilan BIRORTA kirish
+// bo'lmagan, avto-ariza hech qachon ishlamagan. Agentlikning Telegram trafigi — Tarnov e'lonlari, shuning uchun `tg`
+// ham Tarnov qoidalari bilan ishlaydi (faqat qoidadagi lavozimlar; kassir, oshpaz va h.k. — o'zi tanlaydi).
+// Boshqa mijozga Telegram e'loni chiqsa — o'z kaliti bilan (yangi AUTO_APPLY yozuvi), `tg` emas.
+AUTO_APPLY.tg = AUTO_APPLY.trn;
 async function autoTargets(agencyId, channel, cand) {
   const rule = AUTO_APPLY[channel];
   if (!rule) return [];
@@ -490,6 +496,42 @@ async function autoTargets(agencyId, channel, cand) {
   const fresh = new Date(Date.now() - require('./vacancy').STALE_DAYS * 864e5);
   const vacs = await Vacancy.find({ agencyId, clientId: cl.id, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh } }).lean();
   return vacs.filter(v => rule.rules.some(x => x.vac.test(v.title || '') && x.cand(cand)));
+}
+
+/**
+ * Tiklash (2026-12-07): avto-ariza kanalidan (tg/trn) anketa tugatgan, qoidaga tushadigan, lekin mijoz vakansiyasiga
+ * arizasi YO'Q nomzodlar — kanal kaliti noto'g'ri havolada bo'lgani uchun tushmay qolganlar. apply:false — faqat ro'yxat;
+ * apply:true — arizalar jim (quiet: mijozga ham, agentlikka ham xabar yo'q; nomzodga ham yo'q). Bor ariza (har qanday
+ * holatda — rad etilgan, qaytarib olingan) qayta ochilmaydi.
+ */
+async function autoBackfill({ agencyId, since, apply = false }) {
+  const Application = require('../models/Application');
+  const rs = await SurveyResponse.find({ agencyId, status: 'done', channel: { $in: Object.keys(AUTO_APPLY) },
+    completedAt: { $gte: since }, isTest: { $ne: true }, candidateId: { $nin: ['', null] }, vacancyId: { $in: ['', null] } },
+    'channel candidateId completedAt').sort({ completedAt: -1 }).lean();
+  const out = [], seen = new Set();
+  for (const r of rs) {
+    if (seen.has(r.candidateId)) continue;
+    seen.add(r.candidateId);
+    const cand = await Candidate.findOne({ restaurantId: agencyId, id: r.candidateId });
+    if (!cand || cand.isTest) continue;
+    const targets = await autoTargets(agencyId, r.channel, cand);
+    if (!targets.length) continue;
+    const have = new Set((await Application.find({ agencyId, candidateId: cand.id, vacancyId: { $in: targets.map(v => v.id) } },
+      'vacancyId').lean()).map(a => a.vacancyId));
+    const need = targets.filter(v => !have.has(v.id));
+    if (!need.length) continue;
+    const row = { candidateId: cand.id, name: cand.fullName, role: cand.role, at: r.completedAt, channel: r.channel,
+      vacancies: need.map(v => v.title), applied: 0 };
+    if (apply) {
+      for (const v of need) {
+        try { await applications.submit({ cand, vacancy: v, via: 'anketa', prescreen: false, quiet: true }); row.applied++; }
+        catch (e) { if (e.code !== 11000) row.error = e.message; }
+      }
+    }
+    out.push(row);
+  }
+  return out;
 }
 
 // ── Ko'rinadigan savollar ──
@@ -1049,7 +1091,7 @@ async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel
   return r;
 }
 
-module.exports = { AUTO_APPLY, autoTargets,
+module.exports = { AUTO_APPLY, autoTargets, autoBackfill,
   isShell, openResponse, presetRoleOf,
   CHANNELS, DISTRICTS, CATALOG, CUSTOM_TYPES, START_DAYS, catalogInfo, cleanQuestions, surveyForVacancy,
   isShown, skipped, shownQuestions, forRole, ruleHides, arrange, EXP_ONLY, ROLE_ONLY, withMeta, rolePreset, upgradeQuestions, PRESET_ROLES,

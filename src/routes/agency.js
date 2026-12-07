@@ -244,6 +244,15 @@ router.post('/interviews/:id/remind', guard, asyncHandler(async (req, res) => {
   catch (e) { res.status(400).json({ error: e.message }); }
 }));
 
+// Avto-ariza tiklash (survey.autoBackfill): { since: 'YYYY-MM-DD', apply: false } — avval ro'yxat, Anas tasdig'idan keyin apply:true
+router.post('/auto-apply/backfill', guard, asyncHandler(async (req, res) => {
+  const since = new Date((req.body && req.body.since) || '2026-12-04T00:00:00+05:00');
+  if (isNaN(since)) return res.status(400).json({ error: 'since noto\'g\'ri' });
+  const apply = !!(req.body && req.body.apply === true);
+  const rows = await require('../services/survey').autoBackfill({ agencyId: req.user.restaurantId, since, apply });
+  res.json({ apply, since, count: rows.length, apps: rows.reduce((s, r) => s + (apply ? r.applied : r.vacancies.length), 0), rows });
+}));
+
 router.get('/analytics', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const days = [1, 7, 30, 90].includes(+req.query.days) ? +req.query.days : 7;

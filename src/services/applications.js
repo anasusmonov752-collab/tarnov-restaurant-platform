@@ -22,7 +22,8 @@ const I18N = require('../../public/js/th-i18n');
  * @param {string} via      agentlik xabarida ko'rinadi: 'kabinet' | 'anketa'
  * @throws code 11000 — takroriy ariza (unique indeks)
  */
-async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabinet', prescreen = true }) {
+// quiet — agentlikka ham, mijozga ham xabar yo'q: ommaviy tiklash (agency /auto-apply/backfill) uchun
+async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabinet', prescreen = true, quiet = false }) {
   // Nomzod o'zi qaytarib olgan arizasi bo'lsa — o'sha yozuv QAYTA ochiladi (noyob indeks
   // {vacancyId, candidateId} ikkinchisini yaratishga yo'l qo'ymaydi; qaytarib olish abadiy emas)
   const now = new Date();
@@ -57,7 +58,7 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
   try {
     const agency = await Restaurant.findOne({ id: c.restaurantId });
     const chat = agency && agency.telegram && agency.telegram.adminChatId;
-    if (chat) {
+    if (chat && !quiet) {
       await tg.sendMessage(tg.platformToken(), chat,
         // Profil lavozimi faqat ariza ishidan FARQ qilsa ("Xostess" arizasi — profili "Ofitsiant");
         // ilgari "Ofitsiant — Ofitsiant / Ofitsiant" kabi takror chiqardi (2026-11-23 oqim auditi)
@@ -77,7 +78,7 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
     const cl = await Client.findOne({ agencyId: c.restaurantId, id: v.clientId }, 'tgChatId status lang tgLang isTest managed note').lean();
     // Sinov nomzodining arizasi haqiqiy mijozga bormaydi (test rejimi, hh nomzod).
     // Potensial mijozga ham — u faqat agentlik tavsiya qilganini ko'radi (ext.js /recommend o'zi xabar beradi)
-    if (cl && cl.tgChatId && cl.status === 'active' && appBase && (!c.isTest || cl.isTest) && !vac.isManaged(cl)) {
+    if (!quiet && cl && cl.tgChatId && cl.status === 'active' && appBase && (!c.isTest || cl.isTest) && !vac.isManaged(cl)) {
       // Mijoz tilida (Mini App bilan bir xil yozuv)
       const lang = I18N.resolve(cl.lang, cl.tgLang);
       const T = (k, x) => I18N.t(lang, k, x);

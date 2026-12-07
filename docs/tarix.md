@@ -2828,3 +2828,6 @@ kutilmoqda, vaqt tanlamadi); filtr tugmalari; har taklif — chaqirilgan vaqt, n
 javob va natija belgisi. "Ko'rdi" — Telegram "o'qildi" bermaydi: rost yozuv "botda harakat bor / yo'q". Endpoint qo'shimcha
 maydonlari: candidateId, vacancy, scheduledAt, declinedAt, seenAt, deliveredAt, deliverFail, agencyAnswer, clientSaid, nudgeAt, onWayAt.
 Jonli ma'lumotda (30 kun): 38 taklif, 22 javob berdi (58%; 2026-12-06 o'lchovida 44% edi), 16 javobsiz.
+- 2026-12-07: Mini App suhbat kartasidagi "Belgilangan / Назначено" (Interview yozuvi yo'q — bot taklifi ketmagan: nomzod botda emas
+  yoki vaqt qo'lda kiritilgan; tasdiq/eslatma bormaydi) yashil edi — "hammasi joyida" ko'rinardi. Endi "Belgilangan · botsiz /
+  Назначено · без бота", neytral rang. Lug'at `?v=44`.

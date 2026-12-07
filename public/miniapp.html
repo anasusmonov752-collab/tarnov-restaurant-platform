@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=43"></script>
+<script src="/js/th-i18n.js?v=44"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -4067,7 +4067,9 @@ function ivCard(r){
     : waiting && iv.deliverFail ? ['w', 'ivs.fail'] : waiting && iv.escalatedAt ? ['w', 'ivs.esc']
     : waiting && iv.deliveredAt && !iv.seenAt ? ['b', 'ivs.unseen'] : waiting && iv.seenAt ? ['b', 'ivs.seen']
     : iv && iv.status === 'scheduled' ? ['b', 'ivs.scheduled'] : iv && iv.status === 'offered' ? ['b', 'ivs.offered']
-    : past ? ['w', 'ivs.past'] : ['g', 'ivs.set'];
+    // Bot taklifi yo'q (Interview yozuvi yo'q: nomzod botda emas yoki vaqt qo'lda kiritilgan) — avtomatik tasdiq/eslatma bormaydi;
+    // yashil "hammasi joyida" emas, neytral (2026-12-07)
+    : past ? ['w', 'ivs.past'] : ['b', 'ivs.set'];
   const sent = (iv && iv.offeredAt) || it.ivAskedAt;
   const addr = (iv && iv.address) || '';
   const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
@@ -4406,7 +4408,7 @@ const ivStatus = it => {
   const iv = it.iv;
   if (iv && iv.status === 'confirmed') return iv.onWay ? ['g', 'ivs.onway'] : ['g', 'ivs.confirmed'];
   if (iv && iv.status === 'scheduled') return ['b', 'ivs.scheduled'];
-  return ['g', 'ivs.set'];
+  return ['b', 'ivs.set'];
 };
 function nextIvHtml(r){
   const it = r.it, w = whoOf(it), ph = photoOf(r), d = ivAt(r), st = ivStatus(it);

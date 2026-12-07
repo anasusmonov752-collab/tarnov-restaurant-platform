@@ -2910,3 +2910,8 @@ boshqa restoranlarga ariza berdi).
 - Tiklash: `POST /api/agency/auto-apply/backfill {since, apply}` (`survey.autoBackfill`) — apply:false ro'yxat,
   apply:true arizalar JIM (`applications.submit({quiet})` — mijozga, agentlikka, nomzodga xabar yo'q). Bor ariza qayta ochilmaydi.
 Test: `test/anketaflow.test.js` (tg avto-ariza, backfill).
+- Panel "Anketadan kelganlar" (`recruitment.html?src=anketa`) standart ko'rinishi endi **"Hammasi"** (eng yangisi tepada).
+  Ilgari faqat "Ariza berdi" ochilardi — anketa to'ldirib ariza bermagan yangi odam "Arizasiz"ga tushib ko'rinmasdi
+  (Anas: "Nomzodlarda ham yo'q"). hh bazasi sahifasi o'zgarmadi ("Ariza berdi").
+- Tiklash bajarildi (Anas "Ha, qo'sh"): 4-dekabrdan beri 26 ta ariza Tarnov'ga jim qo'shildi (14 ofitsiant, 9 xostess,
+  2 call operator, 1 zal menejeri); qayta ro'yxat — 0.

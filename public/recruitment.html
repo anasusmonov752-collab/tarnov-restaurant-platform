@@ -326,6 +326,10 @@ let ALL = [], FS = 'applied', FR = '', Q = '', SEL = new Set();
 // Baza bitta: dublikat, qidiruv va tanlov hamma nomzod bo'yicha ishlaydi.
 const MODE = new URLSearchParams(location.search).get('src') === 'anketa' ? 'anketa' : 'base';
 const LIST_URL = '/api/recruitment?source=' + MODE;
+// Anketadan kelganlar — standart "Hammasi", eng yangisi tepada (2026-12-07, Anas: "yangi topshirganlar Nomzodlarda yo'q").
+// Ilgari faqat "Ariza berdi" ochilardi: anketa to'ldirib ariza bermagan yangi odam "Arizasiz"ga tushib ko'rinmasdi.
+if (MODE === 'anketa') FS = 'all';
+const inStage = c => FS === 'all' || stageOf(c) === FS;
 // Hamma nomzod — 500 talik bo'laklarda (server 1000 dan ortig'ini bir so'rovda bermaydi;
 // ilgari 1000 dan keyingilar umuman ko'rinmasdi)
 async function loadAllCands(){
@@ -403,9 +407,11 @@ function renderSide(){
   const byStage = {}, byRole = {};
   ALL.forEach(c=>{
     byStage[stageOf(c)] = (byStage[stageOf(c)]||0)+1;
-    if(stageOf(c)===FS) byRole[c.role||'boshqa'] = (byRole[c.role||'boshqa']||0)+1;
+    if(inStage(c)) byRole[c.role||'boshqa'] = (byRole[c.role||'boshqa']||0)+1;
   });
-  document.getElementById('funnel').innerHTML = STAGES.map((s, i)=>`${s.manual && !STAGES[i-1].manual ? '<div class="sgrp">Ariza bermaganlar</div>' : ''}
+  document.getElementById('funnel').innerHTML = `<div class="sitem ${FS==='all'?'on':''}" data-stage="all">
+      <span class="dot" style="background:var(--ink, #0D1117)"></span><span class="lbl">Hammasi</span><span class="cnt">${ALL.length}</span>
+    </div>` + STAGES.map((s, i)=>`${s.manual && !STAGES[i-1].manual ? '<div class="sgrp">Ariza bermaganlar</div>' : ''}
     <div class="sitem ${FS===s.k?'on':''}" data-stage="${s.k}">
       <span class="dot" style="background:${s.c}"></span>
       <span class="lbl">${s.l}</span>
@@ -414,13 +420,14 @@ function renderSide(){
 
   const rs = Object.keys(byRole).sort((a,b)=>byRole[b]-byRole[a]);
   document.getElementById('roles').innerHTML =
-    `<div class="sitem ${FR===''?'on':''}" data-role=""><span class="lbl">Barchasi</span><span class="cnt">${ALL.filter(c=>stageOf(c)===FS).length}</span></div>` +
+    `<div class="sitem ${FR===''?'on':''}" data-role=""><span class="lbl">Barchasi</span><span class="cnt">${ALL.filter(inStage).length}</span></div>` +
     rs.map(r=>`<div class="sitem sub ${FR===r?'on':''}" data-role="${r}"><span class="lbl">${ROLES[r]||r}</span><span class="cnt">${byRole[r]}</span></div>`).join('');
 
   // Telefon: chap ustun yashirin — bosqich tanlovi ochiladigan ro'yxatda
   const sm = document.getElementById('stageM');
   if (sm) {
-    sm.innerHTML = STAGES.map(s => `<option value="${s.k}" ${FS===s.k?'selected':''}>${s.l} (${byStage[s.k]||0})</option>`).join('');
+    sm.innerHTML = `<option value="all" ${FS==='all'?'selected':''}>Hammasi (${ALL.length})</option>`
+      + STAGES.map(s => `<option value="${s.k}" ${FS===s.k?'selected':''}>${s.l} (${byStage[s.k]||0})</option>`).join('');
     sm.onchange = () => { FS = sm.value; FR = ''; SEL.clear(); render(); };
   }
   document.querySelectorAll('[data-stage]').forEach(el=>el.onclick=()=>{ FS=el.dataset.stage; FR=''; SEL.clear(); render(); });
@@ -448,7 +455,7 @@ function matchQ(c){
 // Qidiruv barcha bosqichlar bo'ylab ishlaydi — nomzod qaysi bosqichda ekanini bilmasligingiz mumkin
 function visible(){
   if(Q) return ALL.filter(matchQ);
-  return ALL.filter(c=>stageOf(c)===FS && (!FR || (c.role||'boshqa')===FR));
+  return ALL.filter(c=>inStage(c) && (!FR || (c.role||'boshqa')===FR));
 }
 
 // Nomzodning Telegram chati: username bo'lsa — t.me/<username>, aks holda raqam
@@ -548,6 +555,8 @@ function render(){
   const st = SMAP[FS];
   document.getElementById('hint').innerHTML = Q
     ? (v.length ? `<b>${v.length} ta</b> topildi — barcha bosqichlar bo'ylab` : `"${esc(Q)}" bo'yicha hech narsa topilmadi`)
+    : FS === 'all'
+      ? (v.length ? `<b>${v.length} ta</b> nomzod — hammasi, eng yangisi tepada${FR?` · ${ROLES[FR]}`:''}` : 'Nomzod yo\'q')
     : (v.length ? `<b>${v.length} ta</b> nomzod — <b>${st.l}</b> bosqichida${FR?` · ${ROLES[FR]}`:''}`
                 : `<b>${st.l}</b> bosqichida nomzod yo'q`);
   document.getElementById('list').innerHTML = v.length ? v.map(card).join('')

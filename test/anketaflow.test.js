@@ -221,3 +221,20 @@ test('autoBackfill: tushmay qolgan arizalar — apply:false faqat ro\'yxat, appl
   assert.equal(sent.length, 0, 'jim — hech kimga xabar ketmaydi');
   assert.equal((await survey.autoBackfill({ agencyId: A, since, apply: false })).length, 0, 'ikkinchi marta — bo\'sh');
 });
+
+test('avto-ariza: mijoz bu odamni allaqachon biladi (rad etilgan arizasi bor) — yangi ariza yo\'q', async () => {
+  await M.Client.create({ id: 'clT', agencyId: A, name: 'Tarnov Restaurant', status: 'active' });
+  await vacancy('t1', { clientId: 'clT', title: 'Ofitsiant' });
+  await vacancy('t9', { clientId: 'clT', title: 'Call operator' });
+  await ft.candidateRole({ agencyId: A, role: 'ofitsiant', lang: 'uz', tgUserId: '606', chatId: '606', appBase: 'https://x' });
+  const r = await M.SurveyResponse.findOne({ agencyId: A, tgUserId: '606' });
+  r.channel = 'vakuz';
+  r.answers = { fullName: 'Shukur Aliyev', consent: true, startWhen: 'now', photoLater: true };
+  r.phone = '+998901234594'; r.phoneVerifiedAt = new Date();
+  await r.save();
+  const out = await survey.finalize(r, { appBase: 'https://x' });
+  await M.Application.create({ id: 'old1', agencyId: A, vacancyId: 't9', candidateId: out.candidate.id, clientId: 'clT', state: 'rejected' });
+  await M.SurveyResponse.updateOne({ id: r.id }, { $set: { channel: 'tg' } });
+  const rows = await survey.autoBackfill({ agencyId: A, since: new Date(Date.now() - 864e5), apply: false });
+  assert.equal(rows.length, 0, 'Tarnov rad etgan odam qayta "Yangi"ga chiqmaydi');
+});

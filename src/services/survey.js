@@ -494,6 +494,9 @@ async function autoTargets(agencyId, channel, cand) {
   const cl = cls.find(c => rule.client.test(c.name || ''));
   if (!cl) return [];
   const fresh = new Date(Date.now() - require('./vacancy').STALE_DAYS * 864e5);
+  // Mijoz bu odamni allaqachon biladi (shu mijozga istalgan holatdagi arizasi bor: ko'rilgan, tanlangan, rad etilgan) —
+  // avto-ariza YO'Q. 2026-12-07 tiklashda rad etilgan / suhbatdagi nomzodlar mijozning "Yangi"siga qaytib chiqdi.
+  if (cand && cand.id && await require('../models/Application').exists({ agencyId, candidateId: cand.id, clientId: cl.id })) return [];
   const vacs = await Vacancy.find({ agencyId, clientId: cl.id, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh } }).lean();
   return vacs.filter(v => rule.rules.some(x => x.vac.test(v.title || '') && x.cand(cand)));
 }

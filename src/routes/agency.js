@@ -253,6 +253,24 @@ router.post('/auto-apply/backfill', guard, asyncHandler(async (req, res) => {
   res.json({ apply, since, count: rows.length, apps: rows.reduce((s, r) => s + (apply ? r.applied : r.vacancies.length), 0), rows });
 }));
 
+// Xato yaratilgan arizalarni qaytarish: { ids: [...], apply: false } — faqat hal qilinmagan (new/seen) arizalar;
+// tanlangan/rad etilganiga tegilmaydi. apply:false — ro'yxat, apply:true — o'chiradi (Anas tasdig'idan keyin)
+router.post('/applications/undo', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const ids = [...new Set(((req.body && req.body.ids) || []).map(String))].slice(0, 200);
+  const apply = !!(req.body && req.body.apply === true);
+  const apps = await Application.find({ agencyId, id: { $in: ids }, state: { $in: ['new', 'seen'] } }, 'id candidateId vacancyId state createdAt').lean();
+  const [cands, vacs] = await Promise.all([
+    Candidate.find({ restaurantId: agencyId, id: { $in: apps.map(a => a.candidateId) } }, 'id fullName').lean(),
+    Vacancy.find({ agencyId, id: { $in: apps.map(a => a.vacancyId) } }, 'id title').lean()
+  ]);
+  const nm = Object.fromEntries(cands.map(c => [c.id, c.fullName])), vt = Object.fromEntries(vacs.map(v => [v.id, v.title]));
+  let deleted = 0;
+  if (apply && apps.length) deleted = (await Application.deleteMany({ agencyId, id: { $in: apps.map(a => a.id) }, state: { $in: ['new', 'seen'] } })).deletedCount;
+  res.json({ apply, found: apps.length, deleted, skipped: ids.length - apps.length,
+    rows: apps.map(a => ({ id: a.id, name: nm[a.candidateId] || '', vacancy: vt[a.vacancyId] || '', state: a.state })) });
+}));
+
 router.get('/analytics', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const days = [1, 7, 30, 90].includes(+req.query.days) ? +req.query.days : 7;

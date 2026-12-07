@@ -2915,3 +2915,9 @@ Test: `test/anketaflow.test.js` (tg avto-ariza, backfill).
   (Anas: "Nomzodlarda ham yo'q"). hh bazasi sahifasi o'zgarmadi ("Ariza berdi").
 - Tiklash bajarildi (Anas "Ha, qo'sh"): 4-dekabrdan beri 26 ta ariza Tarnov'ga jim qo'shildi (14 ofitsiant, 9 xostess,
   2 call operator, 1 zal menejeri); qayta ro'yxat — 0.
+- XATO (o'zimniki, 2026-12-07 23:41 tiklash): faqat "shu vakansiyaga arizasi yo'qmi" tekshirildi, "Tarnov bu odamni
+  allaqachon biladimi" — yo'q. Natija: Tarnov rad etgan (Shukurullo Kuziboev — Call operator), tanlagan va suhbatdagi
+  (Meyliyeva Adiba — Call operator) va ko'rgan (Muxutdinova Nozimaxon — Zal menejeri) nomzodlar Tarnov "Yangi"siga
+  boshqa vakansiya bilan qaytib chiqdi. Tuzatish: `autoTargets` — mijozga istalgan holatdagi arizasi bor odamga
+  avto-ariza yo'q (jonli anketa ham, tiklash ham). Qaytarish: `POST /api/agency/applications/undo {ids, apply}` — faqat
+  new/seen arizalar, apply:false ro'yxat.

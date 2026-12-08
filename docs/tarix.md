@@ -2937,3 +2937,14 @@ bitta Telegram (`Client.tgChatId`, noyob indeks); `client_` havolasini ikkinchi 
 - Panel Mijozlar -> "Telegram" oynasi: "Ikkinchi odam uchun havola", a'zolar ro'yxati, "Olib tashlash".
   `GET /api/clients/:id/team-link`, `POST /api/clients/:id/team/remove {chatId}`.
 Test: `test/clientTeam.test.js`.
+
+## Yangi TalentHub logotipi platformada (2026-12-08)
+
+Anas tanlagan logotip — "A · Liquid Glass kartochkalar" (ustma-ust nomzod kartochkalari, old kartada to'q sariq avatar;
+yozuv "talenthub", Inter 800). To'liq to'plam (avatar 1024, Instagram 1080, PNG/SVG logotiplar) — Anas kompyuterida
+`Downloads\TalentHub-logo` (git'da emas, `.preview/brand/talenthub-logo-final` ham).
+- `public/img/talenthub-mark.svg` — kichik o'lchamga moslangan tekis plitka-belgi (favicon, yon menyu, anketa).
+  Barcha havolalar `?v=2` (favicon brauzer keshida qolmasin).
+- Yon menyu (`th-shell.js`): "Talent<span>Hub</span>" o'rniga "talenthub" (800, -0.05em).
+- Anketa birinchi ekranlari: "T" harfli ko'k plitka o'rniga belgi.
+- Bot avatari API orqali o'zgarmaydi — Anas BotFather'da `/setuserpic` bilan `talenthub-avatar-1024.png` qo'yadi.

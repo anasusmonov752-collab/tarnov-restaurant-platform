@@ -43,7 +43,8 @@ body.th-app, body.th-app button, body.th-app input, body.th-app select, body.th-
 .th-app .th-side{ grid-row:1; height:100vh; overflow-y:auto; }
 .th-app .th-logo{ display:flex; align-items:center; gap:10px; padding:6px 10px 18px; text-decoration:none; color:var(--th-ink);
   font:700 19px/1 var(--th-font); letter-spacing:-.02em; }
-.th-app .th-logo .wt span{ color:var(--th-link); }
+.th-app .th-logo .wt{ font-weight:800; letter-spacing:-.05em; }   /* brend yozuvi: "talenthub", kichik harf (2026-12-08) */
+.th-app .th-logo img{ border-radius:8px; }
 .th-app .th-nav-a span:not(.n){ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .th-app .th-nav-a .n:empty{ display:none; }
 .th-side-foot{ margin-top:auto; display:flex; align-items:center; gap:8px; padding:12px 6px 4px 10px; border-top:1px solid var(--th-line); }

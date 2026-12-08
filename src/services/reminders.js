@@ -61,7 +61,7 @@ async function due(now = new Date()) {
     // Allaqachon bazada yoki boshqa anketani tugatgan — eslatma befoyda
     const [cand, cl, done] = await Promise.all([
       Candidate.exists({ tgChatId: uid }),
-      Client.exists({ tgChatId: uid }),
+      Client.exists({ ...Client.chatQ(uid) }),
       SurveyResponse.exists({ tgUserId: uid, status: 'done' })
     ]);
     if (cand || cl || done) continue;

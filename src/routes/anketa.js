@@ -156,7 +156,7 @@ router.post('/:rid/submit', guard, asyncHandler(async (req, res) => {
   if (r.status === 'done') return fail(res, 409, 'already');
 
   // Ish beruvchi akkaunti nomzod bo'la olmaydi (bot /start bilan bir xil qoida)
-  if (await Client.exists({ tgChatId: r.tgUserId })) return fail(res, 403, 'isClient');
+  if (await Client.exists({ ...Client.chatQ(r.tgUserId) })) return fail(res, 403, 'isClient');
 
   const { s, presetRole } = await contextOf(r);
   const a = r.answers || {};

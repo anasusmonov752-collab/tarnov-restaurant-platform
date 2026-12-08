@@ -942,6 +942,7 @@
       // ── BOT: mijoz bilan yozishma (routes/telegram.js) ──
       'bot.hello': 'Salom! Bu TalentHub HR boti.\n\nBog\'lanish uchun sizga yuborilgan havoladan kiring.',
       'bot.linkExpired': 'Havola eskirgan. HR bilan bog\'laning.',
+      'bot.teamBusy': 'Bu Telegram akkaunt boshqa kompaniyaga ulangan. HR bilan bog\'laning.',
       'bot.gotIt': 'Qabul qildim, HR javob beradi.',
       'bot.forwarded': 'Xabaringizni HR\'ga uzatdim, tez orada javob beradi.',
       'bot.stopped': 'Siz yozishmadan chiqdingiz — boshqa xabar yubormaymiz. Qaytmoqchi bo\'lsangiz, /start bosing.',
@@ -2494,6 +2495,7 @@
 
       'bot.hello': 'Здравствуйте! Это HR-бот TalentHub.\n\nЧтобы подключиться, перейдите по ссылке, которую вам отправили.',
       'bot.linkExpired': 'Ссылка устарела. Свяжитесь с HR.',
+      'bot.teamBusy': 'Этот Telegram-аккаунт подключён к другой компании. Свяжитесь с HR.',
       'bot.gotIt': 'Принято, HR ответит.',
       'bot.forwarded': 'Передал ваше сообщение HR — скоро ответят.',
       'bot.stopped': 'Вы отписались — больше не будем писать. Чтобы вернуться, нажмите /start.',

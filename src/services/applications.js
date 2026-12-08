@@ -75,7 +75,7 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
   // faqat ochilganda. "Ko'rish" to'g'ridan-to'g'ri shu vakansiya arizalarini
   // ochadi (?apps= — hash emas: Telegram launch parametrlarini hash'ga qo'yadi).
   try {
-    const cl = await Client.findOne({ agencyId: c.restaurantId, id: v.clientId }, 'tgChatId status lang tgLang isTest managed note').lean();
+    const cl = await Client.findOne({ agencyId: c.restaurantId, id: v.clientId }, 'tgChatId tgTeam status lang tgLang isTest managed note').lean();
     // Sinov nomzodining arizasi haqiqiy mijozga bormaydi (test rejimi, hh nomzod).
     // Potensial mijozga ham — u faqat agentlik tavsiya qilganini ko'radi (ext.js /recommend o'zi xabar beradi)
     if (!quiet && cl && cl.tgChatId && cl.status === 'active' && appBase && (!c.isTest || cl.isTest) && !vac.isManaged(cl)) {
@@ -85,12 +85,15 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
       const who = [isValidRole(c.role) ? T('role.' + c.role) : (c.desiredPosition || T('role.candidate')),
                    c.experienceYears ? T('fact.exp', { n: c.experienceYears }) : T('fact.noExp'),
                    placeLabel(c.location, lang)].filter(Boolean).join(' · ');
-      await tg.sendMessage(tg.platformToken(), cl.tgChatId,
-        `${T('na.title', { v: vac.titleFor(v, lang) })}\n\n${who}`,
-        { reply_markup: { inline_keyboard: [[
-          // &a= — tugma o'sha nomzodning o'zini ochadi (filtr qoldirmaydi; miniapp renderCands)
-          { text: T('bot.view'), web_app: { url: `${appBase}/miniapp.html?apps=${encodeURIComponent(v.id)}&a=${encodeURIComponent(a.id)}` } }
-        ]] } });
+      // Asosiy akkaunt + jamoa a'zolari — har biriga alohida, biri yiqilsa qolganiga baribir boradi
+      for (const chatId of Client.chatsOf(cl)) {
+        await tg.sendMessage(tg.platformToken(), chatId,
+          `${T('na.title', { v: vac.titleFor(v, lang) })}\n\n${who}`,
+          { reply_markup: { inline_keyboard: [[
+            // &a= — tugma o'sha nomzodning o'zini ochadi (filtr qoldirmaydi; miniapp renderCands)
+            { text: T('bot.view'), web_app: { url: `${appBase}/miniapp.html?apps=${encodeURIComponent(v.id)}&a=${encodeURIComponent(a.id)}` } }
+          ]] } }).catch(e => console.error('[APP] mijozga ariza xabari ketmadi:', chatId, e.message));
+      }
     }
   } catch (e) { console.error('[APP] mijozga ariza xabari ketmadi:', e.message); }
 

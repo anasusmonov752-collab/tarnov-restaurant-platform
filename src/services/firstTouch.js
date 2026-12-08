@@ -483,7 +483,7 @@ async function handleCallback({ data, chatId, appBase, from }) {
   }
 
   // ── Restoran tomoni ──
-  const client = await Client.findOne({ tgChatId: chatId });
+  const client = await Client.findOne({ ...Client.chatQ(chatId) });
   if (!client) return { text: '' };
   const lang = I18N.resolve(client.lang, client.tgLang || (from && from.language_code));
 

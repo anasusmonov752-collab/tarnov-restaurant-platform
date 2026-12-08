@@ -100,9 +100,10 @@ async function pushNotify({ agencyId, th, from, text, appBase }) {
     // lang — qabul qiluvchining tili. Mijoz — Client.lang/tgLang; nomzod
     // kabineti hali o'zbekcha, shuning uchun nomzodga 'uz'.
     if (from !== 'client') {
-      const cl = await Client.findOne({ agencyId, id: th.clientId }, 'tgChatId lang tgLang').lean();
-      if (cl && cl.tgChatId) targets.push({ chatId: cl.tgChatId, url: appBase + '/miniapp.html?tab=chat',
-        lang: I18N.resolve(cl.lang, cl.tgLang) });
+      // Asosiy akkaunt + jamoa a'zolari (Client.chatsOf)
+      const cl = await Client.findOne({ agencyId, id: th.clientId }, 'tgChatId tgTeam lang tgLang').lean();
+      Client.chatsOf(cl).forEach(chatId => targets.push({ chatId, url: appBase + '/miniapp.html?tab=chat',
+        lang: I18N.resolve(cl.lang, cl.tgLang) }));
     }
     if (from !== 'candidate' && th.kind === 'cc' && th.candidateId) {
       const cd = await Candidate.findOne({ restaurantId: agencyId, id: th.candidateId }, 'tgChatId lang tgLang').lean();

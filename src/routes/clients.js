@@ -27,6 +27,7 @@ function publicClient(c) {
     location: c.location, address: c.address, about: c.about,
     note: c.note, status: c.status, credits: c.credits, showName: !!c.showName,
     linked: !!c.tgChatId, tgUsername: c.tgUsername,
+    team: (c.tgTeam || []).map(m => ({ chatId: m.chatId, username: m.username || '', name: m.name || '', addedAt: m.addedAt })),
     hasLogo: !!c.logo, logoAt: c.logoAt,    // logotipning o'zi alohida endpoint'da (GET /:id/logo)
     createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest, ivPhone: c.ivPhone || '',
     vip: c.vip && c.vip.on ? { on: true, cap: c.vip.cap || 35 } : { on: false }
@@ -142,6 +143,26 @@ router.get('/:id/link', guard, asyncHandler(async (req, res) => {
   c.tgLinkToken = relay.makeToken();
   await c.save();
   res.json({ link: tg.deepLink(await tg.platformUsername(), 'client_' + c.tgLinkToken) });
+}));
+
+// Ikkinchi odam (jamoa a'zosi) havolasi — asosiy ulanishni UZMAYDI (telegram.js team_). Bir martalik.
+router.get('/:id/team-link', guard, asyncHandler(async (req, res) => {
+  if (!tg.isPlatformReady()) return res.status(400).json({ error: 'Bot sozlanmagan' });
+  const c = await Client.findOne({ agencyId: req.user.restaurantId, id: req.params.id });
+  if (!c) return res.status(404).json({ error: 'Mijoz topilmadi' });
+  if (c.status !== 'active') return res.status(400).json({ error: 'Mijoz faol emas' });
+  c.tgTeamToken = relay.makeToken();
+  await c.save();
+  res.json({ link: tg.deepLink(await tg.platformUsername(), 'team_' + c.tgTeamToken) });
+}));
+
+// Jamoa a'zosini olib tashlash — u Mini App'ga kira olmaydi, xabar olmaydi
+router.post('/:id/team/remove', guard, asyncHandler(async (req, res) => {
+  const chatId = String((req.body || {}).chatId || '');
+  const r = await Client.updateOne({ agencyId: req.user.restaurantId, id: req.params.id },
+    { $pull: { tgTeam: { chatId } } });
+  if (!r.matchedCount) return res.status(404).json({ error: 'Mijoz topilmadi' });
+  res.json({ ok: true, removed: r.modifiedCount });
 }));
 
 // Kredit qo'shish / ayirish (qo'lda — to'lov tizimi hali yo'q)

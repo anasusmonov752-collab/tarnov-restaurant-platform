@@ -146,7 +146,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     // Mijoz va admin chati (test rejimida emas) bu yerga TUSHMAYDI: yarim qolgan sinov ovozli
     // anketasi admin javobini yoki mijoz xabarini "rezyume" deb yutib yuborardi.
     if (!text.startsWith('/') && (voice || text || msg.photo)) {
-      const isClient = await Client.exists({ tgChatId: chatId, status: 'active' });
+      const isClient = await Client.exists({ ...Client.chatQ(chatId), status: 'active' });
       const isAdmin = !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
         && (await testMode.modeOf(chatId)) === 'admin';
       const vi = require('../services/voiceIntake');
@@ -159,7 +159,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     if (msg.video_note || msg.video) {
       const vi = require('../services/videoIntro');
       const asked = await vi.askedRecently(chatId);
-      const isClient = !asked && await Client.exists({ tgChatId: chatId, status: 'active' });
+      const isClient = !asked && await Client.exists({ ...Client.chatQ(chatId), status: 'active' });
       const isAdmin = !asked && !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
         && (await testMode.modeOf(chatId)) === 'admin';
       if (!isClient && !isAdmin && await vi.onMessage({ msg, chatId, appBase: publicBase(req) })) return;
@@ -177,6 +177,45 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       const tgLang = I18N.fromTelegram(msg.from && msg.from.language_code);
       if (!payload) {
         await plainStart(msg, chatId, tgLang, publicBase(req));
+        return;
+      }
+
+      // Mijozning IKKINCHI odami (jamoa a'zosi, 2026-12-08): asosiy ulanish (tgChatId) uzilmaydi —
+      // a'zo Client.tgTeam ga qo'shiladi, Mini App va bot uni ham shu mijoz deb taniydi (Client.chatQ)
+      if (payload.startsWith('team_')) {
+        const tok = payload.slice(5);
+        const cl = tok && await Client.findOne({ tgTeamToken: tok, status: 'active' });
+        if (!cl) {
+          await tg.sendMessage(token, chatId, T(tgLang, 'bot.linkExpired'));
+          return;
+        }
+        const me = String(chatId);
+        const isMember = cl.tgChatId === me || (cl.tgTeam || []).some(m => m.chatId === me);
+        if (!isMember) {
+          // Boshqa mijozning asosiy akkaunti — uni jim ko'chirib yubormaymiz (u yerda ishlayotgan bo'lishi mumkin)
+          if (await Client.exists({ tgChatId: me, _id: { $ne: cl._id } })) {
+            await tg.sendMessage(token, chatId, T(tgLang, 'bot.teamBusy'));
+            return;
+          }
+          // Bitta Telegram — bitta mijoz: boshqa mijozning jamoasida bo'lsa u yerdan chiqadi
+          await Client.updateMany({ 'tgTeam.chatId': me, _id: { $ne: cl._id } }, { $pull: { tgTeam: { chatId: me } } });
+          cl.tgTeam.push({ chatId: me, username: (msg.from && msg.from.username) || '',
+            name: [msg.from && msg.from.first_name, msg.from && msg.from.last_name].filter(Boolean).join(' ').slice(0, 80),
+            addedAt: new Date() });
+        }
+        cl.tgTeamToken = '';                    // bir martalik
+        await cl.save();
+        const lang = langOf(cl, msg.from);
+        await setMenu(token, chatId, lang, publicBase(req)).catch(e =>
+          console.error('[TG] menyu tugmasi qo\'yilmadi:', e.message));
+        await tg.sendMessage(token, chatId, welcomeText(cl, lang), langKb('lw:'));
+        if (!isMember) {
+          const ag = await Restaurant.findOne({ id: cl.agencyId }, 'telegram').lean();
+          if (ag && ag.telegram && ag.telegram.adminChatId) {
+            const who = (msg.from && msg.from.username) ? '@' + msg.from.username : (cl.tgTeam[cl.tgTeam.length - 1].name || me);
+            await tg.sendMessage(token, ag.telegram.adminChatId, `${cl.name}: jamoaga ikkinchi odam qo'shildi — ${who}`).catch(() => {});
+          }
+        }
         return;
       }
 
@@ -200,6 +239,8 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         // (aks holda Mini App tasodifiy birini ochadi; Client.tgChatId noyob indeks)
         await Client.updateMany({ tgChatId: String(chatId), _id: { $ne: cl._id } },
           { $set: { tgChatId: '', tgUsername: '' } });
+        await Client.updateMany({ 'tgTeam.chatId': String(chatId), _id: { $ne: cl._id } },
+          { $pull: { tgTeam: { chatId: String(chatId) } } });
         cl.tgChatId    = chatId;
         cl.tgUsername  = (msg.from && msg.from.username) || '';
         cl.tgLang      = (msg.from && msg.from.language_code) || '';
@@ -330,7 +371,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       // taniyverardi: profil ochilmas, menyu tugmasi mijoz kabinetiga
       // olib borardi. Jim qoldirgandan ko'ra ochiq aytamiz.
       // To'lovchi mijozni o'z-o'zidan uzib yubormaymiz — bu HR qarori.
-      const asClient = await Client.findOne({ tgChatId: chatId });
+      const asClient = await Client.findOne({ ...Client.chatQ(chatId) });
       if (asClient) {
         await tg.sendMessage(token, chatId,
           T(langOf(asClient, msg.from), 'bot.asCandidate', { name: asClient.name }));
@@ -468,7 +509,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     // ── Mijoz menejeri ──
     // Rol ustunligi: siz > mijoz > nomzod. Bir odam ikki rolda bo'lsa
     // (menejer o'zi ham ish qidirsa), to'lov munosabati ustun turadi.
-    const client = await Client.findOne({ tgChatId: chatId });
+    const client = await Client.findOne({ ...Client.chatQ(chatId) });
     if (client) {
       const lang = langOf(client, msg.from);
       if (client.status !== 'active') {
@@ -673,7 +714,7 @@ async function applyTestMenu(token, chatId, mode, out, appBase) {
   try {
     if (mode === 'client' || mode === 'real') return await setMenu(token, chatId, langOf(out.client, null), appBase);
     if (mode === 'candidate') return await tg.setChatMenuButton(token, chatId, T('uz', 'ank.menu'), `${appBase}/profil.html`);
-    const cl = await Client.findOne({ tgChatId: chatId });
+    const cl = await Client.findOne({ ...Client.chatQ(chatId) });
     if (cl) return await setMenu(token, chatId, langOf(cl, null), appBase);
     const cand = await Candidate.findOne({ tgChatId: chatId });
     if (cand) return await tg.setChatMenuButton(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'ank.menu'), `${appBase}/profil.html`);
@@ -716,7 +757,7 @@ function testModeText(m, out) {
 async function plainStart(msg, chatId, tgLang, appBase) {
   const token = tg.platformToken();
 
-  const cl = await Client.findOne({ tgChatId: chatId });
+  const cl = await Client.findOne({ ...Client.chatQ(chatId) });
   if (cl && cl.status === 'active') {
     const lang = langOf(cl, msg.from);
     await setMenu(token, chatId, lang, appBase).catch(() => {});
@@ -756,7 +797,7 @@ async function startSurvey(msg, chatId, ank, appBase) {
   const lang = I18N.fromTelegram(msg.from && msg.from.language_code);
 
   // Ish beruvchi akkaunti nomzod bo'la olmaydi (nomzod havolasi bilan bir xil qoida)
-  const asClient = await Client.findOne({ tgChatId: chatId });
+  const asClient = await Client.findOne({ ...Client.chatQ(chatId) });
   if (asClient) {
     // Agentlik admini (test rejimida emas — akkaunti mijozga ulangan): anketani
     // sinamoqchi — "ish beruvchi" deb rad etish o'rniga yo'lni ko'rsatamiz
@@ -904,7 +945,7 @@ async function handleContact(msg, chatId) {
   const lang0 = I18N.fromTelegram(msg.from && msg.from.language_code);
 
   // Mijoz (ish beruvchi) chati — bu oqim uniki emas
-  if (await Client.exists({ tgChatId: chatId })) return;
+  if (await Client.exists({ ...Client.chatQ(chatId) })) return;
 
   if (!c || !c.phone_number || String(c.user_id || '') !== fromId) {
     await tg.sendMessage(token, chatId, T(lang0, 'ank.contactOwn')).catch(() => {});
@@ -1286,7 +1327,7 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Mijoz: "✅ To'ladim" (kartaga o'tkazma xabari, eslatma) ──
   if (data.startsWith('pc:')) {
-    const cl = await Client.findOne({ tgChatId: chatId }).lean();
+    const cl = await Client.findOne({ ...Client.chatQ(chatId) }).lean();
     if (!cl) { await done('Hisob topilmadi', true); return; }
     const L = langOf(cl, cq.from);
     try {
@@ -1343,7 +1384,7 @@ async function handleCallbackInner(cq, appBase, st) {
   // ── Mijoz: til tanlash ('lw:' xush kelibsiz ostida, 'lg:' /til) ──
   // Tanlov mijozga yoziladi — Mini App va bildirishnomalar ham shu tilda.
   if (/^l[wg]:(uz|ru)$/.test(data)) {
-    const client = await Client.findOne({ tgChatId: chatId });
+    const client = await Client.findOne({ ...Client.chatQ(chatId) });
     if (!client) {
       // Nomzodning /til buyrug'i — tanlov nomzodga va ochiq anketasiga yoziladi
       const cand = await Candidate.findOne({ tgChatId: chatId });
@@ -1372,7 +1413,7 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Mijoz: "Yana nomzodlar" ──
   if (data === 'more') {
-    const client = await Client.findOne({ tgChatId: chatId, status: 'active' });
+    const client = await Client.findOne({ ...Client.chatQ(chatId), status: 'active' });
     if (!client) return done(I18N.errText(cqLang, 'Mijoz topilmadi'), true);
     const lang = langOf(client, cq.from);
     await done(T(lang, 'bot.searching'));
@@ -1391,7 +1432,7 @@ async function handleCallbackInner(cq, appBase, st) {
   // clientId sharti: tugma boshqa chatga forward qilinsa ham faqat
   // vakansiya egasi e'lon qila oladi.
   if (data.startsWith('vp:')) {
-    const client = await Client.findOne({ tgChatId: chatId, status: 'active' });
+    const client = await Client.findOne({ ...Client.chatQ(chatId), status: 'active' });
     if (!client) return done(I18N.errText(cqLang, 'Mijoz topilmadi'), true);
     const lang = langOf(client, cq.from);
     const v = await Vacancy.findOneAndUpdate(

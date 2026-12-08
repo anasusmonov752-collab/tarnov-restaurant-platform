@@ -64,6 +64,10 @@ const ClientSchema = new mongoose.Schema({
   tgChatId:    { type: String, default: '' },
   tgUsername:  { type: String, default: '' },
   tgLinkToken: { type: String, default: '' },   // bir martalik, bosilgach kuyadi
+  // Jamoa a'zolari (2026-12-08, Anas: "sherigim ham Tarnovda ishlatsin") — asosiy akkaunt (tgChatId) UZILMAYDI.
+  // Mini App va bot ularni ham shu mijoz deb taniydi (Client.chatQ). Havola — tgTeamToken (team_<token>), bir martalik.
+  tgTeam:      { type: [{ _id: false, chatId: String, username: String, name: String, addedAt: Date }], default: [] },
+  tgTeamToken: { type: String, default: '' },
 
   // pending — botga yozsa ham HECH NARSA ko'rsatilmaydi.
   // Botga istalgan odam kira oladi; tasdiqlamasak raqobatchi bazani ko'radi.
@@ -154,6 +158,20 @@ ClientSchema.index({ agencyId: 1, id: 1 }, { unique: true });
 // (tgChatId_1) migrations.uniqueIndexes da o'chiriladi — takror bo'lsa indeks qurilmaydi, xabar beriladi.
 ClientSchema.index({ tgChatId: 1 }, { name: 'tgChatId_uniq', unique: true, partialFilterExpression: { tgChatId: { $gt: '' } } });
 ClientSchema.index({ tgLinkToken: 1 }, { sparse: true });
+ClientSchema.index({ 'tgTeam.chatId': 1 }, { sparse: true });
+ClientSchema.index({ tgTeamToken: 1 }, { sparse: true });
+
+// Shu Telegram akkaunt qaysi mijoz: asosiy ulanish YOKI jamoa a'zosi. Mijozni chat bo'yicha
+// qidiradigan HAMMA joy shu filtrdan foydalansin (aks holda a'zo botda "nomzod" bo'lib qoladi).
+ClientSchema.statics.chatQ = function (chatId) {
+  const id = String(chatId || '');
+  return { $or: [{ tgChatId: id }, { 'tgTeam.chatId': id }] };
+};
+// Mijozga bildirishnoma boradigan hamma chatlar (asosiy + jamoa), takrorsiz
+ClientSchema.statics.chatsOf = function (cl) {
+  if (!cl) return [];
+  return [...new Set([cl.tgChatId, ...((cl.tgTeam || []).map(m => m && m.chatId))].filter(Boolean).map(String))];
+};
 ClientSchema.index({ referralCode: 1 }, { unique: true, partialFilterExpression: { referralCode: { $gt: '' } } });
 ClientSchema.index({ agencyId: 1, referredBy: 1 }, { partialFilterExpression: { referredBy: { $gt: '' } } });
 

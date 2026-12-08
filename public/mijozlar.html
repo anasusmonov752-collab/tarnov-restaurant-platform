@@ -424,10 +424,28 @@ async function showLink(id){
       </div>
     </div>` : '';
 
+  // Ikkinchi odam (jamoa a'zosi) — asosiy ulanishni uzmaydi (2026-12-08)
+  const team = c.team || [];
+  const teamBox = c.linked ? `
+    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:6px">Yana bir odam qo'shish</div>
+      <div style="font-size:13px;line-height:1.6;color:var(--muted);margin-bottom:10px">
+        Sherik yoki ikkinchi menejer uchun. Hozirgi ulanish uzilmaydi — ikkalasi bir vaqtda ishlaydi,
+        yangi arizalar xabari ikkalasiga boradi.
+      </div>
+      ${team.map(m => `<div style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:8px">
+        <span style="flex:1">${esc(m.username ? '@' + m.username : (m.name || m.chatId))}${m.username && m.name ? ' <small style="color:var(--muted)">' + esc(m.name) + '</small>' : ''}</span>
+        <button class="btn btn-no" data-rm="${esc(m.chatId)}" style="padding:4px 10px;font-size:12.5px">Olib tashlash</button>
+      </div>`).join('')}
+      <div class="linkbox" id="tLk" style="display:none"></div>
+      <button class="btn btn-p" id="bTeam" style="width:100%">Ikkinchi odam uchun havola</button>
+    </div>` : '';
+
   $('mdB').innerHTML = `
     <div style="font-size:13.5px;line-height:1.7;margin-bottom:12px">
       Bu havolani <b>${esc(c.name)}</b> menejeriga yuboring. U bosgach bot uni taniydi
       va nomzod qidira oladi.
+      ${c.linked ? '<br><b style="color:var(--bad,#c0392b)">Diqqat:</b> bu havola hozirgi ulangan akkauntni ALMASHTIRADI. Ikkinchi odam uchun pastdagi havolani bering.' : ''}
     </div>
     <div class="linkbox" id="lk">${esc(r.link)}</div>
     <button class="btn btn-p" id="bCp" style="width:100%">Nusxa olish</button>
@@ -435,7 +453,28 @@ async function showLink(id){
       Havola bir martalik — ishlatilgach kuchini yo'qotadi. Yangisi kerak bo'lsa
       shu tugmani qayta bosing.
     </div>
+    ${teamBox}
     ${unlink}`;
+
+  if ($('bTeam')) $('bTeam').onclick = async () => {
+    $('bTeam').disabled = true;
+    try {
+      const t = await api('/api/clients/' + id + '/team-link');
+      $('tLk').textContent = t.link; $('tLk').style.display = '';
+      try { await navigator.clipboard.writeText(t.link); toast('Havola nusxalandi — sherikka yuboring', 'success'); }
+      catch { toast('Havola tayyor — qo\'lda nusxa oling', 'success'); }
+      $('bTeam').textContent = 'Yangi havola';
+    } catch(e){ toast(e.message, 'error'); }
+    $('bTeam').disabled = false;
+  };
+  document.querySelectorAll('#mdB [data-rm]').forEach(b => b.onclick = async () => {
+    if (!confirm('Bu odam ' + c.name + ' kabinetiga kira olmaydi. Davom etamizmi?')) return;
+    b.disabled = true;
+    try {
+      await api('/api/clients/' + id + '/team/remove', { method:'POST', body: JSON.stringify({ chatId: b.dataset.rm }) });
+      toast('Olib tashlandi', 'success'); closeMd(); loadClients();
+    } catch(e){ toast(e.message, 'error'); b.disabled = false; }
+  });
 
   $('bCp').onclick = async () => {
     try { await navigator.clipboard.writeText(r.link); toast('Nusxa olindi', 'success'); }

@@ -511,7 +511,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   if (!iv) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
   const { client, cand } = await partiesOf(iv);
   const isCand = String(cand.tgChatId || '') === String(chatId);
-  const isClient = String(client.tgChatId || '') === String(chatId);
+  const isClient = Client.chatsOf(client).includes(String(chatId));   // jamoa a'zosi ham
   const Lk = langCa(cand), Lc = langCl(client);
   const nm = candName(cand);
 

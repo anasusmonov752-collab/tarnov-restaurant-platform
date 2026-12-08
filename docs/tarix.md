@@ -2921,3 +2921,19 @@ Test: `test/anketaflow.test.js` (tg avto-ariza, backfill).
   boshqa vakansiya bilan qaytib chiqdi. Tuzatish: `autoTargets` — mijozga istalgan holatdagi arizasi bor odamga
   avto-ariza yo'q (jonli anketa ham, tiklash ham). Qaytarish: `POST /api/agency/applications/undo {ids, apply}` — faqat
   new/seen arizalar, apply:false ro'yxat.
+
+## Mijozga ikkinchi odam — jamoa a'zosi (2026-12-08)
+
+Anas: "sherigimga Tarnovda ulab berishim uchun havola ber — 2 kishi ishlatsa bo'ladigan qilib". Ilgari bitta mijoz —
+bitta Telegram (`Client.tgChatId`, noyob indeks); `client_` havolasini ikkinchi odam bossa, birinchisi UZILARDI.
+- `Client.tgTeam [{chatId, username, name, addedAt}]` + bir martalik `tgTeamToken`. Bot `/start team_<token>` —
+  a'zo qo'shiladi, asosiy ulanish joyida. Boshqa mijozning ASOSIY akkaunti qo'shilmaydi (`bot.teamBusy`),
+  boshqa mijoz jamoasida bo'lsa u yerdan chiqadi.
+- `Client.chatQ(chatId)` — chat bo'yicha mijoz qidiradigan HAMMA joy (Mini App `clientGuard`, foto/ovoz, bot
+  handlerlari, anketa "isClient", reminders, firstTouch). `Client.chatsOf(cl)` — bildirishnoma ro'yxati.
+- Mini App: `req.tgUid` — bosgan odam; javob xabarlari (ovoz, kontakt ochildi, menyu tugmasi) SHUNGA, asosiyga emas.
+- Ikkalasiga boradi: yangi ariza (`applications.submit`), chat xabarlari (`chat.js`); suhbat tugmalari a'zoni ham
+  taniydi (`interviews.handleCallback`). Faqat ASOSIYGA: suhbat xabarlari, kanal, to'lov, tavsiya va boshqa xabarlar.
+- Panel Mijozlar -> "Telegram" oynasi: "Ikkinchi odam uchun havola", a'zolar ro'yxati, "Olib tashlash".
+  `GET /api/clients/:id/team-link`, `POST /api/clients/:id/team/remove {chatId}`.
+Test: `test/clientTeam.test.js`.

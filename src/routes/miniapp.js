@@ -100,6 +100,9 @@ router.use(limiter);
 const AUTH_KEY = { 'imzo eskirgan': 'auth.expired', 'initData yo\'q': 'auth.none' };
 const authText = (lang, err) => I18N.t(lang, AUTH_KEY[err] || 'auth.bad');
 
+// Kim bosdi (clientGuard qo'yadi): asosiy akkaunt yoki jamoa a'zosi; guard'siz chaqiruvda — asosiy
+const me = req => req.tgUid || (req.client && req.client.tgChatId) || '';
+
 const clientGuard = asyncHandler(async (req, res, next) => {
   const raw = req.get('X-Telegram-Init-Data') || (req.body && req.body.initData) || '';
   const v = initData.verify(raw);
@@ -111,7 +114,7 @@ const clientGuard = asyncHandler(async (req, res, next) => {
 
   // Rasm havolalari uchun qisqa muddatli token (utils/photoToken)
   res.set('X-Photo-Token', photoToken.sign(v.user.id));
-  const client = await Client.findOne({ tgChatId: String(v.user.id) });
+  const client = await Client.findOne({ ...Client.chatQ(String(v.user.id)) });
   if (!client) return res.status(403).json({ error: 'Mijoz topilmadi' });
   if (client.status !== 'active') {
     return res.status(403).json({
@@ -119,6 +122,7 @@ const clientGuard = asyncHandler(async (req, res, next) => {
     });
   }
   req.client = client;
+  req.tgUid = String(v.user.id);      // kim bosdi: asosiy yoki jamoa a'zosi (javob xabarlari SHUNGA)
   // Tanlagan bo'lsa — o'sha; aks holda Telegram tili (yuqoridagi taxmin)
   if (I18N.LANGS.includes(client.lang)) req.lang = client.lang;
   // Telegram tili — bot bildirishnomalari uchun (u yerda initData yo'q).
@@ -467,7 +471,7 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
 
-  const client = await Client.findOne({ tgChatId: uid, status: 'active' });
+  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
   if (!client) return res.status(403).end();
 
   const ses = await SearchSession.findOne({ key: req.params.key, clientId: client.id });
@@ -597,14 +601,14 @@ router.post('/shortlist', clientGuard, asyncHandler(async (req, res) => {
   // shartlar allaqachon yozilgan, ikkinchi marta so'rash bezovta qiladi.
   try {
     // Mijoz tilida (req.lang — Client.lang yoki Telegram tili)
-    if (req.client.tgChatId) {
+    if (me(req)) {
       const accepted = tl(req, 'slb.accepted', { n: picked.length });
       if (fromVacancy && (fromVacancy.salaryFrom || fromVacancy.salaryTo)) {
-        await tg.sendMessage(tg.platformToken(), req.client.tgChatId,
+        await tg.sendMessage(tg.platformToken(), me(req),
           `${accepted}\n\n${tl(req, 'slb.willTalk', { v: vac.titleFor(fromVacancy, req.lang) })}`);
       } else {
-        await agent.askOffer(req.client.tgChatId, sl.id);
-        await tg.sendMessage(tg.platformToken(), req.client.tgChatId,
+        await agent.askOffer(me(req), sl.id);
+        await tg.sendMessage(tg.platformToken(), me(req),
           `${accepted}\n\n${tl(req, 'slb.askOffer')}`);
       }
     }
@@ -695,8 +699,8 @@ router.patch('/lang', clientGuard, asyncHandler(async (req, res) => {
   if (!I18N.LANGS.includes(lang)) return res.status(400).json({ error: 'Amal noto\'g\'ri' });
   await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $set: { lang } });
   // Chatdagi "Kabinet" tugmasi ham yangi tilda
-  if (req.client.tgChatId) {
-    tg.setChatMenuButton(tg.platformToken(), req.client.tgChatId, I18N.t(lang, 'bot.menu'),
+  if (me(req)) {
+    tg.setChatMenuButton(tg.platformToken(), me(req), I18N.t(lang, 'bot.menu'),
       `${publicBase(req)}/miniapp.html`).catch(e => console.error('[MA] menyu tugmasi:', e.message));
   }
   res.json({ ok: true, lang });
@@ -903,7 +907,7 @@ router.get('/photo-sl/:shortlistId/:id', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
 
-  const client = await Client.findOne({ tgChatId: uid, status: 'active' });
+  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
   if (!client) return res.status(403).end();
 
   const sl = await Shortlist.findOne({
@@ -1427,13 +1431,13 @@ function matchView(c, v, scr, lang) {
 router.post('/applications/:id/voice', clientGuard, asyncHandler(async (req, res) => {
   const a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) }).lean();
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
-  if (!req.client.tgChatId) return res.status(400).json({ error: 'Telegram ulanmagan' });
+  if (!me(req)) return res.status(400).json({ error: 'Telegram ulanmagan' });
   const [c, v] = await Promise.all([
     Candidate.findOne({ restaurantId: a.agencyId, id: a.candidateId }, 'publicCode').lean(),
     Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }, 'title role shift').lean()
   ]);
   try {
-    await prescreen.sendVoiceTo({ app: a, chatId: req.client.tgChatId,
+    await prescreen.sendVoiceTo({ app: a, chatId: me(req),
       caption: tl(req, 'ps.voiceCaption', { c: (c && c.publicCode) || '', v: v ? vac.titleFor(v, req.lang) : '' }) });
     res.json({ ok: true });
   } catch (e) { res.status(400).json({ error: e.message }); }
@@ -1820,8 +1824,8 @@ router.post('/candidates/:id/voice', clientGuard, asyncHandler(async (req, res) 
   if (!known) return res.status(404).json({ error: 'Nomzod topilmadi' });
   const c = await Candidate.findOne({ restaurantId: agencyId, id }, 'publicCode voiceIntro').lean();
   if (!c || !c.voiceIntro || !c.voiceIntro.fileId) return res.status(400).json({ error: 'Ovozli tanishuv yo\'q' });
-  if (!req.client.tgChatId) return res.status(400).json({ error: 'Telegram ulanmagan' });
-  await tg.sendVoice(tg.platformToken(), req.client.tgChatId, c.voiceIntro.fileId,
+  if (!me(req)) return res.status(400).json({ error: 'Telegram ulanmagan' });
+  await tg.sendVoice(tg.platformToken(), me(req), c.voiceIntro.fileId,
     { caption: tl(req, 'rz.voiceCaption', { c: c.publicCode || '' }) });
   res.json({ ok: true });
 }));
@@ -1833,7 +1837,7 @@ router.post('/candidates/:id/voice', clientGuard, asyncHandler(async (req, res) 
 router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
-  const client = await Client.findOne({ tgChatId: uid, status: 'active' });
+  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
   if (!client) return res.status(403).end();
   if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
 
@@ -1853,7 +1857,7 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
 async function voiceClient(req, res) {
   const uid = photoToken.verify(req.query.t);
   if (!uid) { res.status(401).end(); return null; }
-  const client = await Client.findOne({ tgChatId: uid, status: 'active' });
+  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
   if (!client) { res.status(403).end(); return null; }
   return client;
 }

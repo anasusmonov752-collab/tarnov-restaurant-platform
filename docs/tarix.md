@@ -2948,3 +2948,6 @@ yozuv "talenthub", Inter 800). To'liq to'plam (avatar 1024, Instagram 1080, PNG/
 - Yon menyu (`th-shell.js`): "Talent<span>Hub</span>" o'rniga "talenthub" (800, -0.05em).
 - Anketa birinchi ekranlari: "T" harfli ko'k plitka o'rniga belgi.
 - Bot avatari API orqali o'zgarmaydi — Anas BotFather'da `/setuserpic` bilan `talenthub-avatar-1024.png` qo'yadi.
+- 2026-12-08 kech: Anas yakuniy dizaynni almashtirdi — iOS 26 ilova ikonkasi uslubidagi kartochkalar, **2-variant "tungi"**
+  (siyohrang plitka, binafsha + to'q sariq nur). `talenthub-mark.svg` shu ikonkaning SVG'si (CSS filtrsiz), havolalar `?v=3`.
+  Avatarlar: `Downloads\TalentHub-avatar-2-tungi-2048.png`; manba `.preview/brand/talenthub-ios/manba/ios.py, ios2.py`.

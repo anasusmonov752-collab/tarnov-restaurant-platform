@@ -333,7 +333,7 @@ let draft = {};        // shu savoldagi tanlov (saqlanmagan)
 function renderLang(){
   hideNav();
   $('main').innerHTML = `<div class="center">
-    <img class="logo" src="/img/talenthub-mark.svg?v=2" alt="TalentHub">
+    <img class="logo" src="/img/talenthub-mark.svg?v=3" alt="TalentHub">
     <div class="q" style="font-size:19px">Tilni tanlang<br>Выберите язык</div>
     <div class="langs">
       <button class="opt" data-l="uz"><i></i>O'zbekcha</button>
@@ -398,7 +398,7 @@ function renderFillIntro(){
   hideNav();
   const n = shownList().length;
   $('main').innerHTML = `<div class="center">
-    <img class="logo" src="/img/talenthub-mark.svg?v=2" alt="TalentHub">
+    <img class="logo" src="/img/talenthub-mark.svg?v=3" alt="TalentHub">
     <div class="q">${esc(t('ank.fillH'))}</div>
     <div class="hint" style="margin-top:12px">${esc(n ? t('ank.fillP', { n }) : t('ank.fillNone'))}</div></div>`;
   if (n) showBar(t('ank.fillGo'), true, () => { idx = nextShown(-1, 1); renderQ(); });

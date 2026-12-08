@@ -81,7 +81,7 @@
     side.setAttribute('aria-label', 'Bo\'limlar');
     side.innerHTML = `
       <a class="th-logo" href="/talenthub.html" aria-label="TalentHub — bosh sahifa">
-        <img src="/img/talenthub-mark.svg?v=2" width="30" height="30" alt=""><span class="wt">talenthub</span></a>
+        <img src="/img/talenthub-mark.svg?v=3" width="30" height="30" alt=""><span class="wt">talenthub</span></a>
       ${NAV.map(g => { const links = g.items.map(it =>
         `<a class="th-nav-a ${isOn(it) ? 'on' : ''}" href="${it.href}" ${isOn(it) ? 'aria-current="page"' : ''}>
            ${svg(it.ic)}<span>${it.l}</span>${it.n ? `<span class="n ${it.hot ? 'hot' : ''}" data-n="${it.n}" title="${esc(it.nTitle || '')}"></span>` : ''}</a>`).join('');

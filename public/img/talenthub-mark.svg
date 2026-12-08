@@ -1,21 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TalentHub">
-  <!-- TalentHub belgisi (2026-12-08): ustma-ust nomzod kartochkalari, old kartada odam (avatar).
-       To'liq brend to'plami: Downloads\TalentHub-logo (avatar, logotip PNG/SVG). Kichik o'lchamga moslangan tekis variant. -->
+  <!-- TalentHub belgisi, 2-variant "tungi" (2026-12-08): iOS ilova ikonkasi — ustma-ust nomzod kartochkalari,
+       old kartada odam (avatar). Avatar/PNG'lar: Downloads\TalentHub-avatar-2-tungi-*.png; manba .preview/brand/talenthub-ios -->
   <defs>
-    <radialGradient id="thv" cx=".2" cy=".18" r=".75"><stop offset="0" stop-color="#5B36FF"/><stop offset="1" stop-color="#5B36FF" stop-opacity="0"/></radialGradient>
-    <radialGradient id="tho" cx=".9" cy=".98" r=".62"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient>
-    <radialGradient id="thb" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#FFE2C6"/><stop offset=".45" stop-color="#FF7A35"/><stop offset="1" stop-color="#E0461C"/></radialGradient>
-    <linearGradient id="thf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECE8FF"/></linearGradient>
+    <linearGradient id="thBase" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#1C1660"/><stop offset=".55" stop-color="#120E3C"/><stop offset="1" stop-color="#0D0A2A"/></linearGradient>
+    <radialGradient id="thViol" cx=".18" cy=".1" r=".75"><stop offset="0" stop-color="#7850FF" stop-opacity=".85"/><stop offset="1" stop-color="#7850FF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="thOrng" cx="1" cy="1" r=".7"><stop offset="0" stop-color="#FF6024" stop-opacity=".85"/><stop offset="1" stop-color="#FF6024" stop-opacity="0"/></radialGradient>
+    <radialGradient id="thSheen" cx=".2" cy=".05" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="thB2" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#9664FF" stop-opacity=".95"/><stop offset="1" stop-color="#6E3CEB" stop-opacity=".8"/></linearGradient>
+    <linearGradient id="thB1" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EC78FF" stop-opacity=".92"/><stop offset="1" stop-color="#BE50FF" stop-opacity=".75"/></linearGradient>
+    <linearGradient id="thFr" x1="0" y1="0" x2=".45" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FBEFFF"/><stop offset="1" stop-color="#F1DDFF"/></linearGradient>
+    <radialGradient id="thPink" cx=".5" cy=".4" r=".55"><stop offset="0" stop-color="#FFAAD7" stop-opacity=".5"/><stop offset="1" stop-color="#FFAAD7" stop-opacity="0"/></radialGradient>
+    <radialGradient id="thShine" cx=".15" cy="0" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="thOrb" cx=".34" cy=".28" r=".75"><stop offset="0" stop-color="#FFF4E6"/><stop offset=".2" stop-color="#FFB067"/><stop offset=".55" stop-color="#FF6A2B"/><stop offset="1" stop-color="#E2401A"/></radialGradient>
+    <filter id="thSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.8" flood-color="#100830" flood-opacity=".4"/></filter>
   </defs>
-  <rect width="64" height="64" rx="14.3" fill="#140F3A"/>
-  <rect width="64" height="64" rx="14.3" fill="url(#thv)"/>
-  <rect width="64" height="64" rx="14.3" fill="url(#tho)" opacity=".85"/>
-  <g transform="translate(32 32.5) scale(1.14) translate(-35.5 -31.2)">
-    <rect x="18" y="17" width="23" height="30.4" rx="6.4" fill="#FFB08A" opacity=".85" transform="rotate(26 29.5 47.4)"/>
-    <rect x="18" y="17" width="23" height="30.4" rx="6.4" fill="#A996FF" opacity=".92" transform="rotate(13 29.5 47.4)"/>
-    <rect x="18" y="17" width="23" height="30.4" rx="6.4" fill="url(#thf)"/>
-    <circle cx="29.5" cy="27.6" r="5.2" fill="url(#thb)"/>
-    <rect x="23.4" y="37.2" width="12.2" height="2.7" rx="1.35" fill="#1B1550"/>
-    <rect x="25.7" y="41.1" width="7.6" height="2.7" rx="1.35" fill="#1B1550" opacity=".38"/>
+  <rect width="64" height="64" rx="14.3" fill="url(#thBase)"/>
+  <rect width="64" height="64" rx="14.3" fill="url(#thViol)"/>
+  <rect width="64" height="64" rx="14.3" fill="url(#thOrng)"/>
+  <rect width="64" height="64" rx="14.3" fill="url(#thSheen)"/>
+  <g filter="url(#thSh)">
+    <g transform="rotate(24 26.25 50.95)">
+      <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thB2)"/>
+      <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thShine)"/>
+      <rect x="14.5" y="20" width="23.5" height="30.7" rx="6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5"/>
+    </g>
+    <g transform="rotate(12 26.25 50.95)">
+      <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thB1)"/>
+      <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thShine)"/>
+      <rect x="14.5" y="20" width="23.5" height="30.7" rx="6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".5"/>
+    </g>
+    <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thFr)"/>
   </g>
+  <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thPink)"/>
+  <rect x="14.25" y="19.75" width="24" height="31.2" rx="6.24" fill="url(#thShine)"/>
+  <rect x="14.5" y="20" width="23.5" height="30.7" rx="6" fill="none" stroke="#fff" stroke-width=".5"/>
+  <circle cx="26.25" cy="31.3" r="5.05" fill="url(#thOrb)"/>
+  <ellipse cx="24.6" cy="29.2" rx="1.6" ry=".85" fill="#fff" fill-opacity=".85" transform="rotate(-25 24.6 29.2)"/>
+  <rect x="20" y="40.2" width="12.5" height="2.4" rx="1.2" fill="#1B1550"/>
+  <rect x="22.4" y="43.9" width="7.7" height="2.4" rx="1.2" fill="#1B1550" fill-opacity=".28"/>
 </svg>

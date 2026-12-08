@@ -116,6 +116,18 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       return;
     }
 
+    // ── Telegram Business: Anas akkauntiga yozganlarga avtomatik shaxsiy javob (services/bizReply) ──
+    if (update.business_connection) {
+      await require('../services/bizReply').onConnection(update.business_connection);
+      return;
+    }
+    if (update.business_message) {
+      const r = await require('../services/bizReply').onMessage(update.business_message);
+      if (r === 'replied') console.log('[BIZ] javob berildi:', update.business_message.chat && update.business_message.chat.id);
+      return;
+    }
+    if (update.edited_business_message || update.deleted_business_messages) return;
+
     // ── Inline tugma bosildi (kontakt ochish / rad etish) ──
     if (update.callback_query) {
       await handleCallback(update.callback_query, publicBase(req));

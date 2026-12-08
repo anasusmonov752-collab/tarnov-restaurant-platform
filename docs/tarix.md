@@ -2951,3 +2951,17 @@ yozuv "talenthub", Inter 800). To'liq to'plam (avatar 1024, Instagram 1080, PNG/
 - 2026-12-08 kech: Anas yakuniy dizaynni almashtirdi — iOS 26 ilova ikonkasi uslubidagi kartochkalar, **2-variant "tungi"**
   (siyohrang plitka, binafsha + to'q sariq nur). `talenthub-mark.svg` shu ikonkaning SVG'si (CSS filtrsiz), havolalar `?v=3`.
   Avatarlar: `Downloads\TalentHub-avatar-2-tungi-2048.png`; manba `.preview/brand/talenthub-ios/manba/ios.py, ios2.py`.
+
+## Telegram Business: Anas akkauntiga yozganlarga shaxsiy avtomatik javob (2026-12-08)
+
+Anas e'lonlarda @usmonvv99 ni beradi; yozganlarning ko'pi anketa to'ldirmaydi. Anas: "har bir yozganga xuddi unga
+atalgandek xabar". Yechim — Telegram Business (Premium) -> Chatbotlar -> @TalentHubUzBot: bot akkaunt NOMIDAN javob beradi.
+- `services/bizReply.js`: yangi suhbatdoshga BIR MARTA: Toshkent vaqtiga mos salom + ism (profil) + lavozim
+  ("Официант вакансиясига ёзганингиз учун раҳмат", kirill; `roleOf` = e'londagi lavozimlar + `guessRole`) +
+  Anas tasdiqlagan qolip ("Анкетасиз ариза кўриб чиқилмайди...", havola `a_HMXT37_tg`). Oldin 2,5 s "yozmoqda...".
+- `models/BizChat` — suhbat jurnali (noyob connectionId+chatId): javob berilgan yoki egasi o'zi yozgan (ownerAt) —
+  keyin bot jim. Faqat shaxsiy chat, bot emas, ulanishda "javob berish" ruxsati bo'lsa.
+- Webhook `allowed_updates` ga `business_connection`, `business_message` qo'shildi (`ensureWebhook` o'zi yangilaydi).
+  Ulanish/uzilish — agentlik admin chatiga xabar.
+- Kimga javob berilishi (faqat yangi chatlar, kontaktlarsiz) — Telegram Business sozlamasida.
+Test: `test/bizReply.test.js`. Telegramda HALI SINALMAGAN (Anas ulaydi).

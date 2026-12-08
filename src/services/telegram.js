@@ -255,7 +255,8 @@ function setWebhook(token, url, secret, { drop = true } = {}) {
     // bexabar qolardi. web_app tugmalari ishlagani chalg'itgan: ular
     // Telegram tomonida ochiladi, serverga bormaydi.
     // inline_query — tugmali e'lonni istalgan chatga yuborish (services/announce)
-    allowed_updates: ['message', 'callback_query', 'inline_query'],
+    // business_* — Telegram Business: Anas akkauntiga yozganlarga avtomatik javob (services/bizReply)
+    allowed_updates: ['message', 'callback_query', 'inline_query', 'business_connection', 'business_message'],
     drop_pending_updates: drop
   });
 }
@@ -279,7 +280,7 @@ async function ensureWebhook(baseUrl) {
     const allowed = info.allowed_updates || [];
     // Telegram bo'sh ro'yxatni "hammasi (chat_member'dan tashqari)" deb
     // tushunadi — shuning uchun bo'sh bo'lsa ham to'g'ri hisoblanadi.
-    const hasCb = !allowed.length || (allowed.includes('callback_query') && allowed.includes('inline_query'));
+    const hasCb = !allowed.length || ['callback_query', 'inline_query', 'business_connection', 'business_message'].every(t => allowed.includes(t));
 
     if (info.url === url && hasCb) return { ok: true, action: 'none' };
 

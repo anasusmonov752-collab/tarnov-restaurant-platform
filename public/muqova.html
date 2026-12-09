@@ -39,7 +39,12 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .hbtn{height:40px;flex:none;padding:0 13px;border-radius:20px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .age{position:absolute;top:60px;left:8px;z-index:1;font-size:252px;font-weight:200;line-height:.8;letter-spacing:-16px;
   background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.22) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cut{position:absolute;left:108px;top:112px;width:280px;z-index:2;-webkit-mask-image:linear-gradient(180deg,#000 66%,transparent 100%);mask-image:linear-gradient(180deg,#000 66%,transparent 100%);filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+/* Pastga va yon chetlarga so'nish: pasport uslubidagi rasmda yelka yon tomondan tekis kesilgan bo'ladi */
+.cut{position:absolute;left:108px;top:112px;width:280px;z-index:2;
+  -webkit-mask-image:linear-gradient(180deg,#000 66%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg,#000 66%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-composite:intersect;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
 .frame{position:absolute;right:18px;top:118px;width:178px;height:232px;border-radius:34px;object-fit:cover;z-index:2;border:.5px solid rgba(255,255,255,.22);box-shadow:0 24px 50px rgba(0,0,0,.5)}
 .mono{position:absolute;right:30px;top:140px;width:160px;height:160px;border-radius:80px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:300;letter-spacing:-2px}
 .lines{position:absolute;top:298px;left:20px;width:196px;z-index:3;display:flex;flex-direction:column;gap:18px}

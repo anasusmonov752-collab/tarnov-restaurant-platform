@@ -3035,3 +3035,14 @@ butun rasmga bir xil ishlov berilsa — normal. Ikki yo'nalish chizildi (A "Afis
   (rad — sabab oynasi orqali, ya'ni ataylab qadam).
 - Test `muqova.test.js` (7: afisha v=2, eski v=1 qayta ishlanishi, Mini App ruxsati). Lokal: `.preview/afisha.html`
   (A/B taqqoslash), `.preview/muqova-auto.html`, `.preview/ma-mq-auto.html` (Edge headless skrinshot).
+
+## Hodisa: Atlas kvotasi to'ldi — bot ~50 daqiqa ishlamadi (2026-12-09, 16:53–17:44)
+Anas: "bot umuman ishlamayapti". O'lchov: har qanday yozuv 500 (hatto o'zgarishsiz `findOneAndUpdate`). Sabab — bepul
+tarif kvotasi (512 MB, klasterdagi BARCHA bazalar birga): `tarnov` ~386 MB + Atlas namuna bazasi `sample_mflix` ~126 MB
+(klaster yaratilganda yuklangan, ilova ishlatmagan). Muqova rasm ishchisi `cutouts` ga ~10 MB yozgach chegara oshdi.
+- O'chirildi (Anas aytdi): `cutouts` kolleksiyasi (337 ta, keraksiz — afisha bilan almashgan) va `sample_mflix` bazasi.
+  Endpoint'lar: `POST /api/agency/storage/drop-cutouts`, `/storage/drop-sample` (apply:false/true). Yozuv darhol tiklandi,
+  17:44 da yangi bot hodisasi yozildi. `GET /api/agency/storage` endi klaster bazalarini ham ko'rsatadi (`dbs`).
+- Muqova afisha ishchisi (`cutouts.yml`) TO'XTATILDI (schedule/push o'chirildi, faqat qo'lda) — ~70 MB yozardi.
+  Muqova asl rasmlar bilan ishlaydi. Qoida: ommaviy yozuvdan OLDIN hajmni o'lchash.
+- Ochiq: o'sish ~8 MB/kun (asosan anketa rasmlari); PDF `fileData` 222 MB — tashqariga chiqarish yoki pulli tarif qarori.

@@ -2965,3 +2965,21 @@ atalgandek xabar". Yechim — Telegram Business (Premium) -> Chatbotlar -> @Tale
   Ulanish/uzilish — agentlik admin chatiga xabar.
 - Kimga javob berilishi (faqat yangi chatlar, kontaktlarsiz) — Telegram Business sozlamasida.
 Test: `test/bizReply.test.js`. Telegramda HALI SINALMAGAN (Anas ulaydi).
+
+## Suhbatga chaqirilganlar: tasdiqlagan / tasdiqlamagan (2026-12-09)
+
+Anas (10:30): "kecha suhbatga chaqirganlarim bor — Telegramda tasdiqlamaganlarga o'zim telefon qilaman; mijoz Mini App'ida
+va panelda tasdiqlagan/tasdiqlamaganlar ko'rinsin". Ma'lumot avvaldan bor edi (Analitika "Suhbat takliflari" — hisobot,
+filtrli jadval), lekin qo'ng'iroq uchun ish ro'yxati yo'q edi.
+- **Panel `/chaqiruvlar.html`** (yon menyu "Chaqirilganlar", sanoq `ivPending` — `/api/agency/today`): uch bo'lim —
+  **Tasdiqlamagan** (offered/scheduled, `confirmedAt` yo'q, suhbat oldinda yoki vaqt tanlanmagan), **Tasdiqlagan**
+  (bugundan boshlab), **Bora olmayman**. Kun bo'yicha guruh (Bugun/Ertaga/...), vaqt, ism (rezyume), telefon (`tel:` +
+  nusxalash), rus tilli belgisi, nima uchun tasdiqlanmagan (xabar yetmagan / botda emas / ko'rdi, javob bermadi / botni
+  ochmagan / vaqt tanlamagan), qachon chaqirilgan, eslatma ketganmi. Harakatlar — mavjud servislar: **Boradi**
+  (`interviews.agencyAnswer` went:true — faqat aniq vaqtli), **Bormaydi** (tasdiq oynasi; yopiladi, mijozga xabar,
+  kontakt qaytadi), **Botda eslatish** (`remindNow`). Ro'yxat 60 s da o'zi yangilanadi. Joylashuv konteyner kengligi
+  bo'yicha (yon menyu bilan 1024 px ekranda ham tugmalar sig'adi). `GET /api/agency/interviews` qatoriga `escalatedAt`, `lang`.
+- **Mijoz Mini App, Bugun**: "Suhbatga chaqirilganlar" bloki (navbatdagi suhbatdan keyin, jadvaldan oldin) —
+  [Tasdiqlamagan N] [Tasdiqlagan M], qatorda vaqt, ism, kun, vakansiya, holat (`ivState` — nomzod kartasidagi bilan bitta
+  qoida, `ivCard` dan ajratildi). Faqat bot orqali chaqirilganlar (Interview yozuvi bor). i18n `td.cf*` (uz/ru).
+- Test: `sections.test.js` (ivPending). Lokal ko'rinish: `.preview/chaq-mock.js`, `.preview/ma-cf.html`.

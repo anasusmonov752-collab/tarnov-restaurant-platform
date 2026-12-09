@@ -142,3 +142,20 @@ test('Telegramdan uzish: rezyume qoladi, akkaunt bo\'shaydi, boshqa agentlikka t
   assert.equal((await call(routes.unlink, { params: { id: 'u2' } })).code, 404);
   assert.equal((await Candidate.findOne({ id: 'u2' }).lean()).tgChatId, '777');
 });
+
+// Yon menyu "Chaqirilganlar" (2026-12-09): oldindagi suhbatni tasdiqlamaganlar — tasdiqlagan, o'tgan, rad etgan sanalmaydi
+test('today: ivPending — faqat oldindagi, tasdiqlanmagan suhbatlar', async () => {
+  const Interview = require('../src/models/Interview');
+  const D = 36e5, now = Date.now();
+  const iv = (id, o) => Object.assign({ id, agencyId: A, clientId: 'c1', candidateId: 'k' + id, shortlistId: 's1' }, o);
+  await Interview.insertMany([
+    iv('p1', { status: 'scheduled', at: new Date(now + 3 * D) }),             // sanaladi
+    iv('p2', { status: 'offered', mode: 'pick', at: null }),                   // sanaladi — vaqt tanlamagan
+    iv('p3', { status: 'confirmed', at: new Date(now + 3 * D), confirmedAt: new Date() }),
+    iv('p4', { status: 'scheduled', at: new Date(now - 2 * D) }),             // vaqti o'tgan
+    iv('p5', { status: 'declined', at: new Date(now + 5 * D) }),
+    iv('p6', { status: 'scheduled', at: new Date(now + 3 * D), agencyId: 'boshqa' })
+  ]);
+  const t = (await call(routes.today, {})).j;
+  assert.equal(t.ivPending, 2);
+});

@@ -57,6 +57,9 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     Vacancy.countDocuments(Object.assign({ confirmedAt: { $gte: fresh } }, openQ)),
     Vacancy.countDocuments(Object.assign({ confirmedAt: { $lt: fresh } }, openQ))
   ]);
+  // Yon menyu "Chaqirilganlar" (2026-12-09): oldindagi suhbatga hali "Boraman" demagan nomzodlar — qo'ng'iroq kerak
+  const ivPending = await require('../models/Interview').countDocuments({ agencyId, status: { $in: ['offered', 'scheduled'] },
+    confirmedAt: null, $or: [{ at: { $gt: now } }, { at: null }] });
 
   // Yon menyu "To'lovlar" — tasdiq kutayotgan tarif so'rovlari
   // Tasdiq kutayotgan: qo'lda/hisob-faktura so'rovi yoki "To'ladim" bosilgan kartali o'tkazma
@@ -95,7 +98,7 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     clientCredits: active.reduce((s, c) => s + (c.credits || 0), 0),
     activeClients: active.length,
     candidates: candTotal, candidatesWeek: candWeek, anketaUnseen, baseWeek, appsUnseen, ordersPending,
-    openJobs, staleJobs,
+    openJobs, staleJobs, ivPending,
     // + nomzodlar agentlikka yozgan o'qilmagan xabarlar (Suhbatlar -> "Nomzod ↔ Agentlik", BotMessage / tgUnread)
     unreadChats: ((unread[0] || {}).n || 0) + ((await Candidate.aggregate([
       { $match: { restaurantId: agencyId, tgUnread: { $gt: 0 } } }, { $group: { _id: null, n: { $sum: '$tgUnread' } } }
@@ -219,6 +222,7 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
       // Analitika "Suhbat takliflari" (2026-12-07): javob va natija uchun
       scheduledAt: iv.scheduledAt || null, declinedAt: iv.declinedAt || null, seenAt: iv.seenAt || null, deliveredAt: iv.deliveredAt || null,
       deliverFail: !!iv.deliverFail, agencyAnswer: iv.agencyAnswer || '', clientSaid: iv.clientSaid || '', nudgeAt: iv.nudgeAt || null, onWayAt: iv.onWayAt || null,
+      escalatedAt: iv.escalatedAt || null, lang: k.lang || '',
       status: iv.status, mode: iv.mode, slots: (iv.slots || []).length, at: iv.at, offeredAt: sent,
       remindedAt: iv.offerRemindAt || iv.r24At || null, confirmedAt: iv.confirmedAt || null, candSaid: iv.candSaid || '',
       bot: !!(k.tgChatId && !['blocked', 'stopped'].includes(k.tgState)), tgState: k.tgState || '',

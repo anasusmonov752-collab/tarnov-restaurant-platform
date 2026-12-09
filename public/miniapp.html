@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=45"></script>
+<script src="/js/th-i18n.js?v=46"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1904,6 +1904,72 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .srt3 button{ flex:1; border:0; background:transparent; font:600 13.5px var(--th-font, inherit); color:var(--muted); padding:7px 8px; border-radius:9px; cursor:pointer; }
 .srt3 button.on{ background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 :root[data-theme="dark"] .srt3 button.on{ background:#636366; color:#fff; }
+/* ── Muqova (2026-12-09): yangi arizalarni bittadan, katta muqova ko'rinishida (panel /muqova.html bilan bir uslub) ── */
+.mqx{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:12px 14px;border:0;border-radius:18px;background:#0B0B12;color:#fff;text-align:left;cursor:pointer}
+.mqx .ic{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.mqx .ic svg{width:20px;height:20px}
+.mqx b{display:block;font-size:15px;font-weight:650}
+.mqx small{display:block;font-size:12px;color:rgba(235,235,245,.6);margin-top:1px}
+.mqx .n{margin-left:auto;font-size:22px;font-weight:300;letter-spacing:-1px}
+.mqv{position:fixed;inset:0;z-index:64;background:#0A0A0F;display:none;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-family:Inter,-apple-system,system-ui,sans-serif}
+.mqv.on{display:flex}
+.mqv *{box-sizing:border-box}
+.mqv button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mq-st{position:relative;width:390px;height:844px;flex:none;transform-origin:50% 50%;overflow:hidden;transition:background .5s}
+.mq-gl{border:.5px solid rgba(255,255,255,.18);background:rgba(120,120,128,.24);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);color:#fff}
+.mq-top{position:absolute;top:0;left:0;right:0;height:64px;padding:12px 16px;display:flex;align-items:center;gap:8px;z-index:6}
+.mq-top .x{width:40px;height:40px;flex:none;border-radius:20px;display:grid;place-items:center}
+.mq-top .x svg{width:20px;height:20px}
+.mq-pill{height:36px;min-width:0;flex:1;padding:0 14px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.mq-pill span:first-child{overflow:hidden;text-overflow:ellipsis}
+/* Afisha (2026-12-09): rasm butun kenglikda, pastga qarab nomzodning O'Z rasmidan olingan xira fonga eriydi; raqam rasm ustida */
+.mq-amb{position:absolute;inset:-80px;z-index:0;background-size:cover;background-position:center;filter:blur(55px) saturate(1.45) brightness(.5);transform:scale(1.15)}
+.mq-ambsh{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(10,10,15,.15) 0%,rgba(10,10,15,.55) 55%,rgba(10,10,15,.92) 100%)}
+.mq-hero{position:absolute;top:0;left:0;width:390px;height:452px;object-fit:cover;object-position:50% 28%;z-index:1;
+  -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 58%,transparent 100%)}
+.mq-age{position:absolute;top:288px;left:12px;z-index:3;font-size:190px;font-weight:200;line-height:.8;letter-spacing:-12px;color:#fff;text-shadow:0 12px 44px rgba(0,0,0,.5)}
+.mq-mono{position:absolute;left:115px;top:96px;width:160px;height:160px;border-radius:80px;z-index:2;display:grid;place-items:center;font-size:54px;font-weight:300}
+.mq-mono svg{width:64px;height:64px}
+.mq-name{position:absolute;top:458px;left:20px;right:104px;z-index:3}
+.mq-name b{display:block;font-size:31px;font-weight:600;letter-spacing:-1px;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-name b.long{font-size:25px;letter-spacing:-.6px}
+.mq-name small{display:block;margin-top:6px;font-size:13px;color:rgba(235,235,245,.72)}
+.mq-name small button{border:0;background:none;padding:0;color:#0A84FF;font-size:13px;font-weight:600}
+.mq-lines{position:absolute;top:546px;left:20px;right:20px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mq-lines .k{display:block;font-size:12px;font-weight:500;color:rgba(235,235,245,.6)}
+.mq-lines .v{display:block;font-size:21px;font-weight:600;letter-spacing:-.4px;line-height:1.1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-lines .n{display:block;font-size:12px;color:rgba(235,235,245,.6);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-nav{position:absolute;right:16px;top:466px;z-index:5;display:flex;gap:8px}
+.mq-nav button{width:34px;height:34px;border-radius:17px;display:grid;place-items:center}
+.mq-nav svg{width:15px;height:15px}
+.mq-exp{position:absolute;top:614px;left:16px;right:16px;z-index:4}
+.mq-pn{height:122px;padding:12px 16px 8px;border-radius:20px;border:.5px solid rgba(255,255,255,.12);background:rgba(28,28,34,.62);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:flex;flex-direction:column}
+.mq-ph{height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mq-ph b{font-size:26px;font-weight:300;letter-spacing:-1px;white-space:nowrap}
+.mq-ph span{font-size:12px;line-height:1.25;text-align:right;color:rgba(235,235,245,.6);white-space:pre-line}
+.mq-bar{height:7px;margin-top:8px;border-radius:4px;background:rgba(120,120,128,.24);display:flex;gap:2px;overflow:hidden}
+.mq-bar i{display:block;height:7px;transform-origin:0 50%;animation:mqGrow .9s .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mqGrow{from{transform:scaleX(0)}to{transform:none}}
+.mq-lg{margin-top:6px}
+.mq-lg div{height:26px;display:flex;align-items:center;gap:9px}
+.mq-lg .d{width:8px;height:8px;border-radius:4px;flex:none}
+.mq-lg b{font-size:13px;font-weight:600;white-space:nowrap}
+.mq-lg em{flex:1;min-width:0;font-style:normal;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-lg u{text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap}
+.mq-dock{position:absolute;left:14px;right:14px;bottom:18px;height:80px;padding:8px;border-radius:40px;display:flex;gap:6px;z-index:6;border:.5px solid rgba(255,255,255,.2);background:rgba(58,58,66,.55);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.mq-dock button{height:64px;border-radius:32px;border:0;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.mq-dock .s{width:120px;background:rgba(120,120,128,.24);color:#fff;font-weight:500}
+.mq-dock .p{flex:1;background:#fff;color:#000}
+.mq-dock .p svg{width:19px;height:19px}
+.mq-dock button:disabled{opacity:.4}
+.mq-st.na .mq-in,.mq-st.na .mq-in2{animation:none}
+.mq-in{animation:mqIn .5s .05s cubic-bezier(.2,.8,.2,1) both}
+.mq-in2{animation:mqIn2 .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mqIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mqIn2{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+.mq-done{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.mq-done b{font-size:26px;font-weight:600;letter-spacing:-.6px}
+.mq-done button{height:52px;padding:0 24px;border-radius:26px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}
 </style>
 </head>
 <body>
@@ -2127,6 +2193,7 @@ const haptic = t => { try { TG && TG.HapticFeedback && TG.HapticFeedback[t==='se
 // Rasm havolasi uchun token — server har javobda beradi (X-Photo-Token).
 // Havolaga Telegram imzosi (INIT) qo'yilmaydi: u butun API kaliti.
 let PT = '';
+let MQ = null;          // Muqova holati (pastda, "MUQOVA" bo'limi)
 async function api(path, opt){
   const r = await fetch(path, Object.assign({
     headers: { 'Content-Type':'application/json', 'X-Telegram-Init-Data': INIT }
@@ -3049,7 +3116,7 @@ function syncBack(){
     if (TG && TG.BackButton && TG.isVersionAtLeast && TG.isVersionAtLeast('6.1')) {
       // Oyna yopilganda tugmani yashiramiz — lekin qidiruvda nomzod ochiq bo'lsa, u uniki
       const inDetail = !$('searchMode').classList.contains('hide') && cur >= 0;
-      const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on') || $('hx').classList.contains('on'));
+      const inVac = !$('cabMode').classList.contains('hide') && ($('vx').classList.contains('on') || $('cx').classList.contains('on') || $('sx').classList.contains('on') || $('hx').classList.contains('on') || !!MQ);
       const inChat = !$('cv').classList.contains('hide');
       const inOf = CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide');
       const inStory = !!(window.thStories && thStories.isOpen());
@@ -3117,6 +3184,7 @@ function onTgBack(){
   if (!$('cv').classList.contains('hide')) { closeChatView(); return; }
   if (!$('searchMode').classList.contains('hide') && cur >= 0) { renderList(); return; }
   if (!$('cabMode').classList.contains('hide') && $('cx').classList.contains('on')) { closeCand(); return; }
+  if (MQ) { closeMq(); return; }
   if (!$('cabMode').classList.contains('hide') && $('sx').classList.contains('on')) { closeSx(); return; }
   if (!$('cabMode').classList.contains('hide') && $('hx').classList.contains('on')) { closeHr(); return; }
   if (!$('cabMode').classList.contains('hide') && $('vx').classList.contains('on')) { closeVacancy(); return; }
@@ -4259,6 +4327,7 @@ function renderCands(){
     + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (CD_SEG === 'new' && list.length > 1 ? `<div class="srt3" role="tablist">${['new', 'fit'].map(k => `<button class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>` : '')
+    + (CD_SEG === 'new' && list.some(r => r.k === 'ap') ? `<button class="mqx" id="mqOpen"><span class="ic">${MQ_IC.cover}</span><span><b>${esc(t('mq.open'))}</b><small>${esc(t('mq.openSub'))}</small></span><span class="n">${list.filter(r => r.k === 'ap').length}</span></button>` : '')
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.label || g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
@@ -4277,6 +4346,7 @@ function renderCands(){
     api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
   wireSxEntry($('apList'));
   wireRows($('apList'));
+  if ($('mqOpen')) $('mqOpen').onclick = () => { haptic(); openMq(list.filter(r => r.k === 'ap').map(r => r.key)); };
   // Jarayonda kartasidagi "Suhbatga chaqirish" — nomzod sahifasini ochmasdan, to'g'ridan suhbat oynasi
   $('apList').querySelectorAll('[data-wiv]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic();
     const r = ROW_BY[b.dataset.wiv]; if (r) ivSheet(r.it, loadCab); });
@@ -4622,6 +4692,7 @@ function closeCand(){
   stopVoice();
   $('cx').classList.remove('on');
   CX_KEY = null;
+  if (MQ) { mqDraw(); syncBack(); return; }
   if (!$('vx').classList.contains('on') && !$('sx').classList.contains('on') && !$('hx').classList.contains('on')) document.body.classList.remove('vp-lock');
   syncBack();
 }
@@ -4789,6 +4860,154 @@ async function showCand(key){
   const about = rz.experienceSummary || rz.summary || '';
   $('cxRz').innerHTML = (about ? cxSec(t(rz.experienceSummary ? 'rz.about' : 'rz.summary'), `<div class="cx-tx">${esc(about)}</div>`) : '')
     + (!w.open ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t('rz.locked'))}</div>` : '');
+}
+
+// ══════════════════════════════════════════════════════════
+//  MUQOVA (2026-12-09) — "Yangi" arizalarni bittadan, katta ko'rinishda
+// ══════════════════════════════════════════════════════════
+// Panel /muqova.html bilan bir uslub. Amallar YANGI EMAS — nomzod sahifasidagi tugmalarning o'zi (data-rej / data-pick /
+// data-open -> wireApps): rad sababi oynasi, "Suhbatga chaqirish", kontakt ochish, agentlik boshqaradigan mijoz qoidasi.
+// Kontaktgacha anonim: sarlavhada ism emas lavozim (whoOf), rezyume /api/ma/candidates/:id (anonymize.forClient).
+// Rasm: fonsiz (/api/ma/candidates/:id/cutout) bo'lmasa — oddiy rasm ramkada, umuman yo'q — lavozim belgisi.
+// Surish faqat oldingi/keyingi; qaror — faqat tugma. MQ holati skript boshida e'lon qilingan (syncBack/closeCand undan oldin chaqiriladi)
+const MQ_HUE = ['#0A84FF', '#64D2FF', '#5E5CE6'];
+const MQ_AURA = ['rgba(64,96,230,0.42)', 'rgba(40,150,170,0.38)', 'rgba(120,80,220,0.40)'];
+const MQ_IC = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  dn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  cover: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/></svg>'
+};
+const mqAura = i => `radial-gradient(520px 460px at 78% 32%, ${MQ_AURA[i % 3]}, transparent 70%), #0A0A0F`;
+// "1 yil 4 oy" / "1–3 yil" / "2021–2023" -> oy (serverdagi matchScore.periodMonths bilan bir xil)
+function mqMonths(p){
+  const s = String(p || '').toLowerCase(); if (!s) return 0;
+  if (/6\s*oygacha|до 6/.test(s)) return 3;
+  if (/6\s*oy\s*[–-]\s*1\s*yil/.test(s)) return 6;
+  if (/1\s*[–-]\s*3\s*(yil|го)/.test(s)) return 12;
+  if (/3\s*[–-]\s*5\s*(yil|л)/.test(s)) return 36;
+  if (/5\s*yildan|5\+|более 5/.test(s)) return 60;
+  const yy = /((?:19|20)\d\d)\s*[–-]\s*((?:19|20)\d\d|hozir|по н|наст)/.exec(s);
+  if (yy) return Math.max(1, ((/\d/.test(yy[2]) ? +yy[2] : new Date().getFullYear()) - +yy[1]) * 12);
+  const y = /(\d+(?:[.,]\d)?)\s*(yil|год|лет)/.exec(s), m = /(\d+)\s*(oy|мес)/.exec(s);
+  return Math.round((y ? parseFloat(y[1].replace(',', '.')) * 12 : 0) + (m ? +m[1] : 0));
+}
+const mqFmt = mo => { const y = Math.floor(mo / 12), m = mo % 12; return [y ? t('mq.yr', { n: y }) : '', m ? t('mq.mo', { n: m }) : ''].filter(Boolean).join(' ') || t('mq.mo', { n: 0 }); };
+const mqLive = k => { const r = ROW_BY[k]; return !!(MQ && r && r.k === 'ap' && r.seg === 'new' && !MQ.done.has(k)); };
+function mqFit(){ const st = document.querySelector('#mqv .mq-st'); if (!st) return;
+  st.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844, 1.2)})`; }
+addEventListener('resize', mqFit);
+function openMq(keys){
+  MQ = { keys: keys.slice(), i: 0, rz: {}, done: new Set(), flip: 0 };
+  let el = $('mqv');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'mqv'; el.className = 'mqv'; document.body.appendChild(el);
+    let y0 = null, wAt = 0;
+    el.addEventListener('touchstart', e => { y0 = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+    el.addEventListener('touchend', e => { if (y0 == null || !MQ) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+      if (dy < -60) mqGo(1); else if (dy > 60) mqGo(-1); });
+    el.addEventListener('wheel', e => { if (!MQ || Math.abs(e.deltaY) < 30 || Date.now() - wAt < 650) return; wAt = Date.now(); mqGo(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  }
+  el.classList.add('on'); document.body.classList.add('vp-lock'); syncBack();
+  mqDraw();
+}
+function closeMq(){
+  MQ = null;
+  const el = $('mqv'); if (el) { el.classList.remove('on'); el.innerHTML = ''; }
+  if (!['vx', 'cx', 'sx', 'hx'].some(id => $(id).classList.contains('on'))) document.body.classList.remove('vp-lock');
+  syncBack();
+}
+function mqGo(d){
+  if (!MQ) return;
+  const live = MQ.keys.map((k, j) => [k, j]).filter(([k]) => mqLive(k)).map(x => x[1]);
+  const pos = live.indexOf(MQ.i), nx = live[Math.max(0, Math.min(live.length - 1, (pos < 0 ? 0 : pos) + d))];
+  if (nx != null && nx !== MQ.i) { MQ.i = nx; MQ.flip++; haptic('sel'); mqDraw(); }
+}
+async function mqRz(cid){
+  if (MQ.rz[cid]) return MQ.rz[cid];
+  try { MQ.rz[cid] = await api('/api/ma/candidates/' + encodeURIComponent(cid)); } catch(e){ MQ.rz[cid] = { _err: true }; }
+  return MQ.rz[cid];
+}
+// Afisha rasmi hali ishlanmagan — asl rasm xuddi shu joyda (fon ham)
+function mqRaw(img, cid){ img.onerror = null; img.src = candPhoto(cid); const a = $('mqAmb'); if (a) a.style.backgroundImage = `url('${candPhoto(cid)}')`; }
+function mqExp(rz, vac){
+  const jobs = ((rz && rz.workHistory) || []).filter(x => x && (x.position || x.company));
+  const vw = String(vac || '').toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').trim().split(/\s+/)[0] || '';
+  const isSame = x => vw.length >= 4 && String(x.position || '').toLowerCase().includes(vw.slice(0, Math.max(4, vw.length - 2)));
+  const js = jobs.map(x => ({ role: x.position || t('rz.pos'), place: x.company || '', dur: x.period || '', mo: mqMonths(x.period), same: isSame(x) }))
+    .sort((a, b) => b.same - a.same);
+  const tot = js.reduce((a, j) => a + j.mo, 0), same = js.filter(j => j.same), sMo = same.reduce((a, j) => a + j.mo, 0);
+  const rng = l => l.some(j => /[–-]/.test(j.dur)) ? '+' : '';
+  const role = String(vw ? vac.split(/[\s(,]/)[0] : '').toLowerCase();
+  let head, sub, dim = false;
+  if (!rz) { head = '…'; sub = t('mq.loading'); dim = true; }
+  else if (!js.length) { head = t('mq.noExp'); sub = t('mq.firstJob'); dim = true; }
+  else if (sMo) { head = mqFmt(sMo) + rng(same); sub = t('mq.as', { r: role }) + '\n' + t('mq.places', { n: same.length }); }
+  else { head = t('mq.other'); sub = t('mq.noRoleExp') + (tot ? '\n' + t('mq.total', { d: mqFmt(tot) + rng(js) }) : ''); dim = true; }
+  let hk = 0;
+  const col = js.map(j => j.same ? MQ_HUE[(hk++) % 3] : '#8E8E93');
+  const segs = js.map((j, k) => `<i style="width:${tot ? Math.max(3, j.mo / tot * 100).toFixed(1) : (100 / js.length).toFixed(1)}%;background:${col[k]}"></i>`).join('');
+  return `<div class="mq-exp">
+    <div class="mq-pn"><div class="mq-ph"><b style="color:${dim ? 'rgba(235,235,245,.75)' : '#fff'}">${esc(head)}</b><span>${esc(sub)}</span></div>
+      ${js.length ? `<div class="mq-bar">${segs}</div>` : ''}
+      <div class="mq-lg">${js.slice(0, 2).map((j, k) => `<div><span class="d" style="background:${col[k]}"></span><b>${esc(j.role)}</b><em style="color:rgba(235,235,245,.6)">${esc(j.place)}</em><u>${esc(j.dur || '—')}</u></div>`).join('')}</div></div></div>`;
+}
+function mqDraw(){
+  const el = $('mqv'); if (!MQ || !el) return;
+  if (!mqLive(MQ.keys[MQ.i])) {
+    const n = MQ.keys.findIndex((k, j) => j >= MQ.i && mqLive(k));
+    MQ.i = n >= 0 ? n : MQ.keys.findIndex(mqLive);
+  }
+  if (MQ.i < 0) {
+    el.innerHTML = `<div class="mq-st" style="background:${mqAura(0)}"><div class="mq-done"><b>${esc(t('mq.done'))}</b><button id="mqBack">${esc(t('mq.back'))}</button></div></div>`;
+    $('mqBack').onclick = closeMq; mqFit(); return;
+  }
+  const key = MQ.keys[MQ.i], r = ROW_BY[key], c = candOf(r), it = r.it, w = whoOf(c);
+  const live = MQ.keys.filter(mqLive), pos = live.indexOf(key) + 1;
+  // Ko'rildi — nomzod sahifasidagi bilan bir xil (nomzod "Ko'rildi" ni ko'radi)
+  if (it && it.isNew && it.id) { it.isNew = false; api('/api/ma/applications/' + encodeURIComponent(it.id) + '/seen', { method: 'POST' }).catch(() => {}); }
+  const rz = MQ.rz[r.cid];
+  const edu = String((rz && rz.education) || '').trim();
+  const eduK = /talaba emas|o.qimaydi|не студент/i.test(edu) ? 'no' : /kunduzgi|дневн/i.test(edu) ? 'day' : /kechki|вечерн/i.test(edu) ? 'evening' : /sirtqi|masofaviy|заочн|дистанц/i.test(edu) ? 'distance' : '';
+  const eduTx = !rz ? '…' : eduK ? (eduK === 'no' ? t('cx.studNo') : t('cx.stud.' + eduK)) : (edu || t('mq.unknown'));
+  const salFull = !rz ? '…' : (salNice(rz.salaryExpectation) || t('mq.unknown'));
+  const title = String(w.title || '').trim();
+  // Afisha: ishlangan rasm (yuzga qarab kesilgan, yorug'ligi tekislangan); yo'q bo'lsa — asl rasm. Fon — shu rasm, xira
+  const pUrl = `/api/ma/candidates/${encodeURIComponent(r.cid)}/poster?t=${encodeURIComponent(PT)}`;
+  const ph = c.hasPhoto
+    ? `<div class="mq-amb" id="mqAmb" style="background-image:url('${pUrl}')"></div><div class="mq-ambsh"></div>
+       <img class="mq-hero mq-in2" src="${pUrl}" alt="" onerror="mqRaw(this, '${esc(r.cid)}')">`
+    : `<div class="mq-mono mq-gl mq-in2">${w.avatar}</div>`;
+  const inst = it.instant && !MANAGED, realApp = !it.offer && !MANAGED;
+  const again = MQ.lastKey === key; MQ.lastKey = key;
+  el.innerHTML = `<div class="mq-st${again ? " na" : ""}" style="background:${mqAura(MQ.i)}">
+    ${c.age ? `<div class="mq-age mq-in">${c.age}</div>` : ''}
+    ${ph}
+    <div class="mq-top"><button class="x mq-gl" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
+      <div class="mq-pill mq-gl"><span>${esc(r.vac || '')}</span><span style="color:rgba(235,235,245,.6)">${pos} / ${live.length}</span></div></div>
+    <div class="mq-lines mq-in">
+      <div><span class="k">${esc(t('mq.study'))}</span><span class="v">${esc(eduTx)}</span>${rz && rz.shift ? `<span class="n">${esc(shiftL(rz.shift))}</span>` : ''}</div>
+      <div><span class="k">${esc(t('mq.salary'))}</span><span class="v">${esc(salFull)}</span></div>
+    </div>
+    <div class="mq-name mq-in"><b${title.length > 15 ? ' class="long"' : ''}>${esc(title)}</b>
+      <small>${esc([placeShort(c.location), shortAgo(r.at)].filter(Boolean).join(' · '))} · <button id="mqRz">${esc(t('mq.resume'))}</button></small></div>
+    <div class="mq-nav"><button class="mq-gl" id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mq-gl" id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div>
+    ${mqExp(rz, it.offer ? it.offerVac : r.vac)}
+    <div class="mq-dock">
+      <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+      ${inst ? `<button class="p" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
+        : `<button class="p" data-pick="${esc(it.id)}">${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
+    </div></div>`;
+  mqFit();
+  $('mqX').onclick = closeMq;
+  $('mqP').onclick = () => mqGo(-1); $('mqN').onclick = () => mqGo(1);
+  $('mqRz').onclick = () => { haptic(); showCand(key); };
+  // Qarordan keyin: shu karta "hal qilindi", keyingisi; ro'yxat fonda yangilanadi
+  wireApps(el, () => { if (!MQ) return; MQ.done.add(key); MQ.flip++; mqDraw(); loadCands(); });
+  if (!rz) mqRz(r.cid).then(() => { if (MQ && MQ.keys[MQ.i] === key) mqDraw(); });
+  const nxt = MQ.keys.find((k, j) => j > MQ.i && mqLive(k));
+  if (nxt) mqRz(ROW_BY[nxt].cid);                       // keyingisini oldindan
 }
 
 // ══════════════════════════════════════════════════════════

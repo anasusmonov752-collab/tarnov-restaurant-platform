@@ -1850,6 +1850,24 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   res.send(Buffer.from(m[2], 'base64'));
 }));
 
+// ── Muqova "afisha" rasmi (models/Cutout v>=2) — oddiy rasm bilan BIR XIL ruxsat (photoToken + clientKnows).
+// Yo'q bo'lsa 404 — Mini App asl rasmni xuddi shu joyda ko'rsatadi
+router.get('/candidates/:id/poster', asyncHandler(async (req, res) => {
+  const uid = photoToken.verify(req.query.t);
+  if (!uid) return res.status(401).end();
+  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  if (!client) return res.status(403).end();
+  if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
+  const Cutout = require('../models/Cutout');
+  const k = await Cutout.findOne({ restaurantId: client.agencyId, candidateId: req.params.id, state: 'ok', v: { $gte: Cutout.POSTER_V } }, 'data').lean();
+  const m = k && /^data:(image\/(?:webp|jpeg|png));base64,(.+)$/.exec(k.data || '');
+  if (!m) return res.status(404).end();
+  res.set('Content-Type', m[1]);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.send(Buffer.from(m[2], 'base64'));
+}));
+
 // ── Ovozni Mini App ichida eshitish (services/voiceAudio: OGG -> m4a) ──
 // <audio src> sarlavha yubora olmaydi — rasm kabi photoToken bilan. Ruxsat
 // POST .../voice (chatga yuborish) bilan bir xil: nomzod shu mijozga

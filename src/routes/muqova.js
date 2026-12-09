@@ -32,10 +32,11 @@ router.post('/invite', guard, asyncHandler(async (req, res) => {
   } catch (e) { if (e.status) return send(res, e); throw e; }
 }));
 
-// Fonsiz rasm (faqat state=ok). Rasm emas narsa qaytmaydi — faqat webp/png
-router.get('/cutout/:candId', guard, asyncHandler(async (req, res) => {
-  const c = await Cutout.findOne({ restaurantId: req.user.restaurantId, candidateId: req.params.candId, state: 'ok' }, 'data').lean();
-  const m = c && /^data:(image\/(?:webp|png));base64,(.+)$/.exec(c.data || '');
+// "Afisha" rasmi (Cutout v>=2, state=ok). Yo'q bo'lsa 404 — sahifa asl rasmni ko'rsatadi
+router.get('/poster/:candId', guard, asyncHandler(async (req, res) => {
+  const c = await Cutout.findOne({ restaurantId: req.user.restaurantId, candidateId: req.params.candId, state: 'ok',
+    v: { $gte: Cutout.POSTER_V } }, 'data').lean();
+  const m = c && /^data:(image\/(?:webp|jpeg|png));base64,(.+)$/.exec(c.data || '');
   if (!m) return res.status(404).end();
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Type', m[1]);

@@ -48,9 +48,9 @@ async function runCron(req, dry) {
   return r;
 }
 
-// ── Fonsiz rasm (panel "Muqova", 2026-12-09): kesishni GitHub Actions qiladi (scripts/cutout-worker.js) ──
-// Render bepul tarifida model (~400 MB xotira) sig'maydi. Ishchi: navbatni oladi -> rasmni yuklaydi -> kesadi ->
-// natijani qaytaradi. Faqat CRON_SECRET bilan; logga ism/telefon chiqmaydi (repo ochiq).
+// ── Muqova "afisha" rasmi (2026-12-09): ishlovni GitHub Actions qiladi (scripts/cutout-worker.js, models/Cutout v=2) ──
+// Ishchi: navbatni oladi -> asl rasmni yuklaydi -> yuzga qarab kesadi, yorug'ligini tekislaydi -> natijani qaytaradi.
+// Faqat CRON_SECRET bilan; logga ism/telefon chiqmaydi (repo ochiq). Eski ishlov (v=1, fonni kesish) qayta ishlanadi.
 const Candidate = require('../models/Candidate');
 const Cutout = require('../models/Cutout');
 const Application = require('../models/Application');
@@ -65,14 +65,14 @@ router.get('/cutouts/todo', cronOnly, asyncHandler(async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 40, 1), 200);
   const [cands, cuts, active] = await Promise.all([
     Candidate.find({ hasPhoto: true }, 'id restaurantId photoAt createdAt updatedAt').lean(),
-    Cutout.find({}, 'restaurantId candidateId ver').lean(),
+    Cutout.find({}, 'restaurantId candidateId ver v').lean(),
     Application.distinct('candidateId', { state: { $in: ['new', 'seen'] } })
   ]);
   const K = new Map(cuts.map(x => [x.restaurantId + ':' + x.candidateId, x]));
   const act = new Set(active);
   const need = cands.filter(c => {
     const k = K.get(c.restaurantId + ':' + c.id), v = verOf(c);
-    return !k || (v && (!k.ver || new Date(k.ver) < new Date(v)));
+    return !k || (k.v || 1) < Cutout.POSTER_V || (v && (!k.ver || new Date(k.ver) < new Date(v)));
   });
   // Avval arizasi javob kutayotganlar (muqovada hozir ko'rinadiganlar), keyin yangilari
   need.sort((a, b) => (act.has(b.id) - act.has(a.id)) || (new Date(b.updatedAt) - new Date(a.updatedAt)));
@@ -92,13 +92,13 @@ router.post('/cutouts/:rid/:id', cronOnly, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const state = ['ok', 'fallback', 'error'].includes(b.state) ? b.state : 'error';
   const data = state === 'ok' ? String(b.data || '') : '';
-  if (state === 'ok' && (!/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600000)) {
+  if (state === 'ok' && (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600000)) {
     return res.status(400).json({ error: 'Rasm noto\'g\'ri yoki juda katta' });
   }
   const exists = await Candidate.exists({ restaurantId: req.params.rid, id: req.params.id });
   if (!exists) return res.status(404).json({ error: 'Nomzod topilmadi' });
   await Cutout.updateOne({ restaurantId: req.params.rid, candidateId: req.params.id },
-    { $set: { ver: b.ver ? new Date(b.ver) : null, state, reason: String(b.reason || '').slice(0, 40), data,
+    { $set: { ver: b.ver ? new Date(b.ver) : null, v: Math.max(1, Math.min(9, parseInt(b.v, 10) || 1)), state, reason: String(b.reason || '').slice(0, 40), data,
       w: +b.w || 0, h: +b.h || 0, createdAt: new Date() } }, { upsert: true });
   res.json({ ok: true, state });
 }));

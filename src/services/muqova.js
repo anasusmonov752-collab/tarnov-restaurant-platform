@@ -4,7 +4,8 @@
 //   Tanlash (yurak)  -> Application.starredAt (xabar yo'q, holat o'zgarmaydi)
 //   Suhbatga chaqirish -> arizani tanlovga qo'shadi (shortlistOne) + interviews.agencySchedule
 //                        (kontakt ochiladi — mijoz balansidan 1 nomzod, nomzodga botda aniq vaqt, mijozga xabar)
-// Rasm: Cutout (fon olingan, scripts/cutout-worker.js) bo'lsa 'cut', aks holda oddiy portret 'frame', rasm yo'q — 'none'.
+// Rasm ("Afisha"): ishlangan rasm (Cutout v>=2 — yuzga qarab kesilgan, yorug'ligi tekislangan) bo'lsa 'poster',
+// hali ishlanmagan — asl rasm 'raw' (ko'rinish bir xil), rasm yo'q — 'none'.
 const Application = require('../models/Application');
 const Candidate = require('../models/Candidate');
 const Vacancy = require('../models/Vacancy');
@@ -75,8 +76,7 @@ function card(a, c, v, cut) {
     // "Kelishamiz"/"Aytmagan" — raqam emas, "so'm" qo'shilmaydi
     salUnit: [/\d/.test(want) ? 'so‘m' : '', vs ? 'vakansiyada ' + vs : ''].filter(Boolean).join(' · '),
     jobs, workNone: !!c.workNone,
-    photo: c.hasPhoto ? (cut && cut.state === 'ok' ? 'cut' : 'frame') : 'none',
-    cutRatio: cut && cut.state === 'ok' && cut.w ? +(cut.h / cut.w).toFixed(3) : 0,
+    photo: c.hasPhoto ? (cut && cut.state === 'ok' && (cut.v || 1) >= Cutout.POSTER_V ? 'poster' : 'raw') : 'none',
     tg: !!(c.tgChatId && c.tgState !== 'blocked')
   };
 }
@@ -104,7 +104,7 @@ async function deck(agencyId, vacancyId) {
   const [cands, cuts, client] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: ids } },
       'id fullName age location education shift salaryExpectation workRaw workHistory workNone hasPhoto tgChatId tgState').lean(),
-    Cutout.find({ restaurantId: agencyId, candidateId: { $in: ids } }, 'candidateId state w h').lean(),
+    Cutout.find({ restaurantId: agencyId, candidateId: { $in: ids } }, 'candidateId state v').lean(),
     Client.findOne({ agencyId, id: v.clientId }, 'id name credits').lean()
   ]);
   const C = Object.fromEntries(cands.map(x => [x.id, x])), K = Object.fromEntries(cuts.map(x => [x.candidateId, x]));

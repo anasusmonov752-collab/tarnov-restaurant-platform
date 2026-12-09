@@ -37,44 +37,40 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .pill{height:36px;min-width:0;padding:0 14px;border-radius:18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap}
 .pill span:first-child{overflow:hidden;text-overflow:ellipsis}
 .hbtn{height:40px;flex:none;padding:0 13px;border-radius:20px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
-.age{position:absolute;top:60px;left:8px;z-index:1;font-size:252px;font-weight:200;line-height:.8;letter-spacing:-16px;
-  background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.22) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-/* Pastga va yon chetlarga so'nish: pasport uslubidagi rasmda yelka yon tomondan tekis kesilgan bo'ladi */
-.cut{position:absolute;left:108px;top:112px;width:280px;z-index:2;
-  -webkit-mask-image:linear-gradient(180deg,#000 66%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(180deg,#000 66%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
-  mask-composite:intersect;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
-.frame{position:absolute;right:18px;top:118px;width:178px;height:232px;border-radius:34px;object-fit:cover;z-index:2;border:.5px solid rgba(255,255,255,.22);box-shadow:0 24px 50px rgba(0,0,0,.5)}
-.mono{position:absolute;right:30px;top:140px;width:160px;height:160px;border-radius:80px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:300;letter-spacing:-2px}
-.lines{position:absolute;top:298px;left:20px;width:196px;z-index:3;display:flex;flex-direction:column;gap:18px}
-.lines .k{font-size:12px;font-weight:500;color:rgba(235,235,245,.6)}
-.lines .v{font-size:22px;font-weight:600;letter-spacing:-.4px;line-height:1.1;text-shadow:0 1px 14px rgba(0,0,0,.55)}
-.lines .big{font-size:36px;font-weight:300;letter-spacing:-1.4px;line-height:1;white-space:nowrap;text-shadow:0 1px 14px rgba(0,0,0,.55)}
-.lines .n{font-size:13px;font-weight:500}
-.lines .s{font-size:12px;color:rgba(235,235,245,.6)}
-.name{position:absolute;top:472px;left:20px;right:110px;z-index:3;display:flex;flex-direction:column;gap:6px}
-.name b{font-size:34px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.6);overflow-wrap:anywhere}
+/* ── AFISHA (Anas, 2026-12-09): fonni kesish rad etildi (xira rasmda loyqa dog'). Hamma rasmga bir xil ishlov:
+   rasm butun kenglikda, pastga qarab nomzodning O'Z rasmidan olingan xira fonga eriydi; ulkan raqam rasm ustida ── */
+.amb{position:absolute;inset:-80px;z-index:0;background-size:cover;background-position:center;filter:blur(55px) saturate(1.45) brightness(.5);transform:scale(1.15)}
+.ambsh{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(10,10,15,.15) 0%,rgba(10,10,15,.55) 55%,rgba(10,10,15,.92) 100%)}
+.hero{position:absolute;top:0;left:0;width:390px;height:452px;object-fit:cover;object-position:50% 28%;z-index:1;
+  -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 58%,transparent 100%)}
+.mono{position:absolute;left:115px;top:96px;width:160px;height:160px;border-radius:80px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:300;letter-spacing:-2px}
+.age{position:absolute;top:288px;left:12px;z-index:3;font-size:190px;font-weight:200;line-height:.8;letter-spacing:-12px;color:#fff;text-shadow:0 12px 44px rgba(0,0,0,.5)}
+.name{position:absolute;top:458px;left:20px;right:104px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.name b{font-size:31px;font-weight:600;letter-spacing:-1px;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name b.long{font-size:25px;letter-spacing:-.6px}
 .name small{font-size:13px;color:rgba(235,235,245,.72)}
 .name a{color:#0A84FF;font-weight:600;text-decoration:none;cursor:pointer}
-.nav2{position:absolute;right:16px;top:516px;z-index:5;display:flex;gap:8px}
+.lines{position:absolute;top:546px;left:20px;right:20px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lines .k{display:block;font-size:12px;font-weight:500;color:rgba(235,235,245,.6)}
+.lines .v{display:block;font-size:21px;font-weight:600;letter-spacing:-.4px;line-height:1.1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lines .n{display:block;font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav2{position:absolute;right:16px;top:466px;z-index:5;display:flex;gap:8px}
 .nav2 button{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center}
-.stat{position:absolute;top:426px;right:18px;z-index:4;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap;background:rgba(30,30,36,.72);border:.5px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.stat{position:absolute;top:404px;right:18px;z-index:4;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap;background:rgba(30,30,36,.72);border:.5px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .dot{width:7px;height:7px;border-radius:4px;flex:none}
-.exp{position:absolute;top:572px;left:16px;right:16px;z-index:4;display:flex;flex-direction:column;gap:7px}
-.exp .hd{display:flex;justify-content:space-between;padding:0 4px;font-size:12px}
-.panel{height:146px;padding:14px 16px 10px;border-radius:20px;border:.5px solid rgba(255,255,255,.12);background:rgba(44,44,52,.62);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);display:flex;flex-direction:column}
+.exp{position:absolute;top:614px;left:16px;right:16px;z-index:4}
+.panel{height:122px;padding:12px 16px 8px;border-radius:20px;border:.5px solid rgba(255,255,255,.12);background:rgba(28,28,34,.62);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);display:flex;flex-direction:column}
 .ph{height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ph b{font-size:28px;font-weight:300;letter-spacing:-1px;line-height:1;white-space:nowrap}
+.ph b{font-size:26px;font-weight:300;letter-spacing:-1px;line-height:1;white-space:nowrap}
 .ph span{font-size:12px;line-height:1.25;text-align:right;color:rgba(235,235,245,.6);white-space:pre-line}
-.bar{height:8px;margin-top:10px;border-radius:4px;background:rgba(120,120,128,.24);display:flex;gap:2px;overflow:hidden}
-.bar i{display:block;height:8px;transform-origin:0 50%;animation:grow .9s .25s cubic-bezier(.2,.8,.2,1) both}
+.bar{height:7px;margin-top:8px;border-radius:4px;background:rgba(120,120,128,.24);display:flex;gap:2px;overflow:hidden}
+.bar i{display:block;height:7px;transform-origin:0 50%;animation:grow .9s .25s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0)}to{transform:none}}
-.lg{margin-top:8px}
-.lg div{height:30px;display:flex;align-items:center;gap:9px}
-.lg b{font-size:14px;font-weight:600;white-space:nowrap}
+.lg{margin-top:6px}
+.lg div{height:26px;display:flex;align-items:center;gap:9px}
+.lg b{font-size:13px;font-weight:600;white-space:nowrap}
 .lg em{flex:1;min-width:0;font-style:normal;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lg u{text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lg u{text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dock{position:absolute;left:14px;right:14px;bottom:18px;height:80px;padding:8px;border-radius:40px;display:flex;gap:4px;z-index:6;border:.5px solid rgba(255,255,255,.2);background:rgba(58,58,66,.55);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 20px 40px rgba(0,0,0,.45)}
 .dock button{height:64px;border-radius:32px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500}
 .dock .sec{width:78px}
@@ -359,17 +355,29 @@ function expPanel(c) {
   const segs = jobs.map((j, k) => `<i style="width:${tot ? Math.max(3, j.mo / tot * 100).toFixed(1) : (100 / jobs.length).toFixed(1)}%;background:${col[k]}"></i>`).join('');
   const shown = jobs.slice(0, 2);
   const more = jobs.length > 2 ? ` · yana ${jobs.length - 2}` : '';
-  return `<div class="exp"><div class="hd"><span class="mute" style="font-weight:500">Tajriba</span><span style="font-weight:600;color:rgba(235,235,245,.85)">${tot ? 'jami ' + fmtMo(tot) + plusAll : jobs.length ? jobs.length + ' ta ish' : 'tajribasiz'}${more}</span></div>
+  // Afisha: joy tor — "Tajriba / jami" sarlavhasi panel ichida (o'ng tomondagi izohda)
+  return `<div class="exp">
     <div class="panel"><div class="ph"><b class="mq-tight" style="color:${dim ? 'rgba(235,235,245,.75)' : '#fff'}">${esc(head)}</b><span>${esc(sub)}</span></div>
-      <div class="bar">${segs}</div>
+      ${jobs.length ? `<div class="bar">${segs}</div>` : ''}
       <div class="lg">${shown.map((j, k) => `<div><span class="dot" style="width:8px;height:8px;border-radius:4px;background:${col[k]}"></span><b>${esc(j.role)}</b><em style="color:${j.vague ? '#FF9F0A' : 'rgba(235,235,245,.6)'}">${esc(j.vague ? (j.place ? j.place + ' — aniq emas' : 'joy yozilmagan — so‘rang') : j.place)}</em><u>${esc(j.dur || '—')}</u></div>`).join('')}</div></div></div>`;
 }
+// Afisha: ishlangan rasm (poster) bo'lsa — u, hali ishlanmagan — asl rasm (joylashuv bir xil). Fon — shu rasmning
+// o'zi, kuchli xiralashtirilgan: har kartaning o'z rangi. Rasm yo'q — bosh harflar.
 function photoOf(c) {
   const id = encodeURIComponent(c.candId);
-  if (c.photo === 'cut') return `<img class="cut in2" src="/api/muqova/cutout/${id}" alt="" style="height:${Math.min(440, Math.round(280 * (c.cutRatio || 1.5)))}px" onerror="this.outerHTML='<img class=&quot;frame in2&quot; src=&quot;/api/recruitment/${id}/photo&quot; alt=&quot;&quot;>'">`;
-  if (c.photo === 'frame') return `<img class="frame in2" src="/api/recruitment/${id}/photo" alt="">`;
-  const ini = c.name.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase();
-  return `<div class="mono glass mq-tight in2">${esc(ini)}</div>`;
+  if (c.photo === 'none') {
+    const ini = c.name.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase();
+    return `<div class="mono glass mq-tight in2">${esc(ini)}</div>`;
+  }
+  const raw = `/api/recruitment/${id}/photo`, src = c.photo === 'poster' ? `/api/muqova/poster/${id}` : raw;
+  return `<div class="amb" id="amb" style="background-image:url('${src}')"></div><div class="ambsh"></div>
+    <img class="hero in2" src="${src}" alt="" data-raw="${raw}">`;
+}
+// Ishlangan rasm topilmasa (masalan o'chirilgan) — asl rasmga qaytadi
+function wireHero() {
+  const h = document.querySelector('#stage .hero'); if (!h) return;
+  h.onerror = () => { if (h.src.indexOf('/poster/') < 0) return; h.onerror = null; h.src = h.dataset.raw;
+    const a = $('amb'); if (a) a.style.backgroundImage = `url('${h.dataset.raw}')`; };
 }
 function statusOf(c) {
   if (!c.st) return '';
@@ -392,11 +400,12 @@ function drawCover() {
       <button class="hbtn glass" id="bFavs" aria-label="Tanlanganlar">${ic('heart', 15, 1.9)}${favN}</button>
     </div>
     <div class="lines in">
-      <div style="display:flex;flex-direction:column;gap:3px"><span class="k">O'qish</span><span class="v mq-tight">${esc(c.edu)}</span>
+      <div><span class="k">O'qish</span><span class="v mq-tight">${esc(c.edu)}</span>
         <span class="n" style="color:${c.eduWarn ? '#FF9F0A' : 'rgba(235,235,245,.6)'}">${esc(c.eduNote || '')}</span></div>
-      <div style="display:flex;flex-direction:column;gap:3px"><span class="k">Kutayotgan maosh</span><span class="big mq-tight">${esc(c.sal)}</span><span class="s">${esc(c.salUnit)}</span></div>
+      <div><span class="k">Kutayotgan maosh</span><span class="v mq-tight">${esc(c.sal)}${/\d/.test(c.sal) ? ' so‘m' : ''}</span>
+        <span class="n" style="color:rgba(235,235,245,.6)">${esc(c.salUnit.replace(/^so‘m( · )?/, ''))}</span></div>
     </div>
-    <div class="name in"><b class="mq-tight">${esc(first)}${rest ? '<br>' + esc(rest) : ''}</b>
+    <div class="name in"><b class="mq-tight${c.name.trim().length > 15 ? ' long' : ''}">${esc([first, rest].filter(Boolean).join(' '))}</b>
       <small>${esc([c.district, 'ariza ' + agoOf(c.at)].filter(Boolean).join(' · '))} · <a data-resume="${esc(c.candId)}">Rezyume</a></small></div>
     ${statusOf(c)}
     <div class="nav2"><button class="glass" id="bPrev" aria-label="Oldingi nomzod">${ic('up', 15, 2.2)}</button><button class="glass" id="bNext" aria-label="Keyingi nomzod">${ic('down', 15, 2.2)}</button></div>
@@ -406,6 +415,7 @@ function drawCover() {
       <button class="sec" id="bFav" ${fin ? 'disabled' : ''} style="color:${fav ? '#FF375F' : '#fff'}">${ic('heart', 22, 1.7, fav ? '#FF375F' : 'none')}${fav ? 'Tanlangan' : 'Tanlash'}</button>
       <button class="pri" id="bIv" ${fin ? 'disabled' : ''}>${ic('cal', 19)}Suhbatga chaqirish</button>
     </div>`;
+  wireHero();
   $('bList').onclick = () => { LISTF = 'all'; VIEW = 'list'; draw(); };
   $('bFavs').onclick = () => { LISTF = 'fav'; VIEW = 'list'; draw(); };
   $('bPrev').onclick = () => go(-1); $('bNext').onclick = () => go(1);

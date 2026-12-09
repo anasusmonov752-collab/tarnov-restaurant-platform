@@ -3012,3 +3012,26 @@ Avvalgi rad etilgan "deck" xavfiga javob: tugmalar doim ko'rinadi, surish faqat 
   odam -> `fallback`. Muqovada: `cut` — odam raqam oldida; `frame` (fallback yoki hali kesilmagan) — oddiy portret
   yumaloq ramkada (raqam ustida); `none` — bosh harflar. Sinov: haqiqiy nomzod rasmi (restoran foni) 3 s, toza.
 - Test `muqova.test.js` (7). Lokal ko'rinish `.preview/muqova-mock.js`, `.preview/muqova-p.html` (telefon va kompyuter).
+
+## Muqova: "Afisha" (fonni kesish o'rniga) va mijoz Mini App'i (2026-12-09, kech)
+Anas: "kesilgan rasm bir xil rasmlarda chiroyli, lekin rasmlar har xil — ba'zi joyda juda xunuk, xira; alternativang
+(ramkadagi kichik portret) dizaynga mos emas". Sinov: xira/qorong'i rasmda kesilgan odam chetlari loyqa dog' bo'ldi;
+butun rasmga bir xil ishlov berilsa — normal. Ikki yo'nalish chizildi (A "Afisha", B "Kartochka"), Anas — **A**.
+- **Afisha**: rasm butun kenglikda (390x452), pastga qarab nomzodning O'Z rasmidan olingan kuchli xira fonga eriydi
+  (har kartaning o'z rangi — Apple Music "Now Playing" mantig'i); ulkan ingichka yosh raqami rasm ustida; ostida ism,
+  O'qish | Maosh (ikki ustun), ixcham tajriba diagrammasi, uchta tugma. Rasm yo'q — bosh harflar / lavozim belgisi.
+- **Ishlov (models/Cutout v=2)**: `scripts/cutout-worker.js` endi kesmaydi — `sharp`: yuzga qarab 3:4 (attention),
+  `normalise 1–99%`, yengil saturatsiya va tiniqlash, 540x720 webp (~25–70 KB). Model/AI yo'q, Actions'da faqat sharp.
+  Eski v=1 (kesilgan) yozuvlar navbatga qaytadi. Ishlanmagan nomzodda — asl rasm, joylashuv bir xil.
+  Endpoint'lar: panel `GET /api/muqova/poster/:id`, Mini App `GET /api/ma/candidates/:id/poster` (oddiy rasm bilan
+  bir xil ruxsat: photoToken + clientKnows). Eski `/cutout` yo'llari olib tashlandi.
+- **Mini App**: "Nomzodlar" -> "Yangi" -> "Muqovada ko'rish · N" -> to'liq ekran muqova (`#mqv`, z 64 — nomzod
+  sahifasi va oynalar ustida). Amallar YANGI EMAS: nomzod sahifasidagi tugmalar (`data-rej`/`data-pick`/`data-open` ->
+  `wireApps`) — rad sababi oynasi, "Tanlash"/"Suhbatga chaqirish", kontakt ochish, agentlik boshqaradigan mijoz qoidasi.
+  Kontaktgacha anonim (sarlavhada lavozim, `whoOf`). Rezyume (`/api/ma/candidates/:id`) — o'qish, smena, maosh, ish
+  tarixi (oylar `mqMonths` — matchScore.periodMonths bilan bir xil). Qarordan keyin keyingi karta, ro'yxat fonda.
+  Telegram "Orqaga" va `syncBack` muqovani biladi; nomzod sahifasi yopilsa muqova yangilanadi. i18n `mq.*` (uz/ru).
+  Panelga nisbatan farq: mijozda "Tanlanganlar" (yurakcha) yo'q va 6 s kutish yo'q — mavjud oqimlarning o'zi
+  (rad — sabab oynasi orqali, ya'ni ataylab qadam).
+- Test `muqova.test.js` (7: afisha v=2, eski v=1 qayta ishlanishi, Mini App ruxsati). Lokal: `.preview/afisha.html`
+  (A/B taqqoslash), `.preview/muqova-auto.html`, `.preview/ma-mq-auto.html` (Edge headless skrinshot).

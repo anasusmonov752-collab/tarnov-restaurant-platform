@@ -18,7 +18,8 @@ before(async () => {
   const h = (router, m, p) => { const l = router.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
   const mq = require('../src/routes/muqova');
   R.vacs = h(mq, 'get', '/vacancies'); R.deck = h(mq, 'get', '/deck/:vacancyId'); R.star = h(mq, 'post', '/star');
-  R.invite = h(mq, 'post', '/invite'); R.cut = h(mq, 'get', '/cutout/:candId');
+  R.invite = h(mq, 'post', '/invite'); R.poster = h(mq, 'get', '/poster/:candId');
+  R.maPoster = h(require('../src/routes/miniapp'), 'get', '/candidates/:id/poster');
   const cr = require('../src/routes/cron');
   const hc = (m, p) => cr.stack.find(x => x.route && x.route.path === p && x.route.methods[m]).route.stack;
   C.todo = hc('get', '/cutouts/todo'); C.photo = hc('get', '/cutouts/photo/:rid/:id'); C.post = hc('post', '/cutouts/:rid/:id');
@@ -47,7 +48,7 @@ before(async () => {
 after(async () => { await mongoose.disconnect(); if (rs) await rs.stop(); });
 
 const call = (fn, req) => new Promise((resolve, reject) => {
-  const res = { code: 200, headers: {}, status(c) { this.code = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, set() { return this; },
+  const res = { code: 200, headers: {}, status(c) { this.code = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, set(k, v) { this.headers[k] = v; return this; },
     json(j) { resolve({ code: this.code, j }); }, send(b) { resolve({ code: this.code, body: b, headers: this.headers }); }, end() { resolve({ code: this.code }); } };
   fn(Object.assign({ user: { restaurantId: A }, params: {}, body: {}, query: {}, headers: {}, get: () => 'test.local', protocol: 'https' }, req), res,
     e => (e ? reject(e) : resolve({ code: 0 })));
@@ -81,7 +82,7 @@ test('karta: o\'qish, smena ziddiyati, oylik maosh, tajriba oylari va lavozimga 
   assert.equal(k1.sal, '9–12 mln');
   assert.match(k1.salUnit, /7,8–9,1 mln/, 'kunlik 300–350 ming x 26');
   assert.deepEqual(k1.jobs.map(j => [j.mo, j.same, j.vague]), [[12, true, false], [3, false, true]], '"Restaran" — joy aniq emas');
-  assert.equal(k1.photo, 'frame', 'kesilmagan — oddiy portret');
+  assert.equal(k1.photo, 'raw', 'hali ishlanmagan — asl rasm');
   assert.equal(k2.photo, 'none');
   assert.equal(k2.workNone, true);
   assert.equal(k2.edu, 'O‘qimaydi');
@@ -126,7 +127,7 @@ test('Suhbatga chaqirish: kontakt ochiladi, suhbat yoziladi, mijoz balansidan 1 
   assert.equal((await M.Client.findOne({ id: 'c1' }).lean()).credits, 1);
 });
 
-test('fonsiz rasm: cron siri kerak; navbat -> natija -> navbatdan chiqadi; panel rasmni beradi', async () => {
+test('afisha rasmi: cron siri kerak; navbat -> natija (v=2) -> navbatdan chiqadi; panel rasmni beradi; eski v=1 qayta ishlanadi', async () => {
   const bad = await cron(C.todo, { get: () => 'wrong-secret-xxxxxxxxxxxx', query: {} });
   assert.equal(bad.code, 401);
   const t1 = await cron(C.todo, sec({ query: { limit: '10' } }));
@@ -135,20 +136,34 @@ test('fonsiz rasm: cron siri kerak; navbat -> natija -> navbatdan chiqadi; panel
   assert.equal(ph.headers['Content-Type'], 'image/png');
   const no = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', data: 'data:text/html;base64,PHNjcmlwdD4=' } }));
   assert.equal(no.code, 400, 'rasm emas — qabul qilinmaydi');
-  const ok = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', data: PNG.replace('image/png', 'image/webp'), w: 10, h: 15, ver: t1.j.todo.find(x => x.id === 'k1').ver } }));
+  const ver1 = t1.j.todo.find(x => x.id === 'k1').ver, ver3 = t1.j.todo.find(x => x.id === 'k3').ver;
+  // Eski ishlov (v=1, fonni kesish) — muqovada ishlatilmaydi va navbatga qaytadi
+  await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 1, data: PNG.replace('image/png', 'image/webp'), ver: ver1 } }));
+  let d = await call(R.deck, { params: { vacancyId: V1 } });
+  assert.equal(d.j.cards.find(c => c.candId === 'k1').photo, 'raw', 'v=1 — asl rasm');
+  assert.equal((await call(R.poster, { params: { candId: 'k1' } })).code, 404);
+  assert.ok((await cron(C.todo, sec({ query: {} }))).j.todo.some(x => x.id === 'k1'), 'v=1 qayta ishlanadi');
+  const ok = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 2, data: PNG.replace('image/png', 'image/webp'), w: 540, h: 720, ver: ver1 } }));
   assert.equal(ok.j.state, 'ok');
-  await cron(C.post, sec({ params: { rid: A, id: 'k3' }, body: { state: 'fallback', reason: 'many_people', ver: t1.j.todo.find(x => x.id === 'k3').ver } }));
+  await cron(C.post, sec({ params: { rid: A, id: 'k3' }, body: { state: 'error', v: 2, reason: 'bad_image', ver: ver3 } }));
   const t2 = await cron(C.todo, sec({ query: {} }));
   assert.equal(t2.j.left, 0);
-  const d = await call(R.deck, { params: { vacancyId: V1 } });
-  assert.equal(d.j.cards.find(c => c.candId === 'k1').photo, 'cut');
-  assert.equal(d.j.cards.find(c => c.candId === 'k1').cutRatio, 1.5);
-  const img = await call(R.cut, { params: { candId: 'k1' } });
+  d = await call(R.deck, { params: { vacancyId: V1 } });
+  assert.equal(d.j.cards.find(c => c.candId === 'k1').photo, 'poster');
+  const img = await call(R.poster, { params: { candId: 'k1' } });
   assert.equal(img.headers['Content-Type'], 'image/webp');
-  const fb = await call(R.cut, { params: { candId: 'k3' } });
-  assert.equal(fb.code, 404, 'fallback — fonsiz rasm berilmaydi');
+  assert.equal((await call(R.poster, { params: { candId: 'k3' } })).code, 404, 'xato — asl rasm ishlatiladi');
+  // Mini App: oddiy rasm bilan bir xil ruxsat (photoToken + nomzod shu mijozga tanish)
+  await M.Client.updateOne({ id: 'c1' }, { $set: { tgChatId: '7001' } });
+  const tok = require('../src/utils/photoToken').sign('7001');
+  const mp = await call(R.maPoster, { params: { id: 'k1' }, query: { t: tok } });
+  assert.equal(mp.headers['Content-Type'], 'image/webp');
+  assert.equal((await call(R.maPoster, { params: { id: 'k1' }, query: { t: 'bad' } })).code, 401);
+  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Begona', hasPhoto: true, photo: PNG });
+  await M.Cutout.create({ restaurantId: A, candidateId: 'k9', v: 2, state: 'ok', data: PNG.replace('image/png', 'image/webp') });
+  assert.equal((await call(R.maPoster, { params: { id: 'k9' }, query: { t: tok } })).code, 403, 'mijozga tanish bo\'lmagan nomzod');
   // Rasm almashsa — qayta navbatga tushadi
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { photoAt: new Date(Date.now() + 1000) } });
   const t3 = await cron(C.todo, sec({ query: {} }));
-  assert.deepEqual(t3.j.todo.map(x => x.id), ['k1']);
+  assert.ok(t3.j.todo.some(x => x.id === 'k1'));
 });

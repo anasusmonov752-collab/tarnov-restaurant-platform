@@ -1,5 +1,5 @@
-# ── Fonsiz rasm (panel "Muqova") — har soatda yangi nomzod rasmlarini kesadi ──
-# Render bepul tarifida kesish modeli (~400 MB xotira) sig'maydi, shuning uchun GitHub Actions qiladi:
+# ── Muqova "afisha" rasmi — har soatda yangi nomzod rasmlariga bir xil ishlov (yuzga qarab kesish, yorug'lik, tiniqlik) ──
+# Render bepul tarifiga native modul (sharp) qo'shilmaydi, shuning uchun GitHub Actions qiladi:
 # scripts/cutout-worker.js navbatni /api/cron/cutouts/todo dan oladi, kesadi, natijani qaytaradi.
 # Birinchi marta hammasini o'tkazish: Actions -> cutouts -> Run workflow (yoki `gh workflow run cutouts.yml`).
 #
@@ -9,13 +9,9 @@
 name: cutouts
 
 on:
-  schedule:
-    - cron: '45 * * * *'
-  # Ishchi o'zgarsa (birinchi chiqish ham) — darhol: barcha nomzodlarni o'tkazadi. Render yangi kodni
-  # chiqarguncha ishchi kutadi (WAIT_MIN)
-  push:
-    branches: [main]
-    paths: ['scripts/cutout-worker.js', '.github/workflows/cutouts.yml']
+  # 2026-12-09: TO'XTATILGAN — Atlas joyi to'ldi (bepul tarif 512 MB, yozuv bloklandi). Har soatlik va push'dagi
+  # ishga tushish o'chirildi; afisha rasmlari (~70 MB) joy masalasi hal bo'lgach qo'lda (Run workflow) yoqiladi.
+  # Ungacha muqova asl rasmni ko'rsatadi (ko'rinish bir xil).
   workflow_dispatch:
     inputs:
       max_min:
@@ -38,10 +34,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Kesish kutubxonasi (asosiy package.json'ga kirmaydi — Render yengil qolsin)
+      - name: Rasm kutubxonasi (sharp; asosiy package.json'ga kirmaydi — Render yengil qolsin)
         run: |
           mkdir -p /tmp/w && cp scripts/cutout-worker.js /tmp/w/
-          cd /tmp/w && npm init -y >/dev/null && npm install --no-audit --no-fund @imgly/background-removal-node@1.4.5
+          cd /tmp/w && npm init -y >/dev/null && npm install --no-audit --no-fund sharp@0.33.5
       - name: Kesish
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}

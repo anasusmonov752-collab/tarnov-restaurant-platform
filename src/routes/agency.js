@@ -149,13 +149,32 @@ router.get('/storage', guard, asyncHandler(async (req, res) => {
     photo: { $sum: { $strLenBytes: { $ifNull: ['$photo', ''] } } },
     rawText: { $sum: { $strLenBytes: { $ifNull: ['$rawText', ''] } } },
     withFile: { $sum: { $cond: [{ $gt: [{ $strLenBytes: { $ifNull: ['$fileData', ''] } }, 0] }, 1, 0] } } } }]);
+  // Klasterdagi boshqa bazalar ham kvotaga kiradi (2026-12-09: yozuv bloklandi) — ruxsat bo'lsa ko'rsatamiz
+  let dbs = null;
+  try { dbs = ((await db.admin().listDatabases()).databases || []).map(d => ({ name: d.name, sizeMB: r1(d.sizeOnDisk) })); } catch (e) { dbs = null; }
   res.json({
-    limitMB: 512,
+    limitMB: 512, dbs,
     dataMB: r1(st.dataSize), storageMB: r1(st.storageSize), indexMB: r1(st.indexSize),
     usedMB: r1((st.dataSize || 0) + (st.indexSize || 0)),
     candidates: heavy ? { count: heavy.n, withFile: heavy.withFile, fileDataMB: r1(heavy.fileData), photoMB: r1(heavy.photo), rawTextMB: r1(heavy.rawText) } : null,
     collections: cols
   });
+}));
+
+// Muqova birinchi urinishidagi kesilgan rasmlar (models/Cutout) — keraksiz, qayta yasaladi. Atlas joyi to'lganda
+// (2026-12-09, yozuv bloklandi) kolleksiyani butunlay o'chirish diskni darhol bo'shatadi (oddiy delete bo'shatmaydi).
+// { apply:false } — nima o'chishini ko'rsatadi, { apply:true } — o'chiradi (Anas tasdig'i bilan).
+router.post('/storage/drop-cutouts', guard, asyncHandler(async (req, res) => {
+  const db = require('mongoose').connection.db;
+  const MB = 1024 * 1024, r1 = n => Math.round((n || 0) / MB * 10) / 10;
+  let count = 0, storageMB = 0;
+  try {
+    const [s] = await db.collection('cutouts').aggregate([{ $collStats: { storageStats: {} } }]).toArray();
+    count = (s && s.storageStats && s.storageStats.count) || 0; storageMB = r1(s && s.storageStats && s.storageStats.storageSize);
+  } catch (e) { return res.json({ apply: false, exists: false }); }
+  const apply = !!(req.body && req.body.apply === true);
+  if (apply) await db.dropCollection('cutouts').catch(e => { if (!/ns not found/i.test(e.message)) throw e; });
+  res.json({ apply, count, storageMB, dropped: apply });
 }));
 
 // ── ANALITIKA: nomzod yo'li (services/track) ─────────────────

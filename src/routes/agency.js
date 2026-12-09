@@ -177,6 +177,21 @@ router.post('/storage/drop-cutouts', guard, asyncHandler(async (req, res) => {
   res.json({ apply, count, storageMB, dropped: apply });
 }));
 
+// Atlas namuna bazasi "sample_mflix" (klaster yaratilganda Atlas yuklagan kinolar bazasi, ~130 MB) — ilovamiz uni hech
+// qachon ishlatmagan, lekin bepul tarif kvotasiga (512 MB, hamma bazalar birga) kiradi. 2026-12-09: kvota to'lib, yozuv
+// bloklandi. FAQAT shu nomdagi baza o'chiriladi. { apply:false } — ko'rsatadi, { apply:true } — o'chiradi.
+router.post('/storage/drop-sample', guard, asyncHandler(async (req, res) => {
+  const mongoose = require('mongoose');
+  const NAME = 'sample_mflix';
+  let found = null;
+  try { found = ((await mongoose.connection.db.admin().listDatabases()).databases || []).find(d => d.name === NAME) || null; }
+  catch (e) { return res.status(400).json({ error: 'Bazalar ro\'yxati o\'qilmadi: ' + e.message }); }
+  if (!found) return res.json({ apply: false, exists: false });
+  const apply = !!(req.body && req.body.apply === true);
+  if (apply) await mongoose.connection.useDb(NAME, { useCache: false }).dropDatabase();
+  res.json({ apply, exists: true, sizeMB: Math.round(found.sizeOnDisk / 1048576), dropped: apply });
+}));
+
 // ── ANALITIKA: nomzod yo'li (services/track) ─────────────────
 // Bitta savolga javob: odamlar qayerda tushib qolyapti?
 //   voronka (kohorta) · manba bo'yicha · anketaning qaysi savolida to'xtadi ·

@@ -20,6 +20,7 @@
     building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
     briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
     card: '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+    cover: '<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>',
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     form: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
@@ -40,6 +41,8 @@
       { href: '/talenthub.html', l: 'Bugun', ic: 'sun' },
       // Ish stoli: bitta odam — bitta karta (ariza + anketa, navbat services/callQueue). Qo'ng'iroqlar shu yerga birlashdi
       { href: '/arizalar.html', also: ['/qongiroq.html'], l: 'Arizalar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
+      // Muqova (2026-12-09): arizalarni bittadan, katta muqova ko'rinishida — Rad / Tanlash / Suhbatga chaqirish
+      { href: '/muqova.html', l: 'Muqova', ic: 'cover' },
       // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
       // Suhbatga chaqirilganlar (2026-12-09): tasdiqlamagan — qo'ng'iroq, tasdiqlagan, bora olmayman (GET /api/agency/interviews)
       { href: '/chaqiruvlar.html', l: 'Chaqirilganlar', ic: 'cal', n: 'ivPending', nTitle: 'suhbatni hali tasdiqlamagan nomzodlar', hot: true },

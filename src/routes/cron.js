@@ -48,4 +48,59 @@ async function runCron(req, dry) {
   return r;
 }
 
+// ── Fonsiz rasm (panel "Muqova", 2026-12-09): kesishni GitHub Actions qiladi (scripts/cutout-worker.js) ──
+// Render bepul tarifida model (~400 MB xotira) sig'maydi. Ishchi: navbatni oladi -> rasmni yuklaydi -> kesadi ->
+// natijani qaytaradi. Faqat CRON_SECRET bilan; logga ism/telefon chiqmaydi (repo ochiq).
+const Candidate = require('../models/Candidate');
+const Cutout = require('../models/Cutout');
+const Application = require('../models/Application');
+const cronOnly = (req, res, next) => {
+  if (!process.env.CRON_SECRET) return res.status(503).json({ error: 'CRON_SECRET sozlanmagan' });
+  if (!secretOk(req)) return res.status(401).json({ error: 'Ruxsat yo\'q' });
+  next();
+};
+const verOf = c => c.photoAt || c.createdAt || null;
+
+router.get('/cutouts/todo', cronOnly, asyncHandler(async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 40, 1), 200);
+  const [cands, cuts, active] = await Promise.all([
+    Candidate.find({ hasPhoto: true }, 'id restaurantId photoAt createdAt updatedAt').lean(),
+    Cutout.find({}, 'restaurantId candidateId ver').lean(),
+    Application.distinct('candidateId', { state: { $in: ['new', 'seen'] } })
+  ]);
+  const K = new Map(cuts.map(x => [x.restaurantId + ':' + x.candidateId, x]));
+  const act = new Set(active);
+  const need = cands.filter(c => {
+    const k = K.get(c.restaurantId + ':' + c.id), v = verOf(c);
+    return !k || (v && (!k.ver || new Date(k.ver) < new Date(v)));
+  });
+  // Avval arizasi javob kutayotganlar (muqovada hozir ko'rinadiganlar), keyin yangilari
+  need.sort((a, b) => (act.has(b.id) - act.has(a.id)) || (new Date(b.updatedAt) - new Date(a.updatedAt)));
+  res.json({ total: cands.length, done: cands.length - need.length, left: need.length,
+    todo: need.slice(0, limit).map(c => ({ rid: c.restaurantId, id: c.id, ver: verOf(c) })) });
+}));
+
+router.get('/cutouts/photo/:rid/:id', cronOnly, asyncHandler(async (req, res) => {
+  const c = await Candidate.findOne({ restaurantId: req.params.rid, id: req.params.id }, 'photo').lean();
+  const m = c && /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.*)$/i.exec(c.photo || '');
+  if (!m) return res.status(404).end();
+  res.setHeader('Content-Type', m[1]);
+  res.send(Buffer.from(m[2], 'base64'));
+}));
+
+router.post('/cutouts/:rid/:id', cronOnly, asyncHandler(async (req, res) => {
+  const b = req.body || {};
+  const state = ['ok', 'fallback', 'error'].includes(b.state) ? b.state : 'error';
+  const data = state === 'ok' ? String(b.data || '') : '';
+  if (state === 'ok' && (!/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600000)) {
+    return res.status(400).json({ error: 'Rasm noto\'g\'ri yoki juda katta' });
+  }
+  const exists = await Candidate.exists({ restaurantId: req.params.rid, id: req.params.id });
+  if (!exists) return res.status(404).json({ error: 'Nomzod topilmadi' });
+  await Cutout.updateOne({ restaurantId: req.params.rid, candidateId: req.params.id },
+    { $set: { ver: b.ver ? new Date(b.ver) : null, state, reason: String(b.reason || '').slice(0, 40), data,
+      w: +b.w || 0, h: +b.h || 0, createdAt: new Date() } }, { upsert: true });
+  res.json({ ok: true, state });
+}));
+
 module.exports = router;

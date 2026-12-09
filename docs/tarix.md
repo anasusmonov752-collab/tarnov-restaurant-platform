@@ -2983,3 +2983,32 @@ filtrli jadval), lekin qo'ng'iroq uchun ish ro'yxati yo'q edi.
   [Tasdiqlamagan N] [Tasdiqlagan M], qatorda vaqt, ism, kun, vakansiya, holat (`ivState` — nomzod kartasidagi bilan bitta
   qoida, `ivCard` dan ajratildi). Faqat bot orqali chaqirilganlar (Interview yozuvi bor). i18n `td.cf*` (uz/ru).
 - Test: `sections.test.js` (ivPending). Lokal ko'rinish: `.preview/chaq-mock.js`, `.preview/ma-cf.html`.
+
+## Muqova — nomzodlarni bittadan ko'rish, fonsiz rasm (2026-12-09)
+
+Anas: "nomzodlarni Reels'dagidek tez va qiziqarli ko'ray — suhbatga chaqirish, yurakcha, rad etish; rasm, yosh, o'qish,
+maosh, tajriba aniq". Dizayn Design canvas'da tanlandi (https://claude.ai/artifact/CgXzEJUdSZu1Sg9rxheZ68): ish paneli,
+"saralash stoli" (dasta + 3 quti), yorqin poster — rad ("bachkana"); tanlangani **"Muqova" A "Titan"** (qorong'i grafit,
+Inter Tight 200 ulkan yosh raqami ODAM ORQASIDA — iOS 26 spatial scene) + C'dan **tajriba diagrammasi** (iOS Storage
+chizig'i: lavozimdagi tajriba katta raqam, segment = ish joyi, uzunligi oyga mos, mos lavozim ko'k, boshqasi kulrang).
+Avvalgi rad etilgan "deck" xavfiga javob: tugmalar doim ko'rinadi, surish faqat oldingi/keyingi (qaror — faqat tugma),
+6 soniyalik "Bekor qilish" (Dynamic Island), ro'yxatga qaytish.
+- **Panel `/muqova.html`** (yon menyu "Muqova"): vakansiya tanlash -> kartalar (bitta ariza = bitta karta, eng yangisi
+  birinchi). Rad etish -> `/api/vacancies/applications/bulk` (agencyRejectMany -> notifyRejected; sabab Island'da
+  almashtiriladi, oxirgisi eslab qolinadi). Tanlash -> `Application.starredAt` (xabar yo'q). Suhbatga chaqirish -> kun/soat
+  oynasi -> `POST /api/muqova/invite` = `shortlistOne` + `interviews.agencySchedule` (kontakt ochiladi — mijoz balansidan
+  1 nomzod; Telegramda — botga aniq vaqt, Telegramsiz — darhol tasdiqlangan). Vaqt/holat AVVAL tekshiriladi; agencySchedule
+  yiqilsa (balans 0) ariza va tanlov qaytariladi. Rad va taklif 6 s kutadi, sahifa yopilsa darhol (keepalive).
+  Karta ochilganda ariza "ko'rildi". Klaviatura: ↑↓/J K, X, L, Enter, Z.
+- **`services/muqova.js`**: ta'lim yorlig'i (anketa "O'qiydi (Kunduzgi ta'lim)" -> "Kunduzgi talaba"), o'qish/smena
+  ziddiyati (kunduzgi talaba + kunduzgi ish — sariq), vakansiya maoshi oylikda (kunlik x26, `matchScore.vacParts`),
+  tajriba `matchScore.jobsOf` (oylar), noaniq joy nomi ("Restaran", "Boshqa") — sariq "aniq emas".
+- **Fonsiz rasm** (`models/Cutout`, alohida kolleksiya): kesish Render'da emas (model ~400 MB, bepul tarif 512 MB) —
+  **GitHub Actions** `.github/workflows/cutouts.yml` + `scripts/cutout-worker.js` (`@imgly/background-removal-node`,
+  faqat ishchida o'rnatiladi, asosiy package.json'ga kirmaydi). Navbat `GET /api/cron/cutouts/todo` (CRON_SECRET; avval
+  arizasi kutayotganlar), rasm `/api/cron/cutouts/photo/:rid/:id`, natija `POST /api/cron/cutouts/:rid/:id`. Har soat
+  :45 da yangilari; ishchi o'zgarsa darhol hammasi. Rasm almashsa (`photoAt`) qayta kesiladi.
+  Sifat tekshiruvi (alfa niqob): odam juda kichik / fon olinmagan / bosh kesilgan / chet xira / juda keng / bir nechta
+  odam -> `fallback`. Muqovada: `cut` — odam raqam oldida; `frame` (fallback yoki hali kesilmagan) — oddiy portret
+  yumaloq ramkada (raqam ustida); `none` — bosh harflar. Sinov: haqiqiy nomzod rasmi (restoran foni) 3 s, toza.
+- Test `muqova.test.js` (7). Lokal ko'rinish `.preview/muqova-mock.js`, `.preview/muqova-p.html` (telefon va kompyuter).

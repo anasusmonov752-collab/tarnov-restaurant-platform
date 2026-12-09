@@ -157,6 +157,7 @@ app.use('/api/cand', require('./src/routes/candidate'));
 app.use('/api/anketa', require('./src/routes/anketa'));     // nomzod anketasi (Mini App, initData)
 app.use('/api/surveys', require('./src/routes/surveys'));   // anketa havolasi va natijasi (panel)
 app.use('/api/cron', require('./src/routes/cron'));
+app.use('/api/muqova', require('./src/routes/muqova'));     // panel "Muqova": nomzodlarni bittadan ko'rish
 app.use('/api/public', require('./src/routes/publicMarket'));   // ochiq maosh tahlili (/maosh.html)
 app.use('/api/pay', require('./src/routes/payments'));      // Payme/Click serveri chaqiradi
 app.use('/api/billing', require('./src/routes/billing'));  // panel: buyurtmalar, qo'lda tasdiqlash         // rejali vazifalar (GitHub Actions, CRON_SECRET)

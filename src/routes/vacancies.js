@@ -459,3 +459,5 @@ router.post('/:id/verify', guard, asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
+// Panel "Muqova" (services/muqova.invite) ham shu yo'l bilan tanlovga qo'shadi — qoida bitta joyda
+module.exports.shortlistOne = shortlistOne;

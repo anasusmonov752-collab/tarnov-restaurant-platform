@@ -40,6 +40,8 @@ const ApplicationSchema = new mongoose.Schema({
   // Agentlik shu arizani ish beruvchiga tavsiya qildi (panel "Potensial mijozlar").
   // Potensial (managed) mijoz Mini App'da FAQAT tavsiya qilinganlarni ko'radi — vacancy.clientAppFilter
   recommendedAt: { type: Date, default: null },
+  // Panel "Muqova" (2026-12-09): HR "Tanlanganlar"ga qo'ydi (yurakcha). Nomzodga xabar BORMAYDI, holat o'zgarmaydi
+  starredAt: { type: Date, default: null },
 
   // Botdagi dastlabki tekshiruv (services/prescreen) — HR qo'ng'irog'i o'rniga.
   // step: fit -> fitWhy? -> start -> commute -> voice -> done

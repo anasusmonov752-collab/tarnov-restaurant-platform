@@ -1,0 +1,55 @@
+# ── Fonsiz rasm (panel "Muqova") — har soatda yangi nomzod rasmlarini kesadi ──
+# Render bepul tarifida kesish modeli (~400 MB xotira) sig'maydi, shuning uchun GitHub Actions qiladi:
+# scripts/cutout-worker.js navbatni /api/cron/cutouts/todo dan oladi, kesadi, natijani qaytaradi.
+# Birinchi marta hammasini o'tkazish: Actions -> cutouts -> Run workflow (yoki `gh workflow run cutouts.yml`).
+#
+# Kerakli sir: CRON_SECRET (Render'dagi bilan AYNAN bir xil). Yo'q bo'lsa ish o'tkazib yuboriladi.
+# Repo ochiq: logga faqat sonlar chiqadi (ism, telefon, rasm — yo'q).
+
+name: cutouts
+
+on:
+  schedule:
+    - cron: '45 * * * *'
+  # Ishchi o'zgarsa (birinchi chiqish ham) — darhol: barcha nomzodlarni o'tkazadi. Render yangi kodni
+  # chiqarguncha ishchi kutadi (WAIT_MIN)
+  push:
+    branches: [main]
+    paths: ['scripts/cutout-worker.js', '.github/workflows/cutouts.yml']
+  workflow_dispatch:
+    inputs:
+      max_min:
+        description: 'Necha daqiqa ishlasin'
+        default: '50'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutouts
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Kesish kutubxonasi (asosiy package.json'ga kirmaydi — Render yengil qolsin)
+        run: |
+          mkdir -p /tmp/w && cp scripts/cutout-worker.js /tmp/w/
+          cd /tmp/w && npm init -y >/dev/null && npm install --no-audit --no-fund @imgly/background-removal-node@1.4.5
+      - name: Kesish
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: https://tarnov-restaurant-platform.onrender.com
+          MAX_MIN: ${{ github.event.inputs.max_min || '45' }}
+          WAIT_MIN: ${{ github.event_name == 'push' && '15' || '2' }}
+        run: |
+          cd /tmp/w
+          out=$(node cutout-worker.js) || { echo "::error title=Kesish::ishchi yiqildi"; exit 1; }
+          echo "$out"
+          echo "::notice title=Kesish::$out"

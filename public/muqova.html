@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>TalentHub — Muqova</title>
+<!-- Muqova (2026-12-09, Anas: nomzodlarni bittadan, tez va qiziqarli ko'rish). Dizayn — "A Titan" + C'dan tajriba
+     diagrammasi (Design canvas, docs/tarix.md "Muqova"). Har karta = bitta ariza (tanlangan vakansiya ichida).
+     Ma'lumot: GET /api/muqova/vacancies, GET /api/muqova/deck/:vacancyId (services/muqova).
+     Amallar: Rad etish -> /api/vacancies/applications/bulk {action:'reject'} (appLife.notifyRejected — nomzodga BITTA xabar);
+     Tanlash -> /api/muqova/star (xabar yo'q); Suhbatga chaqirish -> /api/muqova/invite (interviews.agencySchedule).
+     Rad va taklif 6 soniya kutadi ("Bekor qilish"), keyin serverga ketadi; sahifa yopilsa — darhol (keepalive).
+     Rasm: 'cut' — fonsiz (Cutout, scripts/cutout-worker.js), odam raqam OLDIDA; 'frame' — kesish yomon/hali yo'q:
+     oddiy portret ramkada; 'none' — bosh harflar. -->
+<link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/js/th-i18n.js"></script>
+<link rel="stylesheet" href="/css/th.css?v=2">
+<link rel="stylesheet" href="/css/th-app.css?v=3">
+<script src="/js/th-shell.js?v=11" defer></script>
+<script src="/js/th-resume.js" defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior-y:none}
+body{font-family:'Inter',system-ui,sans-serif;background:#0A0A0F;color:#fff;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+.mq-wrap{position:relative;height:100vh;height:100dvh;background:#0A0A0F;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mq-stage{position:relative;width:390px;height:844px;flex:none;transform-origin:50% 50%;overflow:hidden;background:#0A0A0F;transition:background .5s}
+.mq-tight{font-family:'Inter Tight','Inter',sans-serif}
+.glass{border:.5px solid rgba(255,255,255,.18);background:rgba(120,120,128,.24);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);color:#fff}
+.mute{color:rgba(235,235,245,.6)}
+.abs{position:absolute}
+.top{position:absolute;top:0;left:0;right:0;height:64px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:6}
+.ibtn{width:40px;height:40px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.pill{height:36px;min-width:0;padding:0 14px;border-radius:18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill span:first-child{overflow:hidden;text-overflow:ellipsis}
+.hbtn{height:40px;flex:none;padding:0 13px;border-radius:20px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.age{position:absolute;top:60px;left:8px;z-index:1;font-size:252px;font-weight:200;line-height:.8;letter-spacing:-16px;
+  background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.22) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cut{position:absolute;left:108px;top:112px;width:280px;z-index:2;-webkit-mask-image:linear-gradient(180deg,#000 66%,transparent 100%);mask-image:linear-gradient(180deg,#000 66%,transparent 100%);filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+.frame{position:absolute;right:18px;top:118px;width:178px;height:232px;border-radius:34px;object-fit:cover;z-index:2;border:.5px solid rgba(255,255,255,.22);box-shadow:0 24px 50px rgba(0,0,0,.5)}
+.mono{position:absolute;right:30px;top:140px;width:160px;height:160px;border-radius:80px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:300;letter-spacing:-2px}
+.lines{position:absolute;top:298px;left:20px;width:196px;z-index:3;display:flex;flex-direction:column;gap:18px}
+.lines .k{font-size:12px;font-weight:500;color:rgba(235,235,245,.6)}
+.lines .v{font-size:22px;font-weight:600;letter-spacing:-.4px;line-height:1.1;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.lines .big{font-size:36px;font-weight:300;letter-spacing:-1.4px;line-height:1;white-space:nowrap;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.lines .n{font-size:13px;font-weight:500}
+.lines .s{font-size:12px;color:rgba(235,235,245,.6)}
+.name{position:absolute;top:472px;left:20px;right:110px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.name b{font-size:34px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.6);overflow-wrap:anywhere}
+.name small{font-size:13px;color:rgba(235,235,245,.72)}
+.name a{color:#0A84FF;font-weight:600;text-decoration:none;cursor:pointer}
+.nav2{position:absolute;right:16px;top:516px;z-index:5;display:flex;gap:8px}
+.nav2 button{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center}
+.stat{position:absolute;top:426px;right:18px;z-index:4;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap;background:rgba(30,30,36,.72);border:.5px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.dot{width:7px;height:7px;border-radius:4px;flex:none}
+.exp{position:absolute;top:572px;left:16px;right:16px;z-index:4;display:flex;flex-direction:column;gap:7px}
+.exp .hd{display:flex;justify-content:space-between;padding:0 4px;font-size:12px}
+.panel{height:146px;padding:14px 16px 10px;border-radius:20px;border:.5px solid rgba(255,255,255,.12);background:rgba(44,44,52,.62);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);display:flex;flex-direction:column}
+.ph{height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph b{font-size:28px;font-weight:300;letter-spacing:-1px;line-height:1;white-space:nowrap}
+.ph span{font-size:12px;line-height:1.25;text-align:right;color:rgba(235,235,245,.6);white-space:pre-line}
+.bar{height:8px;margin-top:10px;border-radius:4px;background:rgba(120,120,128,.24);display:flex;gap:2px;overflow:hidden}
+.bar i{display:block;height:8px;transform-origin:0 50%;animation:grow .9s .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.lg{margin-top:8px}
+.lg div{height:30px;display:flex;align-items:center;gap:9px}
+.lg b{font-size:14px;font-weight:600;white-space:nowrap}
+.lg em{flex:1;min-width:0;font-style:normal;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg u{text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dock{position:absolute;left:14px;right:14px;bottom:18px;height:80px;padding:8px;border-radius:40px;display:flex;gap:4px;z-index:6;border:.5px solid rgba(255,255,255,.2);background:rgba(58,58,66,.55);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 20px 40px rgba(0,0,0,.45)}
+.dock button{height:64px;border-radius:32px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500}
+.dock .sec{width:78px}
+.dock .pri{flex:1;flex-direction:row;gap:8px;background:#fff;color:#000;font-size:15px;font-weight:600;letter-spacing:-.2px}
+.dock button:disabled{opacity:.35;cursor:default}
+.isl{position:absolute;top:10px;left:14px;right:14px;height:60px;padding:0 8px 0 14px;border-radius:30px;background:#000;border:.5px solid rgba(255,255,255,.14);z-index:8;display:flex;align-items:center;gap:12px;box-shadow:0 14px 34px rgba(0,0,0,.5);transform-origin:50% 0;animation:isl .4s cubic-bezier(.3,1.3,.5,1)}
+@keyframes isl{from{opacity:0;transform:scale(.55,.5)}to{opacity:1;transform:none}}
+.isl .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.isl .tx b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isl .tx button,.isl .tx span{align-self:flex-start;padding:0;border:0;background:none;color:rgba(235,235,245,.6);font-size:12px;white-space:nowrap}
+.isl .undo{height:40px;padding:0 16px;border-radius:20px;border:0;background:rgba(120,120,128,.32);color:#0A84FF;font-size:14px;font-weight:600;white-space:nowrap}
+.ring{position:relative;width:28px;height:28px;flex:none}
+.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.in{animation:fin .5s .05s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.in2{animation:fin2 .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fin2{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+/* ro'yxat va vakansiya tanlash */
+.scr{position:absolute;inset:0;padding:12px 16px 24px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.scr h1{font-family:'Inter Tight','Inter',sans-serif;font-size:32px;font-weight:700;letter-spacing:-1px;line-height:1.05}
+.grp{border-radius:18px;border:.5px solid rgba(255,255,255,.12);background:rgba(44,44,52,.62);overflow:hidden;flex:none}
+.row{width:100%;min-height:64px;padding:10px 16px;border:0;border-top:.5px solid rgba(255,255,255,.12);background:transparent;color:#fff;display:flex;align-items:center;gap:14px;text-align:left}
+.row:first-child{border-top:0}
+.row .a{width:40px;font-family:'Inter Tight','Inter',sans-serif;font-size:30px;font-weight:200;letter-spacing:-1.5px;flex:none}
+.row .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .m b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m small{font-size:12px;color:rgba(235,235,245,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .r{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:rgba(235,235,245,.85);white-space:nowrap}
+.seg{display:flex;gap:6px}
+.seg button{height:32px;padding:0 12px;border-radius:16px;border:0;font-size:13px;font-weight:600}
+.empty{margin:auto;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:0 24px}
+.empty b{font-family:'Inter Tight','Inter',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.6px}
+.cta{height:52px;padding:0 22px;border-radius:26px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}
+/* suhbat oynasi */
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:10}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;padding:10px 18px 18px;border-radius:40px;border:.5px solid rgba(255,255,255,.14);background:rgba(36,36,42,.95);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);display:flex;flex-direction:column;gap:12px;z-index:11}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(235,235,245,.3);align-self:center}
+.chips{display:grid;gap:8px}
+.chips button{border-radius:14px;border:0;background:rgba(120,120,128,.24);color:#fff;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.chips button.on{background:#fff;color:#000}
+.chips button:disabled{opacity:.3}
+.th-app .sheet input,.sheet input{height:46px;border-radius:14px !important;border:.5px solid rgba(255,255,255,.14) !important;background:rgba(120,120,128,.18) !important;color:#fff !important;padding:0 14px;font-size:16px !important;font-family:inherit;box-shadow:none !important}
+.sheet input::placeholder{color:rgba(235,235,245,.45)}
+.btns{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.btns button{height:54px;border-radius:27px;border:0;font-size:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;background:#1C1C22;color:#fff;border:.5px solid rgba(255,255,255,.2);padding:12px 16px;border-radius:14px;font-size:14px;z-index:99;display:none}
+.mq-stage,.mq-stage h1{color:#fff}
+.th-app .th-page{background:#0A0A0F}
+/* Telefonda panel menyusi tugmasi — sahna ustida suzib turadi (oq chiziq bo'lmasin) */
+@media (max-width: 900px){
+  .th-burger{position:fixed !important;top:12px;left:12px;z-index:30;width:40px;height:40px;border-radius:20px !important;
+    background:rgba(120,120,128,.32) !important;color:#fff !important;border:.5px solid rgba(255,255,255,.18) !important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .top{padding-left:62px}
+  .isl{left:62px}
+  .scr{padding-top:64px}
+}
+</style>
+</head>
+<body>
+<div class="mq-wrap" id="wrap"><div class="mq-stage" id="stage"></div></div>
+<div class="toast" id="toast"></div>
+<script src="/js/utils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4200); };
+const SV = {
+  menu: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', back: '<path d="M15 18l-6-6 6-6"/>'
+};
+const ic = (k, sz = 20, sw = 1.8, fill = 'none') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV[k]}</svg>`;
+const AURA = ['rgba(64,96,230,0.42)', 'rgba(40,150,170,0.38)', 'rgba(120,80,220,0.40)'];
+const auraOf = i => `radial-gradient(520px 460px at 78% 32%, ${AURA[i % 3]}, transparent 70%), radial-gradient(400px 300px at 10% 100%, ${AURA[i % 3].replace(/0\.\d+\)$/, '0.15)')}, transparent 70%), #0A0A0F`;
+const HUE = ['#0A84FF', '#64D2FF', '#5E5CE6'];
+const WHY = [['unfit', 'Mos emas'], ['exp', 'Tajriba yetmaydi'], ['filled', 'O‘rin to‘ldi']];
+const UNDO_S = 6;
+const fmtMo = mo => { const y = Math.floor(mo / 12), m = mo % 12; return [y ? y + ' yil' : '', m ? m + ' oy' : ''].filter(Boolean).join(' ') || '0 oy'; };
+const agoOf = d => { const x = new Date(d), n = new Date(); const days = Math.floor((new Date(n.toDateString()) - new Date(x.toDateString())) / 864e5);
+  return days <= 0 ? 'bugun' : days === 1 ? 'kecha' : days + ' kun oldin'; };
+const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+
+// ── Holat ──
+let VIEW = 'pick', VACS = [], DECK = null, CARDS = [], I = 0, LISTF = 'all', SHEET = null, ISL = null, FLIP = 0;
+let WHYK = lsGet('mqWhy') || 'unfit';
+const PENDING = new Map();     // appId -> { kind, timer, at, address, label, why }
+
+// ── Sahna o'lchami: 390x844 dizayn ekranga sig'adi ──
+function fit() {
+  const w = $('wrap'), s = $('stage');
+  const k = Math.min(w.clientWidth / 390, w.clientHeight / 844);
+  s.style.transform = `scale(${Math.min(k, 1.25)})`;
+}
+addEventListener('resize', fit);
+
+// ── Ma'lumot ──
+async function loadVacs() {
+  try { VACS = (await api('/api/muqova/vacancies')).items || []; }
+  catch (e) { if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/'; VACS = []; toastMsg('Yuklanmadi: ' + e.message); }
+  VIEW = 'pick'; draw();
+}
+async function openVac(id) {
+  try { DECK = await api('/api/muqova/deck/' + encodeURIComponent(id)); }
+  catch (e) { toastMsg('Yuklanmadi: ' + e.message); return; }
+  CARDS = DECK.cards.map(c => Object.assign(c, { st: c.starred ? 'fav' : '' }));
+  I = 0; VIEW = CARDS.length ? 'cover' : 'done'; FLIP++;
+  try { history.replaceState(null, '', '?v=' + encodeURIComponent(id)); } catch (_) {}
+  draw(); seen();
+}
+function seen() {
+  const c = CARDS[I]; if (!c || c._seen) return; c._seen = true;
+  api(`/api/vacancies/applications/${encodeURIComponent(c.appId)}/seen`, { method: 'POST' }).catch(() => {});
+}
+
+// ── Amallar ──
+const cur = () => CARDS[I];
+const isFinal = c => c && (c.st === 'rej' || c.st === 'iv') && !PENDING.has(c.appId);
+function nextOpen(from) { for (let k = from + 1; k < CARDS.length; k++) if (!CARDS[k].st || CARDS[k].st === 'fav') return k; return -1; }
+function advance() {
+  setTimeout(() => {
+    const k = nextOpen(I);
+    if (k >= 0) { I = k; FLIP++; } else if (!CARDS.some(c => !c.st || c.st === 'fav')) VIEW = 'done';
+    draw(); seen();
+  }, 700);
+}
+function flushAll(keep) { for (const [id, p] of [...PENDING]) { clearTimeout(p.timer); commit(id, keep); } }
+function schedule(c, kind, extra) {
+  flushAll();
+  const p = Object.assign({ kind, why: WHYK }, extra || {});
+  p.timer = setTimeout(() => commit(c.appId), UNDO_S * 1000);
+  PENDING.set(c.appId, p);
+  c.prevSt = c.st; c.st = kind;
+  showIsland({ kind, card: c, secs: UNDO_S, label: p.label });
+  advance();
+}
+async function commit(appId, keepalive) {
+  const p = PENDING.get(appId); if (!p) return;
+  PENDING.delete(appId);
+  const c = CARDS.find(x => x.appId === appId);
+  try {
+    if (p.kind === 'rej') {
+      await api('/api/vacancies/applications/bulk', { method: 'POST', keepalive: !!keepalive, body: JSON.stringify({ action: 'reject', appIds: [appId], why: p.why }) });
+    } else if (p.kind === 'iv') {
+      await api('/api/muqova/invite', { method: 'POST', keepalive: !!keepalive, body: JSON.stringify({ appId, at: p.at, address: p.address }) });
+    }
+  } catch (e) {
+    if (c) { c.st = c.prevSt || ''; }
+    toastMsg((c ? c.name + ': ' : '') + e.message);
+  }
+  if (ISL && ISL.card && ISL.card.appId === appId) hideIsland();
+  draw();
+}
+function undo() {
+  if (!ISL) return;
+  const c = ISL.card;
+  if (ISL.kind === 'fav' || ISL.kind === 'unfav') { toggleStar(c, ISL.kind === 'unfav', true); return; }
+  const p = PENDING.get(c.appId);
+  if (p) { clearTimeout(p.timer); PENDING.delete(c.appId); c.st = c.prevSt || ''; }
+  hideIsland();
+  I = CARDS.indexOf(c); VIEW = 'cover'; FLIP++; draw();
+}
+async function toggleStar(c, on, quiet) {
+  const prev = c.st;
+  c.st = on ? 'fav' : '';
+  if (!quiet) showIsland({ kind: on ? 'fav' : 'unfav', card: c, secs: 4 }); else hideIsland();
+  draw();
+  try { await api('/api/muqova/star', { method: 'POST', body: JSON.stringify({ appIds: [c.appId], on }) }); }
+  catch (e) { c.st = prev; toastMsg(e.message); draw(); }
+}
+function act(kind) {
+  const c = cur(); if (!c || VIEW !== 'cover' || isFinal(c) || PENDING.has(c.appId)) return;
+  if (kind === 'rej') schedule(c, 'rej');
+  if (kind === 'fav') toggleStar(c, c.st !== 'fav');
+  if (kind === 'iv') openSheet(c);
+}
+function go(d) {
+  if (VIEW !== 'cover') return;
+  const k = Math.max(0, Math.min(CARDS.length - 1, I + d));
+  if (k !== I) { I = k; FLIP++; draw(); seen(); }
+}
+
+// ── Dynamic Island: bekor qilish ──
+let islTimer = null;
+function showIsland(o) {
+  ISL = o; clearInterval(islTimer);
+  islTimer = setInterval(() => { if (!ISL) return clearInterval(islTimer); ISL.secs--; if (ISL.secs <= 0) hideIsland(); else drawIsland(); }, 1000);
+  drawIsland();
+}
+function hideIsland() { ISL = null; clearInterval(islTimer); drawIsland(); }
+function drawIsland() {
+  const old = $('isl'); if (old) old.remove();
+  const pill = $('pill'); if (pill) pill.style.visibility = ISL ? 'hidden' : '';
+  if (!ISL || VIEW !== 'cover') return;
+  const c = ISL.card, short = c.name.split(/\s+/)[0] + (c.name.split(/\s+/)[1] ? ' ' + c.name.split(/\s+/)[1][0] + '.' : '');
+  const tot = ISL.kind === 'fav' || ISL.kind === 'unfav' ? 4 : UNDO_S;
+  const title = { rej: 'Rad etildi · ' + short, iv: 'Taklif · ' + short, fav: 'Tanlanganlarga qo‘shildi', unfav: 'Tanlanganlardan olindi' }[ISL.kind];
+  const sub = ISL.kind === 'rej' ? `<button id="islWhy">Sabab: <span style="color:#fff">${esc((WHY.find(w => w[0] === (PENDING.get(c.appId) || {}).why) || WHY[0])[1])}</span> ›</button>`
+    : `<span>${esc(ISL.kind === 'iv' ? ISL.label + ' · vaqt tugagach ketadi' : ISL.kind === 'fav' ? short + ' · xabar bormaydi' : short)}</span>`;
+  const el = document.createElement('div');
+  el.className = 'isl'; el.id = 'isl';
+  el.innerHTML = `<div class="ring"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2"/><circle cx="14" cy="14" r="11" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="${(ISL.secs / tot * 69.1).toFixed(1)} 69.1" transform="rotate(-90 14 14)"/></svg><span>${ISL.secs}</span></div>
+    <div class="tx"><b>${esc(title)}</b>${sub}</div><button class="undo" id="islUndo">Bekor qilish</button>`;
+  $('stage').appendChild(el);
+  $('islUndo').onclick = undo;
+  const w = $('islWhy');
+  if (w) w.onclick = () => {
+    const p = PENDING.get(c.appId); if (!p) return;
+    const k = (WHY.findIndex(x => x[0] === p.why) + 1) % WHY.length;
+    p.why = WHYK = WHY[k][0]; lsSet('mqWhy', WHYK);
+    clearTimeout(p.timer); p.timer = setTimeout(() => commit(c.appId), UNDO_S * 1000); ISL.secs = UNDO_S;
+    drawIsland();
+  };
+}
+
+// ── Suhbat oynasi ──
+function slots() {
+  const out = [], now = new Date();
+  const DN = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
+  for (let k = 0; k < 7; k++) { const d = new Date(now); d.setDate(now.getDate() + k); d.setHours(0, 0, 0, 0);
+    out.push({ d, top: k === 0 ? 'Bugun' : k === 1 ? 'Ertaga' : DN[d.getDay()], sub: d.getDate() + '-' + ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'][d.getMonth()] }); }
+  return out;
+}
+function openSheet(c) {
+  const S = slots();
+  const firstOk = h => S.findIndex(s => { const t = new Date(s.d); t.setHours(h, 0, 0, 0); return t - Date.now() > 30 * 60e3; });
+  SHEET = { card: c, days: S, day: Math.max(0, firstOk(11)), hour: 11, address: (DECK && DECK.vacancy.address) || '' };
+  drawSheet();
+}
+function drawSheet() {
+  const old = $('shade'); if (old) old.remove();
+  if (!SHEET) return;
+  const S = SHEET, c = S.card, HRS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  const okAt = (di, h) => { const t = new Date(S.days[di].d); t.setHours(h, 0, 0, 0); return t - Date.now() > 30 * 60e3; };
+  if (!okAt(S.day, S.hour)) { const h = HRS.find(x => okAt(S.day, x)); if (h) S.hour = h; }
+  const cr = DECK ? DECK.vacancy.credits : 0;
+  const el = document.createElement('div');
+  el.className = 'shade'; el.id = 'shade';
+  el.innerHTML = `<div class="sheet" role="dialog" aria-label="Suhbatga chaqirish">
+    <div class="grab"></div>
+    <div><div class="mq-tight" style="font-size:22px;font-weight:700;letter-spacing:-.5px">Suhbatga chaqirish</div>
+      <div class="mute" style="font-size:14px;margin-top:2px">${esc(c.name)} · ${esc(DECK.vacancy.title)}</div></div>
+    <div class="chips" style="grid-template-columns:repeat(7,minmax(0,1fr))">${S.days.map((d, k) => `<button data-d="${k}" class="${k === S.day ? 'on' : ''}" style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:600">${d.top}<span style="font-size:10px;opacity:.7;font-weight:500">${d.sub}</span></button>`).join('')}</div>
+    <div class="chips" style="grid-template-columns:repeat(6,minmax(0,1fr))">${HRS.map(h => `<button data-h="${h}" class="${h === S.hour ? 'on' : ''}" ${okAt(S.day, h) ? '' : 'disabled'} style="height:42px">${String(h).padStart(2, '0')}:00</button>`).join('')}</div>
+    <input id="shAddr" value="${esc(S.address)}" placeholder="Manzil (ixtiyoriy)" aria-label="Suhbat manzili" maxlength="200">
+    <div class="mute" style="font-size:12px;line-height:1.45">${c.tg ? 'Nomzod botda — taklif botga boradi, javob bermasa «Chaqirilganlar»da ko‘rinadi.' : 'Nomzod Telegramda yo‘q — avval telefonda kelishing, suhbat darhol tasdiqlangan bo‘ladi.'}
+      Kontakt ochiladi: mijoz balansidan 1 nomzod (hozir ${cr}).</div>
+    <div class="btns"><button id="shBack" style="background:rgba(120,120,128,.32);color:#fff;font-weight:500">Orqaga</button>
+      <button id="shGo" style="background:#fff;color:#000;font-weight:600">Taklif yuborish</button></div></div>`;
+  $('stage').appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el) { SHEET = null; drawSheet(); } });
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.address = $('shAddr').value; S.day = +b.dataset.d; drawSheet(); });
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { S.address = $('shAddr').value; S.hour = +b.dataset.h; drawSheet(); });
+  $('shBack').onclick = () => { SHEET = null; drawSheet(); };
+  $('shGo').onclick = () => {
+    const t = new Date(S.days[S.day].d); t.setHours(S.hour, 0, 0, 0);
+    if (t - Date.now() < 30 * 60e3) return toastMsg('Vaqt kamida 30 daqiqadan keyin bo‘lsin');
+    const label = S.days[S.day].top + ', ' + String(S.hour).padStart(2, '0') + ':00';
+    const card = S.card; SHEET = null; drawSheet();
+    schedule(card, 'iv', { at: t.toISOString(), address: $('shAddr') ? $('shAddr').value : S.address, label });
+  };
+}
+
+// ── Chizish ──
+function expPanel(c) {
+  const jobs = c.jobs || [];
+  const tot = jobs.reduce((a, j) => a + (j.mo || 0), 0);
+  const same = jobs.filter(j => j.same), sameMo = same.reduce((a, j) => a + (j.mo || 0), 0);
+  const role = (DECK.vacancy.roleLabel || 'shu lavozim').toLowerCase();
+  // "1–3 yil" kabi oraliq — pastki chegarasi hisoblangan, shuning uchun "+"
+  const rng = list => list.some(j => /[–-]/.test(j.dur || '')) ? '+' : '';
+  const plus = rng(same), plusAll = rng(jobs);
+  let head, sub, dim = false;
+  if (!jobs.length) { head = 'Tajribasiz'; sub = c.workNone ? 'anketada belgilagan\nbirinchi ishi' : 'ish tarixi\nyozilmagan'; dim = true; }
+  else if (sameMo) { head = fmtMo(sameMo) + plus; sub = role + ' sifatida\n' + same.length + ' ta joyda'; }
+  else if (same.length) { head = same.length + ' ta joy'; sub = role + ' sifatida\nmuddat yozilmagan'; }
+  else { head = 'Boshqa sohada'; sub = role + ' tajribasi yo‘q\n' + (tot ? 'jami ' + fmtMo(tot) + plusAll : jobs.length + ' ta ish'); dim = true; }
+  let hk = 0;
+  const col = jobs.map(j => j.same ? HUE[(hk++) % 3] : '#8E8E93');
+  const segs = jobs.map((j, k) => `<i style="width:${tot ? Math.max(3, j.mo / tot * 100).toFixed(1) : (100 / jobs.length).toFixed(1)}%;background:${col[k]}"></i>`).join('');
+  const shown = jobs.slice(0, 2);
+  const more = jobs.length > 2 ? ` · yana ${jobs.length - 2}` : '';
+  return `<div class="exp"><div class="hd"><span class="mute" style="font-weight:500">Tajriba</span><span style="font-weight:600;color:rgba(235,235,245,.85)">${tot ? 'jami ' + fmtMo(tot) + plusAll : jobs.length ? jobs.length + ' ta ish' : 'tajribasiz'}${more}</span></div>
+    <div class="panel"><div class="ph"><b class="mq-tight" style="color:${dim ? 'rgba(235,235,245,.75)' : '#fff'}">${esc(head)}</b><span>${esc(sub)}</span></div>
+      <div class="bar">${segs}</div>
+      <div class="lg">${shown.map((j, k) => `<div><span class="dot" style="width:8px;height:8px;border-radius:4px;background:${col[k]}"></span><b>${esc(j.role)}</b><em style="color:${j.vague ? '#FF9F0A' : 'rgba(235,235,245,.6)'}">${esc(j.vague ? (j.place ? j.place + ' — aniq emas' : 'joy yozilmagan — so‘rang') : j.place)}</em><u>${esc(j.dur || '—')}</u></div>`).join('')}</div></div></div>`;
+}
+function photoOf(c) {
+  const id = encodeURIComponent(c.candId);
+  if (c.photo === 'cut') return `<img class="cut in2" src="/api/muqova/cutout/${id}" alt="" style="height:${Math.min(440, Math.round(280 * (c.cutRatio || 1.5)))}px" onerror="this.outerHTML='<img class=&quot;frame in2&quot; src=&quot;/api/recruitment/${id}/photo&quot; alt=&quot;&quot;>'">`;
+  if (c.photo === 'frame') return `<img class="frame in2" src="/api/recruitment/${id}/photo" alt="">`;
+  const ini = c.name.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase();
+  return `<div class="mono glass mq-tight in2">${esc(ini)}</div>`;
+}
+function statusOf(c) {
+  if (!c.st) return '';
+  const p = PENDING.get(c.appId);
+  const m = { rej: ['#8E8E93', p ? 'Rad etilmoqda…' : 'Rad etildi'], fav: ['#FF375F', 'Tanlangan'], iv: ['#0A84FF', p ? 'Taklif yuborilmoqda…' : 'Suhbatga chaqirildi'] }[c.st];
+  return m ? `<div class="stat"><span class="dot" style="background:${m[0]}"></span>${m[1]}</div>` : '';
+}
+function drawCover() {
+  const c = cur(), st = $('stage');
+  st.style.background = auraOf(I);
+  const nm = c.name.trim().split(/\s+/), first = nm.shift() || '', rest = nm.join(' ');
+  const fin = isFinal(c) || PENDING.has(c.appId), fav = c.st === 'fav';
+  const favN = CARDS.filter(x => x.st === 'fav').length;
+  st.innerHTML = `
+    <div class="age mq-tight in" style="animation-duration:.6s">${c.age || ''}</div>
+    ${photoOf(c)}
+    <div class="top">
+      <button class="ibtn glass" id="bList" aria-label="Ro'yxat">${ic('menu', 18)}</button>
+      <div class="pill glass" id="pill"><span>${esc(DECK.vacancy.title)}${DECK.vacancy.client ? ' · ' + esc(DECK.vacancy.client) : ''}</span><span class="mute" style="font-variant-numeric:tabular-nums">${I + 1} / ${CARDS.length}</span></div>
+      <button class="hbtn glass" id="bFavs" aria-label="Tanlanganlar">${ic('heart', 15, 1.9)}${favN}</button>
+    </div>
+    <div class="lines in">
+      <div style="display:flex;flex-direction:column;gap:3px"><span class="k">O'qish</span><span class="v mq-tight">${esc(c.edu)}</span>
+        <span class="n" style="color:${c.eduWarn ? '#FF9F0A' : 'rgba(235,235,245,.6)'}">${esc(c.eduNote || '')}</span></div>
+      <div style="display:flex;flex-direction:column;gap:3px"><span class="k">Kutayotgan maosh</span><span class="big mq-tight">${esc(c.sal)}</span><span class="s">${esc(c.salUnit)}</span></div>
+    </div>
+    <div class="name in"><b class="mq-tight">${esc(first)}${rest ? '<br>' + esc(rest) : ''}</b>
+      <small>${esc([c.district, 'ariza ' + agoOf(c.at)].filter(Boolean).join(' · '))} · <a data-resume="${esc(c.candId)}">Rezyume</a></small></div>
+    ${statusOf(c)}
+    <div class="nav2"><button class="glass" id="bPrev" aria-label="Oldingi nomzod">${ic('up', 15, 2.2)}</button><button class="glass" id="bNext" aria-label="Keyingi nomzod">${ic('down', 15, 2.2)}</button></div>
+    ${expPanel(c)}
+    <div class="dock">
+      <button class="sec" id="bRej" ${fin ? 'disabled' : ''}>${ic('x', 22, 1.7)}Rad etish</button>
+      <button class="sec" id="bFav" ${fin ? 'disabled' : ''} style="color:${fav ? '#FF375F' : '#fff'}">${ic('heart', 22, 1.7, fav ? '#FF375F' : 'none')}${fav ? 'Tanlangan' : 'Tanlash'}</button>
+      <button class="pri" id="bIv" ${fin ? 'disabled' : ''}>${ic('cal', 19)}Suhbatga chaqirish</button>
+    </div>`;
+  $('bList').onclick = () => { LISTF = 'all'; VIEW = 'list'; draw(); };
+  $('bFavs').onclick = () => { LISTF = 'fav'; VIEW = 'list'; draw(); };
+  $('bPrev').onclick = () => go(-1); $('bNext').onclick = () => go(1);
+  $('bRej').onclick = () => act('rej'); $('bFav').onclick = () => act('fav'); $('bIv').onclick = () => act('iv');
+  drawIsland();
+}
+function drawPick() {
+  const st = $('stage'); st.style.background = auraOf(0);
+  const tot = VACS.reduce((a, v) => a + v.n, 0);
+  st.innerHTML = `<div class="scr">
+    <div style="height:8px"></div>
+    <h1>Kimni ko'rib<br>chiqamiz?</h1>
+    <div class="mute" style="font-size:14px">${tot ? tot + ' ta ariza javob kutmoqda' : 'Javob kutayotgan ariza yo‘q'}</div>
+    ${VACS.length ? `<div class="grp">${VACS.map(v => `<button class="row" data-v="${esc(v.id)}"><span class="a">${v.n}</span><span class="m"><b>${esc(v.title)}</b><small>${esc(v.client || '')}${v.fav ? ' · ♥ ' + v.fav : ''}</small></span><span class="r">${ic('down', 16, 2).replace('M6 9l6 6 6-6', 'M9 6l6 6-6 6')}</span></button>`).join('')}</div>` : ''}
+  </div>`;
+  st.querySelectorAll('[data-v]').forEach(b => b.onclick = () => openVac(b.dataset.v));
+}
+function drawList() {
+  const st = $('stage'); st.style.background = auraOf(0);
+  const rows = CARDS.map((c, k) => ({ c, k })).filter(x => LISTF === 'all' || x.c.st === 'fav');
+  const lab = c => !c.st ? ['kutmoqda', 'rgba(235,235,245,.3)'] : c.st === 'fav' ? ['Tanlangan', '#FF375F'] : c.st === 'iv' ? ['Suhbat', '#0A84FF'] : ['Rad', '#8E8E93'];
+  const favN = CARDS.filter(x => x.st === 'fav').length;
+  st.innerHTML = `<div class="scr">
+    <div style="height:40px;display:flex;align-items:center;justify-content:space-between">
+      <button class="hbtn glass" id="bBack" style="padding:0 14px 0 8px;font-weight:500">${ic('back', 22, 2)}Muqova</button>
+      <button class="hbtn glass" id="bVacs" style="font-weight:500">Vakansiyalar</button></div>
+    <h1>${esc(DECK.vacancy.title)}</h1>
+    <div class="seg"><button id="fAll" style="background:${LISTF === 'all' ? '#fff' : 'rgba(120,120,128,.24)'};color:${LISTF === 'all' ? '#000' : '#fff'}">Hammasi · ${CARDS.length}</button>
+      <button id="fFav" style="background:${LISTF === 'fav' ? '#fff' : 'rgba(120,120,128,.24)'};color:${LISTF === 'fav' ? '#000' : '#fff'}">♥ Tanlanganlar · ${favN}</button></div>
+    ${rows.length ? `<div class="grp">${rows.map(({ c, k }) => { const l = lab(c); return `<button class="row" data-k="${k}"><span class="a">${c.age || '—'}</span><span class="m"><b>${esc(c.name)}</b><small>${esc([c.edu, c.sal, c.jobs.length ? c.jobs[0].role : 'tajribasiz'].join(' · '))}</small></span><span class="r"><span class="dot" style="background:${l[1]}"></span>${l[0]}</span></button>`; }).join('')}</div>`
+      : `<div class="mute" style="font-size:14px">Hali hech kim tanlanmagan — muqovada yurakchani bosing.</div>`}
+  </div>`;
+  $('bBack').onclick = () => { VIEW = CARDS.length ? 'cover' : 'done'; FLIP++; draw(); };
+  $('bVacs').onclick = () => { flushAll(); loadVacs(); };
+  $('fAll').onclick = () => { LISTF = 'all'; draw(); }; $('fFav').onclick = () => { LISTF = 'fav'; draw(); };
+  st.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { I = +b.dataset.k; VIEW = 'cover'; FLIP++; draw(); seen(); });
+}
+function drawDone() {
+  const st = $('stage'); st.style.background = auraOf(0);
+  const n = k => CARDS.filter(c => c.st === k).length;
+  st.innerHTML = `<div class="scr"><div class="empty">
+    <b>Hammasi ko'rib chiqildi</b>
+    <div class="mute" style="font-size:14px">${DECK ? esc(DECK.vacancy.title) : ''}</div>
+    <div class="grp" style="width:100%;text-align:left;margin-top:8px">
+      <div class="row" style="cursor:default"><span class="m"><b>Suhbatga chaqirildi</b></span><span class="r">${n('iv')}</span></div>
+      <div class="row" style="cursor:default"><span class="m"><b>Tanlanganlar</b></span><span class="r">${n('fav')}</span></div>
+      <div class="row" style="cursor:default"><span class="m"><b>Rad etildi</b></span><span class="r">${n('rej')}</span></div></div>
+    <button class="cta" id="bL" style="width:100%;margin-top:8px">Tanlanganlarni ko'rish</button>
+    <button class="cta" id="bV" style="width:100%;background:transparent;color:#0A84FF">Boshqa vakansiya</button>
+  </div></div>`;
+  $('bL').onclick = () => { LISTF = 'fav'; VIEW = 'list'; draw(); };
+  $('bV').onclick = () => { flushAll(); loadVacs(); };
+  drawIsland();
+}
+function draw() {
+  if (VIEW === 'cover' && !cur()) VIEW = 'done';
+  ({ pick: drawPick, cover: drawCover, list: drawList, done: drawDone })[VIEW]();
+  drawSheet();
+}
+
+// ── Surish va klaviatura: surish faqat oldingi/keyingi, qaror — faqat tugma ──
+let y0 = null, wheelAt = 0;
+$('stage').addEventListener('touchstart', e => { y0 = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+$('stage').addEventListener('touchend', e => {
+  if (y0 == null || SHEET || VIEW !== 'cover') return;
+  const dy = e.changedTouches[0].clientY - y0; y0 = null;
+  if (dy < -60) go(1); else if (dy > 60) go(-1);
+});
+$('stage').addEventListener('wheel', e => {
+  if (SHEET || VIEW !== 'cover' || Math.abs(e.deltaY) < 30 || Date.now() - wheelAt < 650) return;
+  wheelAt = Date.now(); go(e.deltaY > 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (SHEET) { if (e.key === 'Escape') { SHEET = null; drawSheet(); } return; }
+  if (VIEW !== 'cover') return;
+  const k = e.key.toLowerCase();
+  if (k === 'arrowdown' || k === 'j') { e.preventDefault(); go(1); }
+  else if (k === 'arrowup' || k === 'k') { e.preventDefault(); go(-1); }
+  else if (k === 'x') act('rej');
+  else if (k === 'l' || k === 'f') act('fav');
+  else if (k === 'enter') act('iv');
+  else if (k === 'z' || (k === 'backspace' && ISL)) { e.preventDefault(); undo(); }
+});
+// Sahifa yopilsa — kutayotgan qarorlar darhol ketadi (aks holda nomzod javobsiz qolardi)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(true); });
+addEventListener('pagehide', () => flushAll(true));
+
+fit();
+(async () => {
+  const v = new URLSearchParams(location.search).get('v');
+  if (v) { await openVac(v); if (!DECK) loadVacs(); } else loadVacs();
+})();
+</script>
+</body>
+</html>

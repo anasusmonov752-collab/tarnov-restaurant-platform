@@ -1,7 +1,8 @@
-# ── Muqova "afisha" rasmi — har soatda yangi nomzod rasmlariga bir xil ishlov (yuzga qarab kesish, yorug'lik, tiniqlik) ──
-# Render bepul tarifiga native modul (sharp) qo'shilmaydi, shuning uchun GitHub Actions qiladi:
-# scripts/cutout-worker.js navbatni /api/cron/cutouts/todo dan oladi, kesadi, natijani qaytaradi.
-# Birinchi marta hammasini o'tkazish: Actions -> cutouts -> Run workflow (yoki `gh workflow run cutouts.yml`).
+# ── Muqova "Qatlam" niqobi — har soatda javob kutayotgan arizachilar rasmidan odam shakli (niqob) ──
+# Render bepul tarifiga model (~400 MB xotira) va native modul (sharp) sig'maydi, shuning uchun GitHub Actions qiladi:
+# scripts/cutout-worker.js navbatni /api/cron/cutouts/todo dan oladi, niqob yasaydi, natijani qaytaradi.
+# Niqob kichik (~3–8 KB) va faqat javob kutayotganlar uchun — Atlas'ga deyarli og'irlik qilmaydi (2026-12-10).
+# Qo'lda: Actions -> cutouts -> Run workflow (yoki `gh workflow run cutouts.yml`).
 #
 # Kerakli sir: CRON_SECRET (Render'dagi bilan AYNAN bir xil). Yo'q bo'lsa ish o'tkazib yuboriladi.
 # Repo ochiq: logga faqat sonlar chiqadi (ism, telefon, rasm — yo'q).
@@ -9,9 +10,9 @@
 name: cutouts
 
 on:
-  # 2026-12-09: TO'XTATILGAN — Atlas joyi to'ldi (bepul tarif 512 MB, yozuv bloklandi). Har soatlik va push'dagi
-  # ishga tushish o'chirildi; afisha rasmlari (~70 MB) joy masalasi hal bo'lgach qo'lda (Run workflow) yoqiladi.
-  # Ungacha muqova asl rasmni ko'rsatadi (ko'rinish bir xil).
+  # Har soatlik ishga tushish Atlas hajmi o'lchangach yoqiladi (qoida: ommaviy yozuvdan OLDIN o'lchash):
+  #   schedule:
+  #     - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       max_min:
@@ -34,18 +35,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Rasm kutubxonasi (sharp; asosiy package.json'ga kirmaydi — Render yengil qolsin)
+      - name: Kutubxonalar (asosiy package.json'ga kirmaydi — Render yengil qolsin)
         run: |
           mkdir -p /tmp/w && cp scripts/cutout-worker.js /tmp/w/
-          cd /tmp/w && npm init -y >/dev/null && npm install --no-audit --no-fund sharp@0.33.5
-      - name: Kesish
+          cd /tmp/w && npm init -y >/dev/null && npm install --no-audit --no-fund @imgly/background-removal-node@1.4.5 sharp@0.33.5
+      - name: Niqob
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           APP_URL: https://tarnov-restaurant-platform.onrender.com
           MAX_MIN: ${{ github.event.inputs.max_min || '45' }}
-          WAIT_MIN: ${{ github.event_name == 'push' && '15' || '2' }}
+          WAIT_MIN: '2'
         run: |
           cd /tmp/w
-          out=$(node cutout-worker.js) || { echo "::error title=Kesish::ishchi yiqildi"; exit 1; }
+          out=$(node cutout-worker.js) || { echo "::error title=Niqob::ishchi yiqildi"; exit 1; }
           echo "$out"
-          echo "::notice title=Kesish::$out"
+          echo "::notice title=Niqob::$out"

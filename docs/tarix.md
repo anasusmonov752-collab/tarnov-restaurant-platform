@@ -3046,3 +3046,45 @@ tarif kvotasi (512 MB, klasterdagi BARCHA bazalar birga): `tarnov` ~386 MB + Atl
 - Muqova afisha ishchisi (`cutouts.yml`) TO'XTATILDI (schedule/push o'chirildi, faqat qo'lda) — ~70 MB yozardi.
   Muqova asl rasmlar bilan ishlaydi. Qoida: ommaviy yozuvdan OLDIN hajmni o'lchash.
 - Ochiq: o'sish ~8 MB/kun (asosan anketa rasmlari); PDF `fileData` 222 MB — tashqariga chiqarish yoki pulli tarif qarori.
+
+## Mini App tezligi: o'lchov va birinchi tuzatishlar (2026-12-10, commit ec76952 — jonli)
+Anas: "mijoz sifatida Mini App juda sekin ochilyapti, bo'limdan bo'limga ham, «Suhbatga chaqirish»da «tayyorlayapmiz»".
+- O'lchandi: Toshkentdan Render'ga har so'rov ~0,6 s (TLS + Render; Cloudflare brotli siqadi — hajm muammo emas).
+- Koddagi ko'paytiruvchilar: (1) `/api/ma/applications` HAMMA arizalarni (2000+400 gacha) to'liq karta va moslik bali
+  bilan qaytaradi va har bo'limga o'tishda, har qarordan keyin qayta so'raladi; (2) "Kontakt ochildi" oynasi shu og'ir
+  ro'yxat + 2x `/shortlists` tugashini kutardi; server javobdan OLDIN Telegram xabarlarini (nomzod, admin) yuborardi;
+  (3) suhbat oynasi band soatlar va filiallarni har safar ochilgandan keyin so'rardi.
+- Tuzatildi: tanlash/ochishda javob avval, Telegram keyin; "Kontakt ochildi" faqat `/shortlists` kutadi, ro'yxat fonda;
+  suhbat oynasi ma'lumoti oldindan (`ivPrefs`, 60 s kesh, suhbat saqlansa tashlanadi).
+- O'lchagich: `utils/perf.js` — har /api so'rov vaqti/hajmi xotirada (oxirgi 2000), event loop kechikishi, Render->Atlas
+  ping; `GET /api/agency/perf?min=60` (agentlik). Bazaga yozmaydi. Keyingi qadam — Anas Mini App'ni ishlatgach shu
+  raqamlar bilan qolgan sekin joylar (ehtimol `/applications` ni qisqartirish).
+
+## Muqova "Qatlam": odam raqam oldida, shaffof shisha, butun ekran (2026-12-10)
+Anas Afisha'dan keyin birinchi (fonni kesish) dizaynni qaytarishni so'radi, "Qatlam" prototipini tanladi, keyin:
+"kataklar iOS'dek juda shaffof; yosh, ism-familiya, maosh, HAMMA ish joylari va tajriba, talaba emasligi / kunduzgi /
+kechki / sirtqi". HR uchun 3 muqobil yo'nalish (Yuzma-yuz, Moslik halqalari, Ish kuni) ham ko'rsatildi — Qatlam qoldi.
+- **Usul (fonni kesishdan farqi):** rasm KESILMAYDI. Asl rasm fon (z0), katta yosh raqami (z2), ustida o'sha rasmning
+  odam NIQOBI bilan nusxasi (z3, CSS `mask-image`, ikkalasi `cover` + `50% 22%` — ustma-ust tushadi). Niqob xato
+  bo'lsa ham "dog'" ko'rinmaydi — faqat raqam qayerda ko'rinishi o'zgaradi. Odam raqamni yarmidan ko'prog'ini to'ssa
+  (brauzer niqobni kichik kanvasda o'qiydi, `coverOf`/`mqCover`) yoki niqob yo'q bo'lsa — raqam oldinda.
+- **Niqob (models/Cutout v=3):** `scripts/cutout-worker.js` (GitHub Actions, @imgly/background-removal-node + sharp):
+  odam alfa kanali -> qat'iy chegara -> 0,8 px yumshatish -> 240 px oq-shaffof PNG (~3–8 KB). Ishonchsiz (odam
+  topilmadi, fon ajralmadi, chegara noaniq) — `fallback`. FAQAT javob kutayotgan arizachilar (Atlas joyi). Eski v=2
+  afisha qayta ishlanadi. `cutouts.yml` hozircha QO'LDA (Atlas o'lchangach har soatlik yoqiladi).
+  Endpoint'lar: panel `GET /api/muqova/mask/:id`, Mini App `GET /api/ma/candidates/:id/mask` (photoToken + clientKnows);
+  `/poster` yo'llari olib tashlandi. Karta: `photo: raw|none` + `mask: bool`.
+- **Ko'rinish:** iOS 26 Liquid Glass kataklar (deyarli rangsiz, `blur(7px) saturate(170%)`, chetida yorug'lik), ism
+  2 qatorgacha, Ta'lim (Kunduzgi / Kechki / Sirtqi / O'qimaydi + smenaga moslik), Kutayotgan maosh (+ vakansiyadagi),
+  Tajriba — jami + HAMMA ish joylari (lavozim, joy, muddat; 5 tadan ko'p bo'lsa panel ichida suriladi; noaniq joy sariq).
+- **Butun ekran:** 390x844 sahna + `scale()` olib tashlandi (telefonda ikki chetda bo'sh joy qolardi) — sahna 100%,
+  o'lchamlar `--k` (eni/bo'yiga qarab) bilan.
+- **Tezlik:** Mini App rezyumelari BITTA so'rovda (`POST /api/ma/candidates/batch`, 25 tagacha, har biri
+  `GET /candidates/:id` bilan bir xil qoida — `resumeFor`); keyingi 2 karta rasmi/niqobi oldindan; qarordan keyin
+  `/applications` qayta yuklanmaydi — muqova yopilganda bir marta; animatsiyalar 0,3 s; panelda keyingi karta 0,32 s.
+- Tuzoq topildi: `th-app.css` dagi `.th-app .sec` (!important, qora 15px) panel muqovasidagi "Rad etish/Tanlash"
+  tugmalarini qora qilardi — klass `dsec`. Mini App'da `.t` band (teg) — `mq-wt`. Panel muqova CSS `#stage` ichida.
+- Mijoz Mini App'ida kontaktgacha ism o'rnida lavozim (anonimlik qoidasi `whoOf` o'zgarmadi; `showName` mijozda ism).
+- Test: `muqova.test.js` (8: niqob navbati faqat javob kutayotganlar, v=2 qayta, PNG tekshiruvi, Mini App niqob
+  ruxsati, rezyume to'plami — tanish emaslar chiqmaydi, anonim). Lokal: `.preview/qatlam2.html`, `muqova-gal.html`,
+  `ma-mq-gal.html`.

@@ -4,8 +4,8 @@
 //   Tanlash (yurak)  -> Application.starredAt (xabar yo'q, holat o'zgarmaydi)
 //   Suhbatga chaqirish -> arizani tanlovga qo'shadi (shortlistOne) + interviews.agencySchedule
 //                        (kontakt ochiladi — mijoz balansidan 1 nomzod, nomzodga botda aniq vaqt, mijozga xabar)
-// Rasm ("Afisha"): ishlangan rasm (Cutout v>=2 — yuzga qarab kesilgan, yorug'ligi tekislangan) bo'lsa 'poster',
-// hali ishlanmagan — asl rasm 'raw' (ko'rinish bir xil), rasm yo'q — 'none'.
+// Rasm ("Qatlam", 2026-12-10): asl rasm 'raw' (yo'q — 'none') + odam niqobi bor bo'lsa mask:true (Cutout v>=3) —
+// sahifa raqamni odam ORQASIGA qo'yadi; niqob yo'q yoki ishonchsiz — raqam rasm ustida.
 const Application = require('../models/Application');
 const Candidate = require('../models/Candidate');
 const Vacancy = require('../models/Vacancy');
@@ -63,7 +63,7 @@ function card(a, c, v, cut) {
   const jobs = matchScore.jobsOf(c).map(j => ({
     role: j.role || roleLabel(j.key) || 'Lavozim yozilmagan', place: String(j.place || '').trim(), dur: j.dur || '',
     mo: j.months || 0, same: !!(v.role && j.key === v.role), vague: !String(j.place || '').trim() || VAGUE.test(String(j.place || '').trim())
-  })).sort((x, y) => y.same - x.same);     // shu lavozimdagi ishlar birinchi (kartada 2 tasi ko'rinadi)
+  })).sort((x, y) => y.same - x.same);     // shu lavozimdagi ishlar birinchi; kartada HAMMASI ko'rinadi (Anas, 2026-12-10)
   const vs = vacSalary(v);
   const want = String(c.salaryExpectation || '').replace(/\s*so.?m\b/i, '').trim();
   return {
@@ -76,7 +76,8 @@ function card(a, c, v, cut) {
     // "Kelishamiz"/"Aytmagan" — raqam emas, "so'm" qo'shilmaydi
     salUnit: [/\d/.test(want) ? 'so‘m' : '', vs ? 'vakansiyada ' + vs : ''].filter(Boolean).join(' · '),
     jobs, workNone: !!c.workNone,
-    photo: c.hasPhoto ? (cut && cut.state === 'ok' && (cut.v || 1) >= Cutout.POSTER_V ? 'poster' : 'raw') : 'none',
+    photo: c.hasPhoto ? 'raw' : 'none',
+    mask: !!(c.hasPhoto && cut && cut.state === 'ok' && (cut.v || 1) >= Cutout.MASK_V),
     tg: !!(c.tgChatId && c.tgState !== 'blocked')
   };
 }

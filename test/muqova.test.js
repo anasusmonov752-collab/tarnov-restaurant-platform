@@ -1,4 +1,4 @@
-// Panel "Muqova" (2026-12-09): karta ma'lumoti, Tanlash, Suhbatga chaqirish (xatoda qaytarish), fonsiz rasm navbati
+// Panel "Muqova" (2026-12-09): karta ma'lumoti, Tanlash, Suhbatga chaqirish (xatoda qaytarish), Qatlam niqobi navbati (v=3)
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
@@ -18,8 +18,9 @@ before(async () => {
   const h = (router, m, p) => { const l = router.stack.find(x => x.route && x.route.path === p && x.route.methods[m]); return l.route.stack[l.route.stack.length - 1].handle; };
   const mq = require('../src/routes/muqova');
   R.vacs = h(mq, 'get', '/vacancies'); R.deck = h(mq, 'get', '/deck/:vacancyId'); R.star = h(mq, 'post', '/star');
-  R.invite = h(mq, 'post', '/invite'); R.poster = h(mq, 'get', '/poster/:candId');
-  R.maPoster = h(require('../src/routes/miniapp'), 'get', '/candidates/:id/poster');
+  R.invite = h(mq, 'post', '/invite'); R.mask = h(mq, 'get', '/mask/:candId');
+  const ma = require('../src/routes/miniapp');
+  R.maMask = h(ma, 'get', '/candidates/:id/mask'); R.maBatch = h(ma, 'post', '/candidates/batch');
   const cr = require('../src/routes/cron');
   const hc = (m, p) => cr.stack.find(x => x.route && x.route.path === p && x.route.methods[m]).route.stack;
   C.todo = hc('get', '/cutouts/todo'); C.photo = hc('get', '/cutouts/photo/:rid/:id'); C.post = hc('post', '/cutouts/:rid/:id');
@@ -127,43 +128,59 @@ test('Suhbatga chaqirish: kontakt ochiladi, suhbat yoziladi, mijoz balansidan 1 
   assert.equal((await M.Client.findOne({ id: 'c1' }).lean()).credits, 1);
 });
 
-test('afisha rasmi: cron siri kerak; navbat -> natija (v=2) -> navbatdan chiqadi; panel rasmni beradi; eski v=1 qayta ishlanadi', async () => {
+test('qatlam niqobi: cron siri; faqat javob kutayotganlar navbatda; v=3 PNG -> mask:true; eski v=2 qayta; panel va Mini App niqobi', async () => {
   const bad = await cron(C.todo, { get: () => 'wrong-secret-xxxxxxxxxxxx', query: {} });
   assert.equal(bad.code, 401);
+  // Javob kutayotgan arizasi yo'q nomzod (k9) navbatga tushmaydi — Atlas joyi tor
+  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Begona', hasPhoto: true, photo: PNG });
   const t1 = await cron(C.todo, sec({ query: { limit: '10' } }));
   assert.deepEqual(t1.j.todo.map(x => x.id).sort(), ['k1', 'k3']);
   const ph = await cron(C.photo, sec({ params: { rid: A, id: 'k1' } }));
   assert.equal(ph.headers['Content-Type'], 'image/png');
-  const no = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', data: 'data:text/html;base64,PHNjcmlwdD4=' } }));
+  const no = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 3, data: 'data:text/html;base64,PHNjcmlwdD4=' } }));
   assert.equal(no.code, 400, 'rasm emas — qabul qilinmaydi');
+  const webp = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 3, data: PNG.replace('image/png', 'image/webp') } }));
+  assert.equal(webp.code, 400, 'niqob faqat PNG');
   const ver1 = t1.j.todo.find(x => x.id === 'k1').ver, ver3 = t1.j.todo.find(x => x.id === 'k3').ver;
-  // Eski ishlov (v=1, fonni kesish) — muqovada ishlatilmaydi va navbatga qaytadi
-  await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 1, data: PNG.replace('image/png', 'image/webp'), ver: ver1 } }));
+  // Eski ishlov (v=2 afisha) — niqob emas: kartada mask yo'q, navbatga qaytadi
+  await M.Cutout.create({ restaurantId: A, candidateId: 'k1', v: 2, state: 'ok', ver: ver1, data: PNG.replace('image/png', 'image/webp') });
   let d = await call(R.deck, { params: { vacancyId: V1 } });
-  assert.equal(d.j.cards.find(c => c.candId === 'k1').photo, 'raw', 'v=1 — asl rasm');
-  assert.equal((await call(R.poster, { params: { candId: 'k1' } })).code, 404);
-  assert.ok((await cron(C.todo, sec({ query: {} }))).j.todo.some(x => x.id === 'k1'), 'v=1 qayta ishlanadi');
-  const ok = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 2, data: PNG.replace('image/png', 'image/webp'), w: 540, h: 720, ver: ver1 } }));
+  let k1 = d.j.cards.find(c => c.candId === 'k1');
+  assert.equal(k1.photo, 'raw'); assert.equal(k1.mask, false);
+  assert.equal((await call(R.mask, { params: { candId: 'k1' } })).code, 404);
+  assert.ok((await cron(C.todo, sec({ query: {} }))).j.todo.some(x => x.id === 'k1'), 'v=2 qayta ishlanadi');
+  const ok = await cron(C.post, sec({ params: { rid: A, id: 'k1' }, body: { state: 'ok', v: 3, data: PNG, w: 240, h: 320, ver: ver1 } }));
   assert.equal(ok.j.state, 'ok');
-  await cron(C.post, sec({ params: { rid: A, id: 'k3' }, body: { state: 'error', v: 2, reason: 'bad_image', ver: ver3 } }));
-  const t2 = await cron(C.todo, sec({ query: {} }));
-  assert.equal(t2.j.left, 0);
+  await cron(C.post, sec({ params: { rid: A, id: 'k3' }, body: { state: 'fallback', v: 3, reason: 'blurry', ver: ver3 } }));
+  assert.equal((await cron(C.todo, sec({ query: {} }))).j.left, 0);
   d = await call(R.deck, { params: { vacancyId: V1 } });
-  assert.equal(d.j.cards.find(c => c.candId === 'k1').photo, 'poster');
-  const img = await call(R.poster, { params: { candId: 'k1' } });
-  assert.equal(img.headers['Content-Type'], 'image/webp');
-  assert.equal((await call(R.poster, { params: { candId: 'k3' } })).code, 404, 'xato — asl rasm ishlatiladi');
+  k1 = d.j.cards.find(c => c.candId === 'k1');
+  assert.equal(k1.photo, 'raw', 'rasm o\'zgarmaydi — asl rasm'); assert.equal(k1.mask, true);
+  const img = await call(R.mask, { params: { candId: 'k1' } });
+  assert.equal(img.headers['Content-Type'], 'image/png');
+  assert.equal((await call(R.mask, { params: { candId: 'k3' } })).code, 404, 'ishonchsiz niqob — raqam rasm ustida');
   // Mini App: oddiy rasm bilan bir xil ruxsat (photoToken + nomzod shu mijozga tanish)
   await M.Client.updateOne({ id: 'c1' }, { $set: { tgChatId: '7001' } });
   const tok = require('../src/utils/photoToken').sign('7001');
-  const mp = await call(R.maPoster, { params: { id: 'k1' }, query: { t: tok } });
-  assert.equal(mp.headers['Content-Type'], 'image/webp');
-  assert.equal((await call(R.maPoster, { params: { id: 'k1' }, query: { t: 'bad' } })).code, 401);
-  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Begona', hasPhoto: true, photo: PNG });
-  await M.Cutout.create({ restaurantId: A, candidateId: 'k9', v: 2, state: 'ok', data: PNG.replace('image/png', 'image/webp') });
-  assert.equal((await call(R.maPoster, { params: { id: 'k9' }, query: { t: tok } })).code, 403, 'mijozga tanish bo\'lmagan nomzod');
+  const mp = await call(R.maMask, { params: { id: 'k1' }, query: { t: tok } });
+  assert.equal(mp.headers['Content-Type'], 'image/png');
+  assert.equal((await call(R.maMask, { params: { id: 'k1' }, query: { t: 'bad' } })).code, 401);
+  await M.Cutout.create({ restaurantId: A, candidateId: 'k9', v: 3, state: 'ok', data: PNG });
+  assert.equal((await call(R.maMask, { params: { id: 'k9' }, query: { t: tok } })).code, 403, 'mijozga tanish bo\'lmagan nomzod');
   // Rasm almashsa — qayta navbatga tushadi
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { photoAt: new Date(Date.now() + 1000) } });
   const t3 = await cron(C.todo, sec({ query: {} }));
   assert.ok(t3.j.todo.some(x => x.id === 'k1'));
+});
+
+test('Mini App rezyume to\'plami: bitta so\'rov, faqat mijozga tanish nomzodlar, anonim, niqob belgisi', async () => {
+  const client = await M.Client.findOne({ id: 'c1' });
+  const r = await call(R.maBatch, { client, lang: 'uz', body: { ids: ['k1', 'k2', 'k9', 'k1'] } });
+  assert.deepEqual(Object.keys(r.j.items).sort(), ['k1', 'k2'], 'k9 — mijozga tanish emas, takror id bitta');
+  assert.equal(r.j.items.k1.mask, true); assert.equal(r.j.items.k2.mask, false);
+  assert.equal(r.j.items.k1.open, false);
+  assert.ok(!JSON.stringify(r.j.items.k1).includes('Ilmira'), 'kontaktgacha ism chiqmaydi');
+  assert.ok(Array.isArray(r.j.items.k1.workHistory));
+  const many = await call(R.maBatch, { client, lang: 'uz', body: { ids: Array.from({ length: 40 }, (_, i) => 'x' + i) } });
+  assert.deepEqual(many.j.items, {}, '25 tadan ortig\'i kesiladi, noma\'lumlar yo\'q');
 });

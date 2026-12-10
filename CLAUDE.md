@@ -104,7 +104,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Agentlik arizani rad etadi (sabab, nomzodga bitta xabar) | `applications.agencyRejectMany` -> `appLife.notifyRejected` |
 | "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |
 | Dublikat kaliti | `utils/candidateKeys.js` (textHash, phoneKey) |
-| Muqova (bittadan ko'rish: panel `/muqova.html`, Mini App "Yangi" -> "Muqovada ko'rish") · "afisha" rasmi (ishlov GitHub Actions'da, Render'da emas; fonni kesish RAD etilgan) | `services/muqova.js` · `models/Cutout` (v=2) + `scripts/cutout-worker.js` |
+| Muqova (bittadan ko'rish: panel `/muqova.html`, Mini App "Yangi" -> "Muqovada ko'rish") · "Qatlam": asl rasm + odam NIQOBI (raqam odam orqasida; niqob GitHub Actions'da, Render'da emas; rasmni kesib ko'rsatish RAD etilgan) | `services/muqova.js` · `models/Cutout` (v=3 niqob) + `scripts/cutout-worker.js` |
 
 Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-app.css` (tokenlar),
 `js/th-resume.js` (`data-resume="<id>"` — istalgan joyda rezyume), `js/th-viewer.js` (rasm oynasi),

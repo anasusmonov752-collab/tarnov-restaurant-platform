@@ -70,13 +70,14 @@ router.get('/cutouts/todo', cronOnly, asyncHandler(async (req, res) => {
   ]);
   const K = new Map(cuts.map(x => [x.restaurantId + ':' + x.candidateId, x]));
   const act = new Set(active);
-  const need = cands.filter(c => {
+  // Faqat arizasi javob kutayotganlar — muqovada faqat ular ko'rinadi (Atlas joyi tor, 2026-12-10)
+  const pool = cands.filter(c => act.has(c.id));
+  const need = pool.filter(c => {
     const k = K.get(c.restaurantId + ':' + c.id), v = verOf(c);
-    return !k || (k.v || 1) < Cutout.POSTER_V || (v && (!k.ver || new Date(k.ver) < new Date(v)));
+    return !k || (k.v || 1) < Cutout.MASK_V || (v && (!k.ver || new Date(k.ver) < new Date(v)));
   });
-  // Avval arizasi javob kutayotganlar (muqovada hozir ko'rinadiganlar), keyin yangilari
-  need.sort((a, b) => (act.has(b.id) - act.has(a.id)) || (new Date(b.updatedAt) - new Date(a.updatedAt)));
-  res.json({ total: cands.length, done: cands.length - need.length, left: need.length,
+  need.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  res.json({ total: pool.length, done: pool.length - need.length, left: need.length,
     todo: need.slice(0, limit).map(c => ({ rid: c.restaurantId, id: c.id, ver: verOf(c) })) });
 }));
 
@@ -92,7 +93,8 @@ router.post('/cutouts/:rid/:id', cronOnly, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const state = ['ok', 'fallback', 'error'].includes(b.state) ? b.state : 'error';
   const data = state === 'ok' ? String(b.data || '') : '';
-  if (state === 'ok' && (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600000)) {
+  // Niqob (v=3) — faqat PNG va kichik (~3–8 KB; 120 KB dan katta bo'lsa nimadir noto'g'ri)
+  if (state === 'ok' && (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 160000)) {
     return res.status(400).json({ error: 'Rasm noto\'g\'ri yoki juda katta' });
   }
   const exists = await Candidate.exists({ restaurantId: req.params.rid, id: req.params.id });

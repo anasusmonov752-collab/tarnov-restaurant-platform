@@ -1792,29 +1792,50 @@ async function clientKnows(agencyId, clientId, candidateId) {
 // Kontakt ochilgan — to'liq (ism, telefon). Ungacha — ANONIM, qidiruv
 // kartasi bilan bir xil: anonymize'dan o'tadi (ism yo'q, matnlardagi ism
 // kod bilan almashtirilgan). Mijoz kimni tanlaganini ko'rib turadi.
-router.get('/candidates/:id', clientGuard, asyncHandler(async (req, res) => {
-  const agencyId = req.client.agencyId, id = req.params.id;
+// Bitta nomzod rezyumesi mijozga (null — ko'rish huquqi yo'q yoki topilmadi). GET /candidates/:id va muqova
+// to'plami (POST /candidates/batch) — BITTA qoida
+async function resumeFor(req, id) {
+  const agencyId = req.client.agencyId;
   const open = await contactView.isOpenPair({ agencyId, clientId: req.client.id, candidateId: id });
-  if (!open && !await clientKnows(agencyId, req.client.id, id)) {
-    return res.status(404).json({ error: 'Nomzod topilmadi' });
-  }
+  if (!open && !await clientKnows(agencyId, req.client.id, id)) return null;
   const c = await Candidate.findOne({ restaurantId: agencyId, id },
     '-fileData -rawText -photo -tgInviteToken').lean();
-  if (!c) return res.status(404).json({ error: 'Nomzod topilmadi' });
+  if (!c) return null;
   // Bir xil yozuv: lavozim rol bo'yicha, "Toshkent", tillar o'zbekcha —
   // rezyume hh'dan ruscha kelsa ham mijozga aralash til chiqmasin
   const same = { roleText: roleText(c, req.lang), location: placeLabel(c.location, req.lang),
                  languages: langsLabel(c.languages, req.lang),
                  // Ovozli rezyume bormi (fayl id'si chiqmaydi — POST .../voice yuboradi)
                  voice: !!(c.voiceIntro && c.voiceIntro.fileId), voiceDur: (c.voiceIntro && c.voiceIntro.dur) || 0 };
-  if (open) return res.json(Object.assign(contactView.resumeOf(c), same, { open: true }));
+  if (open) return Object.assign(contactView.resumeOf(c), same, { open: true });
 
   await assignCodes(agencyId, [c]);
   const a = anonymize.forClient(c);
   // AI bahosi (fitScore/fitReason) agentlikning ichki fikri — rezyumega kirmaydi
   delete a.fitScore; delete a.fitReason;
   a.rel = (await reliability.forCandidates(agencyId, [c.id]))[c.id] || null;
-  res.json(Object.assign(a, same, { open: false }));
+  return Object.assign(a, same, { open: false });
+}
+
+router.get('/candidates/:id', clientGuard, asyncHandler(async (req, res) => {
+  const r = await resumeFor(req, req.params.id);
+  if (!r) return res.status(404).json({ error: 'Nomzod topilmadi' });
+  res.json(r);
+}));
+
+// Muqova uchun bir nechta rezyume BITTA so'rovda (2026-12-10: har karta alohida so'rov edi — har biri ~0,6 s tarmoq).
+// Har biri GET /candidates/:id bilan aynan bir xil (resumeFor); + mask — Qatlam niqobi bormi (Cutout v>=3)
+router.post('/candidates/batch', clientGuard, asyncHandler(async (req, res) => {
+  const ids = [...new Set((Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(String))].slice(0, 25);
+  const Cutout = require('../models/Cutout');
+  const [rows, cuts] = await Promise.all([
+    Promise.all(ids.map(id => resumeFor(req, id).catch(() => null))),
+    Cutout.find({ restaurantId: req.client.agencyId, candidateId: { $in: ids }, state: 'ok', v: { $gte: Cutout.MASK_V } }, 'candidateId').lean()
+  ]);
+  const M = new Set(cuts.map(x => x.candidateId));
+  const items = {};
+  ids.forEach((id, i) => { if (rows[i]) items[id] = Object.assign(rows[i], { mask: M.has(id) }); });
+  res.json({ items });
 }));
 
 // Ovozli rezyume — mijozning Telegram chatiga (nomzod ovozli anketada rozilik bergan:
@@ -1852,17 +1873,17 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   res.send(Buffer.from(m[2], 'base64'));
 }));
 
-// ── Muqova "afisha" rasmi (models/Cutout v>=2) — oddiy rasm bilan BIR XIL ruxsat (photoToken + clientKnows).
-// Yo'q bo'lsa 404 — Mini App asl rasmni xuddi shu joyda ko'rsatadi
-router.get('/candidates/:id/poster', asyncHandler(async (req, res) => {
+// ── Muqova "Qatlam" niqobi (models/Cutout v>=3) — oddiy rasm bilan BIR XIL ruxsat (photoToken + clientKnows).
+// Yo'q bo'lsa 404 — raqam rasm ustida qoladi
+router.get('/candidates/:id/mask', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
   const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
   if (!client) return res.status(403).end();
   if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
   const Cutout = require('../models/Cutout');
-  const k = await Cutout.findOne({ restaurantId: client.agencyId, candidateId: req.params.id, state: 'ok', v: { $gte: Cutout.POSTER_V } }, 'data').lean();
-  const m = k && /^data:(image\/(?:webp|jpeg|png));base64,(.+)$/.exec(k.data || '');
+  const k = await Cutout.findOne({ restaurantId: client.agencyId, candidateId: req.params.id, state: 'ok', v: { $gte: Cutout.MASK_V } }, 'data').lean();
+  const m = k && /^data:(image\/png);base64,(.+)$/.exec(k.data || '');
   if (!m) return res.status(404).end();
   res.set('Content-Type', m[1]);
   res.set('X-Content-Type-Options', 'nosniff');

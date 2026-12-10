@@ -45,7 +45,8 @@ function report(minutes = 60, prefix = '/api/') {
   return {
     minutes, rows,
     loopMs: { p50: Math.round(loop.percentile(50) / 1e6), p99: Math.round(loop.percentile(99) / 1e6), max: Math.round(loop.max / 1e6) },
-    memMB: { rss: mb(m.rss), heap: mb(m.heapUsed) }, upMin: Math.round(process.uptime() / 60)
+    memMB: { rss: mb(m.rss), heap: mb(m.heapUsed) }, upMin: Math.round(process.uptime() / 60),
+    steps: STEPS.slice(-8)
   };
 }
 
@@ -59,4 +60,11 @@ async function dbPing() {
   return { p50: Math.round(ms[2]), min: Math.round(ms[0]) };
 }
 
-module.exports = { middleware, report, dbPing, keyOf };
+// Og'ir yo'llarning bosqichlari (oxirgi 20 ta): qaysi qadamda vaqt ketayotgani
+const STEPS = [];
+function steps(key, ms, tm) {
+  STEPS.push({ at: Date.now(), k: key, ms, tm: (tm || []).slice(0, 30) });
+  if (STEPS.length > 20) STEPS.shift();
+}
+
+module.exports = { middleware, report, dbPing, keyOf, steps, lastSteps: () => STEPS.slice() };

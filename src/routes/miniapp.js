@@ -17,6 +17,7 @@ const SearchSession = require('../models/SearchSession');
 const Shortlist = require('../models/Shortlist');
 const initData = require('../services/tgInitData');
 const photoToken = require('../utils/photoToken');
+const { steps: perfSteps } = require('../utils/perf');
 const anonymize = require('../services/anonymize');
 const tg = require('../services/telegram');
 const shortlistSvc = require('../services/shortlist');
@@ -1309,7 +1310,19 @@ router.get('/vacancies/:id/applications', clientGuard, asyncHandler(async (req, 
 // ── Barcha arizalar — "Arizalar" bo'limi ──
 // Har kuni ishlatiladi, shuning uchun alohida tab (Balans o'rnida).
 // Vakansiya bo'yicha guruhlash frontend'da; bu yerda vakansiya nomi beriladi.
+// Bosqichlar vaqti (2026-12-10: /applications median 20 s — qayerda turib qolishini o'lchash). tm — [[bosqich, ms]]
+const stepTimer = tm => { let t = Date.now(); return label => { if (tm) { const n = Date.now(); tm.push([label, n - t]); t = n; } }; };
+
 router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
+  const tm = [], t0 = Date.now();
+  const out = await applicationsFor(req.client, req.lang, tm);
+  perfSteps('/api/ma/applications', Date.now() - t0, tm);
+  res.json(out);
+}));
+
+async function applicationsFor(client, lang, tm) {
+  const T = stepTimer(tm);
+  const req = { client, lang };          // quyidagi kod req.client / req.lang / tl(req) bilan yozilgan
   const agencyId = req.client.agencyId;
   // 2026-12-04 (Anas: "Tarnovga ariza topshirganlarning hammasi ko'rinyaptimi?"): limit 200 edi — Tarnovda 280+ ariza,
   // 80 tasi (68 tasi hal qilinmagan) Mini App'da umuman ko'rinmasdi. Endi: hal qilinmaganlar HAMMASI, hal qilinganlar
@@ -1319,17 +1332,22 @@ router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
     Application.find(Object.assign({}, baseQ, { state: { $nin: ['shortlisted', 'rejected'] } })).sort({ createdAt: -1 }).limit(2000).lean(),
     Application.find(Object.assign({}, baseQ, { state: { $in: ['shortlisted', 'rejected'] } })).sort({ createdAt: -1 }).limit(400).lean()
   ]);
+  T('apps:' + (openApps.length + doneApps.length));
   const apps = openApps.concat(doneApps).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   const vids = [...new Set(apps.map(a => a.vacancyId))];
   const vs = vids.length ? await Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift').lean() : [];
+  T('vacancies');
   const vBy = Object.fromEntries(vs.map(v => [v.id, v]));
-  const items = await appsView(agencyId, req.client.id, apps, req.lang);
+  const items = await appsView(agencyId, req.client.id, apps, req.lang, tm);
+  T('appsView');
   // Qo'shimcha nomzodlar (agentlik taklifi, services/offers) — arizachilardan KEYIN, o'z guruhida ("ilmoq").
   // Ariza emas, lekin karta va tugmalar bir xil; id 'of_' bilan — amallar offers.decide ga boradi
   const pseudo = await offers.pseudoApps(req.client);
   const ofVids = [...new Set(pseudo.map(o => o.vacancyId))].filter(id => !vBy[id]);
   if (ofVids.length) (await Vacancy.find({ agencyId, id: { $in: ofVids } }, 'id title status role shift').lean()).forEach(v => { vBy[v.id] = v; });
+  T('offers:' + pseudo.length);
   const ofItems = pseudo.length ? await appsView(agencyId, req.client.id, pseudo, req.lang) : [];
+  T('offersView');
   // Sinov nusxasida arizachi o'rnidagi yozuvlar (kind 'app') — oddiy arizadek ko'rinadi (id 'of_' — amallar baribir offers.decide)
   const asApp = new Set(pseudo.filter(o => o.kind === 'app').map(o => o.id));
   // Vakansiyalar tartibi (tablar va guruhlar, 2026-12-02 Anas: TETTO'da "birinchi hostess"): birinchi ochilgani —
@@ -1340,13 +1358,14 @@ router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
     vacancyTitle: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : tl(req, 'vacancy.default'),
     vacancyStatus: (vBy[it.vacancyId] || {}).status || '', vacOrder: ord[it.vacancyId] ?? 999
   });
-  res.json(items.map(plain).concat(ofItems.filter(it => asApp.has(it.id)).map(it => Object.assign(plain(it), { instant: false })))
+  T('order');
+  return (items.map(plain).concat(ofItems.filter(it => asApp.has(it.id)).map(it => Object.assign(plain(it), { instant: false })))
     .concat(ofItems.filter(it => !asApp.has(it.id)).map(it => Object.assign(it, {
     offer: true, instant: false, why: '', offerVac: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '',
     vacancyTitle: tl(req, 'of.group', { v: vBy[it.vacancyId] ? vac.titleFor(vBy[it.vacancyId], req.lang) : '' }),
     vacancyStatus: (vBy[it.vacancyId] || {}).status || '', vacOrder: ord[it.vacancyId] ?? 999
   }))));
-}));
+}
 
 // applyReveal sababi mijoz tilida (kod -> lug'at 'why.<kod>')
 const whyText = (lang, el) => el.code
@@ -1356,13 +1375,16 @@ const whyText = (lang, el) => el.code
 // Ariza elementlarining ko'rinishi — ikkala endpoint uchun bitta.
 // Arizachi ANONIM (anonymize). Ochilganda 'new' -> 'seen' bo'ladi:
 // nomzod "Ko'rildi" holatini ko'radi, mijozdagi qizil belgi o'chadi.
-async function appsView(agencyId, clientId, apps, lang = 'uz') {
+async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
   if (!apps.length) return [];
+  const T = stepTimer(tm);
   const cands = await Candidate.find(
     { restaurantId: agencyId, id: { $in: apps.map(a => a.candidateId) } },
     '-fileData -rawText -photo -tgInviteToken'
   ).lean();
+  T('v.cands:' + cands.length);
   await assignCodes(agencyId, cands);
+  T('v.codes:' + cands.filter(c => !c.publicCode).length);
   const byId = Object.fromEntries(cands.map(c => [c.id, c]));
   // Moslik bali uchun vakansiyalar (services/matchScore — har safar hisoblanadi)
   const vacs = await Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } },
@@ -1375,8 +1397,11 @@ async function appsView(agencyId, clientId, apps, lang = 'uz') {
   const anon = Object.fromEntries(
     anonymize.forClientList(cands.filter(Boolean)).map(c => [c.publicCode, c])
   );
+  T('v.vacs+anon');
   const ids = await identities(agencyId, clientId, cands, lang);
+  T('v.identities');
   const relBy = await reliability.forCandidates(agencyId, cands.map(c => c.id));
+  T('v.reliability');
 
   return apps.map(a => {
     const c = byId[a.candidateId];
@@ -1988,3 +2013,4 @@ router.post('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) =>
 }));
 
 module.exports = router;
+module.exports.applicationsFor = applicationsFor;

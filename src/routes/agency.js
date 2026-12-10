@@ -136,6 +136,17 @@ router.get('/perf', guard, asyncHandler(async (req, res) => {
   res.json(r);
 }));
 
+// Mini App arizalar ro'yxatini (GET /api/ma/applications) shu mijoz uchun BIR XIL kod bilan yig'ib, bosqichlar vaqtini
+// qaytaradi (ma'lumotning o'zi emas). ?client=<id> — mijozni ochmasdan sekinlik qayerdaligini o'lchash (2026-12-10)
+router.get('/perf/apps', guard, asyncHandler(async (req, res) => {
+  const Client = require('../models/Client');
+  const client = await Client.findOne({ agencyId: req.user.restaurantId, id: String(req.query.client || '') });
+  if (!client) return res.status(404).json({ error: 'Mijoz topilmadi' });
+  const tm = [], t0 = Date.now();
+  const out = await require('./miniapp').applicationsFor(client, 'uz', tm);
+  res.json({ ms: Date.now() - t0, items: out.length, kb: Math.round(JSON.stringify(out).length / 1024), steps: tm });
+}));
+
 router.get('/storage', guard, asyncHandler(async (req, res) => {
   const mongoose = require('mongoose');
   const db = mongoose.connection.db;

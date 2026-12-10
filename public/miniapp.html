@@ -4298,7 +4298,7 @@ function callRow3(r){
 // Ikkala ma'lumot bir vaqtda — Bugun ham, Nomzodlar ham shundan
 async function loadPeople(){
   const [a, s] = await Promise.all([api('/api/ma/applications'), api('/api/ma/shortlists')]);
-  AP_ROWS = a; SL_ROWS = s;
+  AP_ROWS = a; SL_ROWS = s; PEOPLE_AT = Date.now();
 }
 // Ochiq bo'limni qayta chizish (boshqa joydan ma'lumot yangilanganda)
 function renderCab(){
@@ -6401,7 +6401,10 @@ function liveTick(){
 setInterval(liveTick, 4000);
 // Nomzodlar / Bugun ochiq va ustida hech narsa ochilmagan — jim yangilanadi; o'zgargan bo'lsa qayta chiziladi
 const peopleSig = () => (AP_ROWS || []).map(a => a.id + ':' + a.state).join(',') + '|' + (SL_ROWS || []).map(s => (s.items || []).map(i => i.candidateId + ':' + i.state).join(',')).join(';');
-let PEOPLE_BUSY = false;
+let PEOPLE_BUSY = false, PEOPLE_AT = 0, PEOPLE_SRV = null;
+// 2026-12-10 (o'lchov: /applications soatiga 97 marta, har biri ~20 s): har 20 s TO'LIQ ro'yxat so'ralardi — server shu
+// mijoz uchun to'xtovsiz og'ir ro'yxat yig'ib, boshqa har amal navbatda kutardi. Endi avval arzon /unread (arizalar soni,
+// ~0,2 s): son o'zgarmagan va oxirgi to'liq yuklashdan 5 daqiqa o'tmagan bo'lsa — og'ir ro'yxat so'ralmaydi
 async function peopleTick(){
   if (PEOPLE_BUSY || document.hidden || !INIT) return;
   const onAP = !$('vAP').classList.contains('hide'), onTD = !$('vTD').classList.contains('hide');
@@ -6410,6 +6413,13 @@ async function peopleTick(){
   const ae = document.activeElement;   // yozayotgan bo'lsa — qayta chizish klaviaturani yopadi
   if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
   PEOPLE_BUSY = true;
+  try {
+    const u = await api('/api/ma/unread');
+    setDot(u.chats); setAppsDot(u.apps);
+    const srv = u.apps + ':' + u.chats, same = PEOPLE_SRV === null || srv === PEOPLE_SRV;   // birinchi tekshiruv — ro'yxat hozirgina yuklangan
+    PEOPLE_SRV = srv;
+    if (same && Date.now() - PEOPLE_AT < 5 * 60e3) { PEOPLE_BUSY = false; return; }
+  } catch(e){ PEOPLE_BUSY = false; return; }
   const sig0 = peopleSig();
   try { await loadPeople(); if (peopleSig() !== sig0) renderCab(); }
   catch(e){ /* tarmoq — keyingi safar */ }

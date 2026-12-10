@@ -3135,3 +3135,30 @@ bo'lsa bitta to'luvchi chiziq) va rasm bosilsa to'liq ochilishi (`th-viewer`).
 5. Trafik kamaytirildi (ad66146): `/applications` imzo bo'yicha keshlanadi (o'zgarmasa — xotiradan), rasm keshi 40 MB.
    Birinchi ochilish hali ~20 s (2 MB kanal orqali). Yechim: trafik kamaygach cheklov 7 kunlik oynada yo'qoladi yoki pulli
    tarif (Atlas joyi ham 512 MB chegarada — bitta qaror ikkalasini yechadi). Tasdiqlash: Atlas -> Metrics -> Network.
+
+## Contabo VPS'ga ko'chish — Render to'xtadi (2026-12-10/11)
+Sabab: Render bepul workspace'ining 5 GB oylik trafigi tugadi -> "Workspace suspended", bot/Mini App/panel 503. Atlas
+M0 kanali ham cheklangan (yuqoridagi bo'lim). Anas qarori: pulli Atlas/Render o'rniga sherigining Contabo serveri
+(Cloud VPS 10, 4 yadro, 7,8 GB RAM, Ubuntu 24.04), shartlar: boshqa loyihalarga aralashmasin, himoyalangan, keyin
+boshqa serverga ko'chsa bo'lsin.
+- Kirish: faqat SSH kalit (`~/.ssh/talenthub_contabo`, sherik `authorized_keys`ga qo'shgan, `talenthub-deploy`). Parol bilan
+  kirilmaydi. Sherik shartlari: papka `/home/projects/talenthub`, band portlar 80/443/81/8001/8002/8444 — bizga 8100+,
+  80/443 fikrbox Caddy'si (domen qo'shishni sherik o'zi qiladi), `mem_limit`, boshqa papka/konteynerga tegilmaydi.
+- Fayllar: `deploy/contabo/` (Dockerfile, docker-compose.yml, deploy.sh). Serverda: `app/` (git klon), `.env` (600,
+  Render'dagi 14 kalit, `ATLAS_URI` — eski Atlas, `APP_URL`), `backups/`.
+- Konteynerlar (`name: talenthub`): `app` (1 GB, port FAQAT `172.17.0.1:8100` — tashqaridan yopiq), `mongo:7` (1 GB,
+  `internal` tarmoq, port yo'q, WiredTiger kesh 0,35 GB), `backup` (har 24 soat mongodump, 7 kun saqlanadi; 256 MB da
+  OOM bo'ldi -> 768 MB, bitta kolleksiya parallel), `tunnel` (profil `tunnel`, Cloudflare quick tunnel — VAQTINCHALIK).
+- Baza ko'chirish: avval `docker compose exec mongo mongorestore` quvur bilan — restore baza konteynerining 1 GB
+  chegarasini yeb, mongod OOM bo'ldi (137). Keyin ikki bosqich: Atlas -> `backups/atlas-2026-12-11.archive.gz` (373 MB,
+  ~50 daq, Atlas kanali ~120-170 KB/s), so'ng alohida konteynerda restore (30 s). 16379 hujjat, 0 xato; sonlar mos
+  (candidates 1379, applications 2055, vacancies 124, clients 85), 391 MB. mongo konteyneri uid 999 — `backups/` egasi 999.
+- Dockerfile `USER node` — `/app/uploads` yaratolmadi (EACCES) -> `COPY --chown=node:node` + `chown /app`.
+- Jonli (2026-12-11 ~02:00): tunnel manzili orqali `/ping` 200 (commit ad66146), sahifalar 200, `getWebhookInfo` url tunnel,
+  pending 0, xato yo'q. Resurs: app 54 MB, mongo 571 MB.
+- QOLDI: (1) sherik Caddyfile'ga `talenthub.156-67-25-246.sslip.io { encode gzip; reverse_proxy 172.17.0.1:8100 }` qo'shadi
+  -> `APP_URL` shu manzilga, `tunnel` o'chiriladi; (2) eski chatlarning menyu tugmasi (`setChatMenuButton` chat bo'yicha)
+  onrender'ga qaraydi — doimiy manzil bilan hammasini yangilash; (3) GitHub Actions `reminders.yml`/`cutouts.yml` APP_URL
+  onrender'da — yangilash; `backup.yml` Atlas'ni nusxalaydi — endi kerak emas; (4) deploy skill Render'ni kutadi —
+  Contabo uchun `ssh ... /home/projects/talenthub/deploy.sh`ga o'tkazish; (5) Render'ni QAYTA YOQMASLIK (u ham webhook'ni
+  o'ziga oladi va eski Atlas'ga yozadi); (6) VoiceLab TTS 402 — kredit tugagan (ko'chishga aloqasi yo'q).

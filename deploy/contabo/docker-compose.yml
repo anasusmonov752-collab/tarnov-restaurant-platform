@@ -1,0 +1,81 @@
+# TalentHub — Contabo VPS (sherik serveri). Boshqa loyihalardan ALOHIDA:
+#  - o'z tarmog'i; baza tarmog'i `internal` (internetga ham, tashqariga ham chiqmaydi)
+#  - port faqat docker0 manzilida (172.17.0.1:8100) — tashqaridan ochiq EMAS, unga faqat Caddy ulanadi
+#  - xotira chegarasi: ilova 1 GB, baza 1 GB
+# Joyi: /home/projects/talenthub (app/ — git klon, .env — kalitlar, backups/ — kechki nusxalar)
+name: talenthub
+
+services:
+  app:
+    build:
+      context: ./app
+      dockerfile: /home/projects/talenthub/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MONGODB_URI: mongodb://mongo:27017/${DB_NAME:-tarnov}
+      RENDER_GIT_COMMIT: ${GIT_COMMIT:-}
+    ports:
+      - "172.17.0.1:8100:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [edge, db]
+    mem_limit: 1g
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.35", "--quiet"]
+    volumes:
+      - mongo_data:/data/db
+      - ./backups:/backups
+    networks: [db]
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+
+  # Kunlik zaxira nusxa (host cron'iga tegmaslik uchun konteyner ichida): ishga tushganda va keyin har 24 soatda,
+  # oxirgi 7 kun saqlanadi -> /home/projects/talenthub/backups
+  backup:
+    image: mongo:7
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "while true; do mongodump --quiet --numParallelCollections=1 --uri=mongodb://mongo:27017 --archive=/backups/talenthub-$$(date +%F).archive.gz --gzip && find /backups -name 'talenthub-*.archive.gz' -mtime +7 -delete; sleep 86400; done"]
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [db]
+    mem_limit: 768m
+
+  # Vaqtinchalik HTTPS (Caddy'ga manzil qo'shilgunicha): Cloudflare quick tunnel — faqat chiquvchi ulanish,
+  # hech qanday port ochmaydi. Manzil har qayta ishga tushganda o'zgaradi: `docker compose logs tunnel | grep trycloudflare`
+  tunnel:
+    image: cloudflare/cloudflared:2024.12.2
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:3000"]
+    networks: [edge]
+    mem_limit: 128m
+
+networks:
+  edge: {}
+  db:
+    internal: true
+
+volumes:
+  mongo_data: {}

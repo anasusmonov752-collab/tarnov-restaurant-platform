@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=47"></script>
+<script src="/js/th-i18n.js?v=48"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1915,76 +1915,90 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .mqv.on{display:flex}
 .mqv *{box-sizing:border-box}
 .mqv button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mq-st{--k:1;position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;background:#0A0A0F}
-/* QATLAM (2026-12-10, Anas tanladi; panel /muqova.html bilan bir dizayn): fon rasm (0) -> yosh raqami (2) -> odamning
-   niqobli nusxasi (3, Cutout v=3) -> soya (4) -> [raqam oldinda (5)] -> kataklar (6). Kataklar — shaffof shisha */
-.mq-bgp,.mq-per{position:absolute;inset:0;background-size:cover;background-position:50% 22%}
-.mq-bgp{z-index:0}
-.mq-per{z-index:3;opacity:0;transition:opacity .2s;-webkit-mask-size:cover;mask-size:cover;-webkit-mask-position:50% 22%;mask-position:50% 22%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.mq-per.on{opacity:1}
-.mq-age{position:absolute;top:calc(62px * var(--k));left:calc(8px * var(--k));z-index:2;font-size:calc(260px * var(--k));font-weight:200;line-height:.8;letter-spacing:calc(-17px * var(--k));
-  background:linear-gradient(180deg,#fff 45%,rgba(255,255,255,.4) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 30px rgba(0,0,0,.25));pointer-events:none}
-.mq-agel{position:absolute;z-index:2;left:calc(30px * var(--k));top:calc(258px * var(--k));font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.8);text-shadow:0 1px 10px rgba(0,0,0,.35);pointer-events:none}
-.mq-age.front,.mq-agel.front{z-index:5}
-.mq-mono{position:absolute;right:calc(26px * var(--k));top:calc(300px * var(--k));width:calc(150px * var(--k));height:calc(150px * var(--k));border-radius:50%;z-index:1;display:grid;place-items:center;font-size:calc(54px * var(--k));font-weight:300}
-.mq-mono svg{width:40%;height:40%}
-.mq-shd{position:absolute;left:0;right:0;bottom:0;height:66%;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.18) 40%,rgba(0,0,0,.55) 100%)}
-/* iOS 26 "Liquid Glass" (Anas: "juda shaffof") */
-.mq-gl{position:relative;isolation:isolate;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 45%,rgba(255,255,255,.08) 100%);
-  -webkit-backdrop-filter:blur(7px) saturate(170%);backdrop-filter:blur(7px) saturate(170%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.12),inset -1px 0 0 rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.18)}
-.mq-gl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%)}
-.mq-mono.mq-gl{position:absolute}
-.mq-tx{text-shadow:0 1px 10px rgba(0,0,0,.35)}
-.mq-top{position:absolute;top:0;left:0;right:0;padding:12px 14px;display:flex;align-items:center;gap:8px;z-index:7}
-.mq-top .x{width:40px;height:40px;flex:none;border-radius:20px;border:0;display:grid;place-items:center}
-.mq-top .x svg{width:20px;height:20px}
-.mq-pill{height:36px;min-width:0;flex:1;padding:0 14px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;white-space:nowrap}
-.mq-pill span:first-child{overflow:hidden;text-overflow:ellipsis}
-.mq-cs{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;gap:10px}
-.mq-who{display:flex;align-items:flex-end;gap:10px;padding:0 4px}
-.mq-who .mq-wt{flex:1;min-width:0}
-.mq-who b{font-size:34px;font-weight:600;letter-spacing:-1.1px;line-height:1.02;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.mq-who b.long{font-size:28px;letter-spacing:-.8px}
-.mq-who small{display:block;margin-top:6px;font-size:14px;color:rgba(255,255,255,.85)}
-.mq-who small button{border:0;background:none;padding:0;color:#8CC2FF;font-size:14px;font-weight:600;white-space:nowrap}
-.mq-nav{display:flex;gap:8px;flex:none}
-.mq-nav button{width:36px;height:36px;border-radius:18px;border:0;display:grid;place-items:center}
-.mq-nav svg{width:15px;height:15px}
-.mq-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mq-sti{min-height:74px;padding:11px 14px;border-radius:22px;display:flex;flex-direction:column;gap:3px}
-.mq-sti span{font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:rgba(255,255,255,.72)}
-.mq-sti b{font-size:21px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-sti em{font-style:normal;font-size:11.5px;line-height:1.25;color:rgba(255,255,255,.72);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.mq-sti em.w{color:#FFD60A}
-.mq-ex{padding:12px 14px 6px;border-radius:24px}
-.mq-eh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.mq-eh b{font-size:26px;font-weight:300;letter-spacing:-1px;white-space:nowrap}
-.mq-eh span{font-size:12px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-bar{height:6px;margin:9px 0 3px;border-radius:3px;display:flex;gap:2px;overflow:hidden;background:rgba(255,255,255,.14)}
-.mq-bar i{display:block;height:100%;transform-origin:0 50%;animation:mqGrow .6s .1s cubic-bezier(.2,.8,.2,1) both}
+.mq-st{position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;display:flex;flex-direction:column;color:#1D1D1F;
+  background:radial-gradient(500px 360px at 80% 0%,#fff 0%,rgba(255,255,255,0) 70%),linear-gradient(180deg,#F2F2F5 0%,#E6E7EC 100%)}
+/* PASPORT + HIKOYA (2026-12-10, Anas tanladi; panel /muqova.html bilan bir dizayn). Qatlam real rasmlarda rad etildi
+   (yuz raqam ostida, kattalashtirilgan rasm xira): rasm kichik portret, bosilsa to'liq (th-viewer) */
+.mq-prog{display:flex;gap:3px;padding:10px 16px 0;flex:none}
+.mq-prog i{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12)}
+.mq-prog i.on{background:#1D1D1F}
+.mq-prog i.cur{background:#0A84FF}
+.mq-prog .cont{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}
+.mq-prog .cont b{display:block;height:100%;background:#1D1D1F}
+.mq-top{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex:none}
+.mq-ib{width:40px;height:40px;border-radius:20px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06);display:grid;place-items:center;flex:none}
+.mq-ib svg{width:18px;height:18px}
+.mq-hd{flex:1;min-width:0}
+.mq-hd b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-hd small{display:block;font-size:12px;color:#86868B;margin-top:1px}
+.mq-stack{position:relative;flex:1;min-height:0;margin:12px 16px 0}
+.mq-edge{position:absolute;height:40px;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.9) inset,0 0 0 .5px rgba(0,0,0,.08)}
+.mq-card{position:absolute;left:0;right:0;top:16px;bottom:0;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(115deg,#FBFBFC 0%,#EDEEF2 28%,#F8F8FA 46%,#E4E5EA 70%,#F4F4F6 100%);
+  box-shadow:0 30px 60px -20px rgba(30,30,60,.35),0 2px 6px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.08),inset 0 1px 0 #fff}
+.mq-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 2px,rgba(0,0,0,.012) 2px 3px)}
+.mq-holo{position:absolute;inset:-40%;pointer-events:none;background:conic-gradient(from 210deg at 60% 40%,rgba(255,0,128,0),rgba(120,180,255,.22),rgba(150,255,210,.18),rgba(255,220,120,.2),rgba(255,120,200,.16),rgba(255,0,128,0));mix-blend-mode:overlay;filter:blur(18px);transform:rotate(-12deg)}
+.mq-in{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px 0}
+.mq-brand{display:flex;justify-content:space-between;align-items:center;padding-right:44px;flex:none}
+.mq-brand span{font-size:11px;letter-spacing:2.2px;color:#6E6E73;font-weight:600}
+.mq-brand i{font-style:normal;font-size:11px;color:#86868B;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.mq-seal{position:absolute;right:16px;top:12px;width:32px;height:32px;border-radius:16px;opacity:.85;background:conic-gradient(#D0E4FF,#FFD6F0,#D6FFF1,#FFF3C4,#D0E4FF);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.mq-seal::after{content:"TH";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:600;color:rgba(0,0,0,.45)}
+.mq-id{display:flex;gap:14px;margin-top:14px;flex:none}
+.mq-photo{width:92px;height:118px;border-radius:18px;object-fit:cover;object-position:50% 25%;flex:none;background:#DADBE0;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.12)}
+.mq-nophoto{width:92px;height:118px;border-radius:18px;flex:none;display:grid;place-items:center;color:#8E8E93;background:linear-gradient(160deg,#E9E9EE,#D9DAE0);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.mq-nophoto svg{width:40px;height:40px}
+.mq-nm{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
+.mq-k{display:block;font-size:10px;letter-spacing:1.6px;color:#86868B;font-weight:500;text-transform:uppercase}
+.mq-nm b{display:block;font-size:24px;font-weight:300;letter-spacing:-.6px;line-height:1.08;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.mq-age{display:flex;align-items:baseline;gap:6px}
+.mq-age b{font-size:40px;font-weight:200;letter-spacing:-2.5px;line-height:1;margin:0;display:block}
+.mq-age span{font-size:12px;color:#6E6E73}
+.mq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:none}
+.mq-f b{display:block;font-size:17px;font-weight:600;letter-spacing:-.3px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-f em{display:block;font-style:normal;font-size:12px;color:#6E6E73;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-tl{margin-top:12px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:1;min-height:0;display:flex;flex-direction:column}
+.mq-tlh{display:flex;justify-content:space-between;align-items:baseline;flex:none}
+.mq-tlh b{font-size:22px;font-weight:300;letter-spacing:-.6px}
+.mq-bar{display:flex;gap:3px;height:7px;margin-top:8px;flex:none}
+.mq-bar i{border-radius:4px;transform-origin:0 50%;animation:mqGrow .5s .1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes mqGrow{from{transform:scaleX(0)}to{transform:none}}
-.mq-jobs{max-height:min(166px,21vh);overflow-y:auto;overscroll-behavior:contain}
-.mq-job{min-height:33px;display:flex;align-items:center;gap:9px;font-size:13.5px;border-top:.5px solid rgba(255,255,255,.12)}
-.mq-job:first-child{border-top:0}
-.mq-job .d{width:8px;height:8px;border-radius:4px;flex:none}
-.mq-job .r{font-weight:600;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
-.mq-job .p{flex:1;min-width:0;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mq-job .m{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mq-none{padding:4px 0 8px;font-size:13.5px;color:rgba(255,255,255,.8)}
-.mq-dock{height:74px;padding:6px;border-radius:37px;display:flex;gap:6px}
-.mq-dock button{height:62px;border-radius:31px;border:0;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
-.mq-dock .s{width:116px;background:rgba(255,255,255,.1);color:#fff;font-weight:500}
-.mq-dock .p{flex:1;background:rgba(255,255,255,.92);color:#000;box-shadow:0 4px 16px rgba(0,0,0,.18)}
-.mq-dock .p svg{width:19px;height:19px}
+.mq-jobs{margin-top:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:4px}
+.mq-job{display:flex;align-items:center;gap:9px;min-height:28px;font-size:13px;color:#3A3A3C}
+.mq-job i{width:7px;height:7px;border-radius:4px;flex:none}
+.mq-job b{font-weight:600;color:#1D1D1F;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.mq-job em{flex:1;min-width:0;font-style:normal;color:#86868B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-job u{text-decoration:none;font-weight:600;color:#1D1D1F;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mq-none{font-size:13px;color:#6E6E73;margin-top:8px}
+.mq-foot{flex:none;height:14px}
+.mq-badges{display:flex;gap:8px;align-items:center;padding:10px 16px 0;flex:none}
+.mq-bdg{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.mq-bdg::-webkit-scrollbar{display:none}
+.mq-bdg button,.mq-bdg span{flex:none;white-space:nowrap;height:30px;padding:0 12px;border-radius:15px;border:0;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#1D1D1F}
+.mq-bdg button{color:#0A84FF}
+.mq-bdg i{width:6px;height:6px;border-radius:3px}
+.mq-nav{display:flex;gap:6px;flex:none}
+.mq-nav button{width:30px;height:30px;border-radius:15px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:grid;place-items:center}
+.mq-nav svg{width:14px;height:14px}
+.mq-dock{display:flex;gap:10px;align-items:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom));flex:none}
+.mq-dock button{height:62px;border-radius:31px;border:0;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px}
+.mq-dock .s{width:112px;background:#fff;color:#3A3A3C;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06)}
+.mq-dock .p{flex:1;background:#1D1D1F;color:#fff;letter-spacing:-.2px}
+.mq-dock .p svg{width:20px;height:20px}
 .mq-dock button:disabled{opacity:.4}
+@media (max-height: 790px){
+  .mq-brand{display:none} .mq-seal{width:28px;height:28px}
+  .mq-id{margin-top:0} .mq-photo,.mq-nophoto{width:78px;height:100px;border-radius:15px}
+  .mq-nm b{font-size:21px;-webkit-line-clamp:2} .mq-age b{font-size:34px}
+  .mq-grid{gap:9px 14px;margin-top:10px;padding-top:10px} .mq-f b{font-size:16px} .mq-tl{margin-top:10px;padding-top:10px}
+}
 .mq-st.na .mq-in,.mq-st.na .mq-in2{animation:none}
 .mq-in{animation:mqIn .32s cubic-bezier(.2,.8,.2,1) both}
 .mq-in2{animation:mqIn2 .35s ease-out both}
 @keyframes mqIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes mqIn2{from{opacity:0}to{opacity:1}}
 .mq-done{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
-.mq-done b{font-size:26px;font-weight:600;letter-spacing:-.6px}
+.mq-done b{font-size:26px;font-weight:600;letter-spacing:-.6px;color:#1D1D1F}
 .mq-done button{height:52px;padding:0 24px;border-radius:26px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}
 </style>
 </head>
@@ -4899,7 +4913,7 @@ async function showCand(key){
 // Kontaktgacha anonim: sarlavhada ism emas lavozim (whoOf), rezyume /api/ma/candidates/:id (anonymize.forClient).
 // Rasm: fonsiz (/api/ma/candidates/:id/cutout) bo'lmasa — oddiy rasm ramkada, umuman yo'q — lavozim belgisi.
 // Surish faqat oldingi/keyingi; qaror — faqat tugma. MQ holati skript boshida e'lon qilingan (syncBack/closeCand undan oldin chaqiriladi)
-const MQ_JC = ['#0A84FF', '#64D2FF', '#BF5AF2', '#FF9F0A', '#30D158', '#FF6482'];
+const MQ_JC = ['#1D1D1F', '#0A84FF', '#8E8E93', '#BF5AF2', '#FF9F0A', '#30D158'];
 const MQ_IC = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
@@ -4922,16 +4936,9 @@ function mqMonths(p){
 }
 const mqFmt = mo => { const y = Math.floor(mo / 12), m = mo % 12; return [y ? t('mq.yr', { n: y }) : '', m ? t('mq.mo', { n: m }) : ''].filter(Boolean).join(' ') || t('mq.mo', { n: 0 }); };
 const mqLive = k => { const r = ROW_BY[k]; return !!(MQ && r && r.k === 'ap' && r.seg === 'new' && !MQ.done.has(k)); };
-const mqMaskUrl = cid => `/api/ma/candidates/${encodeURIComponent(cid)}/mask?t=${encodeURIComponent(PT)}`;
-// O'lcham koeffitsienti: 390x844 = 1 (raqam va rasm ekranga qarab); masshtab (scale) YO'Q — butun ekran
-function mqFit(){
-  const st = document.querySelector('#mqv .mq-st'); if (!st) return;
-  st.style.setProperty('--k', Math.max(.78, Math.min(1.2, st.clientWidth / 390, st.clientHeight / 844 * 1.08)).toFixed(3));
-  mqFront();
-}
-addEventListener('resize', mqFit);
+function mqFit(){}
 function openMq(keys){
-  MQ = { keys: keys.slice(), i: 0, rz: {}, pend: new Set(), done: new Set(), flip: 0, masks: {}, pre: new Set(), dirty: false };
+  MQ = { keys: keys.slice(), i: 0, rz: {}, pend: new Set(), done: new Set(), flip: 0, pre: new Set(), dirty: false };
   let el = $('mqv');
   if (!el) {
     el = document.createElement('div'); el.id = 'mqv'; el.className = 'mqv'; document.body.appendChild(el);
@@ -4980,72 +4987,36 @@ async function mqRz(cid){
   try { MQ.rz[cid] = await api('/api/ma/candidates/' + encodeURIComponent(cid)); } catch(e){ MQ.rz[cid] = { _err: true }; }
   return MQ.rz[cid];
 }
-function mqMask(cid){
-  if (!MQ.masks[cid]) MQ.masks[cid] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = mqMaskUrl(cid); });
-  return MQ.masks[cid];
-}
-// Keyingi 2 ta kartaning rasmi va niqobi oldindan (almashganda kutilmaydi)
+// Keyingi 2 ta kartaning rasmi oldindan (almashganda kutilmaydi) + keyingi rezyumelar to'plami
 function mqPreload(){
   const nx = MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 2);
   for (const k of nx) {
     const r = ROW_BY[k], c = r && candOf(r); if (!c || !c.hasPhoto || MQ.pre.has(r.cid)) continue;
     MQ.pre.add(r.cid); new Image().src = candPhoto(r.cid);
-    const rz = MQ.rz[r.cid]; if (rz && rz.mask) mqMask(r.cid);
   }
   const far = MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 8);
   if (far.some(k => ROW_BY[k] && !MQ.rz[ROW_BY[k].cid] && !MQ.pend.has(ROW_BY[k].cid))) mqBatch(MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 25));
 }
-// Odam raqamning qancha qismini to'sadi (0..1) — niqobni sahna o'lchamida (cover, 50% 22%) kichik kanvasga chizib o'qiymiz
-function mqCover(img, W, H, box){
-  const S = 4, cw = Math.max(1, Math.round(W / S)), ch = Math.max(1, Math.round(H / S));
-  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const x = cv.getContext('2d');
-  const k = Math.max(cw / img.naturalWidth, ch / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-  x.drawImage(img, (cw - dw) * .5, (ch - dh) * .22, dw, dh);
-  const bx = Math.max(0, Math.round(box.x / S)), by = Math.max(0, Math.round(box.y / S));
-  const bw = Math.max(1, Math.min(cw - bx, Math.round(box.w / S))), bh = Math.max(1, Math.min(ch - by, Math.round(box.h / S)));
-  const d = x.getImageData(bx, by, bw, bh).data;
-  let on = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) on++;
-  return on / (d.length / 4);
+// Hikoya chiziqlari: 24 tagacha — bo'lakli, ko'p bo'lsa — bitta to'lib boruvchi chiziq
+function mqProg(live, pos){
+  if (live.length <= 24) return live.map((k, j) => `<i class="${j === pos - 1 ? 'cur' : MQ.done.has(k) ? 'on' : ''}"></i>`).join('');
+  return `<div class="cont"><b style="width:${(pos / live.length * 100).toFixed(1)}%"></b></div>`;
 }
-// Odam raqamni yarmidan ko'prog'ini to'ssa — raqam oldinda (o'qilsin)
-function mqFront(){
-  const st = document.querySelector('#mqv .mq-st'), age = st && st.querySelector('.mq-age');
-  if (!age || !MQ || !MQ.frontImg || !$('mqPer')) return;
-  const r = age.getBoundingClientRect(), s0 = st.getBoundingClientRect();
-  let front = false;
-  try { front = mqCover(MQ.frontImg, s0.width, s0.height, { x: r.left - s0.left, y: r.top - s0.top, w: r.width, h: r.height }) > .5; } catch(_){}
-  st.querySelectorAll('.mq-age,.mq-agel').forEach(e => e.classList.toggle('front', front));
-}
-function mqPerson(cid){
-  MQ.frontImg = null;
-  if (!$('mqPer')) return;
-  const flip = MQ.flip;
-  mqMask(cid).then(im => {
-    const per = $('mqPer');
-    if (!MQ || flip !== MQ.flip || !per) return;
-    if (!im) { per.remove(); return; }                   // niqob yo'q — raqam rasm ustida qoladi
-    per.style.backgroundImage = `url('${candPhoto(cid)}')`;
-    per.style.webkitMaskImage = per.style.maskImage = `url('${mqMaskUrl(cid)}')`;
-    MQ.frontImg = im; mqFront();
-    per.classList.add('on');
-  });
-}
-// Tajriba: kiritilgan HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami va ish joylari soni
-function mqExp(rz){
-  if (!rz) return `<div class="mq-ex mq-gl mq-tx"><div class="mq-eh"><b>…</b><span>${esc(t('mq.loading'))}</span></div></div>`;
+// Tajriba: kiritilgan HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami, chiziqda har joy ulushi
+function mqTimeline(rz){
+  if (!rz) return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.exp'))}</span><b>…</b></div></div>`;
   const js = ((rz && rz.workHistory) || []).filter(x => x && (x.position || x.company))
     .map(x => ({ role: x.position || t('rz.pos'), place: x.company || '', dur: x.period || '', mo: mqMonths(x.period) }));
-  if (!js.length) return `<div class="mq-ex mq-gl mq-tx"><div class="mq-eh"><b>${esc(t('mq.noExpH'))}</b><span>${esc(t('mq.firstJob'))}</span></div>
+  if (!js.length) return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.exp'))}</span><b>${esc(t('mq.noExpH'))}</b></div>
+    <div class="mq-bar"><i style="width:100%;background:repeating-linear-gradient(90deg,#D1D1D6 0 6px,transparent 6px 10px)"></i></div>
     <div class="mq-none">${esc(t('mq.noJobs'))}</div></div>`;
   const tot = js.reduce((a, j) => a + j.mo, 0);
   const plus = js.some(j => /[–-]/.test(j.dur)) ? '+' : '';
   const segs = js.map((j, k) => `<i style="width:${tot ? Math.max(3, j.mo / tot * 100).toFixed(1) : (100 / js.length).toFixed(1)}%;background:${MQ_JC[k % MQ_JC.length]}"></i>`).join('');
-  return `<div class="mq-ex mq-gl mq-tx"><div class="mq-eh"><b>${esc(tot ? mqFmt(tot) + plus : t('mq.jobsN', { n: js.length }))}</b>
-      <span>${esc(tot ? t('mq.totalExp', { n: js.length }) : t('mq.noDur'))}</span></div>
+  return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.expK', { n: js.length }))}</span><b>${esc(tot ? mqFmt(tot) + plus : t('mq.noDur'))}</b></div>
     <div class="mq-bar">${segs}</div>
-    <div class="mq-jobs">${js.map((j, k) => `<div class="mq-job"><span class="d" style="background:${MQ_JC[k % MQ_JC.length]}"></span><span class="r">${esc(j.role)}</span>
-      <span class="p">${esc(j.place || t('mq.noPlace'))}</span><span class="m">${esc(j.mo ? mqFmt(j.mo) : (j.dur || '—'))}</span></div>`).join('')}</div></div>`;
+    <div class="mq-jobs">${js.map((j, k) => `<div class="mq-job"><i style="background:${MQ_JC[k % MQ_JC.length]}"></i><b>${esc(j.role)}</b>
+      <em>${esc(j.place || t('mq.noPlace'))}</em><u>${esc(j.mo ? mqFmt(j.mo) : (j.dur || '—'))}</u></div>`).join('')}</div></div>`;
 }
 function mqDraw(){
   const el = $('mqv'); if (!MQ || !el) return;
@@ -5064,43 +5035,50 @@ function mqDraw(){
   const rz0 = MQ.rz[r.cid], rz = rz0 && !rz0._err ? rz0 : (rz0 && rz0._err ? {} : null);
   const edu = String((rz && rz.education) || '').trim();
   const eduK = /talaba emas|o.qimaydi|не студент|не учусь/i.test(edu) ? 'no' : /kunduzgi|дневн|очн/i.test(edu) ? 'day' : /kechki|вечерн/i.test(edu) ? 'evening' : /sirtqi|masofaviy|заочн|дистанц/i.test(edu) ? 'distance' : '';
-  const eduShort = x => String(x).replace(/\s*\(.*?\)\s*/g, '').replace(/\s+(ta.lim|talaba|обучение)$/i, '').trim();
-  const eduTx = !rz ? '…' : eduK ? (eduK === 'no' ? t('cx.studNo') : eduShort(t('cx.stud.' + eduK))) : (edu || t('mq.unknown'));
+  const eduTx = !rz ? '…' : eduK ? (eduK === 'no' ? t('cx.studNo') : t('cx.stud.' + eduK)) : (edu || t('mq.unknown'));
   const salFull = !rz ? '…' : (salNice(rz.salaryExpectation) || t('mq.unknown'));
-  const title = String(w.title || '').trim();
-  const mask = !!(rz && rz.mask && c.hasPhoto);
-  const ph = c.hasPhoto
-    ? `<div class="mq-bgp mq-in2" style="background-image:url('${candPhoto(r.cid)}')"></div>${mask ? '<div class="mq-per" id="mqPer"></div>' : ''}`
-    : `<div class="mq-mono mq-gl mq-in2">${w.avatar}</div>`;
+  const start = !rz ? '…' : (rz.availableFrom && new Date(rz.availableFrom) > new Date() && rz.startWhen !== 'now' ? t('cx.from2', { d: dShort(rz.availableFrom) }) : startL(rz.startWhen));
   const inst = it.instant && !MANAGED, realApp = !it.offer && !MANAGED;
-  const again = MQ.lastKey === key; MQ.lastKey = key;
-  el.innerHTML = `<div class="mq-st${again ? ' na' : ''}">
-    ${ph}
-    ${c.age ? `<div class="mq-age mq-in">${c.age}</div><div class="mq-agel mq-in">${esc(t('mq.age'))}</div>` : ''}
-    <div class="mq-shd"></div>
-    <div class="mq-top"><button class="x mq-gl" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
-      <div class="mq-pill mq-gl"><span>${esc(r.vac || '')}</span><span style="color:rgba(255,255,255,.7)">${pos} / ${live.length}</span></div></div>
-    <div class="mq-cs">
-      <div class="mq-who mq-tx mq-in"><div class="mq-wt"><b${title.length > 20 ? ' class="long"' : ''}>${esc(title)}</b>
-        <small>${esc([placeShort(c.location), shortAgo(r.at)].filter(Boolean).join(' · '))} · <button id="mqRz">${esc(t('mq.resume'))}</button></small></div>
-        <div class="mq-nav"><button class="mq-gl" id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mq-gl" id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div></div>
-      <div class="mq-stats mq-in">
-        <div class="mq-sti mq-gl mq-tx"><span>${esc(t('mq.study'))}</span><b>${esc(eduTx)}</b>${rz && rz.shift ? `<em>${esc(t('mq.shift', { s: shiftL(rz.shift).toLowerCase() }))}</em>` : ''}</div>
-        <div class="mq-sti mq-gl mq-tx"><span>${esc(t('mq.salary'))}</span><b>${esc(salFull)}</b></div></div>
-      ${mqExp(rz)}
-      <div class="mq-dock mq-gl">
-        <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
-        ${inst ? `<button class="p" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
-          : `<button class="p" data-pick="${esc(it.id)}">${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
+  const badges = [`<button id="mqRz">${esc(t('mq.resume'))} ›</button>`,
+    rz && rz.voice ? `<span><i style="background:#BF5AF2"></i>${esc(t('mq.voiceB'))}</span>` : '',
+    it.video ? `<span><i style="background:#FF375F"></i>${esc(t('mq.videoB'))}</span>` : ''].filter(Boolean).join('');
+  el.innerHTML = `<div class="mq-st">
+    <div class="mq-prog">${mqProg(live, pos)}</div>
+    <div class="mq-top"><button class="mq-ib" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
+      <div class="mq-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div></div>
+    <div class="mq-stack">
+      <div class="mq-edge" style="top:0;left:24px;right:24px;background:#D5D6DC"></div>
+      <div class="mq-edge" style="top:8px;left:12px;right:12px;background:#E3E4E9"></div>
+      <div class="mq-card mq-in2"><div class="mq-holo"></div><div class="mq-seal"></div>
+        <div class="mq-in">
+          <div class="mq-brand"><span>${esc(t('mq.brand'))}</span><i>${esc(c.publicCode || '')}</i></div>
+          <div class="mq-id">
+            ${c.hasPhoto ? `<img class="mq-photo" loading="lazy" decoding="async" src="${candPhoto(r.cid)}" alt="">` : `<div class="mq-nophoto">${w.avatar}</div>`}
+            <div class="mq-nm"><div><span class="mq-k">${esc(t(w.open ? 'mq.k.name' : 'mq.k.role'))}</span><b>${esc(String(w.title || '').trim())}</b></div>
+              ${c.age ? `<div><span class="mq-k">${esc(t('mq.k.age'))}</span><div class="mq-age"><b>${c.age}</b><span>${esc(t('mq.age'))}</span></div></div>` : ''}</div>
+          </div>
+          <div class="mq-grid">
+            <div class="mq-f"><span class="mq-k">${esc(t('mq.study'))}</span><b>${esc(eduTx)}</b><em>${rz && rz.shift ? esc(t('mq.shift', { s: shiftL(rz.shift).toLowerCase() })) : ''}</em></div>
+            <div class="mq-f"><span class="mq-k">${esc(t('mq.salary'))}</span><b>${esc(salFull)}</b><em></em></div>
+            <div class="mq-f"><span class="mq-k">${esc(t('mq.k.district'))}</span><b>${esc(placeShort(c.location) || '—')}</b><em>${esc(t('mq.applied', { t: shortAgo(r.at) }))}</em></div>
+            <div class="mq-f"><span class="mq-k">${esc(t('mq.k.start'))}</span><b>${esc(start || '—')}</b><em>${esc(start && start !== '…' ? t('mq.fromAnketa') : t('mq.notAsked'))}</em></div>
+          </div>
+          ${mqTimeline(rz)}
+        </div>
+        <div class="mq-foot"></div>
       </div>
+    </div>
+    <div class="mq-badges"><div class="mq-bdg">${badges}</div>
+      <div class="mq-nav"><button id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div></div>
+    <div class="mq-dock">
+      <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+      ${inst ? `<button class="p" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
+        : `<button class="p" data-pick="${esc(it.id)}">${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
     </div></div>`;
-  mqFit();
-  if (mask) mqPerson(r.cid); else MQ.frontImg = null;
   $('mqX').onclick = closeMq;
   $('mqP').onclick = () => mqGo(-1); $('mqN').onclick = () => mqGo(1);
   $('mqRz').onclick = () => { haptic(); showCand(key); };
   // Qarordan keyin: shu karta "hal qilindi", keyingisi DARHOL. Ro'yxat har qarorda emas — muqova yopilganda bir marta
-  // (ilgari har qarordan keyin og'ir /applications qayta yuklanardi — Anas: "qotib ishlayapti")
   wireApps(el, () => { if (!MQ) return; MQ.done.add(key); MQ.dirty = true; MQ.flip++; mqDraw(); });
   if (!rz0 && !MQ.pend.has(r.cid)) mqRz(r.cid).then(() => { if (MQ && MQ.keys[MQ.i] === key) mqDraw(); });
   mqPreload();

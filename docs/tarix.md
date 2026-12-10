@@ -3101,3 +3101,21 @@ Bitta sabab: ro'yxat chizilganda HAMMA nomzod rasmi birdaniga so'ralardi (yashir
 - Keyingi o'lchov: Anas yana ishlatgach `/applications` (916 KB) navbatsiz qancha — kerak bo'lsa qisqartirish.
 - Muqova "Qatlam" real rasmlarda rad etildi (yuz raqam ostida, kattalashtirilgan rasm xira) — yangi yo'nalish tanlanmoqda
   (`.preview/uchyol.html`: Kontakt / Hikoya / Propusk, yomon rasmlar bilan).
+
+## Muqova "Pasport + Hikoya" (2026-12-10) — Qatlam o'rniga
+Anas Qatlamni real rasmlarda sinab rad etdi: "namunadagi qizda zo'r, qolganlarida yuzi to'silib qolyapti, xira".
+Yangi 3 yo'nalish ATAYLAB yomon rasmlarda chizildi (`.preview/uchyol.html`: Kontakt / Hikoya / Propusk); Anas
+"B (Hikoya) va Pasport yoqdi" dedi. Qaror: asos — **Pasport** (rasm kichik portret, har qanday sifatda toza; Hikoyaning
+o'zi yomon rasmni katta ko'rsatib xira qiladi), Hikoyadan — tepadagi bo'lakli chiziq (nechanchi nomzod; 24 dan ko'p
+bo'lsa bitta to'luvchi chiziq) va rasm bosilsa to'liq ochilishi (`th-viewer`).
+- Karta (yorug' "titan" Wallet kartasi, orqasida dasta chetlari): TALENTHUB · NOMZOD + kod, portret 92x118, Ism (Mini
+  App'da kontaktgacha — Lavozim, `whoOf`), Yosh, Ta'lim (+smenaga moslik/smena), Kutayotgan maosh (+vakansiyada),
+  Tuman (+ariza qachon), Ishga chiqish (anketa `startWhen`/`availableFrom` — `muqova.startOf`), Tajriba — jami + HAMMA
+  ish joylari (karta ichida suriladi), pastda MRZ qatori (kod, lavozim, mijoz, sana). Belgilar qatori (Rezyume ›,
+  holat, Botda/Telegramda yo'q, joy nomi aniq emas; Mini App — ovozli rezyume, videotanishuv), oldingi/keyingi,
+  Rad · Tanlash · Suhbatga chaqirish (qora kapsula).
+- Past ekran (`max-height: 790px`, Telegram ichida): sarlavha qatori va MRZ yashiriladi, portret/ism kichrayadi —
+  740 px'da 4 ish joyi sig'adi. Panel uslublari `#stage .pp-*`, Mini App `.mq-*`.
+- Qatlam frontend kodi olib tashlandi; niqob backend'i (Cutout v=3, `/mask` yo'llari, `cutouts.yml` qo'lda) qoldi —
+  ishlatilmaydi, ishchi yoqilmagan (Atlas'ga yozmaydi).
+- Test `muqova.test.js`: karta `code`, `start`.

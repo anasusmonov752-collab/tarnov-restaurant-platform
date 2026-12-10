@@ -57,6 +57,14 @@ function vacSalary(v = {}) {
 // Ish joyi nomi aniq emas ("Restaran", "Boshqa") — kartada sariq, "telefonda so'rang"
 const VAGUE = /^(boshqa|restoran|restaran|restarant|restorant|kafe|cafe|ресторан|кафе|компания|kompaniya|firma|магазин|do.?kon|\.|-)$/i;
 
+// "Qachondan ishga chiqa oladi": anketadagi javob (startWhen) yoki aniq sana (availableFrom kelajakda bo'lsa)
+const START = { now: 'Darhol', w1: '1 hafta ichida', w2: '2 hafta ichida', m1: '1 oydan keyin' };
+function startOf(c = {}) {
+  const d = c.availableFrom && new Date(c.availableFrom);
+  if (d && d > new Date() && c.startWhen !== 'now') return d.getDate() + '-' + ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][d.getMonth()] + 'dan';
+  return START[c.startWhen] || '';
+}
+
 function card(a, c, v, cut) {
   const ed = eduOf(c);
   const sn = shiftNote(c, v, ed.study);
@@ -78,7 +86,9 @@ function card(a, c, v, cut) {
     jobs, workNone: !!c.workNone,
     photo: c.hasPhoto ? 'raw' : 'none',
     mask: !!(c.hasPhoto && cut && cut.state === 'ok' && (cut.v || 1) >= Cutout.MASK_V),
-    tg: !!(c.tgChatId && c.tgState !== 'blocked')
+    tg: !!(c.tgChatId && c.tgState !== 'blocked'),
+    // Pasport kartasi (2026-12-10): nomzod kodi va "qachondan ishga chiqa oladi" (anketa startWhen)
+    code: c.publicCode || '', start: startOf(c)
   };
 }
 
@@ -104,7 +114,7 @@ async function deck(agencyId, vacancyId) {
   const ids = [...new Set(apps.map(a => a.candidateId))];
   const [cands, cuts, client] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: ids } },
-      'id fullName age location education shift salaryExpectation workRaw workHistory workNone hasPhoto tgChatId tgState').lean(),
+      'id fullName age location education shift salaryExpectation workRaw workHistory workNone hasPhoto tgChatId tgState publicCode startWhen availableFrom').lean(),
     Cutout.find({ restaurantId: agencyId, candidateId: { $in: ids } }, 'candidateId state v').lean(),
     Client.findOne({ agencyId, id: v.clientId }, 'id name credits').lean()
   ]);

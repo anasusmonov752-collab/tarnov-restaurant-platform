@@ -36,7 +36,7 @@ before(async () => {
     { id: 'k1', restaurantId: A, fullName: 'Ilmira Adhamova', age: 21, location: 'Toshkent, Yashnobod', education: 'O\'qiydi (Kunduzgi ta\'lim)',
       shift: 'kechki', salaryExpectation: '9–12 mln so\'m', hasPhoto: true, photo: PNG,
       workRaw: [{ place: 'SHOSH ART', role: 'xostess', mo: 12 }, { place: 'Restaran', role: 'ofitsiant', mo: 3 }] },
-    { id: 'k2', restaurantId: A, fullName: 'Madina', age: 19, education: 'O\'qimaydi', workNone: true, hasPhoto: false },
+    { id: 'k2', restaurantId: A, fullName: 'Madina', age: 19, education: 'O\'qimaydi', workNone: true, hasPhoto: false, startWhen: 'w1', publicCode: 'X-19MK' },
     { id: 'k3', restaurantId: A, fullName: 'Sardor', age: 27, education: 'O\'qiydi (Masofaviy (sirtqi))', hasPhoto: true, photo: PNG }
   ]);
   await M.Application.create([
@@ -84,7 +84,9 @@ test('karta: o\'qish, smena ziddiyati, oylik maosh, tajriba oylari va lavozimga 
   assert.match(k1.salUnit, /7,8–9,1 mln/, 'kunlik 300–350 ming x 26');
   assert.deepEqual(k1.jobs.map(j => [j.mo, j.same, j.vague]), [[12, true, false], [3, false, true]], '"Restaran" — joy aniq emas');
   assert.equal(k1.photo, 'raw', 'hali ishlanmagan — asl rasm');
+  assert.equal(k1.start, '', 'anketada ishga chiqish javobi yo\'q');
   assert.equal(k2.photo, 'none');
+  assert.equal(k2.start, '1 hafta ichida', 'pasport: ishga chiqish'); assert.equal(k2.code, 'X-19MK', 'pasport: nomzod kodi');
   assert.equal(k2.workNone, true);
   assert.equal(k2.edu, 'O‘qimaydi');
   assert.equal(r.j.vacancy.credits, 2);

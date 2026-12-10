@@ -10,18 +10,19 @@
      Amallar: Rad etish -> /api/vacancies/applications/bulk {action:'reject'} (appLife.notifyRejected — nomzodga BITTA xabar);
      Tanlash -> /api/muqova/star (xabar yo'q); Suhbatga chaqirish -> /api/muqova/invite (interviews.agencySchedule).
      Rad va taklif 6 soniya kutadi ("Bekor qilish"), keyin serverga ketadi; sahifa yopilsa — darhol (keepalive).
-     Rasm — "QATLAM" (2026-12-10, Anas tanladi): asl rasm fon, ustida katta yosh raqami, ustida shu rasmning odam
-     niqobli nusxasi (Cutout v=3, scripts/cutout-worker.js) — odam raqam OLDIDA. Odam raqamni yarmidan ko'proq to'ssa
-     yoki niqob yo'q bo'lsa — raqam oldinda. 'none' — bosh harflar. Ma'lumot kataklari — shaffof shisha (iOS 26).
-     Sahna telefonda butun ekran (390x844 masshtabi olib tashlandi — chetida bo'sh joy qolardi). -->
+     Ko'rinish — "PASPORT" + "HIKOYA" (2026-12-10, Anas tanladi; Qatlam real rasmlarda rad etildi: yuz raqam ostida
+     qolardi, kattalashtirilgan rasm xira). Nomzod — Wallet kartasidek hujjat: kichik portret (har qanday sifatdagi rasm
+     toza ko'rinadi, bosilsa to'liq ochiladi — th-viewer), ism, yosh, ta'lim, maosh, tuman, ishga chiqish, HAMMA ish
+     joylari. Tepada hikoya chiziqlari (nechanchi nomzod). Sahna telefonda butun ekran. -->
 <link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="/js/th-i18n.js"></script>
 <link rel="stylesheet" href="/css/th.css?v=2">
 <link rel="stylesheet" href="/css/th-app.css?v=3">
 <script src="/js/th-shell.js?v=11" defer></script>
 <script src="/js/th-resume.js" defer></script>
+<script src="/js/th-viewer.js?v=2" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overscroll-behavior-y:none}
@@ -42,64 +43,88 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .pill span:first-child{overflow:hidden;text-overflow:ellipsis}
 .hbtn{height:40px;flex:none;padding:0 13px;border-radius:20px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 #stage .dot{width:7px;height:7px;border-radius:4px;flex:none}
-/* ── QATLAM: fon rasm (0) -> yosh raqami (2) -> odam niqobli nusxa (3) -> soya (4) -> [raqam oldinda (5)] -> kataklar (6) ── */
-#stage .bgp,#stage .per{position:absolute;inset:0;background-size:cover;background-position:50% 22%}
-#stage .bgp{z-index:0}
-#stage .per{z-index:3;opacity:0;transition:opacity .2s;-webkit-mask-size:cover;mask-size:cover;-webkit-mask-position:50% 22%;mask-position:50% 22%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-#stage .per.on{opacity:1}
-#stage .age{position:absolute;top:calc(62px * var(--k));left:calc(8px * var(--k));z-index:2;font-family:'Inter Tight','Inter',sans-serif;font-size:calc(260px * var(--k));font-weight:200;line-height:.8;letter-spacing:calc(-17px * var(--k));
-  background:linear-gradient(180deg,#fff 45%,rgba(255,255,255,.4) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 30px rgba(0,0,0,.25));pointer-events:none}
-#stage .agel{position:absolute;z-index:2;left:calc(30px * var(--k));top:calc(258px * var(--k));font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.8);text-shadow:0 1px 10px rgba(0,0,0,.35);pointer-events:none}
-#stage .age.front,#stage .agel.front{z-index:5}
-#stage .mono{position:absolute;right:calc(26px * var(--k));top:calc(300px * var(--k));width:calc(150px * var(--k));height:calc(150px * var(--k));border-radius:50%;z-index:1;display:flex;align-items:center;justify-content:center;font-size:calc(58px * var(--k));font-weight:300;letter-spacing:-2px}
-#stage .shd{position:absolute;left:0;right:0;bottom:0;height:66%;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.18) 40%,rgba(0,0,0,.55) 100%)}
-/* iOS 26 "Liquid Glass" (Anas, 2026-12-10: "juda shaffof"): deyarli rangsiz, yengil xiralik, chetida yorug'lik */
-#stage .gl{position:relative;isolation:isolate;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 45%,rgba(255,255,255,.08) 100%);
-  -webkit-backdrop-filter:blur(7px) saturate(170%);backdrop-filter:blur(7px) saturate(170%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.12),inset -1px 0 0 rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.18)}
-#stage .gl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%)}
-#stage .txt{text-shadow:0 1px 10px rgba(0,0,0,.35)}
-#stage .mono.gl,#stage .stat.gl{position:absolute}   /* .gl position:relative ni bosib ketmasin */
-#stage .top .glass,#stage .top .gl{border:0}
-#stage .stat{position:absolute;top:62px;right:14px;z-index:7;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
-#stage .cs{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;gap:10px}
-#stage .who{display:flex;align-items:flex-end;gap:10px;padding:0 4px}
-#stage .who .t{flex:1;min-width:0}
-#stage .who b{display:block;font-size:34px;font-weight:600;letter-spacing:-1.1px;line-height:1.02;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#stage .who b.long{font-size:28px;letter-spacing:-.8px}
-#stage .who small{display:block;margin-top:6px;font-size:14px;color:rgba(255,255,255,.85)}
-#stage .who small a{white-space:nowrap}
-#stage .who a{color:#8CC2FF;font-weight:600;text-decoration:none;cursor:pointer}
-#stage .nav2{display:flex;gap:8px;flex:none}
-#stage .nav2 button{width:36px;height:36px;border-radius:18px;border:0;display:flex;align-items:center;justify-content:center}
-#stage .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#stage .st{min-height:74px;padding:11px 14px;border-radius:22px;display:flex;flex-direction:column;gap:3px}
-#stage .st span{font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,255,255,.72)}
-#stage .st b{font-family:'Inter Tight','Inter',sans-serif;font-size:21px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .st em{font-style:normal;font-size:11.5px;line-height:1.25;color:rgba(255,255,255,.72);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#stage .st em.w{color:#FFD60A}
-#stage .ex{padding:12px 14px 6px;border-radius:24px}
-#stage .eh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-#stage .eh b{font-family:'Inter Tight','Inter',sans-serif;font-size:26px;font-weight:300;letter-spacing:-1px;white-space:nowrap}
-#stage .eh span{font-size:12px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .bar{height:6px;margin:9px 0 3px;border-radius:3px;display:flex;gap:2px;overflow:hidden;background:rgba(255,255,255,.14)}
-#stage .bar i{display:block;height:100%;transform-origin:0 50%;animation:grow .6s .1s cubic-bezier(.2,.8,.2,1) both}
+/* ── PASPORT + HIKOYA (2026-12-10) ── yorug' sahna, bitta kartada hujjat; hamma o'lcham — ustun (flex) bo'yicha */
+#stage .pp{position:absolute;inset:0;display:flex;flex-direction:column;color:#1D1D1F;
+  background:radial-gradient(500px 360px at 80% 0%,#fff 0%,rgba(255,255,255,0) 70%),linear-gradient(180deg,#F2F2F5 0%,#E6E7EC 100%)}
+#stage .pp-prog{display:flex;gap:3px;padding:10px 16px 0;flex:none}
+#stage .pp-prog i{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12)}
+#stage .pp-prog i.on{background:#1D1D1F}
+#stage .pp-prog i.cur{background:#0A84FF}
+#stage .pp-prog .cont{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}
+#stage .pp-prog .cont b{display:block;height:100%;background:#1D1D1F;border-radius:2px}
+#stage .pp-top{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex:none}
+#stage .pp-ib{width:40px;height:40px;border-radius:20px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06);display:grid;place-items:center;flex:none}
+#stage .pp-ib.w{width:auto;padding:0 13px;display:flex;gap:6px;font-size:14px;font-weight:600}
+#stage .pp-hd{flex:1;min-width:0}
+#stage .pp-hd b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-hd small{display:block;font-size:12px;color:#86868B;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-stack{position:relative;flex:1;min-height:0;margin:12px 16px 0}
+#stage .pp-edge{position:absolute;height:40px;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.9) inset,0 0 0 .5px rgba(0,0,0,.08)}
+#stage .pp-card{position:absolute;left:0;right:0;top:16px;bottom:0;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(115deg,#FBFBFC 0%,#EDEEF2 28%,#F8F8FA 46%,#E4E5EA 70%,#F4F4F6 100%);
+  box-shadow:0 30px 60px -20px rgba(30,30,60,.35),0 2px 6px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.08),inset 0 1px 0 #fff}
+#stage .pp-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 2px,rgba(0,0,0,.012) 2px 3px)}
+#stage .pp-holo{position:absolute;inset:-40%;pointer-events:none;background:conic-gradient(from 210deg at 60% 40%,rgba(255,0,128,0),rgba(120,180,255,.22),rgba(150,255,210,.18),rgba(255,220,120,.2),rgba(255,120,200,.16),rgba(255,0,128,0));
+  mix-blend-mode:overlay;filter:blur(18px);transform:rotate(-12deg)}
+#stage .pp-in{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px 0}
+#stage .pp-brand{display:flex;justify-content:space-between;align-items:center;padding-right:44px;flex:none}
+#stage .pp-brand span{font-size:11px;letter-spacing:2.2px;color:#6E6E73;font-weight:600}
+#stage .pp-brand i{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#86868B;letter-spacing:1px}
+#stage .pp-seal{position:absolute;right:18px;top:14px;width:34px;height:34px;border-radius:17px;opacity:.85;background:conic-gradient(#D0E4FF,#FFD6F0,#D6FFF1,#FFF3C4,#D0E4FF);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+#stage .pp-seal::after{content:"TH";position:absolute;inset:0;display:grid;place-items:center;font-family:'Inter Tight',Inter,sans-serif;font-size:13px;font-weight:600;color:rgba(0,0,0,.45)}
+#stage .pp-id{display:flex;gap:14px;margin-top:14px;flex:none}
+#stage .pp-photo{width:92px;height:118px;border-radius:18px;object-fit:cover;object-position:50% 25%;flex:none;cursor:zoom-in;background:#DADBE0;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.12)}
+#stage .pp-nophoto{width:92px;height:118px;border-radius:18px;flex:none;display:grid;place-items:center;font-family:'Inter Tight',Inter,sans-serif;font-size:38px;font-weight:300;color:#8E8E93;
+  background:linear-gradient(160deg,#E9E9EE,#D9DAE0);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+#stage .pp-nm{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
+#stage .pp-k{display:block;font-size:10px;letter-spacing:1.6px;color:#86868B;font-weight:500;text-transform:uppercase}
+#stage .pp-nm b{display:block;font-family:'Inter Tight',Inter,sans-serif;font-size:24px;font-weight:300;letter-spacing:-.6px;line-height:1.08;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#stage .pp-age{display:flex;align-items:baseline;gap:6px}
+#stage .pp-age b{font-family:'Inter Tight',Inter,sans-serif;font-size:40px;font-weight:200;letter-spacing:-2.5px;line-height:1;margin:0;display:block}
+#stage .pp-age span{font-size:12px;color:#6E6E73}
+#stage .pp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:none}
+#stage .pp-f b{display:block;font-size:17px;font-weight:600;letter-spacing:-.3px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-f em{display:block;font-style:normal;font-size:12px;color:#6E6E73;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-f em.w{color:#C2410C}
+#stage .pp-tl{margin-top:12px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:1;min-height:0;display:flex;flex-direction:column}
+#stage .pp-tlh{display:flex;justify-content:space-between;align-items:baseline;flex:none}
+#stage .pp-tlh b{font-family:'Inter Tight',Inter,sans-serif;font-size:22px;font-weight:300;letter-spacing:-.6px}
+#stage .pp-bar{display:flex;gap:3px;height:7px;margin-top:8px;flex:none}
+#stage .pp-bar i{border-radius:4px;transform-origin:0 50%;animation:grow .5s .1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0)}to{transform:none}}
-#stage .jobs{max-height:min(166px,21vh);overflow-y:auto;overscroll-behavior:contain}
-#stage .job{min-height:33px;display:flex;align-items:center;gap:9px;font-size:13.5px;border-top:.5px solid rgba(255,255,255,.12)}
-#stage .job:first-child{border-top:0}
-#stage .job .d{width:8px;height:8px;border-radius:4px;flex:none}
-#stage .job .r{font-weight:600;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
-#stage .job .p{flex:1;min-width:0;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage .job .p.v{color:#FFD60A}
-#stage .job .m{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-#stage .none{padding:4px 0 8px;font-size:13.5px;color:rgba(255,255,255,.8)}
-#stage .dock{height:74px;padding:6px;border-radius:37px;display:flex;gap:4px}
-#stage .dock button{height:62px;border-radius:31px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500}
-/* .sec emas: th-app.css '.th-app .sec' (bo'lim sarlavhasi) !important bilan qora 15px qilardi */
-#stage .dock .dsec{width:76px}
-#stage .dock .pri{flex:1;flex-direction:row;gap:8px;background:rgba(255,255,255,.92);color:#000;font-size:15px;font-weight:600;letter-spacing:-.2px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
-#stage .dock button:disabled{opacity:.35;cursor:default}
+#stage .pp-jobs{margin-top:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:4px}
+#stage .pp-job{display:flex;align-items:center;gap:9px;min-height:28px;font-size:13px;color:#3A3A3C}
+#stage .pp-job i{width:7px;height:7px;border-radius:4px;flex:none}
+#stage .pp-job b{font-weight:600;color:#1D1D1F;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-job em{flex:1;min-width:0;font-style:normal;color:#86868B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pp-job em.w{color:#C2410C}
+#stage .pp-job u{text-decoration:none;font-weight:600;color:#1D1D1F;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stage .pp-none{font-size:13px;color:#6E6E73;margin-top:8px}
+#stage .pp-mrz{position:relative;flex:none;padding:6px 18px 10px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1.4px;color:#AEAEB2;white-space:nowrap;overflow:hidden;pointer-events:none}
+#stage .pp-badges{display:flex;gap:8px;align-items:center;padding:10px 16px 0;flex:none}
+#stage .pp-bdg{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#stage .pp-bdg::-webkit-scrollbar{display:none}
+#stage .pp-badges span,#stage .pp-badges a{flex:none;white-space:nowrap}
+#stage .pp-badges a{height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:flex;align-items:center;font-size:12px;font-weight:600;color:#0A84FF;cursor:pointer;text-decoration:none}
+#stage .pp-badges span{height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#1D1D1F}
+#stage .pp-badges i{width:6px;height:6px;border-radius:3px}
+#stage .pp-nav{display:flex;gap:6px;flex:none}
+#stage .pp-nav button{width:30px;height:30px;border-radius:15px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:grid;place-items:center}
+#stage .pp-acts{display:flex;gap:10px;align-items:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom));flex:none}
+#stage .pp-sec{width:62px;height:62px;border-radius:31px;border:0;background:#fff;color:#3A3A3C;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:600;flex:none}
+#stage .pp-pri{flex:1;height:62px;border-radius:31px;border:0;background:#1D1D1F;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px;font-weight:600;letter-spacing:-.2px}
+#stage .pp-acts button:disabled{opacity:.35;cursor:default}
+#stage .pp .in{animation:fin .28s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width: 900px){ #stage .pp-top{padding-left:62px} }
+/* Past ekran (Telegram ichida ~740 px): ish joylari ro'yxatiga joy — sarlavha qatori yo'q, portret va ism kichikroq */
+@media (max-height: 790px){
+  #stage .pp-brand{display:none} #stage .pp-seal{width:28px;height:28px;top:12px;right:14px}
+  #stage .pp-id{margin-top:0} #stage .pp-photo,#stage .pp-nophoto{width:78px;height:100px;border-radius:15px}
+  #stage .pp-nm b{font-size:21px;-webkit-line-clamp:2} #stage .pp-age b{font-size:34px}
+  #stage .pp-grid{gap:9px 14px;margin-top:10px;padding-top:10px} #stage .pp-f b{font-size:16px}
+  #stage .pp-tl{margin-top:10px;padding-top:10px} #stage .pp-mrz{display:none}
+}
 .isl{position:absolute;top:10px;left:14px;right:14px;height:60px;padding:0 8px 0 14px;border-radius:30px;background:#000;border:.5px solid rgba(255,255,255,.14);z-index:8;display:flex;align-items:center;gap:12px;box-shadow:0 14px 34px rgba(0,0,0,.5);transform-origin:50% 0;animation:isl .4s cubic-bezier(.3,1.3,.5,1)}
 @keyframes isl{from{opacity:0;transform:scale(.55,.5)}to{opacity:1;transform:none}}
 .isl .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -185,14 +210,8 @@ let VIEW = 'pick', VACS = [], DECK = null, CARDS = [], I = 0, LISTF = 'all', SHE
 let WHYK = lsGet('mqWhy') || 'unfit';
 const PENDING = new Map();     // appId -> { kind, timer, at, address, label, why }
 
-// ── Sahna o'lchami: butun ekran; raqam va rasm o'lchami ekranga qarab (--k, 390x844 = 1) ──
-function fit() {
-  const s = $('stage');
-  const k = Math.max(.78, Math.min(1.2, s.clientWidth / 390, s.clientHeight / 844 * 1.08));
-  s.style.setProperty('--k', k.toFixed(3));
-  frontCheck();
-}
-addEventListener('resize', fit);
+// Sahna butun ekran — masshtab yo'q (ustunli joylashuv o'zi moslashadi)
+function fit() {}
 
 // ── Ma'lumot ──
 async function loadVacs() {
@@ -362,121 +381,90 @@ function drawSheet() {
 }
 
 // ── Chizish ──
-const JOBC = ['#0A84FF', '#64D2FF', '#BF5AF2', '#FF9F0A', '#30D158', '#FF6482'];
-// Tajriba: kiritilgan HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami va ish joylari soni
-function expPanel(c) {
-  const jobs = c.jobs || [];
-  if (!jobs.length) return `<div class="ex gl txt"><div class="eh"><b class="mq-tight">Tajriba yo‘q</b><span>${c.workNone ? 'birinchi ishi' : 'ish tarixi yozilmagan'}</span></div>
-    <div class="none">${c.workNone ? 'Anketada «tajribam yo‘q» deb belgilagan' : 'Ish joyi kiritmagan — telefonda so‘rang'}</div></div>`;
-  const tot = jobs.reduce((a, j) => a + (j.mo || 0), 0);
-  // "1–3 yil" kabi oraliq — pastki chegarasi hisoblangan, shuning uchun "+"
-  const plus = jobs.some(j => /[–-]/.test(j.dur || '')) ? '+' : '';
-  const head = tot ? fmtMo(tot) + plus : jobs.length + ' ta ish joyi';
-  const sub = tot ? 'jami tajriba · ' + jobs.length + ' ta ish joyi' : 'muddat yozilmagan';
-  const segs = jobs.map((j, k) => `<i style="width:${tot ? Math.max(3, (j.mo || 0) / tot * 100).toFixed(1) : (100 / jobs.length).toFixed(1)}%;background:${JOBC[k % JOBC.length]}"></i>`).join('');
-  return `<div class="ex gl txt"><div class="eh"><b class="mq-tight">${esc(head)}</b><span>${esc(sub)}</span></div>
-    <div class="bar">${segs}</div>
-    <div class="jobs">${jobs.map((j, k) => `<div class="job"><span class="d" style="background:${JOBC[k % JOBC.length]}"></span><span class="r">${esc(j.role)}</span>
-      <span class="p${j.vague ? ' v' : ''}">${esc(j.vague ? (j.place ? j.place + ' — aniq emas' : 'joy yozilmagan') : j.place)}</span><span class="m">${esc(j.mo ? fmtMo(j.mo) : (j.dur || '—'))}</span></div>`).join('')}</div></div>`;
-}
+const JOBC = ['#1D1D1F', '#0A84FF', '#8E8E93', '#BF5AF2', '#FF9F0A', '#30D158'];
 const photoUrl = c => `/api/recruitment/${encodeURIComponent(c.candId)}/photo`;
-const maskUrl = c => `/api/muqova/mask/${encodeURIComponent(c.candId)}`;
-// Niqob rasmi bir marta yuklanadi (keyingi kartalar oldindan — preload)
-const MASKS = {};
-function maskImg(c) {
-  if (!MASKS[c.candId]) MASKS[c.candId] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = maskUrl(c); });
-  return MASKS[c.candId];
-}
+// Keyingi 2 nomzod rasmi oldindan — almashganda kutilmaydi
 function preload() {
-  for (const k of [I + 1, I + 2]) {
-    const c = CARDS[k]; if (!c || c.photo === 'none' || c._pre) continue;
-    c._pre = true; new Image().src = photoUrl(c); if (c.mask) maskImg(c);
-  }
+  for (const k of [I + 1, I + 2]) { const c = CARDS[k]; if (!c || c.photo === 'none' || c._pre) continue; c._pre = true; new Image().src = photoUrl(c); }
 }
-// Rasm qatlamlari: fon + (niqob bo'lsa) odamning niqobli nusxasi. Rasm yo'q — bosh harflar
-function photoOf(c) {
-  if (c.photo === 'none') {
-    const ini = c.name.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase();
-    return `<div class="mono gl mq-tight in2">${esc(ini)}</div>`;
-  }
-  return `<div class="bgp in2" style="background-image:url('${photoUrl(c)}')"></div>${c.mask ? '<div class="per" id="per"></div>' : ''}`;
+// Hikoya chiziqlari: 24 tagacha — bo'lakli, ko'p bo'lsa — bitta to'lib boruvchi chiziq
+function progBar() {
+  const n = CARDS.length;
+  if (n <= 24) return CARDS.map((c, k) => `<i class="${k === I ? 'cur' : (c.st && c.st !== 'fav') ? 'on' : ''}"></i>`).join('');
+  return `<div class="cont"><b style="width:${((I + 1) / n * 100).toFixed(1)}%"></b></div>`;
 }
-// Odam raqamning qancha qismini to'sadi (0..1): niqobni sahna o'lchamida (cover, 50% 22%) kichik kanvasga chizib, raqam qutisini o'qiymiz
-function coverOf(img, W, H, box) {
-  const S = 4, cw = Math.max(1, Math.round(W / S)), ch = Math.max(1, Math.round(H / S));
-  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const x = cv.getContext('2d');
-  const k = Math.max(cw / img.naturalWidth, ch / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-  x.drawImage(img, (cw - dw) * .5, (ch - dh) * .22, dw, dh);
-  const bx = Math.max(0, Math.round(box.x / S)), by = Math.max(0, Math.round(box.y / S));
-  const bw = Math.max(1, Math.min(cw - bx, Math.round(box.w / S))), bh = Math.max(1, Math.min(ch - by, Math.round(box.h / S)));
-  const d = x.getImageData(bx, by, bw, bh).data;
-  let on = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) on++;
-  return on / (d.length / 4);
-}
-// Raqam odam orqasidami yoki oldidami: odam uni yarmidan ko'prog'ini to'ssa — oldinda (o'qilsin)
-let FRONT_IMG = null;
-function frontCheck() {
-  const st = $('stage'), age = st.querySelector('.age'), per = $('per');
-  if (!age || !per || !FRONT_IMG) return;
-  const r = age.getBoundingClientRect(), s0 = st.getBoundingClientRect();
-  let front = false;
-  try { front = coverOf(FRONT_IMG, s0.width, s0.height, { x: r.left - s0.left, y: r.top - s0.top, w: r.width, h: r.height }) > .5; } catch (_) {}
-  st.querySelectorAll('.age,.agel').forEach(e => e.classList.toggle('front', front));
-}
-function wirePerson(c) {
-  FRONT_IMG = null;
-  if (!$('per')) return;
-  const flip = FLIP;
-  maskImg(c).then(im => {
-    const per = $('per');                                     // qayta chizilgan bo'lishi mumkin — yangi element
-    if (flip !== FLIP || !per) return;
-    if (!im) { per.remove(); return; }                       // niqob yo'q — raqam rasm ustida qoladi
-    per.style.backgroundImage = `url('${photoUrl(c)}')`;
-    per.style.webkitMaskImage = per.style.maskImage = `url('${maskUrl(c)}')`;
-    FRONT_IMG = im; frontCheck();
-    per.classList.add('on');
-  });
-}
-function statusOf(c) {
+function statusBadge(c) {
   if (!c.st) return '';
   const p = PENDING.get(c.appId);
   const m = { rej: ['#8E8E93', p ? 'Rad etilmoqda…' : 'Rad etildi'], fav: ['#FF375F', 'Tanlangan'], iv: ['#0A84FF', p ? 'Taklif yuborilmoqda…' : 'Suhbatga chaqirildi'] }[c.st];
-  return m ? `<div class="stat gl"><span class="dot" style="background:${m[0]}"></span>${m[1]}</div>` : '';
+  return m ? `<span><i style="background:${m[0]}"></i>${m[1]}</span>` : '';
+}
+// Tajriba: HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami, chiziqda har joy ulushi
+function timeline(c) {
+  const jobs = c.jobs || [];
+  const tot = jobs.reduce((a, j) => a + (j.mo || 0), 0);
+  const plus = jobs.some(j => /[–-]/.test(j.dur || '')) ? '+' : '';
+  const head = !jobs.length ? 'Tajribasiz' : tot ? fmtMo(tot) + plus : jobs.length + ' ta joy';
+  const k = !jobs.length ? 'Tajriba' : 'Tajriba · ' + jobs.length + ' ta ish joyi';
+  if (!jobs.length) return `<div class="pp-tl"><div class="pp-tlh"><span class="pp-k">${k}</span><b>${head}</b></div>
+    <div class="pp-bar"><i style="width:100%;background:repeating-linear-gradient(90deg,#D1D1D6 0 6px,transparent 6px 10px)"></i></div>
+    <div class="pp-none">${c.workNone ? 'Anketada «tajribam yo‘q» deb belgilagan — birinchi ishi' : 'Ish joyi kiritmagan — telefonda so‘rang'}</div></div>`;
+  const segs = jobs.map((j, i) => `<i style="width:${tot ? Math.max(3, (j.mo || 0) / tot * 100).toFixed(1) : (100 / jobs.length).toFixed(1)}%;background:${JOBC[i % JOBC.length]}"></i>`).join('');
+  return `<div class="pp-tl"><div class="pp-tlh"><span class="pp-k">${esc(k)}</span><b>${esc(head)}</b></div>
+    <div class="pp-bar">${segs}</div>
+    <div class="pp-jobs">${jobs.map((j, i) => `<div class="pp-job"><i style="background:${JOBC[i % JOBC.length]}"></i><b>${esc(j.role)}</b>
+      <em${j.vague ? ' class="w"' : ''}>${esc(j.vague ? (j.place ? j.place + ' — aniq emas' : 'joy yozilmagan') : j.place)}</em><u>${esc(j.mo ? fmtMo(j.mo) : (j.dur || '—'))}</u></div>`).join('')}</div></div>`;
 }
 function drawCover() {
   const c = cur(), st = $('stage');
-  st.style.background = '#0A0A0F';
+  st.style.background = '#ECEDF1';
   const fin = isFinal(c) || PENDING.has(c.appId), fav = c.st === 'fav';
   const favN = CARDS.filter(x => x.st === 'fav').length;
-  const eduV = String(c.edu || '').replace(/\s+(talaba|ta‘lim)$/i, '');
-  const salV = c.sal + (/\d/.test(c.sal) ? ' so‘m' : '');
-  const salN = c.salUnit.replace(/^so‘m( · )?/, '');
-  st.innerHTML = `
-    ${photoOf(c)}
-    ${c.age ? `<div class="age mq-tight in">${c.age}</div><div class="agel in">yosh</div>` : ''}
-    <div class="shd"></div>
-    <div class="top">
-      <button class="ibtn gl" id="bList" aria-label="Ro'yxat">${ic('menu', 18)}</button>
-      <div class="pill gl" id="pill" style="flex:1"><span>${esc(DECK.vacancy.title)}${DECK.vacancy.client ? ' · ' + esc(DECK.vacancy.client) : ''}</span><span style="margin-left:auto;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums">${I + 1} / ${CARDS.length}</span></div>
-      <button class="hbtn gl" id="bFavs" aria-label="Tanlanganlar">${ic('heart', 15, 1.9)}${favN}</button>
+  const ini = c.name.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase();
+  const code = c.code || '';
+  const vague = (c.jobs || []).some(j => j.vague);
+  const badges = [`<a data-resume="${esc(c.candId)}">Rezyume ›</a>`, statusBadge(c),
+    c.tg ? '<span><i style="background:#30D158"></i>Botda</span>' : '<span><i style="background:#FF9F0A"></i>Telegramda yo‘q</span>',
+    vague ? '<span><i style="background:#C2410C"></i>Joy nomi aniq emas</span>' : ''].filter(Boolean).join('');
+  const mrz = ('P<UZB' + code.replace(/[^A-Z0-9]/gi, '').toUpperCase() + '<<' + String(DECK.vacancy.roleLabel || '').toUpperCase().replace(/[^A-Z0-9]+/g, '<')
+    + '<<' + String(DECK.vacancy.client || '').toUpperCase().replace(/[^A-Z0-9]+/g, '<') + '<<<<<<' + String(c.at || '').slice(0, 10).replace(/-/g, '') + '<<<<<<<<').slice(0, 64);
+  st.innerHTML = `<div class="pp">
+    <div class="pp-prog">${progBar()}</div>
+    <div class="pp-top">
+      <button class="pp-ib" id="bList" aria-label="Ro'yxat">${ic('menu', 18)}</button>
+      <div class="pp-hd"><b>${esc(DECK.vacancy.title)}</b><small>${esc([DECK.vacancy.client, (I + 1) + ' dan ' + CARDS.length].filter(Boolean).join(' · '))}</small></div>
+      <button class="pp-ib w" id="bFavs" aria-label="Tanlanganlar">${ic('heart', 15, 1.9)}${favN}</button>
     </div>
-    ${statusOf(c)}
-    <div class="cs">
-      <div class="who txt in"><div class="t"><b class="mq-tight${c.name.trim().length > 20 ? ' long' : ''}">${esc(c.name.trim())}</b>
-        <small>${esc([c.district, 'ariza ' + agoOf(c.at)].filter(Boolean).join(' · '))} · <a data-resume="${esc(c.candId)}">Rezyume</a></small></div>
-        <div class="nav2"><button class="gl" id="bPrev" aria-label="Oldingi nomzod">${ic('up', 15, 2.2)}</button><button class="gl" id="bNext" aria-label="Keyingi nomzod">${ic('down', 15, 2.2)}</button></div></div>
-      <div class="stats in">
-        <div class="st gl txt"><span>TA‘LIM</span><b>${esc(eduV || '—')}</b><em${c.eduWarn ? ' class="w"' : ''}>${esc(c.eduNote || '')}</em></div>
-        <div class="st gl txt"><span>KUTAYOTGAN MAOSH</span><b>${esc(salV)}</b><em>${esc(salN)}</em></div></div>
-      ${expPanel(c)}
-      <div class="dock gl">
-        <button class="dsec" id="bRej" ${fin ? 'disabled' : ''}>${ic('x', 22, 1.7)}Rad etish</button>
-        <button class="dsec" id="bFav" ${fin ? 'disabled' : ''} style="color:${fav ? '#FF375F' : '#fff'}">${ic('heart', 22, 1.7, fav ? '#FF375F' : 'none')}${fav ? 'Tanlangan' : 'Tanlash'}</button>
-        <button class="pri" id="bIv" ${fin ? 'disabled' : ''}>${ic('cal', 19)}Suhbatga chaqirish</button>
+    <div class="pp-stack">
+      <div class="pp-edge" style="top:0;left:24px;right:24px;background:#D5D6DC"></div>
+      <div class="pp-edge" style="top:8px;left:12px;right:12px;background:#E3E4E9"></div>
+      <div class="pp-card in"><div class="pp-holo"></div><div class="pp-seal"></div>
+        <div class="pp-in">
+          <div class="pp-brand"><span>TALENTHUB · NOMZOD</span><i>${esc(code)}</i></div>
+          <div class="pp-id">
+            ${c.photo === 'none' ? `<div class="pp-nophoto">${esc(ini)}</div>` : `<img class="pp-photo" src="${photoUrl(c)}" alt="${esc(c.name)}" data-zoom>`}
+            <div class="pp-nm"><div><span class="pp-k">Ism</span><b>${esc(c.name.trim())}</b></div>
+              ${c.age ? `<div><span class="pp-k">Yosh</span><div class="pp-age"><b>${c.age}</b><span>yosh</span></div></div>` : ''}</div>
+          </div>
+          <div class="pp-grid">
+            <div class="pp-f"><span class="pp-k">Ta‘lim</span><b>${esc(c.edu || '—')}</b><em${c.eduWarn ? ' class="w"' : ''}>${esc(c.eduNote || '')}</em></div>
+            <div class="pp-f"><span class="pp-k">Kutayotgan maosh</span><b>${esc(c.sal + (/\d/.test(c.sal) ? ' so‘m' : ''))}</b><em>${esc(c.salUnit.replace(/^so‘m( · )?/, ''))}</em></div>
+            <div class="pp-f"><span class="pp-k">Tuman</span><b>${esc(c.district || '—')}</b><em>ariza ${esc(agoOf(c.at))}</em></div>
+            <div class="pp-f"><span class="pp-k">Ishga chiqish</span><b>${esc(c.start || '—')}</b><em>${c.start ? 'anketadan' : 'so‘ralmagan'}</em></div>
+          </div>
+          ${timeline(c)}
+        </div>
+        <div class="pp-mrz">${esc(mrz)}</div>
       </div>
-    </div>`;
-  wirePerson(c);
+    </div>
+    <div class="pp-badges"><div class="pp-bdg">${badges}</div>
+      <div class="pp-nav"><button id="bPrev" aria-label="Oldingi nomzod" title="Oldingi (↑)">${ic('up', 14, 2.2)}</button><button id="bNext" aria-label="Keyingi nomzod" title="Keyingi (↓, surish)">${ic('down', 14, 2.2)}</button></div></div>
+    <div class="pp-acts">
+      <button class="pp-sec" id="bRej" ${fin ? 'disabled' : ''}>${ic('x', 20, 1.8)}Rad</button>
+      <button class="pp-sec" id="bFav" ${fin ? 'disabled' : ''} style="color:${fav ? '#FF375F' : '#3A3A3C'}">${ic('heart', 20, 1.8, fav ? '#FF375F' : 'none')}${fav ? 'Tanlangan' : 'Tanlash'}</button>
+      <button class="pp-pri" id="bIv" ${fin ? 'disabled' : ''}>${ic('cal', 20)}Suhbatga chaqirish</button>
+    </div>
+  </div>`;
   preload();
   $('bList').onclick = () => { LISTF = 'all'; VIEW = 'list'; draw(); };
   $('bFavs').onclick = () => { LISTF = 'fav'; VIEW = 'list'; draw(); };
@@ -542,7 +530,7 @@ function draw() {
 let y0 = null, wheelAt = 0;
 $('stage').addEventListener('touchstart', e => { y0 = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
 $('stage').addEventListener('touchend', e => {
-  if (y0 == null || SHEET || VIEW !== 'cover') return;
+  if (y0 == null || SHEET || VIEW !== 'cover' || (e.target.closest && e.target.closest('.pp-jobs'))) { y0 = null; return; }
   const dy = e.changedTouches[0].clientY - y0; y0 = null;
   if (dy < -60) go(1); else if (dy > 60) go(-1);
 });

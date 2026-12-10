@@ -30,22 +30,32 @@ function decodePhoto(s, re = /^data:(image\/[a-z+]+);base64,(.+)$/i) {
 // avval blob'ga yoziladi, keyin Candidate'da bo'shatiladi (to'g'ridan-to'g'ri kolleksiya — ilgak qayta ko'chirmasin).
 // Bir paytda bitta hujjat ikki joyda — Atlas hajmi o'smaydi. Holat xotirada (JOB); server qayta ishga tushsa — qaytadan
 // boshlanadi, ko'chganlari o'tkazib yuboriladi.
-const JOB = { running: false, total: 0, checked: 0, moved: 0, failed: 0, startedAt: null, endedAt: null, error: '' };
+const JOB = { running: false, total: 0, checked: 0, moved: 0, failed: 0, startedAt: null, endedAt: null, error: '', ms: null, first: 0 };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function moveOne(_id) {
+  const t0 = Date.now();
   const c = await Candidate.findOne({ _id }, 'restaurantId id photo fileData').lean();
   if (!c || (!c.photo && !c.fileData)) return false;
+  const t1 = Date.now();
   const set = { at: new Date() };
   if (c.photo) set.photo = c.photo;
   if (c.fileData) set.fileData = c.fileData;
   await CandidateBlob.updateOne({ restaurantId: c.restaurantId, candidateId: c.id }, { $set: set }, { upsert: true });
+  const t2 = Date.now();
   await Candidate.collection.updateOne({ _id: c._id }, { $set: { photo: '', fileData: '' } });
+  JOB.ms = { read: t1 - t0, blob: t2 - t1, unset: Date.now() - t2, kb: Math.round(((c.photo || '').length + (c.fileData || '').length) / 1024) };
   return true;
 }
 async function runJob(gapMs) {
   try {
-    const ids = (await Candidate.find({}, '_id').hint({ _id: 1 }).lean()).map(x => x._id);
-    JOB.total = ids.length;
+    // Avval javob kutayotgan arizachilar va tanlovdagilar — Mini App ro'yxati aynan ularni o'qiydi (tezlik ertaroq seziladi)
+    const Application = require('../models/Application');
+    const hot = new Set(await Application.distinct('candidateId', { state: { $nin: ['rejected'] } }));
+    const all = (await Candidate.find({}, '_id').hint({ _id: 1 }).lean()).map(x => x._id);
+    const hotIds = hot.size ? (await Candidate.find({ id: { $in: [...hot] } }, '_id').lean()).map(x => String(x._id)) : [];
+    const hs = new Set(hotIds);
+    const ids = hotIds.map(id => all.find(x => String(x) === id)).filter(Boolean).concat(all.filter(x => !hs.has(String(x))));
+    JOB.total = ids.length; JOB.first = hotIds.length;
     for (const _id of ids) {
       try { if (await moveOne(_id)) JOB.moved++; } catch (e) { JOB.failed++; JOB.error = e.message.slice(0, 200); }
       JOB.checked++;

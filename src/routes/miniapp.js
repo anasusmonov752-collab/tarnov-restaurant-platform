@@ -1314,9 +1314,31 @@ router.get('/vacancies/:id/applications', clientGuard, asyncHandler(async (req, 
 // Bosqichlar vaqti (2026-12-10: /applications median 20 s — qayerda turib qolishini o'lchash). tm — [[bosqich, ms]]
 const stepTimer = tm => { let t = Date.now(); return label => { if (tm) { const n = Date.now(); tm.push([label, n - t]); t = n; } }; };
 
+// Ro'yxat keshi (2026-12-10). O'lchov: bepul Atlas kanali ~90 KB/s (haftalik trafik chegarasi) — Tarnov ro'yxati har safar
+// ~2 MB Atlas'dan tortib 20 s olardi. Endi kichik "imzo" (arizalar holati bo'yicha son, oxirgi ariza/qaror, takliflar)
+// so'raladi: o'zgarmagan bo'lsa va 5 daqiqa o'tmagan — tayyor ro'yxat xotiradan. Mijozning har qarori imzoni o'zgartiradi.
+const APPS_CACHE = new Map();
+async function appsSig(client) {
+  const q = Object.assign({ agencyId: client.agencyId, clientId: client.id }, visibleApps(client));
+  const [a, o] = await Promise.all([
+    Application.aggregate([{ $match: q }, { $group: { _id: '$state', n: { $sum: 1 }, c: { $max: '$createdAt' }, d: { $max: '$decidedAt' },
+      r: { $max: '$recommendedAt' }, sl: { $addToSet: '$shortlistId' } } }]),
+    Offer.aggregate([{ $match: { agencyId: client.agencyId, clientId: client.id } }, { $group: { _id: '$state', n: { $sum: 1 } } }])
+  ]);
+  const norm = rows => rows.map(x => [x._id, x.n, x.c, x.d, x.r, (x.sl || []).length]).sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+  return JSON.stringify([norm(a), norm(o)]);
+}
 router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
   const tm = [], t0 = Date.now();
+  const key = req.client.agencyId + ':' + req.client.id + ':' + req.lang;
+  const sig = await appsSig(req.client).catch(() => null);
+  const hit = APPS_CACHE.get(key);
+  if (sig && hit && hit.sig === sig && Date.now() - hit.at < 5 * 60e3) {
+    perfSteps('/api/ma/applications', Date.now() - t0, [['cache', Date.now() - t0]]);
+    return res.json(hit.data);
+  }
   const out = await applicationsFor(req.client, req.lang, tm);
+  if (sig) { if (APPS_CACHE.size > 300) APPS_CACHE.clear(); APPS_CACHE.set(key, { sig, at: Date.now(), data: out }); }
   perfSteps('/api/ma/applications', Date.now() - t0, tm);
   res.json(out);
 }));

@@ -269,6 +269,7 @@ CandidateSchema.pre('save', async function () {
   for (const f of BLOB) if (this.isModified(f) && this[f]) set[f] = this[f];
   if (!Object.keys(set).length) return;
   await Blob().updateOne({ restaurantId: this.restaurantId, candidateId: this.id }, { $set: Object.assign(set, { at: new Date() }) }, { upsert: true });
+  require('../services/blobs').forget(this.restaurantId, this.id);
   for (const f of Object.keys(set)) if (f !== 'at') this[f] = '';
 });
 for (const op of ['updateOne', 'findOneAndUpdate', 'updateMany']) {
@@ -285,6 +286,7 @@ for (const op of ['updateOne', 'findOneAndUpdate', 'updateMany']) {
     if (!docs.length) return;                         // yangi (upsert) hujjat — o'zgarishsiz qoladi, o'qish baribir topadi
     await Blob().bulkWrite(docs.map(d => ({ updateOne: { filter: { restaurantId: d.restaurantId, candidateId: d.id },
       update: { $set: Object.assign({}, mv, { at: new Date() }) }, upsert: true } })));
+    for (const d of docs) require('../services/blobs').forget(d.restaurantId, d.id);
     for (const f of Object.keys(mv)) { if ($set[f] !== undefined) $set[f] = ''; if (u[f] !== undefined) u[f] = ''; }
     this.setUpdate(u);
   });

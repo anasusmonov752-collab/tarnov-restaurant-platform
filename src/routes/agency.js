@@ -153,7 +153,7 @@ router.get('/perf/apps', guard, asyncHandler(async (req, res) => {
 // Hajm o'smaydi: har nomzod avval blob'ga yoziladi, keyin Candidate'da bo'shatiladi (bir paytda bittasi ikki joyda).
 router.post('/storage/move-blobs', guard, asyncHandler(async (req, res) => {
   const b = req.body || {};
-  res.json(await require('../services/blobs').move({ apply: b.apply === true }));
+  res.json(await require('../services/blobs').move({ apply: b.apply === true, stop: b.stop === true }));
 }));
 
 router.get('/storage', guard, asyncHandler(async (req, res) => {

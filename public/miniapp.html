@@ -2252,7 +2252,7 @@ function cardHtml(c){
   // Kimlik qoidasi (whoOf): oldin kontaktini ochgan nomzod — ism bilan
   const w = whoOf(c);
   return `<div class="c ${SEL.has(c.id)?'on':''} ${SEEN.has(c.id)?'seen':''}" data-id="${c.id}">
-    <div class="ph">${c.hasPhoto ? `<img src="${photoUrl(c)}" alt="">` : w.avatar}</div>
+    <div class="ph">${c.hasPhoto ? `<img loading="lazy" decoding="async" src="${photoUrl(c)}" alt="">` : w.avatar}</div>
     <div class="b">
       <div class="code">${esc(w.open ? w.sub : c.publicCode)}</div>
       <div class="pos">${esc(w.title)}</div>
@@ -2319,7 +2319,7 @@ function openDetail(i){
 
   const who = whoOf(c);
   d.innerHTML = `
-    ${c.hasPhoto ? `<img class="d-ph" src="${photoUrl(c)}" alt="">`
+    ${c.hasPhoto ? `<img class="d-ph" loading="lazy" decoding="async" src="${photoUrl(c)}" alt="">`
                  : `<div class="d-ph-none">${esc(who.ini)}</div>`}
     <div class="d-head">
       <div class="d-code">${esc(who.open ? who.sub : c.publicCode)}</div>
@@ -2922,7 +2922,7 @@ function candHtml(it){
   const meta = [factLine({ experienceYears: it.experienceYears, experienceMonths: it.experienceMonths, age: it.age, location: it.location })];
   const sub = [w.sub, ...meta].filter(Boolean).join(' · ');
   const photo = it.hasPhoto
-    ? `<img src="/api/ma/photo-sl/${encodeURIComponent(it.shortlistId)}/${encodeURIComponent(it.candidateId)}?t=${encodeURIComponent(PT)}" alt="">`
+    ? `<img loading="lazy" decoding="async" src="/api/ma/photo-sl/${encodeURIComponent(it.shortlistId)}/${encodeURIComponent(it.candidateId)}?t=${encodeURIComponent(PT)}" alt="">`
     : w.avatar;
   // stateLabel serverdan mijoz tilida keladi
   const chipTxt = it.state === 'no' ? it.stateLabel : (chipOf(it.state) || it.stateLabel);
@@ -3813,7 +3813,7 @@ function appCardHtml(it){
   const chip = w.open ? ['open', t('ap.open')]
              : it.state === 'shortlisted' ? ['waiting', t('ap.picked')] : it.state === 'rejected' ? ['no', t(it.withdrawn ? 'ap.withdrawn' : it.vacClosed ? 'al.vacClosed' : 'ap.rejected')]
              : it.isNew ? ['waiting', t('ap.new')] : ['no', t('ap.seen')];
-  const photo = c.hasPhoto ? `<img src="${candPhoto(c.id)}" alt="">` : w.avatar;
+  const photo = c.hasPhoto ? `<img loading="lazy" decoding="async" src="${candPhoto(c.id)}" alt="">` : w.avatar;
   const head = `<div class="cd-top">
       <div class="cd-ph">${photo}</div>
       <div class="cd-mid"><div class="cd-nm">${esc(w.title)}</div>
@@ -4057,7 +4057,7 @@ function wkCard(r){
   const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
   const canInvite = r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow);
   return `<div class="wk" data-cx="${esc(r.key)}" role="button">
-    <div class="wk-h"><span class="wk-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <div class="wk-h"><span class="wk-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="wk-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span>${r.k === 'sl' ? stPill(r) : `<span class="wk-ago">${esc(shortAgo(r.at))}</span>`}</div>
     <div class="wk-s ${tone}">${ic}<span>${esc(line)}</span></div>
     ${canInvite ? `<div class="wk-a"><button class="wk-go" data-wiv="${esc(r.key)}">${NX_IC.cal}${esc(t(it.noShow ? 'nx.ivAgain' : 'nx.iv'))}</button>
@@ -4128,7 +4128,7 @@ function rwCard(r){
   const facts = [when ? `<div class="ivk-r"><span>${esc(t(iv && iv.at ? 'rw.when' : 'rw.sent'))}</span><b>${esc(when)}</b></div>` : '',
     it.noShow ? `<div class="ivk-r"><span>${esc(t('rw.credit'))}</span><b>${esc(t('rw.refunded'))}</b></div>` : ''].join('');
   return `<div class="wk ivk rwk" data-cx="${key}" role="button">
-    <div class="wk-h"><span class="wk-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <div class="wk-h"><span class="wk-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="wk-t"><b>${esc(w.title)}</b><span>${esc(sub)}</span></span>${stPill(r)}</div>
     <div class="wk-s w">${WK_IC.hr}<span>${esc(t('rw.' + why))}</span></div>
     ${facts ? `<div class="ivk-b">${facts}</div>` : ''}
@@ -4190,7 +4190,7 @@ function ivCard(r){
   else if (it.stage === 'interview' && past) act = `<div class="wk-a"><button class="wk-go ok" data-khire="${key}">${NX_IC.ok}${esc(t('nx.hire'))}</button>${icons}</div>`;
   else act = `<div class="wk-a">${iv && IV_LIVE.includes(iv.status) ? `<button class="wk-go sec" data-kiv="${key}">${NX_IC.cal}${esc(t('ivc.change'))}</button>` : ''}${icons}</div>`;
   return `<div class="wk ivk" data-cx="${key}" role="button">
-    <div class="wk-h"><span class="wk-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <div class="wk-h"><span class="wk-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="wk-t"><b>${esc(w.title)}</b><span>${esc(sub)}</span></span>${stPill(r)}</div>
     <div class="ivk-b">
       <div class="ivk-when"><span class="ivk-ic">${NX_IC.cal}</span><span class="ivk-w"><small>${esc(t('ivc.when'))}</small>
@@ -4211,7 +4211,7 @@ function rowHtml3(r, opt = {}){
   const sc = r.k === 'ap' && r.seg === 'new' && r.it.score != null
     ? `<span class="pc ${r.it.score >= 75 ? '' : 'lo'}">${r.it.score}%</span>` : '';
   return `<button class="cr" data-cx="${esc(r.key)}">
-    <span class="cr-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
     <span class="cr-m"><span class="cr-1">${r.k === 'ap' && r.it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></span>
       <span class="cr-2 ${cls}">${esc(line)}</span></span>
     <span class="cr-r"><span class="cr-t">${esc(shortAgo(r.at))}</span>${sc}</span>
@@ -4254,7 +4254,7 @@ function rcHtml(r){
   const trust = [c.phoneVerified ? t('card.verified') : '', (c.languages || []).length ? c.languages.join(', ') : ''].filter(Boolean);
   return `<button class="rc rc2" data-cx="${esc(r.key)}">
     <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
-      <span class="rc2-ph">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="rc2-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="rc2-hd"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
       <span class="rc2-gl">${it && it.score != null ? `<span class="g ${it.score >= 75 ? 'ok' : ''}">${esc(t('ms.score', { n: it.score }))}</span>` : ''}
         ${it && it.video ? `<span class="g">▶ ${esc(t('rc2.video'))}</span>` : ''}${voice ? `<span class="g">${esc(t('rc2.voice'))}</span>` : ''}</span>
@@ -4274,7 +4274,7 @@ function callRow3(r){
   const it = r.it, w = whoOf(it), ph = photoOf(r);
   const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
   return `<div class="cr" data-cx="${esc(r.key)}" role="button">
-    <span class="cr-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
     <span class="cr-m"><span class="cr-1"><span>${esc(w.title)}</span></span>
       <span class="cr-2">${esc([w.open ? w.sub : r.vac, t('cd.opened', { t: shortAgo(r.at) })].filter(Boolean).join(', '))}</span></span>
     ${tel ? `<a class="cr-call" href="tel:${esc(tel)}" data-stop aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}
@@ -4421,7 +4421,7 @@ function drawCandStories(list){
     const overlay = `<div class="cs-ov"><div class="cs-t">${esc(title)}</div><div class="cs-f">${esc(facts.join(' · '))}</div>
       ${it.score != null ? `<div class="cs-s">${esc(t('cs.match', { n: it.score }))}</div>` : ''}${r.vac ? `<div class="cs-v">${esc(r.vac)}</div>` : ''}</div>`;
     return { id: r.key, title, sub: r.vac || '', ringLabel: title,
-      avatar: ph ? `<img src="${esc(ph)}" alt="">` : (w.avatar || ''),
+      avatar: ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : (w.avatar || ''),
       slides: [{ video: it.video.url, poster: ph || '', overlay }],
       actions: [
         { label: t('cs.next'), onClick: ({ next }) => next() },
@@ -4468,7 +4468,7 @@ function vfSheet(){
 // "yana odamlar bor" ni so'zsiz ko'rsatadi; son bazadan (ofRows), to'qima emas.
 function ofCtaHtml(ofRows, alone){
   const faces = ofRows.slice(0, 3).map(r => { const ph = photoOf(r), w = whoOf(candOf(r));
-    return `<span class="of-f">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>`; }).join('');
+    return `<span class="of-f">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>`; }).join('');
   return `<button class="of-cta${alone ? ' alone' : ''}" id="ofOpen">
       <span class="of-m"><b>${esc(t('of.cta'))}</b><span>${esc(t('of.ctaSub', { n: ofRows.length }))}</span></span>
       <span class="of-fs">${faces}</span>
@@ -4542,7 +4542,7 @@ function nextIvHtml(r){
   return `<div class="nxh${soon ? ' soon' : ''}" data-cx="${esc(r.key)}" role="button">
       <div class="nxh-k"><i></i><span>${esc(t('td.next'))}</span><span class="nxh-st ${st[0]}">${esc(t(st[1]))}</span></div>
       <div class="nxh-tm"><b>${esc(hhmm(d))}</b><span>${esc(dayWord(d))} · <span data-cd="${esc(d.toISOString())}">${esc(cdTxt(d))}</span></span></div>
-      <div class="nxh-p"><span class="nxh-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <div class="nxh-p"><span class="nxh-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
         <span class="nxh-n"><b>${esc(w.title)}</b><small>${esc(r.vac || w.sub || '')}</small></span></div>
       ${addr ? `<div class="nxh-a">${PIN_SVG}<span>${esc(addr)}</span></div>` : ''}
       <div class="nxh-b">${tel ? `<a class="nxh-btn" href="tel:${esc(tel)}" data-stop>${IC.phone}${esc(t('act.call'))}</a>` : ''}
@@ -4767,7 +4767,7 @@ async function showCand(key){
   // Profil kartasi (2026-12-06): rasm moslik halqasi ichida (bosilsa — to'liq ko'rinish), yonida lavozim va kontekst
   const sc0 = r.k === 'ap' && it && it.score != null ? Math.max(0, Math.min(100, it.score)) : null;
   const tone0 = sc0 == null ? 'na' : sc0 >= 75 ? 'hi' : sc0 >= 50 ? 'md' : 'lo';
-  let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${sc0 != null ? `<em>${sc0}%</em>` : ''}</span>
+  let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${sc0 != null ? `<em>${sc0}%</em>` : ''}</span>
       <div class="cx-pt"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
     <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 8 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
@@ -5175,7 +5175,7 @@ function hrCandHtml(c, key){
   const ph = c.hasPhoto ? `/api/ma/photo/${encodeURIComponent(key)}/${encodeURIComponent(c.id)}?t=${encodeURIComponent(PT)}` : '';
   const title = w.open ? w.title : [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : ''].filter(Boolean).join(', ');
   const line = [w.open ? w.sub : (c.roleText || ''), placeShort(c.location)].filter(Boolean).join(', ');
-  return `<button class="cr" data-hk="${esc(key)}"><span class="cr-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+  return `<button class="cr" data-hk="${esc(key)}"><span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
     <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span></span>
     ${c.picked ? `<span class="st3 ok">${esc(t('sx.picked'))}</span>` : ''}</button>`;
 }
@@ -5409,7 +5409,7 @@ function sxRowHtml(c){
   const right = c.picked ? `<span class="st3 ok">${esc(t('sx.picked'))}</span>`
     : `<span class="sx-ck ${SX_SEL.has(c.id) ? 'on' : ''}" data-ck="${esc(c.id)}">${SX_IC.check}</span>`;
   return `<div class="cr" data-sxc="${esc(c.id)}">
-    <span class="cr-av">${ph ? `<img src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+    <span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
     <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span></span>
     ${right}</div>`;
 }
@@ -6201,7 +6201,7 @@ function drawChats(){
 const candPhoto = id => '/api/ma/candidates/' + encodeURIComponent(id) + '/photo?t=' + encodeURIComponent(PT);
 function avatarHtml(c){
   return c.open && c.hasPhoto
-    ? '<img src="' + candPhoto(c.candidateId) + '" alt="">'
+    ? '<img loading="lazy" decoding="async" src="' + candPhoto(c.candidateId) + '" alt="">'
     : esc(initialsOf(c.title));
 }
 
@@ -6366,7 +6366,7 @@ async function showResumeSheet(id){
 
   $('shB').innerHTML =
     '<div class="rs-hd"><div class="rs-ph">'
-    + (r.hasPhoto ? '<img src="' + candPhoto(r.id) + '" alt="">' : (open ? esc(nameIni(nm)) : roleIcon(r.role)))
+    + (r.hasPhoto ? '<img loading="lazy" decoding="async" src="' + candPhoto(r.id) + '" alt="">' : (open ? esc(nameIni(nm)) : roleIcon(r.role)))
     + '</div><div style="min-width:0"><div class="rs-nm">' + esc(nm) + '</div>'
     + '<div class="rs-po">' + esc(open ? role : (r.publicCode || '')) + '</div>'
     + '<div class="rs-mt">' + esc(meta) + '</div></div></div>'

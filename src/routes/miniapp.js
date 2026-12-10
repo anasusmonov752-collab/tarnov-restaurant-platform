@@ -471,7 +471,7 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
 
-  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  const client = await photoClient(uid);
   if (!client) return res.status(403).end();
 
   const ses = await SearchSession.findOne({ key: req.params.key, clientId: client.id });
@@ -483,7 +483,7 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
   res.set('Content-Type', m[1]);
-  res.set('Cache-Control', 'private, max-age=3600');
+  res.set('Cache-Control', 'private, max-age=21600');
   res.send(Buffer.from(m[2], 'base64'));
 }));
 
@@ -907,7 +907,7 @@ router.get('/photo-sl/:shortlistId/:id', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
 
-  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  const client = await photoClient(uid);
   if (!client) return res.status(403).end();
 
   const sl = await Shortlist.findOne({
@@ -922,7 +922,7 @@ router.get('/photo-sl/:shortlistId/:id', asyncHandler(async (req, res) => {
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
   res.set('Content-Type', m[1]);
-  res.set('Cache-Control', 'private, max-age=3600');
+  res.set('Cache-Control', 'private, max-age=21600');
   res.send(Buffer.from(m[2], 'base64'));
 }));
 
@@ -1775,7 +1775,28 @@ router.get('/chats', clientGuard, asyncHandler(async (req, res) => {
 
 // Mijoz bu nomzodni ko'rishga haqlimi: tanlovida bor yoki uning
 // vakansiyasiga ariza bergan. Boshqa nomzodni id bilan ochib bo'lmasin.
+// ── Rasm so'rovlari keshi (2026-12-10, o'lchov: 9 daqiqada 268 rasm, har biri ~9 s navbatda) ──
+// Har rasm so'rovi ilgari 6 ta baza so'rovi edi (mijoz + 4 ta "tanishmi" + rasm), Render->Atlas ~70 ms. Endi mijoz
+// 60 s, "tanish" (faqat HA javobi) 10 daqiqa xotirada. Rad javobi keshlanmaydi — yangi ariza darhol ko'rinadi.
+const PH_CLIENT = new Map(), KNOWS = new Map();
+const cacheGet = (m, k) => { const v = m.get(k); if (v && v.exp > Date.now()) return v.val; if (v) m.delete(k); return undefined; };
+const cacheSet = (m, k, val, ms) => { if (m.size > 5000) m.clear(); m.set(k, { val, exp: Date.now() + ms }); };
+async function photoClient(uid) {
+  const hit = cacheGet(PH_CLIENT, uid);
+  if (hit !== undefined) return hit;
+  const c = await Client.findOne({ ...Client.chatQ(uid), status: 'active' }, 'id agencyId status').lean();
+  cacheSet(PH_CLIENT, uid, c || null, 60e3);
+  return c || null;
+}
+
 async function clientKnows(agencyId, clientId, candidateId) {
+  const key = agencyId + ':' + clientId + ':' + candidateId;
+  if (cacheGet(KNOWS, key)) return true;
+  const ok = await clientKnowsDb(agencyId, clientId, candidateId);
+  if (ok) cacheSet(KNOWS, key, true, 10 * 60e3);
+  return ok;
+}
+async function clientKnowsDb(agencyId, clientId, candidateId) {
   // + so'nggi 24 soatdagi qidiruv seansi (TTL): mijoz shu nomzodning anonim
   // kartasini qidiruvda ko'rgan — anonim rezyume, foto va ovoz ham shu darajada
   // + agentlik taklif qilgan qo'shimcha nomzod (services/offers)
@@ -1860,7 +1881,7 @@ router.post('/candidates/:id/voice', clientGuard, asyncHandler(async (req, res) 
 router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
-  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  const client = await photoClient(uid);
   if (!client) return res.status(403).end();
   if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
 
@@ -1869,7 +1890,7 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
   res.set('Content-Type', m[1]);
-  res.set('Cache-Control', 'private, max-age=3600');
+  res.set('Cache-Control', 'private, max-age=21600');
   res.send(Buffer.from(m[2], 'base64'));
 }));
 
@@ -1878,7 +1899,7 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
 router.get('/candidates/:id/mask', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
-  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  const client = await photoClient(uid);
   if (!client) return res.status(403).end();
   if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
   const Cutout = require('../models/Cutout');
@@ -1898,7 +1919,7 @@ router.get('/candidates/:id/mask', asyncHandler(async (req, res) => {
 async function voiceClient(req, res) {
   const uid = photoToken.verify(req.query.t);
   if (!uid) { res.status(401).end(); return null; }
-  const client = await Client.findOne({ ...Client.chatQ(uid), status: 'active' });
+  const client = await photoClient(uid);
   if (!client) { res.status(403).end(); return null; }
   return client;
 }

@@ -13,12 +13,13 @@ const TTL_SEC = 12 * 3600;
 const secret = () => 'photo:' + (process.env.JWT_SECRET || process.env.TELEGRAM_BOT_TOKEN || 'dev');
 const mac = p => crypto.createHmac('sha256', secret()).update(p).digest('base64url').slice(0, 32);
 
-// Muddat 6 soatlik chegaraga yaxlitlanadi: 6 soat ichida token (demak rasm
+// Muddat 6 soatlik chegaraga PASTGA yaxlitlanadi: 6 soat ichida token (demak rasm
 // havolasi) o'zgarmaydi va brauzer rasmni keshdan oladi (2026-12-10: soatbay
-// edi — har soatda hamma rasm qayta yuklanardi). Amal muddati 12–18 soat.
+// edi — har soatda hamma rasm qayta yuklanardi). Amal muddati 6–12 soat (har API
+// javobi yangisini beradi); yuqoriga yaxlitlash muddati o'tganini ham uzaytirardi.
 const STEP = 6 * 3600;
 function sign(userId, ttlSec = TTL_SEC) {
-  const exp = Math.ceil((Date.now() / 1000 + ttlSec) / STEP) * STEP;
+  const exp = Math.floor((Date.now() / 1000 + ttlSec) / STEP) * STEP;
   const p = `${String(userId)}.${exp}`;
   return `${p}.${mac(p)}`;
 }

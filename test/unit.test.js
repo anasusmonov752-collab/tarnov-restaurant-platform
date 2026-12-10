@@ -40,7 +40,7 @@ test('rasm tokeni: imzo, muddat, soxtalik', () => {
   assert.equal(photoToken.verify(t.replace(/^12345/, '12346')), '');
   assert.equal(photoToken.verify(photoToken.sign('1', -7200)), '');      // muddati o'tgan
   assert.equal(photoToken.verify('garbage'), '');
-  assert.equal(photoToken.sign('9'), photoToken.sign('9'));              // soat ichida barqaror (kesh)
+  assert.equal(photoToken.sign('9'), photoToken.sign('9'));              // 6 soat ichida barqaror (kesh)
 });
 
 test('qayta tahlil: qo\'lda kiritilgan saqlanadi', () => {

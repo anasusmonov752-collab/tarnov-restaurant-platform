@@ -3088,3 +3088,16 @@ kechki / sirtqi". HR uchun 3 muqobil yo'nalish (Yuzma-yuz, Moslik halqalari, Ish
 - Test: `muqova.test.js` (8: niqob navbati faqat javob kutayotganlar, v=2 qayta, PNG tekshiruvi, Mini App niqob
   ruxsati, rezyume to'plami — tanish emaslar chiqmaydi, anonim). Lokal: `.preview/qatlam2.html`, `muqova-gal.html`,
   `ma-mq-gal.html`.
+
+## Mini App sekinligining asosiy sababi — rasm toshqini (2026-12-10, commit d901e4d + 6945a98 — jonli)
+`/api/agency/perf` (9 daqiqa, Anas Mini App'ni ishlatgan): `/candidates/:id/photo` **268 marta, median 9,2 s**;
+`/applications` median 20,7 s, 916 KB; `/shortlists` p90 14 s; Render->Atlas ping 70 ms; event loop max 848 ms.
+Bitta sabab: ro'yxat chizilganda HAMMA nomzod rasmi birdaniga so'ralardi (yashirin bo'limlardagilari ham), har biri
+6 ta baza so'rovi (~70 ms) — bepul server navbatga tushib, boshqa hamma so'rov shu navbatda kutardi.
+- Barcha `<img>` — `loading="lazy" decoding="async"` (faqat ekranda ko'ringani yuklanadi).
+- Rasm yo'llari: mijoz 60 s, "nomzod tanish" (faqat HA) 10 daqiqa xotirada (`photoClient`, `clientKnows` keshi).
+- `photoToken` 6 soatlik chegaraga PASTGA yaxlitlanadi (soatbay edi — har soatda hamma rasm qayta yuklanardi;
+  yuqoriga yaxlitlash muddati o'tgan tokenni uzaytirardi — CI unit testi ushladi), `Cache-Control` 6 soat.
+- Keyingi o'lchov: Anas yana ishlatgach `/applications` (916 KB) navbatsiz qancha — kerak bo'lsa qisqartirish.
+- Muqova "Qatlam" real rasmlarda rad etildi (yuz raqam ostida, kattalashtirilgan rasm xira) — yangi yo'nalish tanlanmoqda
+  (`.preview/uchyol.html`: Kontakt / Hikoya / Propusk, yomon rasmlar bilan).

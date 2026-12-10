@@ -3119,3 +3119,19 @@ bo'lsa bitta to'luvchi chiziq) va rasm bosilsa to'liq ochilishi (`th-viewer`).
 - Qatlam frontend kodi olib tashlandi; niqob backend'i (Cutout v=3, `/mask` yo'llari, `cutouts.yml` qo'lda) qoldi —
   ishlatilmaydi, ishchi yoqilmagan (Atlas'ga yozmaydi).
 - Test `muqova.test.js`: karta `code`, `start`.
+
+## Mini App sekinligi — o'lchov zanjiri va asl sabab: Atlas kanali cheklangan (2026-12-10)
+1. Rasm toshqini (268 so'rov/9 daq) — lazy + kesh bilan tuzaldi (d901e4d).
+2. `peopleTick` har 20 s TO'LIQ `/applications` so'rardi (soatiga 97 ta, har biri 20 s) — endi arzon `/unread`, to'liq
+   ro'yxat faqat o'zgarganda yoki 5 daqiqada (6406073).
+3. `GET /api/agency/perf/apps?client=` (bir xil kod, bosqichlar): Tarnov 20 s = arizalar 6,3 s (780) + nomzodlar 11,7 s (484).
+   Avval hujjat hajmi (o'rtacha 228 KB: PDF+rasm ichida) deb o'ylandi — rasm/PDF uchun `CandidateBlob` + ilgaklar
+   qurildi (a9db0de), ko'chirish boshlandi.
+4. Ko'chirish qadamlari o'lchovi: 697 KB o'qish 7,6 s, yozish 7,5 s → Render<->Atlas ~90 KB/s. Ro'yxat raqamlari ham shu
+   tezlikka mos (0,7 MB/6,3 s; 1,2 MB/11,7 s), arizalar kolleksiyasi kichik (1,8 MB) bo'lsa ham sekin — demak DISK EMAS,
+   KANAL. Eng ehtimolli: bepul M0 haftalik trafik chegarasidan oshgani uchun kanal cheklangan (kun bo'yi har 20 s 1 MB
+   ro'yxat + rasmlar). Ko'chirish ~20 ta nomzoddan keyin TO'XTATILDI (ro'yxatni tezlashtirmaydi, 600 MB trafik yeydi);
+   ko'chganlari va ilgaklar to'g'ri ishlaydi (yangi rasm/PDF — blob'da).
+5. Trafik kamaytirildi (ad66146): `/applications` imzo bo'yicha keshlanadi (o'zgarmasa — xotiradan), rasm keshi 40 MB.
+   Birinchi ochilish hali ~20 s (2 MB kanal orqali). Yechim: trafik kamaygach cheklov 7 kunlik oynada yo'qoladi yoki pulli
+   tarif (Atlas joyi ham 512 MB chegarada — bitta qaror ikkalasini yechadi). Tasdiqlash: Atlas -> Metrics -> Network.

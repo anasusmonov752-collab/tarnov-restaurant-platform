@@ -257,6 +257,45 @@ CandidateSchema.pre('save', function () {
   if (this.isNew || this.isModified('salaryExpectation')) this.salaryMin = salaryMinOf(this.salaryExpectation);
 });
 CandidateSchema.statics.salaryMinOf = salaryMinOf;
+
+// ── Og'ir fayllar alohida (models/CandidateBlob, 2026-12-10) ──
+// Rasm va PDF qayerdan yozilmasin (anketa, bot, hh importi, panel yuklash, dublikat birlashtirish) — shu ilgaklar ularni
+// CandidateBlob'ga ko'chiradi va Candidate'da bo'sh qoldiradi. O'qish: services/blobs (eski yozuvlarga ham qaytadi).
+// Blob yozilmasa (xato) — xato otiladi, Candidate ham yozilmaydi: fayl yo'qolmaydi.
+const BLOB = ['photo', 'fileData'];
+const Blob = () => require('./CandidateBlob');
+CandidateSchema.pre('save', async function () {
+  const set = {};
+  for (const f of BLOB) if (this.isModified(f) && this[f]) set[f] = this[f];
+  if (!Object.keys(set).length) return;
+  await Blob().updateOne({ restaurantId: this.restaurantId, candidateId: this.id }, { $set: Object.assign(set, { at: new Date() }) }, { upsert: true });
+  for (const f of Object.keys(set)) if (f !== 'at') this[f] = '';
+});
+for (const op of ['updateOne', 'findOneAndUpdate', 'updateMany']) {
+  CandidateSchema.pre(op, async function () {
+    const u = this.getUpdate() || {};
+    const $set = u.$set || {};
+    const mv = {};
+    for (const f of BLOB) {
+      const v = $set[f] !== undefined ? $set[f] : u[f];
+      if (typeof v === 'string') mv[f] = v;          // '' ham — rasm o'chirilsa blob'da ham o'chadi
+    }
+    if (!Object.keys(mv).length) return;
+    const docs = await this.model.find(this.getFilter(), 'restaurantId id').lean();
+    if (!docs.length) return;                         // yangi (upsert) hujjat — o'zgarishsiz qoladi, o'qish baribir topadi
+    await Blob().bulkWrite(docs.map(d => ({ updateOne: { filter: { restaurantId: d.restaurantId, candidateId: d.id },
+      update: { $set: Object.assign({}, mv, { at: new Date() }) }, upsert: true } })));
+    for (const f of Object.keys(mv)) { if ($set[f] !== undefined) $set[f] = ''; if (u[f] !== undefined) u[f] = ''; }
+    this.setUpdate(u);
+  });
+}
+// Nomzod o'chirilsa — fayllari ham (dublikat birlashtirish, tozalash): yetim blob Atlas joyini egallamasin
+for (const op of ['deleteOne', 'deleteMany', 'findOneAndDelete']) {
+  CandidateSchema.pre(op, { document: false, query: true }, async function () {
+    const docs = await this.model.find(this.getFilter(), 'restaurantId id').limit(op === 'deleteMany' ? 0 : 1).lean();
+    if (docs.length) await Blob().deleteMany({ $or: docs.map(d => ({ restaurantId: d.restaurantId, candidateId: d.id })) });
+  });
+}
 CandidateSchema.index({ restaurantId: 1, phoneKey: 1 });
 CandidateSchema.index({ restaurantId: 1, textHash: 1 });
 

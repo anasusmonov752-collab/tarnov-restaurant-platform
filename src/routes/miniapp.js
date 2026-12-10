@@ -17,6 +17,7 @@ const SearchSession = require('../models/SearchSession');
 const Shortlist = require('../models/Shortlist');
 const initData = require('../services/tgInitData');
 const photoToken = require('../utils/photoToken');
+const blobs = require('../services/blobs');
 const { steps: perfSteps } = require('../utils/perf');
 const anonymize = require('../services/anonymize');
 const tg = require('../services/telegram');
@@ -478,8 +479,8 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
   const ses = await SearchSession.findOne({ key: req.params.key, clientId: client.id });
   if (!ses || !ses.candidateIds.includes(req.params.id)) return res.status(404).end();
 
-  const c = await Candidate.findOne({ restaurantId: ses.agencyId, id: req.params.id }, 'photo').lean();
-  if (!c || !c.photo) return res.status(404).end();
+  const c = { photo: await blobs.photo(ses.agencyId, req.params.id) };
+  if (!c.photo) return res.status(404).end();
 
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
@@ -917,8 +918,8 @@ router.get('/photo-sl/:shortlistId/:id', asyncHandler(async (req, res) => {
   }).lean();
   if (!sl) return res.status(404).end();
 
-  const c = await Candidate.findOne({ restaurantId: client.agencyId, id: req.params.id }, 'photo').lean();
-  if (!c || !c.photo) return res.status(404).end();
+  const c = { photo: await blobs.photo(client.agencyId, req.params.id) };
+  if (!c.photo) return res.status(404).end();
 
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
@@ -1910,8 +1911,8 @@ router.get('/candidates/:id/photo', asyncHandler(async (req, res) => {
   if (!client) return res.status(403).end();
   if (!await clientKnows(client.agencyId, client.id, req.params.id)) return res.status(403).end();
 
-  const c = await Candidate.findOne({ restaurantId: client.agencyId, id: req.params.id }, 'photo').lean();
-  if (!c || !c.photo) return res.status(404).end();
+  const c = { photo: await blobs.photo(client.agencyId, req.params.id) };
+  if (!c.photo) return res.status(404).end();
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
   if (!m) return res.status(404).end();
   res.set('Content-Type', m[1]);

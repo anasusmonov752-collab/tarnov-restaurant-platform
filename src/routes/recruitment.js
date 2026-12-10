@@ -27,6 +27,7 @@ const outreach = require('../services/outreach');
 const SurveyResponse = require('../models/SurveyResponse');
 
 const router = express.Router();
+const blobs = require('../services/blobs');   // nomzod rasmi/fayli — alohida kolleksiyada (models/CandidateBlob)
 // Faqat TalentHub agentligi (middleware/agency — o'tish rejimi bilan)
 const guard = require('../middleware/agency').agencyAuth;
 
@@ -408,14 +409,14 @@ router.get('/:id', guard, asyncHandler(async (req, res) => {
   const c = await Candidate.findOne({ restaurantId: req.user.restaurantId, id: req.params.id },
     '-fileData -photo -tgInviteToken -tgLinkToken').lean();
   if (!c) return res.status(404).json({ error: 'Nomzod topilmadi' });
-  c.hasFile = await Candidate.exists({ restaurantId: req.user.restaurantId, id: req.params.id, fileData: { $ne: '' } }) ? true : false;
+  c.hasFile = await blobs.hasFile(req.user.restaurantId, req.params.id);
   res.json(c);
 }));
 
 // ── Nomzod fotosi (rasm sifatida) ──
 router.get('/:id/photo', guard, asyncHandler(async (req, res) => {
-  const c = await Candidate.findOne({ restaurantId: req.user.restaurantId, id: req.params.id }, 'photo').lean();
-  if (!c || !c.photo) return res.status(404).end();
+  const c = { photo: await blobs.photo(req.user.restaurantId, req.params.id) };
+  if (!c.photo) return res.status(404).end();
   // Faqat raster rasm: image/svg+xml ichida skript bo'lishi mumkin — panel domenida ishlab
   // ketardi (nomzodlar telefonlarini o'qiydi). nosniff — brauzer turini o'zi taxmin qilmasin
   const m = /^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,(.*)$/i.exec(c.photo);
@@ -428,7 +429,8 @@ router.get('/:id/photo', guard, asyncHandler(async (req, res) => {
 
 // ── Original faylni yuklab olish/ko'rish ──
 router.get('/:id/file', guard, asyncHandler(async (req, res) => {
-  const c = await Candidate.findOne({ restaurantId: req.user.restaurantId, id: req.params.id }, 'fileData fileType fileName').lean();
+  const c = await Candidate.findOne({ restaurantId: req.user.restaurantId, id: req.params.id }, 'fileType fileName').lean();
+  if (c) c.fileData = await blobs.file(req.user.restaurantId, req.params.id);
   if (!c || !c.fileData) return res.status(404).json({ error: 'Fayl saqlanmagan' });
   const buf = Buffer.from(c.fileData, 'base64');
   // XSS himoyasi: saqlangan turga ishonmaymiz (yuklashda text/html o'tib ketgan bo'lishi mumkin).
@@ -451,11 +453,17 @@ router.get('/:id/file', guard, asyncHandler(async (req, res) => {
 router.post('/photos/refresh', guard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const rid = req.user.restaurantId;
-  const q = { restaurantId: rid, photo: /^data:image\/png/, fileType: /pdf/i, fileData: { $nin: ['', null] } };
-  const total = await Candidate.countDocuments(q);
+  // Fayllar ko'chirilgan bo'lsa (models/CandidateBlob) — o'sha yerdan; ko'chirilmagan eski yozuvlar — Candidate'dan
+  const CandidateBlob = require('../models/CandidateBlob');
+  const legacyQ = { restaurantId: rid, photo: /^data:image\/png/, fileType: /pdf/i, fileData: { $nin: ['', null] } };
+  const legacy = await Candidate.countDocuments(legacyQ);
+  const M = legacy ? Candidate : CandidateBlob;
+  const q = legacy ? legacyQ : { restaurantId: rid, photo: /^data:image\/png/, fileData: { $nin: ['', null] } };
+  const total = legacy || await CandidateBlob.countDocuments(q);
   if (b.after) q._id = { $gt: b.after };
   const limit = b.apply ? Math.min(Number(b.limit) || 60, 150) : 3;
-  const rows = await Candidate.find(q, '_id id fileData photo').sort({ _id: 1 }).limit(limit).lean();
+  const rows = (await M.find(q, '_id id candidateId fileData photo').sort({ _id: 1 }).limit(limit).lean())
+    .map(r => Object.assign(r, { id: r.id || r.candidateId }));
   let updated = 0, failed = 0;
   const samples = [];
   for (const c of rows) {
@@ -464,7 +472,8 @@ router.post('/photos/refresh', guard, asyncHandler(async (req, res) => {
     if (!p || !/^data:image\/jpeg/.test(p)) { failed++; continue; }
     if (samples.length < 3) samples.push({ id: c.id, oldKb: Math.round(c.photo.length * 0.75 / 1024), newKb: Math.round(p.length * 0.75 / 1024) });
     if (b.apply) {
-      await Candidate.updateOne({ _id: c._id }, { $set: { photo: p, hasPhoto: true, updatedAt: new Date() } });
+      // Candidate.updateOne ilgagi rasmni blob'ga o'zi ko'chiradi
+      await Candidate.updateOne({ restaurantId: rid, id: c.id }, { $set: { photo: p, hasPhoto: true, updatedAt: new Date() } });
       updated++;
     }
   }
@@ -481,9 +490,10 @@ router.post('/:id/reanalyze', guard, asyncHandler(async (req, res) => {
 
   // Foto hali yo'q bo'lsa — saqlangan PDF'dan ajratishga urinamiz (AI'dan mustaqil)
   let photoAdded = false;
-  if (!doc.hasPhoto && doc.fileData && /pdf/i.test(doc.fileType || '')) {
+  const fileData = !doc.hasPhoto && /pdf/i.test(doc.fileType || '') ? (doc.fileData || await blobs.file(req.user.restaurantId, doc.id)) : '';
+  if (fileData) {
     try {
-      const p = resumeParser.extractPhoto(Buffer.from(doc.fileData, 'base64'));
+      const p = resumeParser.extractPhoto(Buffer.from(fileData, 'base64'));
       if (p) { doc.photo = p; doc.hasPhoto = true; photoAdded = true; }
     } catch { /* e'tiborsiz */ }
   }
@@ -671,8 +681,8 @@ router.post('/duplicates', guard, asyncHandler(async (req, res) => {
     for (const g of groups) {
       const set = Object.assign({}, g._set, { updatedAt: new Date() });
       if (g._photoFrom) {
-        const p = await Candidate.findOne({ restaurantId: rid, id: g._photoFrom }, 'photo').lean();
-        if (p && p.photo) { set.photo = p.photo; set.hasPhoto = true; }
+        const p = { photo: await blobs.photo(rid, g._photoFrom) };
+        if (p.photo) { set.photo = p.photo; set.hasPhoto = true; }
       }
       if (set.phone) set.phoneKey = phoneKey(set.phone);
       await Candidate.updateOne({ restaurantId: rid, id: g.keep.id }, { $set: set });

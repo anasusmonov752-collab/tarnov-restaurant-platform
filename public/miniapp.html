@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=48"></script>
+<script src="/js/th-i18n.js?v=49"></script>
 <script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1915,77 +1915,104 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .mqv.on{display:flex}
 .mqv *{box-sizing:border-box}
 .mqv button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mq-st{position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;display:flex;flex-direction:column;color:#1D1D1F;
-  background:radial-gradient(500px 360px at 80% 0%,#fff 0%,rgba(255,255,255,0) 70%),linear-gradient(180deg,#F2F2F5 0%,#E6E7EC 100%)}
-/* PASPORT + HIKOYA (2026-12-10, Anas tanladi; panel /muqova.html bilan bir dizayn). Qatlam real rasmlarda rad etildi
-   (yuz raqam ostida, kattalashtirilgan rasm xira): rasm kichik portret, bosilsa to'liq (th-viewer) */
+.mq-st{position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;display:flex;flex-direction:column;color:#fff;background:#0B0B10;touch-action:none}
+/* PASPORT + HIKOYA, SHISHA (2026-12-10, Anas: "juda oddiy — iOS uslubi, shaffoflik, lol qoldirish yo'q"). Fon — nomzod
+   rasmining o'zi, qattiq xiralashtirilgan (sifati bilinmaydi, har kartaning o'z rangi); karta — Liquid Glass; portret
+   kichik (har qanday rasmda toza, bosilsa to'liq — th-viewer). Barmoq bilan yuqoriga surish — keyingisi (karta ergashadi) */
+.mq-aura{position:absolute;inset:-70px;z-index:0;background-size:cover;background-position:center;filter:blur(46px) saturate(1.7) brightness(.72);transform:scale(1.15)}
+.mq-aura.none{background:radial-gradient(420px 380px at 20% 10%,#3A4C8F,transparent 70%),radial-gradient(420px 380px at 90% 90%,#6B3A8F,transparent 70%),#15161D}
+.mq-aurash{position:absolute;inset:0;z-index:0;background:radial-gradient(120% 70% at 50% 0%,rgba(0,0,0,0),rgba(0,0,0,.28)),linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.32))}
+.mq-prog,.mq-top,.mq-stack,.mq-badges,.mq-dock{position:relative;z-index:1}
+.mq-done{z-index:2}
+.mq-g{background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 48%,rgba(255,255,255,.13) 100%);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 1px 0 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.22)}
 .mq-prog{display:flex;gap:3px;padding:10px 16px 0;flex:none}
-.mq-prog i{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12)}
-.mq-prog i.on{background:#1D1D1F}
-.mq-prog i.cur{background:#0A84FF}
-.mq-prog .cont{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}
-.mq-prog .cont b{display:block;height:100%;background:#1D1D1F}
+.mq-prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+.mq-prog i.on{background:rgba(255,255,255,.75)}
+.mq-prog i.cur{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.mq-prog .cont{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+.mq-prog .cont b{display:block;height:100%;background:#fff}
 .mq-top{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex:none}
-.mq-ib{width:40px;height:40px;border-radius:20px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06);display:grid;place-items:center;flex:none}
+.mq-ib{width:40px;height:40px;border-radius:20px;border:0;color:#fff;display:grid;place-items:center;flex:none}
 .mq-ib svg{width:18px;height:18px}
-.mq-hd{flex:1;min-width:0}
+.mq-hd{flex:1;min-width:0;text-shadow:0 1px 8px rgba(0,0,0,.3)}
 .mq-hd b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-hd small{display:block;font-size:12px;color:#86868B;margin-top:1px}
+.mq-hd small{display:block;font-size:12px;color:rgba(255,255,255,.72);margin-top:1px}
 .mq-stack{position:relative;flex:1;min-height:0;margin:12px 16px 0}
-.mq-edge{position:absolute;height:40px;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.9) inset,0 0 0 .5px rgba(0,0,0,.08)}
-.mq-card{position:absolute;left:0;right:0;top:16px;bottom:0;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;
-  background:linear-gradient(115deg,#FBFBFC 0%,#EDEEF2 28%,#F8F8FA 46%,#E4E5EA 70%,#F4F4F6 100%);
-  box-shadow:0 30px 60px -20px rgba(30,30,60,.35),0 2px 6px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.08),inset 0 1px 0 #fff}
-.mq-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 2px,rgba(0,0,0,.012) 2px 3px)}
-.mq-holo{position:absolute;inset:-40%;pointer-events:none;background:conic-gradient(from 210deg at 60% 40%,rgba(255,0,128,0),rgba(120,180,255,.22),rgba(150,255,210,.18),rgba(255,220,120,.2),rgba(255,120,200,.16),rgba(255,0,128,0));mix-blend-mode:overlay;filter:blur(18px);transform:rotate(-12deg)}
+.mq-edge{position:absolute;height:40px;border-radius:26px 26px 0 0;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.mq-card{position:absolute;left:0;right:0;top:16px;bottom:0;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;will-change:transform}
+.mq-card.drag{transition:none}
+.mq-card.snap{transition:transform .28s cubic-bezier(.2,.9,.3,1.15),opacity .28s}
+.mq-card.out{transition:transform .26s cubic-bezier(.4,0,.8,.4),opacity .26s}
+.mq-card.up{animation:mqUp .34s cubic-bezier(.2,.8,.2,1) both}
+.mq-card.down{animation:mqDown .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mqUp{from{transform:translateY(70px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes mqDown{from{transform:translateY(-70px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.mq-card.hint{animation:mqHint 1.6s .5s cubic-bezier(.3,.7,.3,1) 2 both}
+@keyframes mqHint{0%,100%{transform:none}35%{transform:translateY(-34px) scale(.985)}60%{transform:none}}
+.mq-sheen{position:absolute;inset:-50%;pointer-events:none;opacity:.5;mix-blend-mode:overlay;filter:blur(20px);
+  background:conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,0),rgba(140,190,255,.5),rgba(170,255,220,.35),rgba(255,225,140,.4),rgba(255,140,210,.35),rgba(255,255,255,0));animation:mqSpin 14s linear infinite}
+@keyframes mqSpin{to{transform:rotate(360deg)}}
 .mq-in{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px 0}
 .mq-brand{display:flex;justify-content:space-between;align-items:center;padding-right:44px;flex:none}
-.mq-brand span{font-size:11px;letter-spacing:2.2px;color:#6E6E73;font-weight:600}
-.mq-brand i{font-style:normal;font-size:11px;color:#86868B;letter-spacing:1px;font-variant-numeric:tabular-nums}
-.mq-seal{position:absolute;right:16px;top:12px;width:32px;height:32px;border-radius:16px;opacity:.85;background:conic-gradient(#D0E4FF,#FFD6F0,#D6FFF1,#FFF3C4,#D0E4FF);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
-.mq-seal::after{content:"TH";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:600;color:rgba(0,0,0,.45)}
+.mq-brand span{font-size:11px;letter-spacing:2.2px;color:rgba(255,255,255,.7);font-weight:600}
+.mq-brand i{font-style:normal;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:1px;font-variant-numeric:tabular-nums}
+.mq-seal{position:absolute;right:16px;top:12px;width:32px;height:32px;border-radius:16px;background:conic-gradient(#BFD9FF,#FFC7EC,#C4FFE9,#FFEDB0,#BFD9FF);opacity:.9;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.6),0 2px 8px rgba(0,0,0,.2)}
+.mq-seal::after{content:"TH";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:rgba(0,0,0,.5)}
 .mq-id{display:flex;gap:14px;margin-top:14px;flex:none}
-.mq-photo{width:92px;height:118px;border-radius:18px;object-fit:cover;object-position:50% 25%;flex:none;background:#DADBE0;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.12)}
-.mq-nophoto{width:92px;height:118px;border-radius:18px;flex:none;display:grid;place-items:center;color:#8E8E93;background:linear-gradient(160deg,#E9E9EE,#D9DAE0);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.mq-photo{width:92px;height:118px;border-radius:18px;object-fit:cover;object-position:50% 25%;flex:none;background:rgba(255,255,255,.12);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 24px rgba(0,0,0,.3)}
+.mq-nophoto{width:92px;height:118px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 .mq-nophoto svg{width:40px;height:40px}
 .mq-nm{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
-.mq-k{display:block;font-size:10px;letter-spacing:1.6px;color:#86868B;font-weight:500;text-transform:uppercase}
-.mq-nm b{display:block;font-size:24px;font-weight:300;letter-spacing:-.6px;line-height:1.08;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.mq-k{display:block;font-size:10px;letter-spacing:1.6px;color:rgba(255,255,255,.62);font-weight:600;text-transform:uppercase}
+.mq-nm b{display:block;font-size:24px;font-weight:400;letter-spacing:-.6px;line-height:1.08;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .mq-age{display:flex;align-items:baseline;gap:6px}
-.mq-age b{font-size:40px;font-weight:200;letter-spacing:-2.5px;line-height:1;margin:0;display:block}
-.mq-age span{font-size:12px;color:#6E6E73}
-.mq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:none}
+.mq-age b{font-size:42px;font-weight:200;letter-spacing:-2.5px;line-height:1;margin:0;display:block}
+.mq-age span{font-size:12px;color:rgba(255,255,255,.7)}
+.mq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(255,255,255,.2);flex:none}
 .mq-f b{display:block;font-size:17px;font-weight:600;letter-spacing:-.3px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-f em{display:block;font-style:normal;font-size:12px;color:#6E6E73;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-tl{margin-top:12px;padding-top:12px;border-top:.5px solid rgba(0,0,0,.1);flex:1;min-height:0;display:flex;flex-direction:column}
+.mq-f em{display:block;font-style:normal;font-size:12px;color:rgba(255,255,255,.66);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-tl{margin-top:12px;padding-top:12px;border-top:.5px solid rgba(255,255,255,.2);flex:1;min-height:0;display:flex;flex-direction:column}
 .mq-tlh{display:flex;justify-content:space-between;align-items:baseline;flex:none}
 .mq-tlh b{font-size:22px;font-weight:300;letter-spacing:-.6px}
 .mq-bar{display:flex;gap:3px;height:7px;margin-top:8px;flex:none}
 .mq-bar i{border-radius:4px;transform-origin:0 50%;animation:mqGrow .5s .1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes mqGrow{from{transform:scaleX(0)}to{transform:none}}
-.mq-jobs{margin-top:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:4px}
-.mq-job{display:flex;align-items:center;gap:9px;min-height:28px;font-size:13px;color:#3A3A3C}
+.mq-jobs{margin-top:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:4px;touch-action:pan-y}
+.mq-job{display:flex;align-items:center;gap:9px;min-height:28px;font-size:13px;color:rgba(255,255,255,.85)}
 .mq-job i{width:7px;height:7px;border-radius:4px;flex:none}
-.mq-job b{font-weight:600;color:#1D1D1F;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
-.mq-job em{flex:1;min-width:0;font-style:normal;color:#86868B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-job u{text-decoration:none;font-weight:600;color:#1D1D1F;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mq-none{font-size:13px;color:#6E6E73;margin-top:8px}
+.mq-job b{font-weight:600;color:#fff;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.mq-job em{flex:1;min-width:0;font-style:normal;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-job u{text-decoration:none;font-weight:600;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mq-none{font-size:13px;color:rgba(255,255,255,.72);margin-top:8px}
 .mq-foot{flex:none;height:14px}
 .mq-badges{display:flex;gap:8px;align-items:center;padding:10px 16px 0;flex:none}
 .mq-bdg{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .mq-bdg::-webkit-scrollbar{display:none}
-.mq-bdg button,.mq-bdg span{flex:none;white-space:nowrap;height:30px;padding:0 12px;border-radius:15px;border:0;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#1D1D1F}
-.mq-bdg button{color:#0A84FF}
+.mq-bdg button,.mq-bdg span{flex:none;white-space:nowrap;height:30px;padding:0 12px;border-radius:15px;border:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#fff}
+.mq-bdg button{color:#A8D1FF}
 .mq-bdg i{width:6px;height:6px;border-radius:3px}
 .mq-nav{display:flex;gap:6px;flex:none}
-.mq-nav button{width:30px;height:30px;border-radius:15px;border:0;background:#fff;color:#1D1D1F;box-shadow:0 0 0 .5px rgba(0,0,0,.08);display:grid;place-items:center}
+.mq-nav button{width:30px;height:30px;border-radius:15px;border:0;color:#fff;display:grid;place-items:center}
 .mq-nav svg{width:14px;height:14px}
+.mq-tip{position:absolute;left:50%;bottom:96px;z-index:3;transform:translateX(-50%);height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap;animation:mqTip 3.6s .4s ease both;pointer-events:none}
+.mq-tip svg{width:14px;height:14px;animation:mqBob 1s ease-in-out infinite}
+@keyframes mqTip{0%{opacity:0;transform:translate(-50%,8px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+@keyframes mqBob{50%{transform:translateY(-3px)}}
 .mq-dock{display:flex;gap:10px;align-items:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom));flex:none}
 .mq-dock button{height:62px;border-radius:31px;border:0;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px}
-.mq-dock .s{width:112px;background:#fff;color:#3A3A3C;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.06)}
-.mq-dock .p{flex:1;background:#1D1D1F;color:#fff;letter-spacing:-.2px}
+.mq-dock .s{width:112px;color:#fff;font-size:15px}
+.mq-dock .p{flex:1;background:rgba(255,255,255,.95);color:#000;letter-spacing:-.2px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .mq-dock .p svg{width:20px;height:20px}
 .mq-dock button:disabled{opacity:.4}
+.mq-done{color:#fff}
+.mq-done b{color:#fff !important}
+/* Ro'yxat / Kartalar tanlovi (Nomzodlar -> Yangi) */
+.mqseg{display:flex;gap:4px;margin:10px 0 2px;padding:4px;border-radius:14px;background:var(--th-fill,#EEEEF2)}
+.mqseg button{flex:1;height:36px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;opacity:.7}
+.mqseg button.on{background:var(--card,#fff);opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mqseg svg{width:17px;height:17px}
 @media (max-height: 790px){
   .mq-brand{display:none} .mq-seal{width:28px;height:28px}
   .mq-id{margin-top:0} .mq-photo,.mq-nophoto{width:78px;height:100px;border-radius:15px}
@@ -4370,7 +4397,7 @@ function renderCands(){
     + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (CD_SEG === 'new' && list.length > 1 ? `<div class="srt3" role="tablist">${['new', 'fit'].map(k => `<button class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>` : '')
-    + (CD_SEG === 'new' && list.some(r => r.k === 'ap') ? `<button class="mqx" id="mqOpen"><span class="ic">${MQ_IC.cover}</span><span><b>${esc(t('mq.open'))}</b><small>${esc(t('mq.openSub'))}</small></span><span class="n">${list.filter(r => r.k === 'ap').length}</span></button>` : '')
+    + (CD_SEG === 'new' && list.some(r => r.k === 'ap') ? `<div class="mqseg"><button class="on" data-mv="list">${MQ_IC.list}${esc(t('mq.vList'))}</button><button id="mqOpen" data-mv="cards">${MQ_IC.cover}${esc(t('mq.vCards'))} · ${list.filter(r => r.k === 'ap').length}</button></div>` : '')
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.label || g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
@@ -4389,7 +4416,12 @@ function renderCands(){
     api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
   wireSxEntry($('apList'));
   wireRows($('apList'));
-  if ($('mqOpen')) $('mqOpen').onclick = () => { haptic(); openMq(list.filter(r => r.k === 'ap').map(r => r.key)); };
+  // Kartalar tanlansa — eslab qolinadi: keyingi safar Nomzodlar -> Yangi ochilganda kartalar o'zi ochiladi (Anas, 2026-12-10)
+  if ($('mqOpen')) {
+    const keys = list.filter(r => r.k === 'ap').map(r => r.key);
+    $('mqOpen').onclick = () => { haptic('sel'); mqView('cards'); MQ_AUTO = true; openMq(keys); };
+    if (mqView() === 'cards' && !MQ_AUTO && !MQ && !$('cx').classList.contains('on')) { MQ_AUTO = true; openMq(keys); }
+  }
   // Jarayonda kartasidagi "Suhbatga chaqirish" — nomzod sahifasini ochmasdan, to'g'ridan suhbat oynasi
   $('apList').querySelectorAll('[data-wiv]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic();
     const r = ROW_BY[b.dataset.wiv]; if (r) ivSheet(r.it, loadCab); });
@@ -4913,8 +4945,11 @@ async function showCand(key){
 // Kontaktgacha anonim: sarlavhada ism emas lavozim (whoOf), rezyume /api/ma/candidates/:id (anonymize.forClient).
 // Rasm: fonsiz (/api/ma/candidates/:id/cutout) bo'lmasa — oddiy rasm ramkada, umuman yo'q — lavozim belgisi.
 // Surish faqat oldingi/keyingi; qaror — faqat tugma. MQ holati skript boshida e'lon qilingan (syncBack/closeCand undan oldin chaqiriladi)
-const MQ_JC = ['#1D1D1F', '#0A84FF', '#8E8E93', '#BF5AF2', '#FF9F0A', '#30D158'];
+const MQ_JC = ['#FFFFFF', '#5AC8FA', '#A1A1AA', '#D69CFF', '#FFB340', '#4CD964'];
+let MQ_AUTO = false;      // shu Nomzodlar tashrifida kartalar o'zi ochildimi (yopilsa qayta ochilmaydi)
+const mqView = v => { try { if (v) localStorage.setItem('th_mq_view', v); return localStorage.getItem('th_mq_view') || 'list'; } catch(_){ return v || 'list'; } };
 const MQ_IC = {
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
   dn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
@@ -4942,11 +4977,7 @@ function openMq(keys){
   let el = $('mqv');
   if (!el) {
     el = document.createElement('div'); el.id = 'mqv'; el.className = 'mqv'; document.body.appendChild(el);
-    let y0 = null, wAt = 0;
-    el.addEventListener('touchstart', e => { y0 = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
-    el.addEventListener('touchend', e => { if (y0 == null || !MQ || (e.target.closest && e.target.closest('.mq-jobs'))) { y0 = null; return; }
-      const dy = e.changedTouches[0].clientY - y0; y0 = null;
-      if (dy < -60) mqGo(1); else if (dy > 60) mqGo(-1); });
+    let wAt = 0;            // barmoq bilan surish — kartaning o'zida (mqDrag)
     el.addEventListener('wheel', e => { if (!MQ || Math.abs(e.deltaY) < 30 || Date.now() - wAt < 650) return; wAt = Date.now(); mqGo(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   }
   el.classList.add('on'); document.body.classList.add('vp-lock'); syncBack();
@@ -4962,10 +4993,48 @@ function closeMq(){
   if (dirty) loadCands();                                // qarorlar bo'lgan — ro'yxat BIR marta, yopilganda yangilanadi
 }
 function mqGo(d){
-  if (!MQ) return;
+  if (!MQ) return false;
   const live = MQ.keys.map((k, j) => [k, j]).filter(([k]) => mqLive(k)).map(x => x[1]);
   const pos = live.indexOf(MQ.i), nx = live[Math.max(0, Math.min(live.length - 1, (pos < 0 ? 0 : pos) + d))];
-  if (nx != null && nx !== MQ.i) { MQ.i = nx; MQ.flip++; haptic('sel'); mqDraw(); }
+  if (nx != null && nx !== MQ.i) { MQ.i = nx; MQ.flip++; MQ.dir = d > 0 ? 'up' : 'down'; haptic('sel'); mqDraw(); return true; }
+  return false;
+}
+// Barmoq bilan surish: karta barmoqqa ergashadi; yuqoriga 90 px dan ko'p — chiqib ketadi va keyingisi pastdan keladi,
+// pastga — oldingisi. Kam surilsa — joyiga qaytadi. Ish joylari ro'yxati ichida surish — ro'yxatni suradi.
+function mqDrag(card){
+  let y0 = null, dy = 0, moved = false, id = null;
+  card.addEventListener('pointerdown', e => {
+    if (e.button > 0 || (e.target.closest && e.target.closest('button,a'))) return;
+    const jl = e.target.closest && e.target.closest('.mq-jobs');
+    if (jl && jl.scrollHeight > jl.clientHeight + 2) return;
+    y0 = e.clientY; dy = 0; moved = false; id = e.pointerId;
+    card.classList.remove('up', 'down', 'hint', 'snap'); card.classList.add('drag');
+  });
+  card.addEventListener('pointermove', e => {
+    if (y0 == null || e.pointerId !== id) return;
+    dy = e.clientY - y0;
+    if (!moved && Math.abs(dy) > 8) { moved = true; try { card.setPointerCapture(id); } catch(_){} }
+    if (!moved) return;
+    const d = dy < 0 ? dy : dy * .45;
+    card.style.transform = `translateY(${d}px) scale(${1 - Math.min(.06, Math.abs(d) / 2400)}) rotate(${d / 90}deg)`;
+  });
+  const end = e => {
+    if (y0 == null || (e && e.pointerId !== id)) return;
+    y0 = null; card.classList.remove('drag');
+    if (!moved) { card.style.transform = ''; return; }
+    // bosish (rasm oynasi) ishga tushmasin — bu surish edi
+    card.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+    const want = dy < -90 ? 1 : dy > 90 ? -1 : 0;
+    const live = MQ ? MQ.keys.filter(mqLive) : [], pos = MQ ? live.indexOf(MQ.keys[MQ.i]) : -1;
+    const can = want === 1 ? pos < live.length - 1 : want === -1 ? pos > 0 : false;
+    if (!can) { card.classList.add('snap'); card.style.transform = ''; return; }
+    card.classList.add('out');
+    card.style.transform = want === 1 ? 'translateY(-115%) scale(.92) rotate(-4deg)' : 'translateY(115%) scale(.92) rotate(4deg)';
+    card.style.opacity = '0';
+    setTimeout(() => mqGo(want), 200);
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
 }
 // Rezyumelar to'plami — BITTA so'rov (POST /candidates/batch; har biri GET /candidates/:id bilan bir xil qoida)
 async function mqBatch(keys){
@@ -5025,7 +5094,7 @@ function mqDraw(){
     MQ.i = n >= 0 ? n : MQ.keys.findIndex(mqLive);
   }
   if (MQ.i < 0) {
-    el.innerHTML = `<div class="mq-st"><div class="mq-done"><b>${esc(t('mq.done'))}</b><button id="mqBack">${esc(t('mq.back'))}</button></div></div>`;
+    el.innerHTML = `<div class="mq-st"><div class="mq-aura none"></div><div class="mq-aurash"></div><div class="mq-done"><b>${esc(t('mq.done'))}</b><button id="mqBack">${esc(t('mq.back'))}</button></div></div>`;
     $('mqBack').onclick = closeMq; return;
   }
   const key = MQ.keys[MQ.i], r = ROW_BY[key], c = candOf(r), it = r.it, w = whoOf(c);
@@ -5039,17 +5108,21 @@ function mqDraw(){
   const salFull = !rz ? '…' : (salNice(rz.salaryExpectation) || t('mq.unknown'));
   const start = !rz ? '…' : (rz.availableFrom && new Date(rz.availableFrom) > new Date() && rz.startWhen !== 'now' ? t('cx.from2', { d: dShort(rz.availableFrom) }) : startL(rz.startWhen));
   const inst = it.instant && !MANAGED, realApp = !it.offer && !MANAGED;
-  const badges = [`<button id="mqRz">${esc(t('mq.resume'))} ›</button>`,
-    rz && rz.voice ? `<span><i style="background:#BF5AF2"></i>${esc(t('mq.voiceB'))}</span>` : '',
-    it.video ? `<span><i style="background:#FF375F"></i>${esc(t('mq.videoB'))}</span>` : ''].filter(Boolean).join('');
+  const badges = [`<button class="mq-g" id="mqRz">${esc(t('mq.resume'))} ›</button>`,
+    rz && rz.voice ? `<span class="mq-g"><i style="background:#D69CFF"></i>${esc(t('mq.voiceB'))}</span>` : '',
+    it.video ? `<span class="mq-g"><i style="background:#FF6B8A"></i>${esc(t('mq.videoB'))}</span>` : ''].filter(Boolean).join('');
+  const dir = MQ.dir || 'up'; MQ.dir = '';
+  let hint = false; try { const n = +(localStorage.getItem('th_mq_hint') || 0); if (n < 3 && pos === 1) { hint = true; localStorage.setItem('th_mq_hint', n + 1); } } catch(_){}
   el.innerHTML = `<div class="mq-st">
+    ${c.hasPhoto ? `<div class="mq-aura" style="background-image:url('${candPhoto(r.cid)}')"></div>` : '<div class="mq-aura none"></div>'}<div class="mq-aurash"></div>
     <div class="mq-prog">${mqProg(live, pos)}</div>
-    <div class="mq-top"><button class="mq-ib" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
-      <div class="mq-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div></div>
+    <div class="mq-top"><button class="mq-ib mq-g" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
+      <div class="mq-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div>
+      <button class="mq-ib mq-g" id="mqList" aria-label="${esc(t('mq.vList'))}">${MQ_IC.list}</button></div>
     <div class="mq-stack">
-      <div class="mq-edge" style="top:0;left:24px;right:24px;background:#D5D6DC"></div>
-      <div class="mq-edge" style="top:8px;left:12px;right:12px;background:#E3E4E9"></div>
-      <div class="mq-card mq-in2"><div class="mq-holo"></div><div class="mq-seal"></div>
+      <div class="mq-edge" style="top:0;left:24px;right:24px"></div>
+      <div class="mq-edge" style="top:8px;left:12px;right:12px"></div>
+      <div class="mq-card mq-g ${hint ? 'hint' : dir}" id="mqCard"><div class="mq-sheen"></div><div class="mq-seal"></div>
         <div class="mq-in">
           <div class="mq-brand"><span>${esc(t('mq.brand'))}</span><i>${esc(c.publicCode || '')}</i></div>
           <div class="mq-id">
@@ -5069,13 +5142,16 @@ function mqDraw(){
       </div>
     </div>
     <div class="mq-badges"><div class="mq-bdg">${badges}</div>
-      <div class="mq-nav"><button id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div></div>
+      <div class="mq-nav"><button class="mq-g" id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mq-g" id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div></div>
+    ${hint ? `<div class="mq-tip mq-g">${MQ_IC.up}${esc(t('mq.swipeHint'))}</div>` : ''}
     <div class="mq-dock">
-      <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+      <button class="s mq-g" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
       ${inst ? `<button class="p" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
         : `<button class="p" data-pick="${esc(it.id)}">${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
     </div></div>`;
   $('mqX').onclick = closeMq;
+  $('mqList').onclick = () => { haptic('sel'); mqView('list'); closeMq(); };
+  mqDrag($('mqCard'));
   $('mqP').onclick = () => mqGo(-1); $('mqN').onclick = () => mqGo(1);
   $('mqRz').onclick = () => { haptic(); showCand(key); };
   // Qarordan keyin: shu karta "hal qilindi", keyingisi DARHOL. Ro'yxat har qarorda emas — muqova yopilganda bir marta
@@ -6449,7 +6525,7 @@ function pickTab(id){
   // to'lovdan keyin Hisob — hech narsa ko'rinmasdi
   if ($('vx').classList.contains('on')) closeVacancy();
   if (id === 'tTD') { loadToday(); window.scrollTo(0, 0); }
-  if (id === 'tAP') { CD_OF = false; loadCands(); window.scrollTo(0, 0); }
+  if (id === 'tAP') { CD_OF = false; MQ_AUTO = false; loadCands(); window.scrollTo(0, 0); }
   if (id === 'tVC') loadVacancies();
   if (id === 'tMS') loadChats();
   if (id === 'tHS') { loadAccount(); window.scrollTo(0, 0); }

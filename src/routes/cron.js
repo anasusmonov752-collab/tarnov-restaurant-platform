@@ -82,11 +82,11 @@ router.get('/cutouts/todo', cronOnly, asyncHandler(async (req, res) => {
 }));
 
 router.get('/cutouts/photo/:rid/:id', cronOnly, asyncHandler(async (req, res) => {
-  const c = await Candidate.findOne({ restaurantId: req.params.rid, id: req.params.id }, 'photo').lean();
-  const m = c && /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.*)$/i.exec(c.photo || '');
-  if (!m) return res.status(404).end();
-  res.setHeader('Content-Type', m[1]);
-  res.send(Buffer.from(m[2], 'base64'));
+  const ph = require('../services/blobs').decodePhoto(await require('../services/blobs').photo(req.params.rid, req.params.id),
+    /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.*)$/i);
+  if (!ph) return res.status(404).end();
+  res.setHeader('Content-Type', ph.type);
+  res.send(ph.buf);
 }));
 
 router.post('/cutouts/:rid/:id', cronOnly, asyncHandler(async (req, res) => {

@@ -617,14 +617,12 @@ router.get('/photo', asyncHandler(async (req, res) => {
   const uid = photoToken.verify(req.query.t);
   if (!uid) return res.status(401).end();
 
-  const c = await Candidate.findOne({ tgChatId: uid }, 'photo').lean();
-  if (!c || !c.photo) return res.status(404).end();
-
-  const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(c.photo);
-  if (!m) return res.status(404).end();
-  res.set('Content-Type', m[1]);
+  const c = await Candidate.findOne({ tgChatId: uid }, 'restaurantId id').lean();
+  const ph = c && require('../services/blobs').decodePhoto(await require('../services/blobs').photo(c.restaurantId, c.id));
+  if (!ph) return res.status(404).end();
+  res.set('Content-Type', ph.type);
   res.set('Cache-Control', 'private, max-age=3600');
-  res.send(Buffer.from(m[2], 'base64'));
+  res.send(ph.buf);
 }));
 
 // ══ SUHBATLAR ═══════════════════════════════════════════════

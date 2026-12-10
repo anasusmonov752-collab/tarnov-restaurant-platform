@@ -1584,7 +1584,10 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
       await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId: a.candidateId, state: 'selected' } } });
       return res.status(400).json({ error: e.message });
     }
-    // Sizga — nazoratdan chiqmaysiz, lekin tugma kerak emas: kontakt ochilgan
+    // Sizga — nazoratdan chiqmaysiz, lekin tugma kerak emas: kontakt ochilgan.
+    // Javob mijozga AVVAL ketadi, admin xabari keyin (Telegram API 0,3–1 s — mijoz uni kutmasin, 2026-12-10)
+    res.json({ ok: true, state: a.state, shortlistId: sl.id, candidateId: a.candidateId,
+      balance: r.balance, already: !!r.already });
     try {
       const agency = await Restaurant.findOne({ id: agencyId });
       const adminChat = agency && agency.telegram && agency.telegram.adminChatId;
@@ -1597,17 +1600,18 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
           `Mijoz balansi: ${r.balance} kredit`);
       }
     } catch (e) { console.error('[MA] ochish xabari ketmadi:', e.message); }
-
-    return res.json({ ok: true, state: a.state, shortlistId: sl.id, candidateId: a.candidateId,
-      balance: r.balance, already: !!r.already });
+    return;
   }
+
+  // Tanlov saqlandi — mijozga darhol javob; nomzod va admin xabarlari undan keyin (Telegram'ni kutmaydi)
+  res.json({ ok: true, state: a.state, shortlistId: sl.id });
 
   // Nomzodga: arizasi ish beruvchiga o'tdi ('open' yo'lida reveal() o'zi
   // restoran nomi bilan xabar beradi — bu yerda faqat 'pick')
-  {
+  try {
     const pc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
     await appLife.notify(pc, 'proposed', { vacancy: v, vacTitle: v && v.title, appBase: publicBase(req) });
-  }
+  } catch (e) { console.error('[MA] nomzodga tanlov xabari ketmadi:', e.message); }
 
   // Sizga to'liq kontakt bilan xabar
   try {
@@ -1628,8 +1632,6 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
       }
     }
   } catch (e) { console.error('[MA] ariza xabari ketmadi:', e.message); }
-
-  res.json({ ok: true, state: a.state, shortlistId: sl.id });
 }));
 
 // ── Kredit tarixi ──

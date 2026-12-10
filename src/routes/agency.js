@@ -128,6 +128,14 @@ router.post('/calls/:candId', guard, asyncHandler(async (req, res) => {
 // ── Baza hajmi (Atlas bepul tarifi 512 MB) — faqat o'qish ──
 // Nomzod hujjatida PDF (fileData) va rasm (photo) base64 bo'lib yotadi; ular qancha joy
 // egallashini bilmasdan alohida kolleksiyaga ko'chirish (katta migratsiya) kerakmi — aytib bo'lmaydi.
+// So'rov vaqtlari (utils/perf — xotirada, oxirgi 2000 ta): Mini App sekinligini o'lchash. ?min=60
+router.get('/perf', guard, asyncHandler(async (req, res) => {
+  const perf = require('../utils/perf');
+  const r = perf.report(Math.min(24 * 60, Math.max(1, +req.query.min || 60)));
+  r.dbPingMs = await perf.dbPing().catch(e => ({ error: e.message }));
+  res.json(r);
+}));
+
 router.get('/storage', guard, asyncHandler(async (req, res) => {
   const mongoose = require('mongoose');
   const db = mongoose.connection.db;

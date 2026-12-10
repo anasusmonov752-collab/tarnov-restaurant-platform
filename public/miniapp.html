@@ -2595,7 +2595,16 @@ function ivPicker(root, { busy = [], self = '', multi = true, dur = 20, onChange
   };
 }
 // Davomiylik tanlansa — mijoz sozlamasiga yoziladi (keyingi safar ham shu; botdagi vaqtlar ham shu qadamda)
-const saveIvDur = d => api('/api/ma/interview-prefs', { method: 'POST', body: JSON.stringify({ dur: d }) }).catch(() => {});
+const saveIvDur = d => { IVQ = null; return api('/api/ma/interview-prefs', { method: 'POST', body: JSON.stringify({ dur: d }) }).catch(() => {}); };
+// Suhbat oynasi ma'lumoti (band soatlar + filiallar) — "Kontakt ochildi" chiqishi bilan oldindan so'raladi,
+// "Suhbatga chaqirish" bosilganda oyna kutmasdan ochiladi (2026-12-10, Anas: "tayyorlayapmiz deydi, sekin").
+// 60 s eskirmaydi; suhbat saqlansa yoki davomiylik o'zgarsa — tashlanadi (band soatlar o'zgargan)
+let IVQ = null;
+function ivPrefs(){
+  if (!IVQ || Date.now() - IVQ.at > 60000)
+    IVQ = { at: Date.now(), p: Promise.all([api('/api/ma/interview-prefs'), api('/api/ma/places').catch(() => [])]) };
+  return IVQ.p;
+}
 const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
 async function ivSheet(it, refresh){
@@ -2640,8 +2649,8 @@ async function ivSheet(it, refresh){
   openSheet(t('ivm.title'), `<div class="msg">${esc(t('common.loading'))}</div>`);
   let P;
   let PL = [];
-  try { [P, PL] = await Promise.all([api('/api/ma/interview-prefs'), api('/api/ma/places').catch(() => [])]); }
-  catch(e){ $('shB').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+  try { [P, PL] = await ivPrefs(); }
+  catch(e){ IVQ = null; $('shB').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
   // Filial (2026-12-03): saqlangan filial tanlansa — nomzodga xarita pini boradi; "Boshqa manzil" — eskicha matn
   let selPl = '';
   try { const last = localStorage.getItem('th_iv_pl'); if (PL.some(p => p.id === last)) selPl = last; } catch(_){}
@@ -2691,7 +2700,7 @@ async function ivSheet(it, refresh){
       await api(`/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`,
         { method:'POST', body: JSON.stringify(body) });
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
-      markInvited(it, { slots: s, fixed: s.length === 1, tg: true }); ivDoneSheet(it, { slots: s, tg: true }); refresh();
+      IVQ = null; markInvited(it, { slots: s, fixed: s.length === 1, tg: true }); ivDoneSheet(it, { slots: s, tg: true }); refresh();
     } catch(e){ showMsg(e.message); $('ivGo').disabled = false; $('ivGo').textContent = label; }
   };
 }
@@ -3756,8 +3765,12 @@ async function openFromApp(b, refresh){
     // "Kontakt ochildi" oynasi DARHOL (yuklanishni kutmaydi) — keyin ma'lumot keladi va ostida nomzod sahifasi ochiladi
     const cid = r.candidateId || b.dataset.cand;
     const op = openedSheet(cid);
-    try { await loadPeople(); } catch(_){}
-    renderCab(); loadShortlists();
+    ivPrefs().catch(() => { IVQ = null; });               // suhbat oynasi uchun oldindan
+    // Oynaga faqat tanlov elementi kerak — og'ir arizalar ro'yxatini (/applications) KUTMAYMIZ, u fonda yangilanadi.
+    // Ilgari: /applications + /shortlists + yana /shortlists tugaguncha "Tayyorlanmoqda…" turardi
+    try { SL_ROWS = await api('/api/ma/shortlists'); } catch(_){}
+    renderShortlists(); renderCab();
+    loadPeople().then(renderCab).catch(() => {});
     // Nomzod sahifasi oyna OSTIDA (showResume ochiq oynani yopardi — shuning uchun showCand to'g'ridan)
     { const rows = candRows(); const rr = rows.find(x => x.cid === cid && x.k === 'sl') || rows.find(x => x.cid === cid);
       if (rr) showCand(rr.key); }

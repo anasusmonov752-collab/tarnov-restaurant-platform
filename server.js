@@ -138,6 +138,7 @@ app.get('/media/training/:id', async (req, res, next) => {
 });
 
 // ── API routes ─────────────────────────────────────────────────────
+app.use('/api', require('./src/utils/perf').middleware);   // so'rov vaqti (xotirada) — GET /api/agency/perf
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/super', require('./src/routes/super'));
 app.use('/api/restaurant', require('./src/routes/restaurant'));

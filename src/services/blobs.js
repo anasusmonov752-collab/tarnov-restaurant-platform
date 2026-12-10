@@ -25,29 +25,52 @@ function decodePhoto(s, re = /^data:(image\/[a-z+]+);base64,(.+)$/i) {
   return m ? { type: m[1], buf: Buffer.from(m[2], 'base64') } : null;
 }
 
-// Eski yozuvlarni ko'chirish. apply:false — faqat sanaydi (prod qoidasi: avval ko'rsatish). apply:true — `limit` tasini:
-// avval blob'ga yozadi, keyin Candidate'da bo'shatadi (to'g'ridan-to'g'ri kolleksiya orqali — ilgak qayta ko'chirmasin).
-// Bitta-bitta: Atlas hajmi hech qachon ikki baravar o'smaydi (bir paytda bitta hujjat ikki joyda).
-async function move({ apply = false, limit = 100 } = {}) {
-  const q = { $or: [{ photo: { $nin: ['', null] } }, { fileData: { $nin: ['', null] } }] };
-  const left = await Candidate.countDocuments(q);
-  if (!apply) {
-    const [s] = await Candidate.aggregate([{ $match: q }, { $group: { _id: null, n: { $sum: 1 },
-      photo: { $sum: { $strLenBytes: { $ifNull: ['$photo', ''] } } }, file: { $sum: { $strLenBytes: { $ifNull: ['$fileData', ''] } } } } }]);
-    const MB = n => Math.round((n || 0) / 1048576 * 10) / 10;
-    return { apply: false, left, photoMB: MB(s && s.photo), fileMB: MB(s && s.file) };
-  }
-  let moved = 0;
-  const rows = await Candidate.find(q, '_id restaurantId id photo fileData').limit(Math.min(Math.max(+limit || 100, 1), 500)).lean();
-  for (const c of rows) {
-    const set = { at: new Date() };
-    if (c.photo) set.photo = c.photo;
-    if (c.fileData) set.fileData = c.fileData;
-    await CandidateBlob.updateOne({ restaurantId: c.restaurantId, candidateId: c.id }, { $set: set }, { upsert: true });
-    await Candidate.collection.updateOne({ _id: c._id }, { $set: { photo: '', fileData: '' } });
-    moved++;
-  }
-  return { apply: true, moved, left: left - moved };
+// Eski yozuvlarni ko'chirish — serverda FONDA, BITTADAN (2026-12-10: 50 talik bo'lak 90 s da yiqildi — har so'rov
+// butun 313 MB'ni ko'zdan kechirardi). Ro'yxat faqat _id indeksidan (hujjat o'qilmaydi), keyin har nomzod alohida:
+// avval blob'ga yoziladi, keyin Candidate'da bo'shatiladi (to'g'ridan-to'g'ri kolleksiya — ilgak qayta ko'chirmasin).
+// Bir paytda bitta hujjat ikki joyda — Atlas hajmi o'smaydi. Holat xotirada (JOB); server qayta ishga tushsa — qaytadan
+// boshlanadi, ko'chganlari o'tkazib yuboriladi.
+const JOB = { running: false, total: 0, checked: 0, moved: 0, failed: 0, startedAt: null, endedAt: null, error: '' };
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function moveOne(_id) {
+  const c = await Candidate.findOne({ _id }, 'restaurantId id photo fileData').lean();
+  if (!c || (!c.photo && !c.fileData)) return false;
+  const set = { at: new Date() };
+  if (c.photo) set.photo = c.photo;
+  if (c.fileData) set.fileData = c.fileData;
+  await CandidateBlob.updateOne({ restaurantId: c.restaurantId, candidateId: c.id }, { $set: set }, { upsert: true });
+  await Candidate.collection.updateOne({ _id: c._id }, { $set: { photo: '', fileData: '' } });
+  return true;
 }
+async function runJob(gapMs) {
+  try {
+    const ids = (await Candidate.find({}, '_id').hint({ _id: 1 }).lean()).map(x => x._id);
+    JOB.total = ids.length;
+    for (const _id of ids) {
+      try { if (await moveOne(_id)) JOB.moved++; } catch (e) { JOB.failed++; JOB.error = e.message.slice(0, 200); }
+      JOB.checked++;
+      if (gapMs) await pause(gapMs);          // boshqa so'rovlar navbatda qolmasin
+    }
+  } catch (e) { JOB.error = e.message.slice(0, 200); }
+  JOB.running = false; JOB.endedAt = new Date();
+}
+// apply:false — holat (+ ishlamayotgan bo'lsa qancha qolgani); apply:true — fonda boshlaydi (ishlayotgan bo'lsa — holat)
+async function move({ apply = false, gapMs = 40 } = {}) {
+  const state = () => Object.assign({}, JOB);
+  if (apply) {
+    if (!JOB.running) {
+      Object.assign(JOB, { running: true, total: 0, checked: 0, moved: 0, failed: 0, startedAt: new Date(), endedAt: null, error: '' });
+      runJob(gapMs);                            // kutilmaydi — fonda
+    }
+    return Object.assign({ apply: true }, state());
+  }
+  if (JOB.running) return Object.assign({ apply: false }, state());
+  const q = { $or: [{ photo: { $nin: ['', null] } }, { fileData: { $nin: ['', null] } }] };
+  const [s] = await Candidate.aggregate([{ $match: q }, { $group: { _id: null, n: { $sum: 1 },
+    photo: { $sum: { $strLenBytes: { $ifNull: ['$photo', ''] } } }, file: { $sum: { $strLenBytes: { $ifNull: ['$fileData', ''] } } } } }]);
+  const MB = n => Math.round((n || 0) / 1048576 * 10) / 10;
+  return Object.assign({ apply: false, left: (s && s.n) || 0, photoMB: MB(s && s.photo), fileMB: MB(s && s.file) }, { job: state() });
+}
+const jobDone = () => !JOB.running;
 
-module.exports = { photo, file, hasFile, decodePhoto, move, field };
+module.exports = { photo, file, hasFile, decodePhoto, move, field, jobDone, JOB };

@@ -148,11 +148,12 @@ router.get('/perf/apps', guard, asyncHandler(async (req, res) => {
 }));
 
 // Nomzod rasmi va PDF'ini alohida kolleksiyaga (models/CandidateBlob) ko'chirish — services/blobs.move.
-// apply:false — qancha qolgani va hajmi; apply:true — `limit` ta (≤500) ko'chiradi, `left` 0 bo'lguncha qayta chaqiriladi.
+// apply:false — qancha qolgani va hajmi (ko'chirish ketayotgan bo'lsa — uning holati); apply:true — serverda FONDA
+// bittadan ko'chirishni boshlaydi (so'rov kutmaydi), holat shu endpoint bilan kuzatiladi.
 // Hajm o'smaydi: har nomzod avval blob'ga yoziladi, keyin Candidate'da bo'shatiladi (bir paytda bittasi ikki joyda).
 router.post('/storage/move-blobs', guard, asyncHandler(async (req, res) => {
   const b = req.body || {};
-  res.json(await require('../services/blobs').move({ apply: b.apply === true, limit: b.limit }));
+  res.json(await require('../services/blobs').move({ apply: b.apply === true }));
 }));
 
 router.get('/storage', guard, asyncHandler(async (req, res) => {

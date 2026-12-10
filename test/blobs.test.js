@@ -53,10 +53,12 @@ test('eski (ko\'chirilmagan) yozuv: o\'qish Candidate\'dan; move apply:false san
   const dry = await blobs.move({ apply: false });
   assert.equal(dry.apply, false); assert.equal(dry.left, 2);
   assert.equal((await Candidate.collection.findOne({ id: 'old1' })).photo, PNG, 'apply:false hech narsa o\'zgartirmaydi');
-  const r1 = await blobs.move({ apply: true, limit: 1 });
-  assert.equal(r1.moved, 1); assert.equal(r1.left, 1);
-  const r2 = await blobs.move({ apply: true, limit: 50 });
-  assert.equal(r2.moved, 1); assert.equal(r2.left, 0);
+  const r1 = await blobs.move({ apply: true, gapMs: 0 });
+  assert.equal(r1.running, true, 'fonda boshlandi');
+  const r1b = await blobs.move({ apply: true, gapMs: 0 });
+  assert.equal(r1b.startedAt.getTime(), r1.startedAt.getTime(), 'ikkinchi bosish — yangi ish boshlamaydi');
+  for (let i = 0; i < 100 && !blobs.jobDone(); i++) await new Promise(r => setTimeout(r, 20));
+  assert.equal(blobs.JOB.moved, 2); assert.equal(blobs.JOB.failed, 0);
   for (const id of ['old1', 'old2']) {
     const raw = await Candidate.collection.findOne({ id });
     assert.equal(raw.photo, ''); assert.equal(raw.fileData, '');

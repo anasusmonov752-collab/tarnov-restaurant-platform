@@ -66,6 +66,16 @@ test('bir nechta haqiqiy mijoz — tanlash so\'raladi, tanlangani eslab qolinadi
   await tm.setMode(U, 'admin');
 });
 
+test('haqiqiy mijoz tugmasini QAYTA bosish — ulanish saqlanadi (2026-12-11 jonli xato)', async () => {
+  await tm.setMode(U, 'real', null, { clientId: 'c-tarnov' });
+  assert.equal(await tgOf('c-tarnov'), U);
+  await tm.setMode(U, 'real', null, { clientId: 'c-tarnov' });
+  assert.equal(await tgOf('c-tarnov'), U);
+  await tm.setMode(U, 'real');
+  assert.equal(await tgOf('c-tarnov'), U);
+  await tm.setMode(U, 'admin');
+});
+
 test('boshqa Telegramga ulangan haqiqiy mijoz — uzilmaydi, 409', async () => {
   await M.Client.updateOne({ id: 'c-other' }, { $set: { tgChatId: '555' } });
   await assert.rejects(() => tm.setMode(U, 'real', null, { clientId: 'c-other' }), e => e.status === 409);

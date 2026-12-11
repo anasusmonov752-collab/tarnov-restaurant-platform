@@ -134,6 +134,9 @@ async function setMode(tgUserId, mode, tgUser, { clientId = '' } = {}) {
   } else if (mode === 'real') {
     // Kredit to'ldirilmaydi, isTest qo'yilmaydi — haqiqiy mijozning o'zi
     real.tgChatId = uid;
+    // `real` yuqoridagi updateMany'dan OLDIN o'qilgan: allaqachon shu akkauntga ulangan bo'lsa qiymat "o'zgarmagan"
+    // ko'rinadi va save() yozmaydi — mijoz uzilib qoladi (2026-12-11, Tarnov qayta bosilganda "Mijoz topilmadi")
+    real.markModified('tgChatId');
     if (tgUser && tgUser.language_code) real.tgLang = tgUser.language_code;
     await real.save();
     st.realClientId = real.id;

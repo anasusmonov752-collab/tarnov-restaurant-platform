@@ -3179,3 +3179,20 @@ manbalardan yangilarini qo'shish kerak". Tekshiruv natijasi:
   avtomatik javobi (2026-12-08) HECH QACHON ishlamagan — bot Business -> Chatbotlar'ga ulanmagan (ulanish xabari ham
   kelmagan). Webhook `business_message`ni qabul qiladi. Bot faqat oxirgi 24 soatda faol chatlarga javob bera oladi.
 - Agentlik ko'rib chiqishini kutayotgan arizalar: 1040 `new` + 154 `seen` (eng eskisi 22-noyabr).
+
+### Vakansiyalar yangilandi; xostess manbalari (2026-12-14)
+- Anas tasdig'i ("ха, хаммасини кош"): 14 kundan eski 9 ta tashqi vakansiya JIM yopildi (290 ariza `vac_closed`, xabarsiz —
+  2026-12-03 qarori); 13 ta yangi qo'shildi: 6 HoReCa (Telegram kanallar) + 7 xostess (Mates Terrace, EFENDI, Toshkent Family,
+  Miso Sushi Ramen, Mari Wellness, Memories Group, GAO GAO). Ochiq (sinovsiz) — 35.
+- Xostess: cloz.uz'da 17 ta yangi xostess bor edi, lekin hammasi "kontakt yo'q". Sabab: cloz restoran e'lonlarini
+  @rabotarestouz / @rabotavakansiyauz kanallaridan oladi va telefonni yashiradi — ASL postda HR telefoni/Telegrami ochiq.
+  Kontaktlar asl postdan qo'lda kiritildi (`edited: true`), Memories Group maoshi (170–220 ming/smena) ham asl postdan.
+  Ikkala kanal `TG_CHANNELS`ga qo'shildi (faqat TG_ROLES); post oxiridagi kanal reklamasi (━━━ dan keyin) `tgPosts`da
+  kesiladi — aks holda @rabotarestouz "kontakt" bo'lib o'tardi. Birinchi yig'ish: 18 post, 9 dublikat (cloz nusxasi),
+  6 tasi AI rad etdi (jins talabi), 1 to'liq (Rosso ofitsiant — Anas tasdig'ini kutmoqda).
+- Ruscha nusxa: Gemini kunlik kvotasi tugagan (`fillRu` fonda yiqildi) — 13 ta vakansiyaning `ru` qismi qo'lda yozildi.
+  `fillRu` yiqilsa qayta urinish YO'Q (bo'sh `ru` qoladi, nomzod o'zbekcha ko'radi) — ochiq ish.
+- Diqqat: nomzod ro'yxati `confirmedAt` 14 kundan eskisini ko'rsatmaydi (`STALE_DAYS`). Tarnovning 5 vakansiyasi (3-dek)
+  17-dekabrda, 6 ta qo'lda kiritilgan potensial mijoz vakansiyasi (2-dek) 16-dekabrda nomzodlardan yashirinadi.
+- Avtomatik kunlik yig'ish (`autoTick`) faqat `extAuto` yoqilgan agentlikda — TalentHub'da O'CHIQ: yangi e'lonlar faqat
+  panel "Yig'ish" tugmasi bilan keladi.

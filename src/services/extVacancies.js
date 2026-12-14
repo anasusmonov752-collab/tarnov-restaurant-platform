@@ -220,7 +220,10 @@ async function collectToza(seen, push, log) {
 // Faqat manavakansiya_uz qoldi va undan faqat restoran lavozimlari (TG_ROLES). @horeca_ishlari — qo'lda.
 // @horeca_ishlari (2026-12-03): faqat restoran/mehmonxona, har postda joy, lavozim, maosh ("договорная" ham), talab, grafik,
 // manzil, kontakt — eng to'liq manba; undan hamma lavozim olinadi. manavakansiya_uz'dan — faqat TG_ROLES.
-const TG_CHANNELS = ['horeca_ishlari', 'manavakansiya_uz'];
+// @rabotarestouz, @rabotavakansiyauz (2026-12-14, Anas: "xostess uchun ko'proq, sifatli"): cloz.uz restoran e'lonlarining
+// ASL manbasi — cloz telefonni yashiradi, bu postlarda esa HR telefoni/Telegrami ochiq. Faqat restoran (TG_ROLES).
+// Har postning oxirida kanal reklamasi (━━━ dan keyin @rabotarestouz...) — tgPosts uni kesadi, aks holda u "kontakt" bo'lib o'tardi.
+const TG_CHANNELS = ['horeca_ishlari', 'manavakansiya_uz', 'rabotarestouz', 'rabotavakansiyauz'];
 const TG_ROLES = ['ofitsiant', 'xostess', 'oshpaz', 'barmen', 'kassir'];
 const TG_ALL_ROLES = new Set(['horeca_ishlari']);
 const CONTACT_RE = /\+?998[\s\d()-]{9,}|(?:^|\D)(?:9[0-9]|33|50|55|77|88|20)[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)|@[A-Za-z][\w]{3,}/;
@@ -232,7 +235,9 @@ function tgPosts(html) {
     const tm = (/<time datetime="([^"]+)"/.exec(w) || [])[1];
     const body = (/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(w) || [])[1];
     if (!id || !body) continue;
-    const text = unesc(body.replace(/<br\s*\/?>/gi, '\n').replace(/<a [^>]*href="tel:([^"]+)"[^>]*>[\s\S]*?<\/a>/gi, ' $1 ').replace(/<[^>]+>/g, '')).trim();
+    const full = unesc(body.replace(/<br\s*\/?>/gi, '\n').replace(/<a [^>]*href="tel:([^"]+)"[^>]*>[\s\S]*?<\/a>/gi, ' $1 ').replace(/<[^>]+>/g, '')).trim();
+    // Kanal reklamasi (━━━ chizig'idan keyin) e'lon emas — kontakt tekshiruvi va AI'ga bormasin
+    const text = full.split(/\n\s*[━─]{5,}/)[0].trim();
     out.push({ id, date: tm ? new Date(tm) : null, text });
   }
   return out;

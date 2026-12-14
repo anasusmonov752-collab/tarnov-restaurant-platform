@@ -326,3 +326,16 @@ test('manba tekshiruvi: yopilgan — bizda ham yopiladi va kutish ro\'yxatida "g
   const again = await ext.refreshTick(new Date());
   assert.equal(again.skipped, true, '3 soatda bir marta');
 });
+
+test('Telegram post: kanal reklamasi (━━━ dan keyin) kesiladi — kanal @nomi kontakt bo\'lib o\'tmaydi (2026-12-14)', () => {
+  const html = '<div class="tgme_widget_message_wrap"><div data-post="rabotarestouz/1"><time datetime="2026-12-11T10:00:00Z"></time>'
+    + '<div class="tgme_widget_message_text js-message_text">Ищем хостес в ресторан, Юнусабад<br/>Оплата 200 000 сум<br/>━━━━━━━━━━━━━━━<br/>'
+    + '@RABOTARESTOUZ · OBUNA BO‘LING<br/>📱 @rabotarestouz</div></div></div>';
+  const [p] = ext._t.tgPosts(html);
+  assert.equal(p.id, '1');
+  assert.ok(!/rabotarestouz/i.test(p.text), p.text);
+  assert.match(p.text, /Оплата 200 000/);
+  // Reklamasiz post — o'zgarishsiz
+  const [q] = ext._t.tgPosts(html.replace(/━+<br\/>@RABOTARESTOUZ[^<]*<br\/>📱 @rabotarestouz/, 'Тел: +998901234567'));
+  assert.match(q.text, /\+998901234567/);
+});

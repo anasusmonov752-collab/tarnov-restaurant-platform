@@ -12,8 +12,8 @@
 name: reminders
 
 on:
-  schedule:
-    - cron: '20 * * * *'      # har soat :20 da (GitHub biroz kechiktirishi mumkin)
+  # 2026-12-14 dan soatlik chaqiruv Contabo serverida (deploy/contabo/docker-compose.yml `cron`).
+  # Bu yerda faqat qo'lda ishga tushirish qoldi (APP_URL — eski Render, ishlamaydi).
   workflow_dispatch: {}
 
 permissions:

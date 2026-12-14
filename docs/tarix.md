@@ -3162,3 +3162,20 @@ boshqa serverga ko'chsa bo'lsin.
   onrender'da — yangilash; `backup.yml` Atlas'ni nusxalaydi — endi kerak emas; (4) deploy skill Render'ni kutadi —
   Contabo uchun `ssh ... /home/projects/talenthub/deploy.sh`ga o'tkazish; (5) Render'ni QAYTA YOQMASLIK (u ham webhook'ni
   o'ziga oladi va eski Atlas'ga yozadi); (6) VoiceLab TTS 402 — kredit tugagan (ko'chishga aloqasi yo'q).
+
+### Contabo: soatlik eslatmalar serverga, platforma tekshiruvi (2026-12-14)
+Anas: "235 nomzod yozdi, 2 kundan beri kutyapti — hamma punktlar ishlayaptimi, eski vakansiyalarni yopib, tashqi
+manbalardan yangilarini qo'shish kerak". Tekshiruv natijasi:
+- Bot, webhook (pending 0, xato yo'q), sahifalar (200, <1 s), panel API himoyasi (401) — ishlaydi.
+- BUZUQ edi: chala anketa eslatmasi va tarif tekshiruvi (`/api/cron/reminders`) 10-dekabrdan beri chaqirilmagan —
+  GitHub Actions eski onrender manzilini chaqirardi. Endi compose'da `cron` konteyneri (curl, 32 MB) soatda bir marta
+  ilovaga ichki tarmoqdan chaqiradi; `reminders.yml` jadvali o'chirildi (faqat qo'lda). Jonli: `reminders 200`.
+- TUZOQ: serverda `docker compose up -d <servis>` qilganda `GIT_COMMIT` eksport qilinmagan bo'lsa, compose `app`ni
+  QAYTA YARATADI (`RENDER_GIT_COMMIT` bo'sh -> /ping commit ""). Har doim `export GIT_COMMIT=$(git -C app rev-parse HEAD)`
+  avval (deploy.sh o'zi qiladi). Shu sabab 2026-12-14 ilova ikki marta bir necha soniyaga qayta ishga tushdi.
+- Baza 13-dekabr 07:06 UTC da OOM (mongod anon-rss 856 MB, 1 GB chegara, WT kesh 0,35 GB) — ilova qayta ulandi.
+  Qaysi so'rov ekanligi topilmadi; takrorlansa — mem_limit 1,5 GB (sherikka aytib) yoki og'ir so'rovni topish.
+- "235 nomzod" — Anasning shaxsiy Telegrami (@usmonvv99). `BizChat` kolleksiyasida 0 yozuv: Telegram Business
+  avtomatik javobi (2026-12-08) HECH QACHON ishlamagan — bot Business -> Chatbotlar'ga ulanmagan (ulanish xabari ham
+  kelmagan). Webhook `business_message`ni qabul qiladi. Bot faqat oxirgi 24 soatda faol chatlarga javob bera oladi.
+- Agentlik ko'rib chiqishini kutayotgan arizalar: 1040 `new` + 154 `seen` (eng eskisi 22-noyabr).

@@ -28,7 +28,10 @@ const credits = require('./credits');
 // Bu SINOV EMAS: haqiqiy vakansiyalar, haqiqiy nomzodlar, kontakt ochilsa haqiqiy kredit
 // yechiladi. Sinov himoyalari (isTest) bu mijozga qo'llanmaydi — ataylab.
 // lead — potensial mijozning SINOV NUSXASI (panel "O'zimda sinab ko'rish", 2026-12-01): taklif havolasidan kiriladi
-const MODES = ['admin', 'client', 'candidate', 'hh', 'real', 'lead'];
+// duo — "Mijoz + nomzod" (2026-12-15): bitta akkaunt BIR VAQTDA sinov restoran va sinov nomzodi. Suhbat oqimini
+// (chaqirish -> vaqt tanlash -> keldi -> oldim -> kafolat) bitta telefonda boshidan oxirigacha bosib chiqish uchun:
+// taklif nomzod sifatida shu chatga keladi, Mini App esa mijoz kabineti. Faqat sinov yozuvlari.
+const MODES = ['admin', 'client', 'candidate', 'hh', 'real', 'lead', 'duo'];
 const TEST_CREDITS = 5;
 
 /** Haqiqiy mijozlar (sinov emas, faol) — /test menyusida tanlash uchun */
@@ -96,6 +99,17 @@ async function setMode(tgUserId, mode, tgUser, { clientId = '' } = {}) {
   if (!st) st = new TestMode({ tgUserId: uid, agencyId: ag.id });
   // Haqiqiy mijozni uzishdan OLDIN aniqlaymiz: tanlanmagan bo'lsa hech narsa o'zgarmasin
   const real = mode === 'real' ? await pickReal(ag.id, st, clientId) : null;
+  // duo: sinov nomzodi bo'lishi shart — uzishdan OLDIN tekshiramiz (yo'q bo'lsa hech narsa o'zgarmasin)
+  // Eslab qolingan sinov nomzodi bo'lmasa — oxirgi sinov anketasi (anketani qaytadan to'ldirish shart emas)
+  if ((mode === 'duo' || mode === 'candidate') && !st.candidateId) {
+    const last = await Candidate.findOne({ restaurantId: ag.id, isTest: true, source: 'anketa' }, 'id').sort({ createdAt: -1 }).lean();
+    if (last) st.candidateId = last.id;
+  }
+  const duoCand = mode === 'duo' && st.candidateId
+    ? await Candidate.findOne({ restaurantId: ag.id, id: st.candidateId, isTest: true }) : null;
+  if (mode === 'duo' && !duoCand) {
+    throw Object.assign(new Error('Avval «👤 Nomzod» rejimida /start bosib anketa to\'ldiring — sinov nomzodi yaratiladi'), { status: 400 });
+  }
   // Haqiqiy mijozning o'z Telegrami (boshqa odam) bo'lsa — uni uzib qo'ymaymiz
   if (real && real.tgChatId && real.tgChatId !== uid) {
     throw Object.assign(new Error(`«${real.name}» boshqa Telegram akkauntiga ulangan — avval panelda uzing`), { status: 409 });
@@ -141,6 +155,16 @@ async function setMode(tgUserId, mode, tgUser, { clientId = '' } = {}) {
     await real.save();
     st.realClientId = real.id;
     out.client = real;
+  } else if (mode === 'duo') {
+    const c = await ensureClient(ag.id, tgUser);
+    c.tgChatId = uid;
+    if (tgUser && tgUser.language_code) c.tgLang = tgUser.language_code;
+    await c.save();
+    st.clientId = c.id;
+    Object.assign(duoCand, { tgChatId: uid, tgUsername: (tgUser && tgUser.username) || '', tgState: 'linked' });
+    await duoCand.save();
+    out.client = c;
+    out.candidate = duoCand;
   } else if (mode === 'candidate') {
     const cand = st.candidateId && await Candidate.findOne({ restaurantId: ag.id, id: st.candidateId, isTest: true });
     if (cand) {

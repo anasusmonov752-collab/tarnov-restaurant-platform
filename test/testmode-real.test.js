@@ -82,3 +82,16 @@ test('boshqa Telegramga ulangan haqiqiy mijoz — uzilmaydi, 409', async () => {
   assert.equal(await tgOf('c-other'), '555');
   assert.equal(await tm.modeOf(U), 'admin');
 });
+
+test('"Mijoz + nomzod" (duo): sinov restoran va sinov nomzodi bitta akkauntda; nomzod yo\'q — hech narsa o\'zgarmaydi', async () => {
+  await M.TestMode.updateOne({ tgUserId: U }, { $set: { candidateId: '' } });
+  await assert.rejects(() => tm.setMode(U, 'duo'), e => e.status === 400);
+  await M.Candidate.create({ id: 'k-test', restaurantId: A, fullName: 'Sinov', isTest: true, source: 'anketa' });
+  const out = await tm.setMode(U, 'duo');
+  assert.equal(out.candidate.id, 'k-test', 'oxirgi sinov anketasi olindi');
+  assert.equal(await tgOf('c-test'), U);
+  assert.equal((await M.Candidate.findOne({ id: 'k-test' }).lean()).tgChatId, U);
+  await tm.setMode(U, 'admin');
+  assert.equal((await M.Candidate.findOne({ id: 'k-test' }).lean()).tgChatId, '');
+  assert.equal(await tgOf('c-test'), '');
+});

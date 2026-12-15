@@ -697,7 +697,8 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
 // berk ko'chaga kirardi, mijoz esa o'z botida begonadek qolardi
 // (2026-10-20 Anas sinovida topildi).
 // ── Admin test rejimi (services/testMode) ────────────────────
-const TEST_LABEL = { admin: '🛠 Admin', client: '🧪 Sinov mijoz', candidate: '👤 Nomzod', hh: '📄 hh nomzod', real: '👔 Haqiqiy mijoz' };
+const TEST_LABEL = { admin: '🛠 Admin', client: '🧪 Sinov mijoz', candidate: '👤 Nomzod', hh: '📄 hh nomzod', real: '👔 Haqiqiy mijoz',
+  duo: '🔁 Mijoz + nomzod' };
 async function sendTestMenu(token, chatId, mode) {
   // Haqiqiy mijoz tugmasi uning nomi bilan (bitta bo'lsa) — "👔 Tarnov"
   const ag = await testMode.testerAgency(chatId);
@@ -712,11 +713,13 @@ async function sendTestMenu(token, chatId, mode) {
     `🧪 Sinov mijoz — «🧪 Sinov restoran»: faqat sinov nomzodining kontakti ochiladi\n` +
     `👤 Nomzod — sinov nomzodi kabineti (anketadan)\n` +
     `📄 hh nomzod — SMS olgan hh nomzodi kabi: SMS matni va shaxsiy havola (har bosishda noldan)\n` +
+    `🔁 Mijoz + nomzod — bir akkauntda ikkalasi: Kabinetdan chaqirasiz, taklif shu chatga nomzod sifatida keladi\n` +
     `🛠 Admin — hammasi oldingi holatga qaytadi\n` +
     `🔄 Anketani qaytadan — bot sizni yangi odam deb ko'radi`,
     { reply_markup: { inline_keyboard: [
       [{ text: realBtn, callback_data: 'tm:real' }, { text: '🧪 Sinov mijoz', callback_data: 'tm:client' }],
       [{ text: '👤 Nomzod', callback_data: 'tm:candidate' }, { text: '📄 hh nomzod', callback_data: 'tm:hh' }],
+      [{ text: '🔁 Mijoz + nomzod', callback_data: 'tm:duo' }],
       [{ text: '🛠 Admin', callback_data: 'tm:admin' }, { text: '🔄 Anketani qaytadan', callback_data: 'tm:reset' }]
     ] } });
 }
@@ -724,7 +727,7 @@ async function sendTestMenu(token, chatId, mode) {
 // adminga — test rejimidan oldingi holat (mijozga ulangan bo'lsa Kabinet)
 async function applyTestMenu(token, chatId, mode, out, appBase) {
   try {
-    if (mode === 'client' || mode === 'real') return await setMenu(token, chatId, langOf(out.client, null), appBase);
+    if (mode === 'client' || mode === 'real' || mode === 'duo') return await setMenu(token, chatId, langOf(out.client, null), appBase);
     if (mode === 'candidate') return await tg.setChatMenuButton(token, chatId, T('uz', 'ank.menu'), `${appBase}/profil.html`);
     const cl = await Client.findOne({ ...Client.chatQ(chatId) });
     if (cl) return await setMenu(token, chatId, langOf(cl, null), appBase);
@@ -744,6 +747,13 @@ function testModeText(m, out) {
     return `👔 Mijoz rejimi — «${out.client.name}», ${out.client.credits} kredit.\n\n` +
       `Botga yozing (masalan: "kechki smenaga ofitsiant kerak") yoki pastdagi Kabinet tugmasi.` +
       `\nHaqiqiy nomzodlarni ko'rasiz, lekin kontaktini faqat sinov nomzodiniki ochiladi.` + reopen;
+  }
+  if (m === 'duo') {
+    return `🔁 Mijoz + nomzod — «${out.client.name}» (${out.client.credits} kredit) va sinov nomzodi «${out.candidate.fullName || 'nomsiz'}».\n\n` +
+      `1) Kabinet → Nomzodlar → sinov nomzodining arizasi → «Suhbatga chaqirish».\n` +
+      `2) Bot shu chatga NOMZOD sifatida taklif yuboradi — vaqtni tanlang.\n` +
+      `3) Suhbat vaqtidan keyin «keldimi?» savollari keladi; Kabinetda «Ishga oldim».\n` +
+      `Profilim tugmasi yo'q — nomzod kabineti uchun «👤 Nomzod» rejimi.` + reopen;
   }
   if (m === 'candidate') {
     return out.candidate
@@ -1367,7 +1377,7 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Admin test rejimi: rejim tugmalari (/test) ──
   // tm:rc:<clientId> — bir nechta haqiqiy mijozdan tanlangani
-  if (/^tm:(admin|client|candidate|reset|hh|real)$/.test(data) || /^tm:rc:[\w-]{1,60}$/.test(data)) {
+  if (/^tm:(admin|client|candidate|reset|hh|real|duo)$/.test(data) || /^tm:rc:[\w-]{1,60}$/.test(data)) {
     if (!(await testMode.testerAgency(chatId))) { await done('Faqat agentlik admini uchun', true); return; }
     const rc = data.startsWith('tm:rc:') ? data.slice(6) : '';
     const m = rc ? 'real' : data.slice(3);

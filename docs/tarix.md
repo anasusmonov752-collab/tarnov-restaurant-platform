@@ -3244,3 +3244,11 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   Oferta 5-bo'lim 3 kunga. Testlar jami 432. Telegramda HALI SINALMAGAN.
 - QOLDI: ishga chiqish sanasi (kafolat hozir "Oldim" bosilgan kundan); daraja (A/B/⭐) va Mini App "Mos nomzodlar" filtrlari;
   panelda suiiste'mol ko'rsatkichlari (mijoz "kelmadi"/bo'shatish ulushi).
+- **Qurildi (2026-12-15, darajalar):** `services/level.js` — S (⭐, biz orqali 30+ kun: `reliability.stayed`), B (tasdiqlangan
+  telefon + rasm + ovoz: `voiceIntro`, tasdiqlangan video yoki arizadagi ovozli javob), A — qolganlar; saqlanmaydi, har
+  ko'rsatishda hisoblanadi. O'lchov: Telegramdagi 755 nomzoddan tel+rasm 542, ovozli ~70 — B ataylab kamyob.
+  Mini App: `level` qidiruv, tanlov, ariza kartalari va rezyumeda; daraja belgisi (`trustTags`, ro'yxat kartasi);
+  "Eng moslari" avval daraja bo'yicha; "Yangi" bo'limida filtrlar (⭐ va B, Tez chiqadi, Kunduzgi, Kechki) va
+  "Filtrga mos nomzod yo'q — Filtrni tozalash". Lokal ko'rinishda (`.preview/miniapp-lv.html`) bosib tekshirildi.
+- QOLDI: bazadagi (ariza bermagan) mos nomzodni mijoz o'zi chaqirishi — hozir "Mos nomzodlar" tanlovi HR orqali;
+  nomzodga "ovoz yozing — B daraja, birinchi ko'rinasiz" taklifi.

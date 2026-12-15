@@ -1621,6 +1621,9 @@
       'rz.start': 'Ishga chiqa oladi',
       'card.now': 'Darhol chiqa oladi',
       'card.verified': 'Telefon tasdiqlangan',
+      'lv.S': 'Biz orqali ishlagan', 'lv.B': 'Tekshirilgan',
+      'cdf.lv': '⭐ va B', 'cdf.now': 'Tez chiqadi', 'cdf.day': 'Kunduzgi', 'cdf.night': 'Kechki',
+      'cdf.empty': 'Filtrga mos nomzod yo\'q ({n} ta yangi nomzod bor).', 'cdf.reset': 'Filtrni tozalash',
       'card.anketa': 'Anketa to\'liq',
       'shift.weekend': 'Faqat dam olish kunlari',
 
@@ -3172,6 +3175,9 @@
       'rz.start': 'Готов(а) выйти',
       'card.now': 'Может выйти сразу',
       'card.verified': 'Телефон подтверждён',
+      'lv.S': 'Работал(а) через нас', 'lv.B': 'Проверен(а)',
+      'cdf.lv': '⭐ и B', 'cdf.now': 'Выйдет скоро', 'cdf.day': 'Дневная', 'cdf.night': 'Вечерняя',
+      'cdf.empty': 'Под фильтр никто не подходит (новых кандидатов: {n}).', 'cdf.reset': 'Сбросить фильтр',
       'card.anketa': 'Анкета заполнена',
       'shift.weekend': 'Только выходные',
 

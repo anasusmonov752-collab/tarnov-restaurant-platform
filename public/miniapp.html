@@ -1904,6 +1904,14 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .srt3 button{ flex:1; border:0; background:transparent; font:600 13.5px var(--th-font, inherit); color:var(--muted); padding:7px 8px; border-radius:9px; cursor:pointer; }
 .srt3 button.on{ background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 :root[data-theme="dark"] .srt3 button.on{ background:#636366; color:#fff; }
+/* Nomzod filtrlari (2026-12-15): daraja, tez chiqadi, smena — bosilsa yoqiladi/o'chadi */
+.cdf{ display:flex; gap:6px; margin:8px 0 2px; overflow-x:auto; scrollbar-width:none; }
+.cdf::-webkit-scrollbar{ display:none; }
+.cdf button{ flex:0 0 auto; border:0; border-radius:999px; padding:7px 12px; font:600 13px var(--th-font, inherit); color:var(--ink);
+  background:rgba(118,118,128,.12); cursor:pointer; }
+.cdf button.on{ background:var(--blue); color:#fff; }
+.cdf-x{ margin-top:10px; border:0; border-radius:999px; padding:8px 14px; font:600 14px var(--th-font, inherit);
+  background:var(--blue); color:#fff; cursor:pointer; }
 /* ── Muqova (2026-12-09): yangi arizalarni bittadan, katta muqova ko'rinishida (panel /muqova.html bilan bir uslub) ── */
 .mqx{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:12px 14px;border:0;border-radius:18px;background:#0B0B12;color:#fff;text-align:left;cursor:pointer}
 .mqx .ic{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
@@ -2504,7 +2512,10 @@ const ROLE_IC = {
 const roleIcon = r => `<svg class="role-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_IC[r] || ROLE_IC._}</svg>`;
 // Ishonch belgilari (server: faqat ha/yo'q, raqamsiz)
 // + ishonchlilik tarixi (server: services/reliability): suhbatga kelganmi, ishda qolganmi
-const trustTags = c => (c.phoneVerified ? `<span class="t act">✓ ${esc(t('card.verified'))}</span>` : '')
+// Daraja (server: services/level): S — biz orqali 30+ kun ishlagan, B — telefon+rasm+ovoz tekshirilgan, A — belgisiz
+const lvRank = c => ({ S: 0, B: 1 }[c && c.level] ?? 2);
+const lvTag = c => c && (c.level === 'S' || c.level === 'B') ? `<span class="t act lv">${c.level === 'S' ? '⭐' : 'B'} ${esc(t('lv.' + c.level))}</span>` : '';
+const trustTags = c => lvTag(c) + (c.phoneVerified ? `<span class="t act">✓ ${esc(t('card.verified'))}</span>` : '')
                      + (c.fromAnketa ? `<span class="t">${esc(t('card.anketa'))}</span>` : '')
                      + (c.rel && c.rel.total ? `<span class="t ${c.rel.came === c.rel.total ? 'act' : ''}">${esc(t('rel.came', { a: c.rel.came, b: c.rel.total }))}</span>` : '')
                      + (c.rel && c.rel.stayed ? `<span class="t act">${esc(t('rel.stayed'))}</span>` : '');
@@ -4068,7 +4079,19 @@ function candRows(){
   return out;
 }
 // Videotanishuvi bor arizachi birinchi (nomzodga shunday va'da qilingan: vi2.ask "ro'yxatda birinchi turasiz"), keyin moslik
-const byScore = (a, b) => ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
+// "Eng moslari": avval daraja (⭐, B), keyin video, ball, sana (2026-12-15)
+const byScore = (a, b) => (lvRank(candOf(a)) - lvRank(candOf(b))) || ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
+// Filtrlar ("Yangi" bo'limi): daraja B va ⭐, tez chiqadi (anketa yoki arizadagi javob), smena
+let CD_F = { lv: false, now: false, sh: '' };
+const cdPass = r => {
+  const c = candOf(r) || {}, it = r.it || {};
+  if (CD_F.lv && lvRank(c) > 1) return false;
+  if (CD_F.now && !(['now', 'w1'].includes(c.startWhen) || (it.screen && ['now', 'week'].includes(it.screen.start)))) return false;
+  if (CD_F.sh && !(c.shift === CD_F.sh || c.shift === 'ikkalasi')) return false;
+  return true;
+};
+const cdFiltersHtml = () => `<div class="cdf">${[['lv', t('cdf.lv')], ['now', t('cdf.now')], ['sh:kunduzgi', t('cdf.day')], ['sh:kechki', t('cdf.night')]]
+  .map(([k, l]) => { const on = k.startsWith('sh:') ? CD_F.sh === k.slice(3) : CD_F[k]; return `<button class="${on ? 'on' : ''}" data-cdf="${k}">${esc(l)}</button>`; }).join('')}</div>`;
 // "Jarayonda": harakat kutayotganlar tepada (suhbat natijasi, qo'ng'iroq)
 const workPrio = r => r.it.iv && r.it.iv.canAnswer ? 0 : (r.it.stage === 'contact' && !r.it.iv) ? 1 : r.it.iv ? 2 : 3;
 
@@ -4314,7 +4337,7 @@ function rcHtml(r){
     <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
       <span class="rc2-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="rc2-hd"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
-      <span class="rc2-gl">${it && it.score != null ? `<span class="g ${it.score >= 75 ? 'ok' : ''}">${esc(t('ms.score', { n: it.score }))}</span>` : ''}
+      <span class="rc2-gl">${c.level === 'S' || c.level === 'B' ? `<span class="g ok">${c.level === 'S' ? '⭐ ' : 'B · '}${esc(t('lv.' + c.level))}</span>` : ''}${it && it.score != null ? `<span class="g ${it.score >= 75 ? 'ok' : ''}">${esc(t('ms.score', { n: it.score }))}</span>` : ''}
         ${it && it.video ? `<span class="g">▶ ${esc(t('rc2.video'))}</span>` : ''}${voice ? `<span class="g">${esc(t('rc2.voice'))}</span>` : ''}</span>
     </span>
     ${kv.length ? `<span class="rc2-kv">${kv.map(([k, l, v]) => `<span><i>${rc2Ic(k)}</i><span><small>${esc(l)}</small><b>${esc(v)}</b></span></span>`).join('')}</span>` : ''}
@@ -4392,7 +4415,8 @@ function renderCands(){
   if (CD_OF && (!ofRows.length || CD_SEG !== 'new')) CD_OF = false;
   if (CD_OF) { renderOffers(ofRows); return; }
   const byNew = CD_SEG === 'new' && CD_SORT === 'new';
-  const list = rows.filter(r => r.seg === CD_SEG).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
+  const segAll = rows.filter(r => r.seg === CD_SEG);
+  const list = segAll.filter(r => CD_SEG !== 'new' || cdPass(r)).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     // Suhbatlar: natija so'ralganlar tepada, keyin eng yaqin suhbat
     : CD_SEG === 'rw' ? (a, b) => new Date((b.it.iv && (b.it.iv.at || b.it.iv.offeredAt)) || b.at) - new Date((a.it.iv && (a.it.iv.at || a.it.iv.offeredAt)) || a.at)
@@ -4414,6 +4438,10 @@ function renderCands(){
     + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
     `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`
     + (CD_SEG === 'new' && list.length > 1 ? `<div class="srt3" role="tablist">${['new', 'fit'].map(k => `<button class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>` : '')
+    + (CD_SEG === 'new' && segAll.length > 1 ? cdFiltersHtml() : '')
+    // Filtr hammasini yashirdi — sababini aytamiz va bitta bosishda tozalaymiz (bo'sh ekran "nomzod yo'q" deb o'qilmasin)
+    + (CD_SEG === 'new' && !list.length && segAll.length ? `<div class="msg3">${esc(t('cdf.empty', { n: segAll.length }))}
+        <br><button class="cdf-x" data-cdf="reset">${esc(t('cdf.reset'))}</button></div>` : '')
     + (CD_SEG === 'new' && list.some(r => r.k === 'ap') ? `<div class="mqseg"><button class="on" data-mv="list">${MQ_IC.list}${esc(t('mq.vList'))}</button><button id="mqOpen" data-mv="cards">${MQ_IC.cover}${esc(t('mq.vCards'))} · ${list.filter(r => r.k === 'ap').length}</button></div>` : '')
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.label || g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
@@ -4424,6 +4452,10 @@ function renderCands(){
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
+  $('apList').querySelectorAll('[data-cdf]').forEach(b => b.onclick = () => { const k = b.dataset.cdf; haptic('sel');
+    if (k === 'reset') CD_F = { lv: false, now: false, sh: '' };
+    else if (k.startsWith('sh:')) CD_F.sh = CD_F.sh === k.slice(3) ? '' : k.slice(3); else CD_F[k] = !CD_F[k];
+    renderCands(); });
   $('apList').querySelectorAll('[data-srt]').forEach(b => b.onclick = () => { if (CD_SORT === b.dataset.srt) return; CD_SORT = b.dataset.srt; haptic('sel');
     try { localStorage.setItem('th_cd_sort', CD_SORT); } catch(e){} renderCands(); });
   if ($('vfOpen')) $('vfOpen').onclick = () => { haptic(); vfSheet(); };

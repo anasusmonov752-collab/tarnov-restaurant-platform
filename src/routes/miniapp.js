@@ -53,6 +53,7 @@ const interviews = require('../services/interviews');
 const matchScore = require('../services/matchScore');
 const prescreen = require('../services/prescreen');
 const reliability = require('../services/reliability');
+const level = require('../services/level');             // nomzod darajasi S/B/A (2026-12-15)
 const placements = require('../services/placements');
 const Interview = require('../models/Interview');
 
@@ -201,8 +202,10 @@ async function sessionCards(agencyId, client, ordered, lang) {
     Shortlist.find({ agencyId, clientId: client.id, 'items.candidateId': { $in: ordered.map(c => c.id) } }, 'items.candidateId').lean()
   ]);
   const picked = new Set(sls.flatMap(s => s.items.map(i => i.candidateId)));
+  const lvBy = await level.forCandidates(agencyId, ordered, relBy);
   return anonymize.forClientList(ordered).map(card => Object.assign(card, ids[card.id], {
     rel: relBy[card.id] || null,                  // ishonchlilik tarixi (services/reliability)
+    level: lvBy[card.id] || 'A',                  // daraja S/B/A (services/level)
     roleLabel: ids[card.id].roleText,
     location: placeLabel(card.location, lang),
     languages: langsLabel(card.languages, lang),
@@ -772,7 +775,7 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
   const [cands, vs, threads] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: ids } },
       'id publicCode role desiredPosition age location experienceYears experienceMonths hasPhoto ' +
-      'languages shift jobStatus fullName phone email tgChatId tgState phoneVerifiedAt source').lean(),
+      'languages shift jobStatus fullName phone email tgChatId tgState phoneVerifiedAt source voiceIntro videoIntro startWhen').lean(),
     // role/shift — avtomatik sarlavhani mijoz tilida ko'rsatish uchun (titleFor)
     vids.length ? Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift').lean() : [],
     // "Yozish" tugmasi to'g'ridan-to'g'ri suhbatni ochishi uchun
@@ -788,6 +791,7 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
     placements.forItems(agencyId, clientId, pairs),
     reliability.forCandidates(agencyId, ids)
   ]);
+  const lvBy = await level.forCandidates(agencyId, cands, relBy);
 
   return rows.map(r => ({
     id: r.id,
@@ -835,6 +839,8 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         iv: open || pend ? ivRow : null,
         pl: plBy[r.id + ':' + it.candidateId] || null,
         rel: relBy[it.candidateId] || null,
+        level: lvBy[it.candidateId] || 'A',
+        startWhen: c.startWhen || '',
         // Bot orqali avtomatik kelishish mumkinmi (chat id'ning o'zi chiqmaydi)
         tg: (open || pend) && interviews.reachable(c),
         revealedAt: it.revealedAt,
@@ -1427,6 +1433,7 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
   const ids = await identities(agencyId, clientId, cands, lang);
   T('v.identities');
   const relBy = await reliability.forCandidates(agencyId, cands.map(c => c.id));
+  const lvBy = await level.forCandidates(agencyId, cands, relBy);
   T('v.reliability');
 
   return apps.map(a => {
@@ -1438,7 +1445,7 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
     const ac = c ? anon[c.publicCode] || null : null;
     // Bir xil yozuv + kimlik qoidasi (kontakt ochilgan bo'lsa — ism, chat)
     if (ac) {
-      Object.assign(ac, ids[c.id], { rel: relBy[c.id] || null });
+      Object.assign(ac, ids[c.id], { rel: relBy[c.id] || null, level: lvBy[c.id] || 'A' });
       ac.location = placeLabel(ac.location, lang); ac.languages = langsLabel(ac.languages, lang); ac.roleLabel = ac.roleText;
     }
     return {
@@ -1932,6 +1939,7 @@ async function resumeFor(req, id) {
   // AI bahosi (fitScore/fitReason) agentlikning ichki fikri — rezyumega kirmaydi
   delete a.fitScore; delete a.fitReason;
   a.rel = (await reliability.forCandidates(agencyId, [c.id]))[c.id] || null;
+  a.level = (await level.forCandidates(agencyId, [c], { [c.id]: a.rel }))[c.id] || 'A';
   return Object.assign(a, same, { open: false });
 }
 

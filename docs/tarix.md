@@ -3261,3 +3261,8 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   shu kun 09:00 ga (faqat 1-kun so'rovi ketmagan bo'lsa), 3 kunlik kafolat va 1/3-kun savollari shundan. Mini App'dagi
   "Ishga oldim" hali sanasiz (bugun). Arizadan keyingi ovoz so'rovi (`ps.qVoice`) endi foydani aytadi: telefon + rasm +
   ovoz = «Tekshirilgan», ro'yxatda tepada (B darajani ko'paytirish uchun).
+- **Qurildi (2026-12-15, Nazorat):** panel `/nazorat.html` (menyu "Yana" -> Nazorat), `GET /api/agency/integrity?days=`
+  (`services/integrity`): mijozlar — chaqiruv, "kelmadi" (soni, ulushi), ziddiyat, ishga oldi, 3 kunda bo'shatdi, haq
+  to'lanmadi, nomzod rad etdi, bekor qildi; bayroqlar: "kelmadi" kamida 5 javobda QOLGAN mijozlar o'rtachasidan 2x (yoki
+  +25 punkt) va >=30%, 3 kunda bo'shatish 2+, haq to'lanmagan 1+, "nomzod rad etdi" 3+ va ishga olishdan ko'p. Nomzodlar —
+  2+ marta kelmaganlar. Faqat ko'rsatadi, qaror HR'da. Test `integrity.test.js`; jami 438.

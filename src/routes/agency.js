@@ -129,6 +129,12 @@ router.post('/calls/:candId', guard, asyncHandler(async (req, res) => {
 // Nomzod hujjatida PDF (fileData) va rasm (photo) base64 bo'lib yotadi; ular qancha joy
 // egallashini bilmasdan alohida kolleksiyaga ko'chirish (katta migratsiya) kerakmi — aytib bo'lmaydi.
 // So'rov vaqtlari (utils/perf — xotirada, oxirgi 2000 ta): Mini App sekinligini o'lchash. ?min=60
+// Nazorat (2026-12-15): mijozlar ("kelmadi" ulushi, 3 kunda bo'shatish, haq to'lamaslik) va 2+ marta kelmagan nomzodlar
+router.get('/integrity', guard, asyncHandler(async (req, res) => {
+  res.json(await require('../services/integrity').report(req.user.restaurantId,
+    { days: Math.min(365, Math.max(7, +req.query.days || 60)) }));
+}));
+
 router.get('/perf', guard, asyncHandler(async (req, res) => {
   const perf = require('../utils/perf');
   const r = perf.report(Math.min(24 * 60, Math.max(1, +req.query.min || 60)));

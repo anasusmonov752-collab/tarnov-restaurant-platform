@@ -63,6 +63,8 @@
       { href: '/tashqi.html', also: ['/tanlov.html'], l: 'Tashqi vakansiyalar', ic: 'globe' },
       { href: '/taklif.html', l: 'Taklif navbati', ic: 'send' },
       { href: '/analitika.html', l: 'Analitika', ic: 'chart' },
+      // Nazorat (2026-12-15): kredit tizimi suiiste'moli — mijozlar va kelmaydigan nomzodlar (services/integrity)
+      { href: '/nazorat.html', l: 'Nazorat', ic: 'chart' },
       { href: '/anketalar.html', l: 'Anketa savollari', ic: 'form' }
     ] }
   ];

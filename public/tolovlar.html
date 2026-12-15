@@ -103,7 +103,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2400); };
 const sum = n => Number(n || 0).toLocaleString('ru-RU');
-const PLAN = { base: 'Base', pro: 'Pro', max: 'Max', trial: 'Sinov' };
+const PLAN = { base: 'Start', pro: 'Biznes', max: 'Tarmoq', trial: 'Sinov' };
 const PROV = { payme: 'Payme', click: 'Click', uzum: 'Uzum Bank', card: 'Kartaga o\'tkazma', manual: 'Menejer orqali', invoice: 'Hisob-faktura' };
 const BY = { payme: 'Payme', click: 'Click', uzum: 'Uzum Bank', admin: 'qo\'lda tasdiqlandi' };
 // Siz tasdiqlashingiz kerak bo'lganlar: qo'lda/hisob-faktura so'rovi yoki "To'ladim" bosilgan o'tkazma

@@ -89,7 +89,7 @@ test('ro\'yxat: faqat agentlik boshqaradigan va arizasi bor ish beruvchilar; tak
   assert.ok((await M.Client.findOne({ id: 'cl1' }).lean()).invitedAt);
 });
 
-test('havola bosildi: faol, 3 ta bepul nomzod, "Nomzodlarni ko\'rish" shu vakansiya arizalariga; agentlikka xabar', async () => {
+test('havola bosildi: faol, bepul sinov (1 nomzod), "Nomzodlarni ko\'rish" shu vakansiya arizalariga; agentlikka xabar', async () => {
   const c = await M.Client.findOne({ id: 'cl1' }).lean();
   sent = [];
   await new Promise((resolve, reject) => {
@@ -100,7 +100,10 @@ test('havola bosildi: faol, 3 ta bepul nomzod, "Nomzodlarni ko\'rish" shu vakans
   });
   const after1 = await M.Client.findOne({ id: 'cl1' }).lean();
   assert.equal(after1.status, 'active');
-  assert.equal(after1.credits, 3, '3 ta bepul nomzod');
+  const TRIAL = require('../src/data/plans').TRIAL;
+  assert.equal(after1.credits, TRIAL.contacts, 'bepul sinov: 1 nomzod (2026-12-15)');
+  // Keyingi testlar bir nechta nomzod bilan ishlaydi — balans 3 gacha to'ldiriladi (tarif sotib olgandek)
+  await M.Client.updateOne({ id: 'cl1' }, { $inc: { credits: 3 - TRIAL.contacts } });
   assert.equal(after1.tgChatId, '555');
   const m = sent.find(x => x.chat === '555');
   assert.match(m.text, /^Assalomu alaykum, EFENDI! Bu — TalentHub/, 'nomi bilan salom');

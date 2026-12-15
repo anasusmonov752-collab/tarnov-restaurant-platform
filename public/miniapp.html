@@ -5755,10 +5755,11 @@ function planDetail(p, cur){
   const isCur = cur && cur.key === p.key;
   const per = p.personalHr ? t('ac.perMax', { n: p.contacts }) : t('ac.per', { sum: fmtSum(Math.round(p.price / p.contacts / 100) * 100) });
   const feats = [
+    t('pl.fNoShow'),                        // suhbatga kelmasa — kredit qaytadi (interviews.refundNoShow)
     g.candidates ? t('pl.gCand', { n: g.candidates }) : '',
     g.hire ? t('pl.gHire') : '',
     p.personalHr ? t('pl.fHr') : '',
-    t('pl.fReplace'),                       // 30 kunlik kafolat — hamma tarifda (services/placements)
+    t('pl.fReplace'),                       // ishga chiqqandan keyingi kafolat — hamma tarifda (services/placements)
     p.key === 'max' ? t('pl.fFirst') : '',
     t('pl.fCarry')
   ].filter(Boolean);
@@ -5770,7 +5771,8 @@ function planDetail(p, cur){
     <div class="ac-kpi">
       <div><b>${p.contacts}</b><span>${esc(t('ac.kC'))}</span></div>
       <div><b>${p.days}</b><span>${esc(t('ac.kD'))}</span></div>
-      <div><b>${g.hire || g.candidates || '—'}</b><span>${esc(t(g.hire ? 'ac.kH' : 'ac.kG'))}</span></div>
+      ${g.hire || g.candidates ? `<div><b>${g.hire || g.candidates}</b><span>${esc(t(g.hire ? 'ac.kH' : 'ac.kG'))}</span></div>`
+        : `<div><b>↩</b><span>${esc(t('ac.kR'))}</span></div>`}
     </div>
     <ul class="ac-feat">${feats.map(f => `<li>${AIC.check}<span>${esc(f)}</span></li>`).join('')}</ul>
     <button class="btn ac-buy" data-buy="${p.key}">${esc(t(isCur ? 'ac.extend' : 'ac.buy', { plan: t('plan.' + p.key) }))}</button>

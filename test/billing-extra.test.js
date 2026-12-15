@@ -24,8 +24,11 @@ before(async () => {
 after(async () => { await mongoose.disconnect(); if (rs) await rs.stop(); });
 
 const get = id => M.Client.findOne({ id }).lean();
+const PL = require('../src/data/plans');
+const tiyin = sum => sum * 100;
 
-test('kafolat bajarilgan bo\'lsa muddat uzaymaydi (Base: 5 nomzod)', async () => {
+// 2026-12-15 dan tariflarda davr kafolati ("kamida N nomzod", "oy ichida 1 xodim") yo'q — guaranteeProgress null
+test('tarif davri kafolati yo\'q: progress null, muddat uzaymaydi, kreditlar yonadi', async () => {
   const now = new Date();
   const start = new Date(now.getTime() - 15 * DAY);
   await M.Client.create({ id: 'g1', agencyId: A, name: 'Bek', status: 'active', credits: 4,
@@ -38,7 +41,7 @@ test('kafolat bajarilgan bo\'lsa muddat uzaymaydi (Base: 5 nomzod)', async () =>
   await M.Shortlist.create({ id: 's0', agencyId: A, clientId: 'g1', createdAt: new Date(start.getTime() - DAY),
     items: [{ candidateId: 'old', state: 'candidate_ok' }] });
   const g = await billing.guaranteeProgress(await get('g1'));
-  assert.deepEqual(g, { candidates: 5, needCandidates: 5, hired: 0, needHire: 0 });
+  assert.equal(g, null);
   assert.equal(billing.guaranteeMet(g), true);
   const t = await billing.tick({ now });
   assert.equal(t.extended, 0);
@@ -46,15 +49,14 @@ test('kafolat bajarilgan bo\'lsa muddat uzaymaydi (Base: 5 nomzod)', async () =>
   assert.equal((await get('g1')).credits, 0);
 });
 
-test('Max kafolati: ishga olingan xodim sanaladi', async () => {
+test('Tarmoq tarifida ham davr kafolati yo\'q', async () => {
   const now = new Date();
   await M.Client.create({ id: 'g2', agencyId: A, name: 'Max', status: 'active', credits: 50,
     plan: { key: 'max', startedAt: new Date(now.getTime() - 10 * DAY), endsAt: new Date(now.getTime() + 20 * DAY) } });
   await M.Shortlist.create({ id: 's2', agencyId: A, clientId: 'g2', items: [
     { candidateId: 'h1', state: 'hired', revealedAt: new Date(now.getTime() - 5 * DAY), decidedAt: new Date(now.getTime() - DAY) }] });
   const g = await billing.guaranteeProgress(await get('g2'));
-  assert.equal(g.hired, 1);
-  assert.equal(g.needHire, 1);
+  assert.equal(g, null);
   assert.equal(billing.guaranteeMet(g), true);
 });
 
@@ -81,7 +83,7 @@ test('faol tarif davomida yangilash — muddat joriy oxiridan boshlanadi', async
   const end0 = new Date(c.plan.endsAt);
   const o = await billing.createOrder({ client: c, planKey: 'base', provider: 'manual' });
   const r = await billing.activate(o.id);
-  assert.equal(new Date(r.endsAt).getTime(), end0.getTime() + 14 * DAY);
+  assert.equal(new Date(r.endsAt).getTime(), end0.getTime() + PL.PLANS.base.days * DAY);
 });
 
 test('hisob-faktura: kompaniya va STIR majburiy, buyurtma raqami 8 xonali', async () => {
@@ -105,7 +107,7 @@ test('tavsiya: kod, havola, birinchi to\'lovda ikkalasiga +3 (bir marta)', async
   await M.Client.create({ id: 'r1', agencyId: A, name: 'Yangi', status: 'active', credits: 0, tgChatId: '601', referredBy: 'r0' });
   const o1 = await billing.createOrder({ client: await get('r1'), planKey: 'base', provider: 'manual' });
   await billing.activate(o1.id);
-  assert.equal((await get('r1')).credits, 10 + billing.REFERRAL_BONUS);
+  assert.equal((await get('r1')).credits, PL.PLANS.base.contacts + billing.REFERRAL_BONUS);
   assert.equal((await get('r0')).credits, billing.REFERRAL_BONUS);
   const o2 = await billing.createOrder({ client: await get('r1'), planKey: 'base', provider: 'manual' });
   await billing.activate(o2.id);
@@ -120,7 +122,8 @@ const UA = 'Basic ' + Buffer.from('uz:uzpass').toString('base64');
 test('Uzum: check, create, confirm (takror xavfsiz), status, reverse', async () => {
   await M.Client.create({ id: 'u1', agencyId: A, name: 'Uzumchi', status: 'active', credits: 0 });
   const o = await billing.createOrder({ client: await get('u1'), planKey: 'pro', provider: 'uzum' });
-  assert.match(billing.checkoutUrl(o, 'https://t.me/b'), /^https:\/\/www\.uzumbank\.uz\/open-service\?serviceId=777&order_id=\d{8}&amount=99900000/);
+  assert.match(billing.checkoutUrl(o, 'https://t.me/b'),
+    new RegExp(`^https://www\\.uzumbank\\.uz/open-service\\?serviceId=777&order_id=\\d{8}&amount=${tiyin(PL.PLANS.pro.price)}`));
   const t0 = Date.now();
   const bad = await uzum.handle('check', { serviceId: 777, params: { order_id: o.code } }, 'Basic xx', t0);
   assert.equal(bad.status, 400); assert.equal(bad.body.errorCode, '10001');
@@ -129,15 +132,15 @@ test('Uzum: check, create, confirm (takror xavfsiz), status, reverse', async () 
   const ch = await uzum.handle('check', { serviceId: 777, timestamp: t0, params: { account: o.code } }, UA, t0);
   assert.equal(ch.status, 200); assert.equal(ch.body.status, 'OK');
   assert.equal((await uzum.handle('create', { serviceId: 777, transId: 'T1', params: { order_id: o.id }, amount: 100 }, UA, t0)).body.errorCode, '10011');
-  const cr = await uzum.handle('create', { serviceId: 777, transId: 'T1', params: { order_id: o.id }, amount: 99900000 }, UA, t0);
+  const cr = await uzum.handle('create', { serviceId: 777, transId: 'T1', params: { order_id: o.id }, amount: tiyin(PL.PLANS.pro.price) }, UA, t0);
   assert.equal(cr.body.status, 'CREATED'); assert.equal(cr.body.transTime, t0);
-  assert.equal((await uzum.handle('create', { serviceId: 777, transId: 'T1', params: { order_id: o.id }, amount: 99900000 }, UA, t0 + 5)).body.transTime, t0);
-  assert.equal((await uzum.handle('create', { serviceId: 777, transId: 'T2', params: { order_id: o.id }, amount: 99900000 }, UA, t0 + 5)).body.errorCode, '10010');
+  assert.equal((await uzum.handle('create', { serviceId: 777, transId: 'T1', params: { order_id: o.id }, amount: tiyin(PL.PLANS.pro.price) }, UA, t0 + 5)).body.transTime, t0);
+  assert.equal((await uzum.handle('create', { serviceId: 777, transId: 'T2', params: { order_id: o.id }, amount: tiyin(PL.PLANS.pro.price) }, UA, t0 + 5)).body.errorCode, '10010');
   const cf = await uzum.handle('confirm', { serviceId: 777, transId: 'T1', paymentSource: 'UZCARD', phone: '998901234567' }, UA, t0 + 100);
-  assert.equal(cf.body.status, 'CONFIRMED'); assert.equal(cf.body.amount, 99900000);
-  assert.equal((await get('u1')).credits, 30);
+  assert.equal(cf.body.status, 'CONFIRMED'); assert.equal(cf.body.amount, tiyin(PL.PLANS.pro.price));
+  assert.equal((await get('u1')).credits, PL.PLANS.pro.contacts);
   assert.equal((await uzum.handle('confirm', { serviceId: 777, transId: 'T1' }, UA, t0 + 200)).body.confirmTime, t0 + 100);
-  assert.equal((await get('u1')).credits, 30);
+  assert.equal((await get('u1')).credits, PL.PLANS.pro.contacts);
   assert.equal((await uzum.handle('status', { serviceId: 777, transId: 'T1' }, UA)).body.status, 'CONFIRMED');
   assert.equal((await uzum.handle('check', { serviceId: 777, params: { order_id: o.id } }, UA)).body.errorCode, '10008');
   assert.equal((await uzum.handle('status', { serviceId: 777, transId: 'nope' }, UA)).body.errorCode, '10014');
@@ -147,7 +150,7 @@ test('Uzum: check, create, confirm (takror xavfsiz), status, reverse', async () 
   assert.equal((await M.Order.findOne({ id: o.id }).lean()).status, 'refunded');
   // 30 daqiqada tasdiqlanmagan — bekor
   const o2 = await billing.createOrder({ client: await get('u1'), planKey: 'base', provider: 'uzum' });
-  await uzum.handle('create', { serviceId: 777, transId: 'T3', params: { order_id: o2.id }, amount: 49900000 }, UA, t0);
+  await uzum.handle('create', { serviceId: 777, transId: 'T3', params: { order_id: o2.id }, amount: tiyin(PL.PLANS.base.price) }, UA, t0);
   assert.equal((await uzum.handle('confirm', { serviceId: 777, transId: 'T3' }, UA, t0 + uzum.CONFIRM_WINDOW + 1)).body.errorCode, '10015');
 });
 
@@ -181,12 +184,12 @@ test('avto-yangilash: kartadan to\'lov bir marta, kafolat bajarilmagan bo\'lsa o
     t = await billing.tick({ now });
     assert.equal(t.auto.tried, 0);                                   // shu davrda qayta urinilmaydi
 
-    // kafolat bajarilmagan (uzaytirilmagan) — kartadan yechilmaydi
+    // 2026-12-15 dan tarifda davr kafolati yo'q — uzaytirilmagan tarif ham kartadan odatdagidek yangilanadi
     await M.Client.create({ id: 'a2', agencyId: A, name: 'Avto2', status: 'active', credits: 5,
       autoRenew: { on: true, provider: 'payme', token: 'tok_x', masked: '8600' },
       plan: { key: 'pro', startedAt: new Date(now.getTime() - 29 * DAY), endsAt: new Date(now.getTime() + 12 * 36e5) } });
     t = await billing.tick({ now });
-    assert.equal(t.auto.tried, 0);
+    assert.equal(t.auto.tried, 1);
     // o'chirish
     assert.equal((await billing.setAutoRenew(await get('a1'), false)).on, false);
     assert.equal((await billing.setAutoRenew(await get('a1'), 'remove')).masked, '');

@@ -1,26 +1,23 @@
 // ── TARIFLAR — YAGONA JADVAL ─────────────────────────────────
-// Anas bilan kelishilgan (2026-10-23): narx so'mda, "birinchi 20 restoran
-// uchun" ishga tushirish narxi. Tarif = muddat + kontakt (kredit) limiti:
-// kreditni reveal() yechadi (1 kredit = 1 ochilgan kontakt), muddat
-// tugaganda ishlatilmagan kreditlar yonadi (services/billing.expire).
-// Yangi tarif sotib olinganda qolgan kreditlar YANGISIGA qo'shiladi.
-//
-// Kafolat (oferta matni shundan): Base/Pro — kamida N ta tekshirilgan, ishga
-// rozi nomzod, bo'lmasa muddat bepul uzaytiriladi; Max — oy ichida kamida
-// 1 xodim ishga chiqadi, bo'lmasa keyingi oy bepul; 30 kunda ketsa almashtirish.
-// Shart: maosh bozor darajasida, mijoz 48 soatda javob beradi; oshpaz va
-// menejer kafolatga kirmaydi.
+// 2026-12-15, Anas tasdiqladi (docs/tarix.md "Ko'k yoqa biznes modeli"): ommaviy lavozimlar uchun
+// Start 299 000 — 3 nomzod, Biznes 799 000 — 10, Tarmoq 1 500 000 — 30; hammasi 30 kun; yangi restoranga 1 bepul.
+// Kalitlar (base/pro/max) o'zgarmaydi — to'lov tizimlari, buyurtmalar va bazadagi `plan.key` shularga bog'langan;
+// ko'rinadigan nomi th-i18n `plan.*` da.
+// 1 kredit = 1 nomzod (kontakt / suhbat). Kelmasa — qaytadi (interviews.refundNoShow). Muddat tugaganda
+// ishlatilmagan kreditlar yonadi (billing.tick), yangi tarif olinsa qolgani YANGISIGA qo'shiladi.
+// Tarif darajasidagi kafolat ("kamida N nomzod", "oy ichida 1 xodim") 2026-12-15 dan YO'Q — kafolat har nomzodda
+// (kelmasa qaytadi; ishga chiqqandan keyin — services/placements).
+// Eski narxlar (2026-10-23): Base 499 000/14 kun/10, Pro 999 000/30/30, Max 2 999 000/30/100 + shaxsiy HR.
 
 const PLANS = {
-  base: { key: 'base', price: 499000,  days: 14, contacts: 10,  guarantee: { candidates: 5 } },
-  pro:  { key: 'pro',  price: 999000,  days: 30, contacts: 30,  guarantee: { candidates: 15 }, popular: true },
-  max:  { key: 'max',  price: 2999000, days: 30, contacts: 100, guarantee: { hire: 1, replace: true },
-          unlimited: true, personalHr: true }
+  base: { key: 'base', price: 299000,  days: 30, contacts: 3 },
+  pro:  { key: 'pro',  price: 799000,  days: 30, contacts: 10, popular: true },
+  max:  { key: 'max',  price: 1500000, days: 30, contacts: 30 }
 };
 const PLAN_KEYS = Object.keys(PLANS);
 
-// Bepul sinov — har mijozga bir marta
-const TRIAL = { key: 'trial', contacts: 3, days: 7 };
+// Bepul sinov — har mijozga bir marta: 1 nomzod
+const TRIAL = { key: 'trial', contacts: 1, days: 7 };
 
 // Muddat tugashidan necha kun oldin eslatiladi
 const REMIND_DAYS = 3;

@@ -51,7 +51,7 @@ test('buyurtma: rekvizit beriladi, botga xabar, takror bosish — o\'sha buyurtm
   sent = [];
   const o = await cp.startOrder(await cl(), 'pro', 'https://app.uz');
   assert.equal(o.status, 'waiting');
-  assert.equal(o.amount, 999000);
+  assert.equal(o.amount, require('../src/data/plans').PLANS.pro.price);
   assert.equal(o.card.number, '8600069195406311');
   assert.match(o.code, /^\d{8}$/);
   const msg = toClient()[0];
@@ -98,7 +98,7 @@ test('"To\'ladim" -> tekshirish, "Tushmadi" -> qayta, "Pul tushdi" -> tarif', as
   await billing.activate(o.id, { by: 'admin' });
   const p = await cp.getForClient(c, o.id);
   assert.equal(p.status, 'paid');
-  assert.equal(p.credits, 1 + 10);
+  assert.equal(p.credits, 1 + require('../src/data/plans').PLANS.base.contacts);
   assert.equal(p.card, null);                                          // yopilgan buyurtmada rekvizit qaytmaydi
   assert.equal((await cl()).plan.key, 'base');
 });

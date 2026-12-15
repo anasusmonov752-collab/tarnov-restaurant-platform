@@ -204,7 +204,8 @@ async function referralLink(client, botUsername) {
 async function guaranteeProgress(c) {
   const p = (c && c.plan) || {};
   const plan = PL.PLANS[p.key];
-  if (!plan || !p.startedAt) return null;
+  // 2026-12-15 dan tariflarda davr kafolati yo'q (plans.js) — kafolat kartasi ko'rinmaydi, muddat uzaytirilmaydi
+  if (!plan || !p.startedAt || !plan.guarantee) return null;
   const since = new Date(p.startedAt);
   const sls = await Shortlist.find({ agencyId: c.agencyId, clientId: c.id,
     $or: [{ createdAt: { $gte: since } }, { 'items.revealedAt': { $gte: since } }, { 'items.decidedAt': { $gte: since } }] },

@@ -3257,3 +3257,7 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   `POST /api/ma/search/:key/candidates/:id/interview`: faqat shu qidiruv seansidagi nomzod, seans vakansiyadan bo'lishi
   shart, nomzod ish qidiryapti va botda; tanlov topiladi yoki yaratiladi, taklif kechiktirilgan (kredit qabul qilganda),
   yiqilsa ortga. `sessionCards.tg`. Test `miniapp-invite.test.js` (+1), jami 435. Telegramda HALI SINALMAGAN.
+- **Qurildi (2026-12-15):** botda "Oldim" -> "Qachon ishga chiqadi? Bugun / Ertaga / Indinga" (`iv:hs`) — `Placement.hiredAt`
+  shu kun 09:00 ga (faqat 1-kun so'rovi ketmagan bo'lsa), 3 kunlik kafolat va 1/3-kun savollari shundan. Mini App'dagi
+  "Ishga oldim" hali sanasiz (bugun). Arizadan keyingi ovoz so'rovi (`ps.qVoice`) endi foydani aytadi: telefon + rasm +
+  ovoz = «Tekshirilgan», ro'yxatda tepada (B darajani ko'paytirish uchun).

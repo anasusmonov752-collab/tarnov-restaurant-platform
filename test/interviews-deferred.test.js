@@ -208,3 +208,22 @@ test('keldi, mijoz 3 kun qaror bermadi — nomzoddan so\'raladi; "ha" — ishga 
   assert.equal((await item('k1')).state, 'hired');
   assert.ok(sent.some(x => x.chat === 'c100' && /ishga olingan deb belgiladik/.test(x.text)));
 });
+
+test('"Oldim" — ishga chiqish kuni so\'raladi; "Ertaga" — kafolat ertangi 09:00 dan', async () => {
+  await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'df3@test.uz', adminPassword: 'secret1', telegram: { adminChatId: 'adm' } });
+  const Placement = require('../src/models/Placement'); await Placement.syncIndexes();
+  const at = new Date(MON8.getTime() + 6 * H), after = new Date(at.getTime() + H + 60e3);
+  const v = await offer('k1', { mode: 'fixed', at });
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200', now: MON8 });
+  await iv.clientSays(await ivDoc(v.id), true, { now: after });
+  const r = await iv.handleCallback({ data: `iv:h1:${v.id}`, chatId: 'c100', now: after });
+  assert.match(r.edit, /Qachon ishga chiqadi/);
+  const btn = r.keyboard.flat().find(b => /:hs:/.test(b.callback_data) && b.callback_data.endsWith(':1'));
+  assert.ok(btn);
+  const r2 = await iv.handleCallback({ data: btn.callback_data, chatId: 'c100', now: after });
+  assert.match(r2.edit, /ishga chiqadi/);
+  const p = await Placement.findOne({ candidateId: 'k1' }).lean();
+  const L = new Date(after.getTime() + 5 * H);
+  assert.equal(new Date(p.hiredAt).getTime(), Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + 1, 4, 0));
+  await Placement.deleteMany({});
+});

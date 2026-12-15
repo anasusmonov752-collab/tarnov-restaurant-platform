@@ -200,3 +200,14 @@ test('undoHire: boshqa mijoz, ishga olinmagan yoki 14 kundan eski — rad etilad
   await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }));
   assert.equal(await M.Placement.countDocuments({}), 1);
 });
+
+test('ishga chiqish kuni (setStart): ertaga 09:00; 1-kun so\'rovi ketgandan keyin o\'zgarmaydi', async () => {
+  const p = await hire();
+  const now = new Date(T0.getTime() + 3600e3);
+  const at = await pl.setStart({ agencyId: A, shortlistId: 's1', candidateId: 'k1', clientId: 'cl1', d: 1, now });
+  const L = new Date(now.getTime() + 5 * 3600e3);
+  assert.equal(at.getTime(), Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + 1, 4, 0));
+  assert.equal(new Date((await M.Placement.findOne({ id: p.id }).lean()).hiredAt).getTime(), at.getTime());
+  await M.Placement.updateOne({ id: p.id }, { $set: { d1At: now } });
+  assert.equal(await pl.setStart({ agencyId: A, shortlistId: 's1', candidateId: 'k1', d: 2, now }), null);
+});

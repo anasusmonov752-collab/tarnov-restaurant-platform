@@ -3085,6 +3085,19 @@ async function decide(slId, candId, body){
     { method:'POST', body: JSON.stringify(body) });
   try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
   loadMe();
+  if (body && body.state === 'hired') setTimeout(() => startSheet(slId, candId), 60);   // ishga chiqish kuni (kafolat shundan)
+}
+
+// Ishga chiqish kuni (2026-12-15): kafolat (3 kun / shef-povar, menejer — 14) va 1-kun savoli shu kundan. Bot bilan bir qoida.
+function startSheet(slId, candId){
+  openSheet(t('st.startT'), `<div class="hint" style="margin:2px 0 12px">${esc(t('st.startD'))}</div>
+    <div style="display:flex;gap:8px">${[0, 1, 2].map(d => `<button class="btn${d ? ' ghost' : ''}" data-sd="${d}" style="flex:1">${esc(t('ivx.cStart' + d))}</button>`).join('')}</div>`);
+  $('shB').querySelectorAll('[data-sd]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api(`/api/ma/shortlists/${encodeURIComponent(slId)}/items/${encodeURIComponent(candId)}/start`,
+      { method: 'POST', body: JSON.stringify({ d: +b.dataset.sd }) }); haptic(); closeSheet(); }
+    catch(e){ showMsg(e.message); b.disabled = false; }
+  });
 }
 
 // Suhbat oynasini nomzod bilan to'g'ridan-to'g'ri ochish

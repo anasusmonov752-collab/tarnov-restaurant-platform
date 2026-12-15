@@ -712,13 +712,10 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       } catch (e) { return { ok: false, text: I18N.errText(Lc, e.message), alert: true }; }
     }
     if (op === 'hs') {                                  // ishga chiqish kuni: 0 — bugun, 1 — ertaga, 2 — indinga
-      const d = Math.min(2, Math.max(0, +arg || 0));
-      const L = new Date(now.getTime() + 5 * H);         // Toshkent sanasi
-      const start = new Date(Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + d, 4, 0));   // 09:00 Toshkent
-      const Placement = require('../models/Placement');
-      // Faqat hali so'rov ketmagan (1-kun) yozuv — boshlangan kuzatuv sanasi o'zgarmaydi
-      await Placement.updateOne({ agencyId: iv.agencyId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, status: 'active', d1At: null },
-        { $set: { hiredAt: start, updatedAt: now } });
+      // Yagona qoida — placements.setStart (Mini App ham shuni chaqiradi)
+      const start = await require('./placements').setStart({ agencyId: iv.agencyId, shortlistId: iv.shortlistId,
+        candidateId: iv.candidateId, d: arg, now });
+      if (!start) return { ok: true, text: '✓' };
       return { ok: true, text: '✓', edit: T(Lc, 'ivx.cStartOk', { n: nm, d: dateOf(start, Lc) }) };
     }
     if (op === 'h0') return { ok: true, text: '', edit: T(Lc, 'ivx.cThinkOk') };

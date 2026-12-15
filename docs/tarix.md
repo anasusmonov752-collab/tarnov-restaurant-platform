@@ -3271,3 +3271,5 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   Elita (shef-povar, menejer) — kafolat 14 kun, ommaviy — 3 kun; kafolat = o'rniga boshqa nomzod (+1 kredit, vakansiya
   qayta ochiladi), PUL hech qachon qaytmaydi; oshpaz/menejer istisnosi olib tashlandi. `STEPS [1,3,7,14,30]`, `d14At`;
   bitim kafolat oxirgi kunida yopiladi (`pl.closed {d}`). Oferta 5-bo'lim, Mini App `pl.fReplace`/`pl.terms`.
+- **Qurildi (2026-12-15):** Mini App'da "Ishga oldim" -> "Qachon ishga chiqadi? Bugun / Ertaga / Indinga" (`startSheet`,
+  `POST /api/ma/shortlists/:id/items/:cid/start`); bot bilan yagona qoida `placements.setStart`. Lokal ko'rinishda tekshirildi.

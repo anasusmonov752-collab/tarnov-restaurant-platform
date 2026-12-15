@@ -1159,6 +1159,14 @@ router.post('/shortlists/:id/items/:candidateId', clientGuard, asyncHandler(asyn
 }));
 
 // "Ishga oldim" xato bosilgan — bekor qilish (shortlist.undoHire): holat menyusidagi "Xato belgilangan"
+// Ishga chiqish kuni (2026-12-15): { d: 0|1|2 } — kafolat (3/14 kun) va 1-kun savoli shu kundan (placements.setStart)
+router.post('/shortlists/:id/items/:candidateId/start', clientGuard, asyncHandler(async (req, res) => {
+  const at = await placements.setStart({ agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: req.params.id,
+    candidateId: req.params.candidateId, d: (req.body || {}).d });
+  if (!at) return res.status(400).json({ error: 'Ishga olingan yozuv topilmadi yoki kuzatuv boshlangan' });
+  res.json({ ok: true, at });
+}));
+
 router.post('/shortlists/:id/items/:candidateId/undo-hire', clientGuard, asyncHandler(async (req, res) => {
   const reason = String((req.body || {}).reason || 'other');
   try {

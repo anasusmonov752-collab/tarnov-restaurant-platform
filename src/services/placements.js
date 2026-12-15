@@ -72,6 +72,21 @@ async function create({ agencyId, shortlistId, candidateId, hiredAt = new Date()
 }
 
 /**
+ * Ishga chiqish kuni (2026-12-15): d — 0 bugun, 1 ertaga, 2 indinga (Toshkent 09:00). Kafolat va 1/3/14-kun savollari shundan.
+ * Faqat 1-kun so'rovi hali ketmagan yozuv o'zgaradi (boshlangan kuzatuv sanasi siljimasin). Bot ('iv:hs') va Mini App bitta qoida.
+ * @returns {Date|null} belgilangan sana (yozuv topilmasa yoki kech — null)
+ */
+async function setStart({ agencyId, shortlistId, candidateId, clientId = '', d = 0, now = new Date() }) {
+  const n = Math.min(2, Math.max(0, +d || 0));
+  const L = new Date(now.getTime() + 5 * H);
+  const start = new Date(Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + n, 4, 0));   // 09:00 Toshkent
+  const q = { agencyId, shortlistId, candidateId, status: 'active', d1At: null };
+  if (clientId) q.clientId = clientId;
+  const r = await Placement.updateOne(q, { $set: { hiredAt: start, updatedAt: now } });
+  return r.modifiedCount || r.matchedCount ? start : null;
+}
+
+/**
  * "Ishga olindi" xato belgilangan (shortlist.undoHire) — kuzatuv yozuvi o'chadi (1/7/30-kun savollari, kafolat, ishonchlilik
  * hisobiga kirmasin). Nomzodga "qabul qilindingiz" paketi ketgan bo'lsa — bitta tuzatish xabari (birinchi kuni kelib qolmasin).
  * @returns {{packSent:boolean, told:boolean}}
@@ -279,5 +294,5 @@ async function forItems(agencyId, clientId, pairs, now = new Date()) {
     { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt }]));
 }
 
-module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS,
+module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS, setStart,
   adminSayPub: adminSay };

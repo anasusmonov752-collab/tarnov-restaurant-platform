@@ -81,7 +81,7 @@ function draw(){
   if (TAB === 'cl') {
     if (!D.clients.length) { $('box').innerHTML = '<div class="empty">Bu davrda suhbat yoki ishga olish bo\'lmagan.</div>'; return; }
     $('box').innerHTML = `<p class="note">«Kelmadi» o'rtacha: <b>${D.avgNoshow}%</b> (mijoz javob bergan suhbatlardan). Bayroq — kamida ${D.minN} ta javobda
-        qolgan mijozlar o'rtachasidan 2 baravar (yoki 25 punkt) yuqori va kamida 30%; 3 kunda bo'shatish — 2+ marta; haq to'lanmagan — nomzod «yo'q» degan.</p>
+        qolgan mijozlar o'rtachasidan 2 baravar (yoki 25 punkt) yuqori va kamida 30% (boshqa mijozlarda ham kamida ${D.minN} ta javob bo'lsa); 3 kunda bo'shatish — 2+ marta; haq to'lanmagan — nomzod «yo'q» degan.</p>
       <table><tr><th>Mijoz</th><th>Chaqiruv</th><th>«Kelmadi»</th><th class="opt">Ziddiyat</th><th>Ishga oldi</th><th>3 kunda bo'shatdi</th>
         <th class="opt">Haq to'lanmadi</th><th class="opt">Nomzod rad etdi</th><th class="opt">Bekor qildi</th></tr>
       ${D.clients.map(c => `<tr>

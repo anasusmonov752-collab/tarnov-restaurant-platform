@@ -41,3 +41,13 @@ test('"kelmadi" ko\'p bosgan mijoz bayroqlanadi; kam namunali mijoz — yo\'q; 3
   assert.equal(r.clients[0].clientId, 'c2', 'bayroqlilar tepada');
   assert.deepEqual(r.candidates.map(k => [k.candidateId, k.missed]), [['k1', 2]]);
 });
+
+test('solishtiradigan boshqa mijoz yo\'q — "kelmadi" bayrog\'i qo\'yilmaydi (yagona mijoz)', async () => {
+  const B = 'agIN2';
+  await M.Client.create({ id: 'solo', agencyId: B, name: 'Yagona' });
+  for (let i = 0; i < 10; i++) await M.Interview.create({ id: 'sv' + i, agencyId: B, clientId: 'solo', candidateId: 'q' + i, shortlistId: 's',
+    status: i < 6 ? 'noshow' : 'done', clientSaid: i < 6 ? 'noshow' : 'came' });
+  const r = await integ.report(B);
+  assert.deepEqual(r.clients[0].flags, []);
+  assert.equal(r.clients[0].noshowRate, 60);
+});

@@ -52,9 +52,12 @@ async function report(agencyId, { days = 60, now = new Date() } = {}) {
   const clients = rows.filter(r => names[r.clientId] && !names[r.clientId].isTest).map(r => {
     const noshowRate = pct(r.saidNoshow, r.answered);
     // Taqqoslash — QOLGAN mijozlar bilan (o'zi o'rtachani ko'tarib, bayroqdan qochmasin); pastki chegara 30%
-    const base = pct(tot.no - r.saidNoshow, tot.ans - r.answered);
+    const othersAns = tot.ans - r.answered;
+    const base = pct(tot.no - r.saidNoshow, othersAns);
     const flags = [];
-    if (r.answered >= MIN_N && noshowRate >= Math.max(30, Math.min(2 * base, base + 25))) flags.push('noshow');
+    // Solishtiradigan boshqa mijozlar yetarli bo'lmasa — bayroq yo'q (2026-12-15 jonli: yagona mijoz Tarnov 23/40 bilan
+    // bayroqlandi — bu nomzodlar kelmasligi, mijoz suiiste'moli emas)
+    if (r.answered >= MIN_N && othersAns >= MIN_N && noshowRate >= Math.max(30, Math.min(2 * base, base + 25))) flags.push('noshow');
     if (r.conflicts >= 2) flags.push('conflict');
     if (r.fired3d >= 2) flags.push('fired3d');
     if (r.unpaid >= 1) flags.push('unpaid');

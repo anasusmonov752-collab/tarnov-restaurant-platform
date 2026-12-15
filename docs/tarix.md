@@ -3252,3 +3252,8 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   "Filtrga mos nomzod yo'q — Filtrni tozalash". Lokal ko'rinishda (`.preview/miniapp-lv.html`) bosib tekshirildi.
 - QOLDI: bazadagi (ariza bermagan) mos nomzodni mijoz o'zi chaqirishi — hozir "Mos nomzodlar" tanlovi HR orqali;
   nomzodga "ovoz yozing — B daraja, birinchi ko'rinasiz" taklifi.
+- **Qurildi (2026-12-15, bazadan chaqirish):** vakansiyadagi "Mos nomzodlar" -> nomzod sahifasida (o'zi tanlaydigan mijoz,
+  nomzod botda) asosiy tugma "Suhbatga chaqirish", HR orqali "Belgilash" — ikkinchi darajali.
+  `POST /api/ma/search/:key/candidates/:id/interview`: faqat shu qidiruv seansidagi nomzod, seans vakansiyadan bo'lishi
+  shart, nomzod ish qidiryapti va botda; tanlov topiladi yoki yaratiladi, taklif kechiktirilgan (kredit qabul qilganda),
+  yiqilsa ortga. `sessionCards.tg`. Test `miniapp-invite.test.js` (+1), jami 435. Telegramda HALI SINALMAGAN.

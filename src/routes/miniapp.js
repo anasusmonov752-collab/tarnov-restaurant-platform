@@ -206,6 +206,8 @@ async function sessionCards(agencyId, client, ordered, lang) {
   return anonymize.forClientList(ordered).map(card => Object.assign(card, ids[card.id], {
     rel: relBy[card.id] || null,                  // ishonchlilik tarixi (services/reliability)
     level: lvBy[card.id] || 'A',                  // daraja S/B/A (services/level)
+    // Bot orqali to'g'ridan-to'g'ri suhbatga chaqirsa bo'ladimi (chat id chiqmaydi) — POST /search/:key/candidates/:id/interview
+    tg: interviews.reachable(ordered.find(c => c.id === card.id)),
     roleLabel: ids[card.id].roleText,
     location: placeLabel(card.location, lang),
     languages: langsLabel(card.languages, lang),
@@ -493,6 +495,45 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
 }));
 
 // ── Tanlovni yuborish ──
+// ── Bazadagi (ariza bermagan) mos nomzodni to'g'ridan-to'g'ri suhbatga chaqirish (2026-12-15, Anas) ──
+// Faqat vakansiyadan ochilgan "Mos nomzodlar" seansidagi nomzod (mijoz boshqa id yubora olmaydi), o'z-o'ziga xizmat
+// qiladigan mijoz, nomzod botda va ish qidiryapti. Kontakt ochilmaydi, kredit nomzod qabul qilganda (interviews.chargeDeferred).
+// Taklif yiqilsa (balans band, vaqt noto'g'ri) — qo'shilgan element / yangi tanlov olib tashlanadi.
+router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(async (req, res) => {
+  if (vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
+  const ses = await SearchSession.findOne({ key: String(req.params.key || ''), clientId: req.client.id }).lean();
+  if (!ses) return res.status(404).json({ error: 'Qidiruv topilmadi yoki muddati tugagan' });
+  const candidateId = String(req.params.id || '');
+  if (!ses.candidateIds.includes(candidateId)) return res.status(404).json({ error: 'Nomzod topilmadi' });
+  const agencyId = ses.agencyId;
+  const v = ses.vacancyId ? await Vacancy.findOne({ agencyId, clientId: req.client.id, id: ses.vacancyId, status: { $ne: 'closed' } }).lean() : null;
+  if (!v) return res.status(400).json({ error: 'Nomzodni vakansiyadan qidiring («Mos nomzodlar»)' });
+  const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id tgChatId tgState jobStatus isTest').lean();
+  if (!cand || cand.jobStatus === 'not_looking') return res.status(400).json({ error: 'Nomzod hozir ish qidirmayapti' });
+  if (!interviews.reachable(cand)) return res.status(400).json({ error: 'Nomzod Telegramda emas — vaqtni telefonda kelishing', code: 'no_tg' });
+
+  let sl = await Shortlist.findOne({ agencyId, clientId: req.client.id, vacancyId: v.id, status: { $ne: 'done' } });
+  const created = !sl;
+  if (!sl) sl = await Shortlist.create({ id: uuidv4(), agencyId, clientId: req.client.id, vacancyId: v.id,
+    summary: v.title || ses.summary || '', items: [], status: 'new' });
+  const added = !sl.items.some(i => i.candidateId === candidateId);
+  if (added) { sl.items.push({ candidateId, state: 'selected' }); sl.updatedAt = new Date(); await sl.save(); }
+
+  const b = req.body || {};
+  let iv;
+  try {
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId,
+      mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
+      address: String(b.address || ''), place: String(b.place || ''), slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
+  } catch (e) {
+    if (created) await Shortlist.deleteOne({ agencyId, id: sl.id, 'items.1': { $exists: false } });
+    else if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId, state: 'selected' } } });
+    return res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
+  }
+  await Candidate.updateOne({ restaurantId: agencyId, id: candidateId }, { $addToSet: { shownToClients: req.client.id } });
+  res.json({ ok: true, iv, shortlistId: sl.id, candidateId });
+}));
+
 router.post('/shortlist', clientGuard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const ses = await SearchSession.findOne({ key: String(b.key || ''), clientId: req.client.id });

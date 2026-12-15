@@ -2726,7 +2726,7 @@ async function ivSheet(it, refresh){
   // Bitta soat — aniq vaqt (mode fixed), bir nechta — nomzod botda tanlaydi (mode pick + slots).
   // "Nomzod tanlasin / Aniq vaqt" tanlovi yo'q: tushuncha emas, soat tanlanadi.
   $('shB').innerHTML = `
-    <div class="hint" style="margin:2px 0 0">${esc(t(it._appId ? 'ivm.remindDef' : 'ivm.remind'))}</div>
+    <div class="hint" style="margin:2px 0 0">${esc(t(it._appId || it._sxKey ? 'ivm.remindDef' : 'ivm.remind'))}</div>
     <div id="ivPk"></div>
     <div class="ivq">${esc(t(PL.length ? 'plc.pick' : 'ivm.addr'))}</div>
     ${PL.length ? `<div class="plc-ch" id="ivPl">${PL.map(p => `<button type="button" data-pl="${esc(p.id)}">${PIN_SVG}${esc(p.name)}</button>`).join('')}
@@ -2767,9 +2767,10 @@ async function ivSheet(it, refresh){
     try {
       // Arizadan (kontakt yopiq) — bitta so'rovda tanlov + taklif; kredit nomzod qabul qilganda (server: chargeDeferred)
       const url = it._appId ? `/api/ma/applications/${encodeURIComponent(it._appId)}/interview`
+        : it._sxKey ? `/api/ma/search/${encodeURIComponent(it._sxKey)}/candidates/${encodeURIComponent(it.candidateId)}/interview`
         : `/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`;
       const r = await api(url, { method:'POST', body: JSON.stringify(body) });
-      if (it._appId && r && r.shortlistId) it.shortlistId = r.shortlistId;
+      if ((it._appId || it._sxKey) && r && r.shortlistId) it.shortlistId = r.shortlistId;
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
       IVQ = null; markInvited(it, { slots: s, fixed: s.length === 1, tg: true }); ivDoneSheet(it, { slots: s, tg: true }); refresh();
     } catch(e){
@@ -4920,9 +4921,20 @@ async function showCand(key){
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)
     const lbl = () => t(SX_SEL.has(r.cid) ? 'sx.unsel' : 'sx.sel');
-    foot.innerHTML = `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t('sx.agencyNote'))}</div>`;
+    // Vakansiyadan "Mos nomzodlar", nomzod botda, o'zi tanlaydigan mijoz — to'g'ridan-to'g'ri suhbatga chaqirish (2026-12-15):
+    // kontakt ochilmaydi, kredit nomzod qabul qilganda. HR orqali tanlash — ikkinchi darajali
+    const canIv = !MANAGED && c.tg && SX && SX.vacancyId && SX.key;
+    foot.innerHTML = canIv
+      ? `<button class="btn cx-iv" id="cxSxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button>
+         <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${CX_IC.shield}${esc(t('cx.guarDef'))}</div>`
+      : `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t('sx.agencyNote'))}</div>`;
     foot.classList.remove('hide');
     $('cxSel').onclick = () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
+    if ($('cxSxIv')) $('cxSxIv').onclick = () => {
+      if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) { showMsg(t('open.noCredit')); showPlans(); return; }
+      ivSheet({ shortlistId: 'sx:' + r.cid, candidateId: r.cid, tg: true, _sxKey: SX.key,
+        roleText: c.roleText || c.roleLabel || '', publicCode: c.publicCode || '' }, () => { c.picked = true; loadShortlists(); });
+    };
   } else if (r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow) && r.seg !== 'arch') {
     // Kontakt ochilgan, suhbat hali yo'q (2026-12-03, Anas): asosiy urg'u — Suhbatga chaqirish (TalentHub kelishadi);
     // qo'ng'iroq — zaxira, kichik tugma

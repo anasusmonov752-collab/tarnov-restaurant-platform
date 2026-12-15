@@ -79,3 +79,32 @@ test('nomzod botda emas — 400 no_tg, ariza tegilmaydi', async () => {
   assert.equal(r.j.code, 'no_tg');
   assert.equal((await M.Application.findOne({ id: 'a3' }).lean()).state, 'new');
 });
+
+test('bazadagi nomzod ("Mos nomzodlar" seansidan): chaqiriladi, kredit yechilmaydi; seansda yo\'q yoki vakansiyasiz — rad', async () => {
+  const SearchSession = require('../src/models/SearchSession');
+  const ma = require('../src/routes/miniapp');
+  const l = ma.stack.find(x => x.route && x.route.path === '/search/:key/candidates/:id/interview');
+  const fn = l.route.stack[l.route.stack.length - 1].handle;
+  await M.Candidate.create({ id: 'k9', restaurantId: A, fullName: 'Nilufar', phone: '+998901119999', role: 'ofitsiant', tgChatId: 'k900', tgState: 'linked' });
+  await M.Client.updateOne({ id: 'cl1' }, { $inc: { credits: 1 } });
+  await SearchSession.create({ key: 'sk1', agencyId: A, clientId: 'cl1', candidateIds: ['k9'], vacancyId: VID });
+  await SearchSession.create({ key: 'sk2', agencyId: A, clientId: 'cl1', candidateIds: ['k9'] });
+  const callP = async (key, id) => {
+    const client = await M.Client.findOne({ id: 'cl1' });
+    return new Promise((resolve, reject) => {
+      const res = { code: 200, status(c) { this.code = c; return this; }, set() { return this; }, json(j) { resolve({ code: this.code, j }); } };
+      fn({ client, params: { key, id }, body: { mode: 'pick' }, query: {}, headers: {}, lang: 'uz', get: () => 'test.local', protocol: 'https' }, res,
+        e => (e ? reject(e) : resolve({ code: 0 })));
+    });
+  };
+  assert.equal((await callP('sk1', 'k1')).code, 404, 'seansda yo\'q nomzod');
+  assert.equal((await callP('sk2', 'k9')).code, 400, 'vakansiyasiz qidiruv');
+  const before = await bal();
+  const r = await callP('sk1', 'k9');
+  assert.equal(r.code, 200, JSON.stringify(r.j));
+  assert.equal(r.j.iv.pendingCharge, true);
+  assert.equal(await bal(), before, 'kredit yechilmadi');
+  const it = (await M.Shortlist.findOne({ id: r.j.shortlistId }).lean()).items.find(i => i.candidateId === 'k9');
+  assert.equal(it.state, 'selected');
+  assert.ok(sent.some(x => x.chat === 'k900'), 'nomzodga taklif');
+});

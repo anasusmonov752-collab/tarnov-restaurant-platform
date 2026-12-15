@@ -64,6 +64,15 @@ const InterviewSchema = new mongoose.Schema({
   refundTries: { type: Number, default: 0 },          // yiqilgan qaytarish urinishlari (tick 8-qadam)
   refundError: { type: String, default: '' },
 
+  // Kredit nomzod QABUL QILGANDA (2026-12-15, Anas: docs/tarix.md "Ko'k yoqa biznes modeli"): mijoz kontakt ochmasdan
+  // chaqiradi (deferred) — kredit nomzod vaqtni tanlaganda / "Boraman" deganda / suhbatga kelganda yechiladi
+  // (interviews.chargeDeferred). Tanlamasa, bormasa — umuman yechilmaydi.
+  deferred:    { type: Boolean, default: false },
+  chargedAt:   { type: Date, default: null },
+  chargeTries: { type: Number, default: 0 },          // balans yetmay yechilmadi — tick 9-qadam qayta urinadi
+  chargeTryAt: { type: Date, default: null },         // oxirgi qayta urinish (soatiga bir)
+  chargeError: { type: String, default: '' },
+
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

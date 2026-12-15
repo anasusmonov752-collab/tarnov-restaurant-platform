@@ -2715,7 +2715,7 @@ async function ivSheet(it, refresh){
   // Bitta soat — aniq vaqt (mode fixed), bir nechta — nomzod botda tanlaydi (mode pick + slots).
   // "Nomzod tanlasin / Aniq vaqt" tanlovi yo'q: tushuncha emas, soat tanlanadi.
   $('shB').innerHTML = `
-    <div class="hint" style="margin:2px 0 0">${esc(t('ivm.remind'))}</div>
+    <div class="hint" style="margin:2px 0 0">${esc(t(it._appId ? 'ivm.remindDef' : 'ivm.remind'))}</div>
     <div id="ivPk"></div>
     <div class="ivq">${esc(t(PL.length ? 'plc.pick' : 'ivm.addr'))}</div>
     ${PL.length ? `<div class="plc-ch" id="ivPl">${PL.map(p => `<button type="button" data-pl="${esc(p.id)}">${PIN_SVG}${esc(p.name)}</button>`).join('')}
@@ -2754,11 +2754,17 @@ async function ivSheet(it, refresh){
     const label = $('ivGo').textContent;
     $('ivGo').disabled = true; $('ivGo').textContent = t('common.saving');
     try {
-      await api(`/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`,
-        { method:'POST', body: JSON.stringify(body) });
+      // Arizadan (kontakt yopiq) — bitta so'rovda tanlov + taklif; kredit nomzod qabul qilganda (server: chargeDeferred)
+      const url = it._appId ? `/api/ma/applications/${encodeURIComponent(it._appId)}/interview`
+        : `/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`;
+      const r = await api(url, { method:'POST', body: JSON.stringify(body) });
+      if (it._appId && r && r.shortlistId) it.shortlistId = r.shortlistId;
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
       IVQ = null; markInvited(it, { slots: s, fixed: s.length === 1, tg: true }); ivDoneSheet(it, { slots: s, tg: true }); refresh();
-    } catch(e){ showMsg(e.message); $('ivGo').disabled = false; $('ivGo').textContent = label; }
+    } catch(e){
+      showMsg(e.message); $('ivGo').disabled = false; $('ivGo').textContent = label;
+      if (e.data && e.data.noCredits) { closeSheet(); showPlans(); }
+    }
   };
 }
 
@@ -3882,15 +3888,18 @@ function appCardHtml(it){
   return `<div class="cd" data-rzc="${esc(c.id)}">${head}
     <div class="cd-acts${!done && inst ? ' paid' : ''}">
       <button class="cd-btn" data-rz="${esc(c.id)}">${IC.doc}${esc(t('act.resume'))}</button>
-      ${done ? '' : inst
-        // Yangi ariza — kontaktni o'zi ochadi (tasdiq bilan, balansdan 1)
+      ${done ? '' : inst && it.tg
+        // Yangi ariza, nomzod botda — kontakt ochmasdan suhbatga chaqiradi: kredit nomzod qabul qilganda (2026-12-15)
+        ? `<button class="cd-btn p" data-inv="${it.id}" data-cand="${esc(c.id)}" data-role="${esc(c.roleText || c.roleLabel || '')}" data-code="${esc(c.publicCode || '')}">${esc(t('ap.invite'))}</button>`
+        : inst
+        // Yangi ariza, nomzod botda emas — kontaktni o'zi ochadi (telefonda kelishadi; tasdiq bilan, balansdan 1)
         ? `<button class="cd-btn p" data-open="${it.id}" data-cand="${esc(c.id)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
         // Eski ariza, telefon tekshirilmagan yoki agentlik boshqaradi — HR orqali
         : `<button class="cd-btn p" data-pick="${it.id}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
       ${done ? '' : `<button class="cd-btn" data-rej="${it.id}" style="color:var(--danger)">${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>`}
     </div>
     <div class="cd-foot"><span>${esc(t('ap.date', { d: dShort(it.createdAt) }) + (
-      done ? '' : MANAGED ? t('ap.managedHint') : inst ? t('ap.instant') : it.why ? ' · ' + it.why : ''))}</span></div>
+      done ? '' : MANAGED ? t('ap.managedHint') : inst ? t(it.tg ? 'ap.instantIv' : 'ap.instant') : it.why ? ' · ' + it.why : ''))}</span></div>
   </div>`;
 }
 
@@ -3928,6 +3937,13 @@ function wireApps(root, refresh){
   root.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => showResume(b.dataset.rz));
   root.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => openChatWith(b.dataset.chat));
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openFromApp(b, refresh));
+  // Suhbatga chaqirish (kontakt ochilmaydi): balans — oldindan tekshiruv, aniq sanoqni server qiladi (javob kutilayotganlar band)
+  root.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
+    if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) { showMsg(t('open.noCredit')); showPlans(); return; }
+    const it = { shortlistId: 'app:' + b.dataset.inv, candidateId: b.dataset.cand, tg: true, _appId: b.dataset.inv,
+      roleText: b.dataset.role, publicCode: b.dataset.code };
+    ivSheet(it, () => { refresh(); if (VACS.length) loadVacancies(); loadShortlists(); });
+  });
   root.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { await api(`/api/ma/applications/${b.dataset.pick}/pick`, { method:'POST' });

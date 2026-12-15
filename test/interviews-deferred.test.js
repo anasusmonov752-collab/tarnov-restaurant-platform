@@ -1,0 +1,147 @@
+// ── Kredit nomzod QABUL QILGANDA (2026-12-15, Anas: docs/tarix.md "Ko'k yoqa biznes modeli") ──
+// Mijoz kontakt ochmasdan suhbatga chaqiradi (deferred): kredit nomzod vaqt tanlaganda / "Boraman" / keldi bo'lganda
+// yechiladi. Tanlamasa, bormasa, kelmasa (qabul qilmagan) — umuman yechilmaydi. Javob kutilayotgan chaqiruvlar balansni
+// band qiladi. Balans yetmasa — chaqiruv saqlanadi, kontakt yopiq, to'ldirilgach tick yechadi.
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+
+let rs, M = {}, iv, sent = [];
+const A = 'agDF';
+const MON8 = new Date(Date.UTC(2026, 10, 9, 3, 0));          // Dushanba 08:00 Toshkent
+const H = 3600e3;
+
+before(async () => {
+  const { MongoMemoryReplSet } = require('mongodb-memory-server');
+  rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+  await mongoose.connect(rs.getUri());
+  for (const n of ['Client', 'Candidate', 'Shortlist', 'CreditLedger', 'Interview', 'Restaurant']) M[n] = require('../src/models/' + n);
+  await Promise.all(Object.values(M).map(m => m.syncIndexes()));
+  const tg = require('../src/services/telegram');
+  tg.sendMessage = async (tok, chat, text, extra) => { sent.push({ chat, text, extra }); return {}; };
+  tg.platformToken = () => 'x';
+  iv = require('../src/services/interviews');
+});
+after(async () => { await mongoose.disconnect(); if (rs) await rs.stop(); });
+
+beforeEach(async () => {
+  sent = [];
+  await Promise.all(Object.values(M).map(m => m.deleteMany({})));
+  await M.Client.create({ id: 'cl1', agencyId: A, name: 'Rayhon', credits: 1, status: 'active', tgChatId: 'c100',
+    address: 'Chilonzor 9', ivPrefs: { days: [1, 2, 3, 4, 5, 6], from: '11:00', to: '17:00' } });
+  await M.Candidate.create([
+    { id: 'k1', restaurantId: A, fullName: 'Aziza Karimova', phone: '+998901112233', publicCode: 'A-1', tgChatId: 'k200', tgState: 'linked' },
+    { id: 'k2', restaurantId: A, fullName: 'Bekzod Aliyev', phone: '+998901112244', publicCode: 'B-2', tgChatId: 'k300', tgState: 'linked' }
+  ]);
+  // Arizadan tanlangan — kontakt OCHILMAGAN (selected)
+  await M.Shortlist.create({ id: 's1', agencyId: A, clientId: 'cl1', items: [
+    { candidateId: 'k1', state: 'selected' }, { candidateId: 'k2', state: 'selected' }] });
+});
+
+const bal = async () => (await M.Client.findOne({ id: 'cl1' }).lean()).credits;
+const item = async c => (await M.Shortlist.findOne({ id: 's1' }).lean()).items.find(i => i.candidateId === c);
+const ivDoc = id => M.Interview.findOne({ id }).lean();
+const offer = (c, o = {}) => iv.offer(Object.assign({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: c, now: MON8 }, o));
+
+test('chaqirish kredit yechmaydi; nomzod vaqt tanlaganda yechiladi va mijozga telefon boradi', async () => {
+  const v = await offer('k1');
+  assert.equal(v.status, 'offered');
+  assert.equal(v.pendingCharge, true);
+  assert.equal(await bal(), 1, 'chaqirishda yechilmadi');
+  assert.equal((await item('k1')).state, 'selected', 'kontakt yopiq');
+  sent = [];
+  const r = await iv.handleCallback({ data: `iv:p:${v.id}:0`, chatId: 'k200', now: MON8 });
+  assert.equal(r.ok, true);
+  assert.equal(await bal(), 0, 'vaqt tanlaganda -1');
+  const it = await item('k1');
+  assert.equal(it.state, 'interview');
+  assert.ok(it.revealedAt);
+  assert.ok((await ivDoc(v.id)).chargedAt);
+  const m = sent.find(x => x.chat === 'c100' && /Aziza/.test(x.text));
+  assert.ok(m && /\+998901112233/.test(m.text), 'mijozga telefon');
+  assert.equal(await M.CreditLedger.countDocuments({ clientId: 'cl1', reason: 'reveal' }), 1);
+});
+
+test('nomzod "umuman bormayman" / 24 soatda tanlamadi — kredit umuman yechilmaydi, qaytarish yozuvi ham yo\'q', async () => {
+  const v = await offer('k1');
+  await iv.handleCallback({ data: `iv:x:${v.id}`, chatId: 'k200', now: MON8 });
+  assert.equal((await ivDoc(v.id)).status, 'declined');
+  assert.equal(await bal(), 1);
+  assert.equal(await M.CreditLedger.countDocuments({ clientId: 'cl1' }), 0);
+  assert.equal((await item('k1')).state, 'selected', 'qayta chaqirish mumkin');
+
+  const v2 = await offer('k1');
+  await iv.tick(new Date(MON8.getTime() + 25 * H));
+  assert.equal((await ivDoc(v2.id)).status, 'expired');
+  assert.equal(await bal(), 1);
+  assert.equal(await M.CreditLedger.countDocuments({ clientId: 'cl1' }), 0);
+});
+
+test('javob kutilayotgan chaqiruv balansni band qiladi: 1 kredit bilan ikkinchi nomzodni chaqirib bo\'lmaydi', async () => {
+  await offer('k1');
+  await assert.rejects(() => offer('k2'), e => e.code === 'no_credits');
+  // Shu nomzodni qayta chaqirish (yangi vaqt) — o'zi bilan to'qnashmaydi
+  const again = await offer('k1');
+  assert.equal(again.status, 'offered');
+});
+
+test('aniq vaqt: "Boraman" bosilganda yechiladi; tasdiqlamay kelgan — "keldi"da yechiladi', async () => {
+  const at = new Date(MON8.getTime() + 6 * H);
+  const v = await offer('k1', { mode: 'fixed', at });
+  assert.equal(v.status, 'scheduled');
+  assert.equal(await bal(), 1);
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200', now: MON8 });
+  assert.equal(await bal(), 0);
+  assert.equal((await item('k1')).state, 'interview');
+
+  // Ikkinchi nomzod: kredit to'ldirildi, tasdiqlamadi, lekin keldi
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 1 } });
+  const at2 = new Date(MON8.getTime() + 8 * H);
+  const v2 = await offer('k2', { mode: 'fixed', at: at2 });
+  const after = new Date(at2.getTime() + H + 60e3);
+  const r = await iv.clientSays(await ivDoc(v2.id), true, { now: after });
+  assert.equal(r.ok, true);
+  assert.equal(await bal(), 0, 'keldi = qabul');
+  assert.equal((await item('k2')).state, 'interview');
+});
+
+test('aniq vaqt, tasdiqlamadi va kelmadi — yechilmaydi', async () => {
+  const at = new Date(MON8.getTime() + 6 * H);
+  const v = await offer('k1', { mode: 'fixed', at });
+  const after = new Date(at.getTime() + H + 60e3);
+  await iv.clientSays(await ivDoc(v.id), false, { now: after });
+  assert.equal((await ivDoc(v.id)).status, 'noshow');
+  assert.equal(await bal(), 1);
+  assert.equal(await M.CreditLedger.countDocuments({ clientId: 'cl1' }), 0);
+});
+
+test('balans yetmadi (shu orada tugagan): chaqiruv saqlanadi, kontakt yopiq, mijozga xabar; to\'ldirilgach tick yechadi', async () => {
+  const v = await offer('k1');
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 0 } });      // boshqa yo'l bilan sarflangan
+  sent = [];
+  await iv.handleCallback({ data: `iv:p:${v.id}:0`, chatId: 'k200', now: MON8 });
+  const d = await ivDoc(v.id);
+  assert.equal(d.status, 'scheduled', 'vaqt saqlandi');
+  assert.equal(d.chargedAt, null);
+  assert.equal(d.chargeTries, 1);
+  assert.equal((await item('k1')).state, 'selected', 'kontakt yopiq');
+  assert.ok(sent.some(x => x.chat === 'c100' && /balansda nomzod qolmadi/i.test(x.text)));
+
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 3 } });
+  sent = [];
+  const t = await iv.tick(new Date(MON8.getTime() + 90 * 60e3));
+  assert.equal(t.charged, 1);
+  assert.equal(await bal(), 2);
+  assert.equal((await item('k1')).state, 'interview');
+  assert.ok(sent.some(x => x.chat === 'c100' && /kontakt ochildi/.test(x.text) && /\+998901112233/.test(x.text)));
+});
+
+test('kontakti avval ochilgan nomzod — odatdagidek (kechiktirilmaydi, qayta yechilmaydi)', async () => {
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 2 } });
+  await require('../src/services/shortlist').reveal({ agencyId: A, shortlistId: 's1', candidateId: 'k1' });
+  assert.equal(await bal(), 1);
+  const v = await offer('k1');
+  assert.equal(v.pendingCharge, false);
+  await iv.handleCallback({ data: `iv:p:${v.id}:0`, chatId: 'k200', now: MON8 });
+  assert.equal(await bal(), 1);
+});

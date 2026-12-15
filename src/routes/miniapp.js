@@ -802,6 +802,9 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
       // Kontakt kredit to'langandan keyin KO'RINIB TURAVERADI (3c6caca).
       // 'refunded' istisno — kredit qaytarilgan, kontakt ham qaytariladi.
       const open = contactView.isOpen(it);
+      // Kechiktirilgan chaqiruv (2026-12-15): kontakt hali yopiq, lekin suhbat taklifi bor — holati ko'rinadi
+      const ivRow = ivBy[r.id + ':' + it.candidateId] || null;
+      const pend = !open && !!(ivRow && ivRow.pendingCharge);
 
       return {
         shortlistId: r.id,
@@ -829,11 +832,11 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
           : (I18N.D.uz['reason.' + it.reason] ? I18N.t(lang, 'reason.' + it.reason) : pipeline.reasonLabel(it.reason)),
         interviewAt: it.interviewAt,
         canAct: ['revealed', 'interview'].includes(it.state) || (it.state === 'refunded' && it.reason === 'no_show'),
-        iv: open ? (ivBy[r.id + ':' + it.candidateId] || null) : null,
+        iv: open || pend ? ivRow : null,
         pl: plBy[r.id + ':' + it.candidateId] || null,
         rel: relBy[it.candidateId] || null,
         // Bot orqali avtomatik kelishish mumkinmi (chat id'ning o'zi chiqmaydi)
-        tg: open && interviews.reachable(c),
+        tg: (open || pend) && interviews.reachable(c),
         revealedAt: it.revealedAt,
         since: r.createdAt,                       // "HR bog'lanmoqda · 3 soat"
         threadId: open ? (tBy[it.candidateId] || '') : '',
@@ -1451,6 +1454,8 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
       message: a.message,
       createdAt: a.createdAt,
       instant: el.ok,
+      // Bot orqali suhbatga chaqirish mumkin — kontakt ochmasdan, kredit nomzod qabul qilganda (2026-12-15)
+      tg: !!(c && interviews.reachable(c)),
       why: el.ok ? '' : whyText(lang, el),
       candidate: ac,
       // Videotanishuv (services/videoIntro): faqat agentlik tasdiqlagani; havola imzolangan (utils/mediaToken)
@@ -1521,6 +1526,50 @@ router.post('/applications/:id/move', clientGuard, asyncHandler(async (req, res)
   const rc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
   await appLife.notifyMoved(rc, { vacancy: v, client: req.client, appBase: publicBase(req) });
   res.json({ ok: true, vacancyId: to, vacancyTitle: v.title });
+}));
+
+// ── Arizadan to'g'ridan-to'g'ri suhbatga chaqirish (2026-12-15, Anas: "Ko'k yoqa biznes modeli") ──
+// Kontakt OCHILMAYDI, kredit yechilmaydi: nomzod vaqtni tanlasa / "Boraman" desa / kelsa — interviews.chargeDeferred.
+// Bitta so'rovda: ariza band qilinadi -> tanlovga qo'shiladi -> taklif yuboriladi; taklif yiqilsa (balans band, nomzod
+// botda emas, vaqt noto'g'ri) — hammasi avvalgi holatiga qaytadi (ariza "qaror qilingan" bo'lib osilib qolmasin).
+// Generic '/applications/:id/:action' dan OLDIN — aks holda "interview" amal deb o'qilardi.
+router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req, res) => {
+  const agencyId = req.client.agencyId;
+  if (vac.isManaged(req.client) || offers.isOfferId(req.params.id)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
+  const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) });
+  if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
+  if (a.state === 'shortlisted' || a.state === 'rejected') return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
+  const cand = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id phone jobStatus jobStatusAt tgChatId tgState').lean();
+  const el = applyReveal.eligibility(a, cand);
+  if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
+  if (!interviews.reachable(cand)) return res.status(400).json({ error: 'Nomzod Telegramda emas — vaqtni telefonda kelishing', code: 'no_tg' });
+
+  const prevAppState = a.state;
+  const lock = await Application.findOneAndUpdate({ _id: a._id, state: { $nin: ['shortlisted', 'rejected'] } },
+    { $set: { state: 'shortlisted', decidedAt: new Date() } }, { new: true });
+  if (!lock) return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
+
+  const v = await Vacancy.findOne({ agencyId, id: a.vacancyId }).lean();
+  let sl = await Shortlist.findOne({ agencyId, clientId: req.client.id, vacancyId: a.vacancyId, status: { $ne: 'done' } });
+  if (!sl) sl = await Shortlist.create({ id: uuidv4(), agencyId, clientId: req.client.id, vacancyId: a.vacancyId,
+    summary: (v && v.title) || 'Arizalar', items: [], status: 'new' });
+  const added = !sl.items.some(i => i.candidateId === a.candidateId);
+  if (added) { sl.items.push({ candidateId: a.candidateId, state: 'selected' }); sl.updatedAt = new Date(); await sl.save(); }
+
+  const b = req.body || {};
+  let iv;
+  try {
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId,
+      mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
+      address: String(b.address || ''), place: String(b.place || ''), slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
+  } catch (e) {
+    await Application.updateOne({ _id: a._id }, { $set: { state: prevAppState, shortlistId: '', decidedAt: null } });
+    if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId: a.candidateId, state: 'selected' } } });
+    return res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
+  }
+  await Application.updateOne({ _id: a._id }, { $set: { shortlistId: sl.id } });
+  await Candidate.updateOne({ restaurantId: agencyId, id: a.candidateId }, { $addToSet: { shownToClients: req.client.id } });
+  res.json({ ok: true, iv, shortlistId: sl.id, candidateId: a.candidateId });
 }));
 
 // ── Arizachini tanlash yoki rad etish ──

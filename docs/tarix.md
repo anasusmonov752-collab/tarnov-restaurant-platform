@@ -3223,3 +3223,14 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
 - Umumiy: bitta xabar — bitta savol; har kredit o'zgarishi mijozga darhol; 22:00–09:00 jim (suhbat eslatmasidan tashqari);
   jimlik qoidalari ofertada; panelda mijoz/nomzod suiiste'mol ko'rsatkichlari.
 - Hozirgi koddan farq: kafolat 30 kunlik (+1 kredit, placements.js) -> 3 kun; kredit reveal'da (mijoz bosganda) -> nomzod qabul qilganda.
+- **Qurildi (2026-12-15):** 1-bosqich — tariflar (81ee635, jonli: `plans.js` serverda 299k/3, 799k/10, 1.5M/30, sinov 1;
+  oferta, Mini App kartalari, `tolovlar.html`). 2-bosqich — kredit nomzod QABUL QILGANDA: `Interview.deferred/chargedAt`,
+  `interviews.chargeDeferred` (vaqt tanladi 'p', "Boraman" 'y', "Yo'ldaman" 'w', HR "boradi", keldi — settle/markCame);
+  yechilmagan chaqiruv qaytarilmaydi (`refundNoShow` jim); javob kutilayotgan chaqiruvlar balansni band qiladi (`offer`,
+  `code: no_credits`); balans yetmasa — chaqiruv saqlanadi, mijozga `ivx.cNoCredit`, tick 9-qadam soatiga qayta yechadi
+  (`chargeTryAt`). Mini App: arizada (nomzod botda) "Suhbatga chaqirish" -> `POST /api/ma/applications/:id/interview`
+  (bitta so'rovda tanlov + taklif, yiqilsa ortga); botda yo'q nomzod — eski "Kontaktni ochish". Testlar:
+  `interviews-deferred.test.js` (7), `miniapp-invite.test.js` (3); jami 429. Telegramda HALI SINALMAGAN.
+- QOLDI: 2-bosqich qaror istisnolari ("profildagidek emas", "nomzod o'zi rad etdi" — kredit qaytadi), qaror bermasa
+  3/7 kun qoidasi; 3-bosqich — kafolat 30 kun (+1 kredit) -> 3 kun (kredit qaytadi), ishga chiqish sanasi, 1/3-kun savollari,
+  "haq to'landimi"; 4-bosqich yopish + "Keyingi xodim kerakmi?"; daraja (A/B/⭐) va "Mos nomzodlar".

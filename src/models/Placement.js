@@ -18,6 +18,7 @@ const PlacementSchema = new mongoose.Schema({
 
   status:  { type: String, default: 'active' },
   d1At:    { type: Date, default: null },            // so'rov yuborilgan payt
+  d3At:    { type: Date, default: null },            // 3-kun: kafolat oxiri (2026-12-15)
   d7At:    { type: Date, default: null },
   d30At:   { type: Date, default: null },
   clientOk:  { type: Date, default: null },          // mijoz oxirgi "ishlayapti" degan payt

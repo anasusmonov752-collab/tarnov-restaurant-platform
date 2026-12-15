@@ -482,6 +482,14 @@ async function cancel({ agencyId, clientId, id, now = new Date() }) {
   if (!iv) throw new Error('Faol suhbat topilmadi');
   const { client, cand } = await partiesOf(iv);
   if (reachable(cand)) await send(cand.tgChatId, T(langCa(cand), 'ivx.kCancelled', { c: client.name }));
+  // Oldindan bekor qilindi (suhbatga 2 soatdan ko'p) — yechilgan kredit qaytadi (2026-12-15, 0-bosqich qoidasi).
+  // Yechilmagan (nomzod hali qabul qilmagan) — qaytaradigan narsa yo'q. Kech bekor qilish — kredit qoladi.
+  const early = !iv.at || new Date(iv.at).getTime() - now.getTime() > 2 * H;
+  const charged = !iv.deferred || !!iv.chargedAt;
+  if (early && charged && iv.at) {
+    await require('./shortlist').refund({ agencyId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, reason: 'client_cancel' })
+      .catch(e => console.error('[IV] bekor — kredit qaytmadi:', e.message));
+  }
   return view(iv);
 }
 
@@ -568,8 +576,23 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   const nm = candName(cand);
 
   // ── Nomzod ──
-  if (['v', 'b', 'd', 'p', 'y', 'n', 'r', 'x', 'w', 'kg', 'km'].includes(op)) {
+  if (['v', 'b', 'd', 'p', 'y', 'n', 'r', 'x', 'w', 'kg', 'km', 'hy', 'hz'].includes(op)) {
     if (!isCand) return { ok: false, text: T(Lk, 'ivx.notYours'), alert: true };
+
+    // "Sizni ishga olishdimi?" (mijoz 3 kun qaror bermadi): ha — ishga olingan deb belgilanadi (kafolat, kuzatuv); yo'q — yozib qo'yiladi
+    if (op === 'hy' || op === 'hz') {
+      if (iv.candHire) return { ok: true, text: '✓' };
+      const up = await Interview.findOneAndUpdate({ _id: iv._id, candHire: '' }, { $set: { candHire: op === 'hy' ? 'yes' : 'no', updatedAt: now } }, { new: true }).lean();
+      if (!up) return { ok: true, text: '✓' };
+      if (op === 'hy') {
+        try {
+          await require('./shortlist').setClientState({ agencyId: iv.agencyId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, state: 'hired' });
+          await send(client.tgChatId, T(Lc, 'ivx.cCandHired', { n: nm }), kb(cabBtn(Lc, appBase)));
+          await adminSay(iv.agencyId, `✅ ${client.name}: ${nm} «ishga olishdi» dedi (mijoz 3 kun qaror bermagan edi) — ishga olingan deb belgilandi.`);
+        } catch (e) { console.error('[IV] nomzod "ishga olishdi":', e.message); }
+      }
+      return { ok: true, text: '✓', edit: T(Lk, op === 'hy' ? 'ivx.kHiredOk' : 'ivx.kNotHiredOk') };
+    }
 
     if (op === 'v') {                                   // "Ko'rish" — to'liq taklif, ko'rdi vaqti, xarita pini
       if (!iv.seenAt) await Interview.updateOne({ _id: iv._id }, { $set: { seenAt: now } });
@@ -687,7 +710,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
     }
     if (op === 'h0') return { ok: true, text: '', edit: T(Lc, 'ivx.cThinkOk') };
     if (op === 'hn') {
-      const reason = ['experience', 'language', 'salary_ask', 'other'].includes(arg) ? arg : 'other';
+      const reason = ['experience', 'language', 'salary_ask', 'misrepresented', 'cand_refused', 'other'].includes(arg) ? arg : 'other';
       try {
         await require('./shortlist').setClientState({ agencyId: iv.agencyId, shortlistId: iv.shortlistId,
           clientId: iv.clientId, candidateId: iv.candidateId, state: 'not_fit', reason, appBase: appBase || undefined });
@@ -734,6 +757,7 @@ async function clientSays(iv, came, { appBase = '', now = new Date(), fromBot = 
     return { ok: true, text: '✓', edit: T(Lc, 'ivx.cHireQ', { n: nm }), keyboard: [
       [{ text: T(Lc, 'ivx.cHireYes'), callback_data: cb('h1', up) }, { text: T(Lc, 'ivx.cHireThink'), callback_data: cb('h0', up) }],
       [{ text: T(Lc, 'ivx.cNoExp'), callback_data: cb('hn', up, 'experience') }, { text: T(Lc, 'ivx.cNoSalary'), callback_data: cb('hn', up, 'salary_ask') }],
+      [{ text: T(Lc, 'ivx.cNoFake'), callback_data: cb('hn', up, 'misrepresented') }, { text: T(Lc, 'ivx.cNoRefused'), callback_data: cb('hn', up, 'cand_refused') }],
       [{ text: T(Lc, 'ivx.cNoOther'), callback_data: cb('hn', up, 'other') }]
     ], status: 'done' };
   }
@@ -963,6 +987,21 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
   for (const iv of await Interview.find({ status: { $in: ['expired', 'noshow', 'declined'] }, refundedAt: null,
     refundTries: { $gt: 0, $lt: 3 }, updatedAt: { $gte: new Date(t - 7 * 24 * H) } }).limit(20).lean()) {
     await refundNoShow(iv, 'qayta urinish');
+  }
+
+  // 10. Keldi, mijoz 3 kun qaror bermadi (tanlovda hali "suhbat") — nomzoddan bir marta "ishga olishdimi?" (kunduzi)
+  if (daytime(now)) {
+    for (const iv of await Interview.find({ status: 'done', hireAskAt: null, at: { $lte: new Date(t - 3 * 24 * H), $gte: new Date(t - 14 * 24 * H) } }).limit(30).lean()) {
+      const { it } = await itemOf(iv.agencyId, iv.shortlistId, iv.candidateId);
+      const up = await claim({ _id: iv._id, hireAskAt: null }, { hireAskAt: now });
+      if (!up || !it || it.state !== 'interview') continue;
+      const { client, cand } = await partiesOf(up);
+      if (!reachable(cand)) continue;
+      const L = langCa(cand);
+      await send(cand.tgChatId, T(L, 'ivx.kHireQ', { c: client.name }),
+        kb([[{ text: T(L, 'ivx.kHireYes'), callback_data: cb('hy', up) }, { text: T(L, 'ivx.kHireNo'), callback_data: cb('hz', up) }]]));
+      out.hireAsk = (out.hireAsk || 0) + 1;
+    }
   }
 
   // 9. Nomzod qabul qildi, lekin balans yetmay kredit yechilmagan (chargeDeferred) — mijoz to'ldirgan bo'lsa yechiladi.

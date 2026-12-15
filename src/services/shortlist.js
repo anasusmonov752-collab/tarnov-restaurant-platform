@@ -131,6 +131,21 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
   // Ilgari suhbatdan keyingi rad nomzodga umuman yetmasdi. "Kelmadi" (no_show) —
   // bu yerda emas: o'zi bormagan odamga "boshqa nomzod tanlandi" deyish noto'g'ri.
   // Mijoz Mini App'i, panel natijasi, botdagi "Ishga olasizmi?" — hammasi shu nuqtadan.
+  // 2-bosqich istisnolari (2026-12-15): nomzod o'zi rad etdi — kredit avtomatik qaytadi (nomzodga "boshqasi tanlandi"
+  // deyilmaydi — o'zi rad etgan); profildagidek emas — agentlik tekshiradi va panelda qaytaradi (sabab: misrepresented)
+  if (state === 'not_fit' && (reason === 'cand_refused' || reason === 'misrepresented')) {
+    const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'fullName publicCode phone').lean();
+    const cl = await Client.findOne({ agencyId, id: sl.clientId }, 'name').lean();
+    const who = `${(cand && (cand.fullName || cand.publicCode)) || '—'}${cand && cand.phone ? ' (' + cand.phone + ')' : ''}`;
+    let note = '';
+    if (reason === 'cand_refused') {
+      const r = await refund({ agencyId, shortlistId, candidateId, reason: 'cand_refused' }).catch(e => ({ error: e.message }));
+      note = r.error ? `kredit qaytmadi: ${r.error}` : 'kredit qaytarildi';
+    } else note = 'TEKSHIRING: nomzod bilan gaplashing; rost bo\'lsa — panelda kreditni qaytaring (sabab: «Profildagidek emas»)';
+    await require('./placements').adminSayPub(agencyId,
+      `↩️ ${(cl && cl.name) || '—'}: ${who} — «${pipeline.reasonLabel(reason)}». ${note}.`).catch(() => {});
+    return sl;
+  }
   if (state === 'not_fit' && reason !== 'no_show') {
     try {
       const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();

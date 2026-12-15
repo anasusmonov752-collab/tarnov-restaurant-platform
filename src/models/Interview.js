@@ -71,6 +71,9 @@ const InterviewSchema = new mongoose.Schema({
   chargedAt:   { type: Date, default: null },
   chargeTries: { type: Number, default: 0 },          // balans yetmay yechilmadi — tick 9-qadam qayta urinadi
   chargeTryAt: { type: Date, default: null },         // oxirgi qayta urinish (soatiga bir)
+  // 2-bosqich: keldi, lekin mijoz 3 kun qaror bermadi — nomzoddan "ishga olishdimi?" (yashirin ishga olishni ushlaydi)
+  hireAskAt:   { type: Date, default: null },
+  candHire:    { type: String, default: '' },         // yes | no
   chargeError: { type: String, default: '' },
 
   createdAt: { type: Date, default: Date.now },

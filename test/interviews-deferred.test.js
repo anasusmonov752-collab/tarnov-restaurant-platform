@@ -145,3 +145,66 @@ test('kontakti avval ochilgan nomzod — odatdagidek (kechiktirilmaydi, qayta ye
   await iv.handleCallback({ data: `iv:p:${v.id}:0`, chatId: 'k200', now: MON8 });
   assert.equal(await bal(), 1);
 });
+
+test('qaror istisnolari: "nomzod o\'zi rad etdi" — kredit qaytadi; "profildagidek emas" — agentlik tekshiradi (avtomatik qaytmaydi)', async () => {
+  await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'df@test.uz', adminPassword: 'secret1', telegram: { adminChatId: 'adm' } });
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 2 } });
+  const at = new Date(MON8.getTime() + 6 * H), after = new Date(at.getTime() + H + 60e3);
+  const v1 = await offer('k1', { mode: 'fixed', at });
+  await iv.handleCallback({ data: `iv:y:${v1.id}`, chatId: 'k200', now: MON8 });
+  await iv.clientSays(await ivDoc(v1.id), true, { now: after });
+  assert.equal(await bal(), 1);
+  sent = [];
+  const r = await iv.handleCallback({ data: `iv:hn:${v1.id}:cand_refused`, chatId: 'c100', now: after });
+  assert.equal(r.ok, true);
+  assert.equal(await bal(), 2, 'kredit qaytdi');
+  assert.equal((await item('k1')).state, 'refunded');
+  assert.ok(sent.some(x => x.chat === 'adm' && /rad etdi/.test(x.text)));
+  assert.ok(!sent.some(x => x.chat === 'k200'), 'nomzodga "boshqasi tanlandi" ketmaydi');
+
+  const at2 = new Date(MON8.getTime() + 8 * H), after2 = new Date(at2.getTime() + H + 60e3);
+  const v2 = await offer('k2', { mode: 'fixed', at: at2 });
+  await iv.handleCallback({ data: `iv:y:${v2.id}`, chatId: 'k300', now: MON8 });
+  await iv.clientSays(await ivDoc(v2.id), true, { now: after2 });
+  sent = [];
+  await iv.handleCallback({ data: `iv:hn:${v2.id}:misrepresented`, chatId: 'c100', now: after2 });
+  assert.equal(await bal(), 1, 'avtomatik qaytmaydi');
+  assert.equal((await item('k2')).state, 'not_fit');
+  assert.ok(sent.some(x => x.chat === 'adm' && /TEKSHIRING/.test(x.text)));
+});
+
+test('mijoz suhbatni oldindan bekor qildi — yechilgan kredit qaytadi; kech bekor qilish — qaytmaydi', async () => {
+  await M.Client.updateOne({ id: 'cl1' }, { $set: { credits: 2 } });
+  const at = new Date(MON8.getTime() + 6 * H);
+  const v = await offer('k1', { mode: 'fixed', at });
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200', now: MON8 });
+  assert.equal(await bal(), 1);
+  await iv.cancel({ agencyId: A, clientId: 'cl1', id: v.id, now: MON8 });     // 6 soat oldin
+  assert.equal(await bal(), 2, 'oldindan bekor — qaytdi');
+
+  const at2 = new Date(MON8.getTime() + 6 * H);
+  const v2 = await offer('k2', { mode: 'fixed', at: at2 });
+  await iv.handleCallback({ data: `iv:y:${v2.id}`, chatId: 'k300', now: MON8 });
+  assert.equal(await bal(), 1);
+  await iv.cancel({ agencyId: A, clientId: 'cl1', id: v2.id, now: new Date(at2.getTime() - H) });   // 1 soat qoldi
+  assert.equal(await bal(), 1, 'kech bekor — qaytmadi');
+});
+
+test('keldi, mijoz 3 kun qaror bermadi — nomzoddan so\'raladi; "ha" — ishga olingan, mijozga xabar', async () => {
+  await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'df2@test.uz', adminPassword: 'secret1', telegram: { adminChatId: 'adm' } });
+  const at = new Date(MON8.getTime() + 6 * H), after = new Date(at.getTime() + H + 60e3);
+  const v = await offer('k1', { mode: 'fixed', at });
+  await iv.handleCallback({ data: `iv:y:${v.id}`, chatId: 'k200', now: MON8 });
+  await iv.clientSays(await ivDoc(v.id), true, { now: after });
+  sent = [];
+  const day3 = new Date(at.getTime() + 3 * 24 * H + H);            // kunduzi
+  const r = await iv.tick(day3);
+  assert.equal(r.hireAsk, 1);
+  const q = sent.find(x => x.chat === 'k200' && /ishga olishdimi/.test(x.text));
+  assert.ok(q);
+  assert.equal((await iv.tick(day3)).hireAsk || 0, 0, 'bir marta');
+  sent = [];
+  await iv.handleCallback({ data: `iv:hy:${v.id}`, chatId: 'k200', now: day3 });
+  assert.equal((await item('k1')).state, 'hired');
+  assert.ok(sent.some(x => x.chat === 'c100' && /ishga olingan deb belgiladik/.test(x.text)));
+});

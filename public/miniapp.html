@@ -3064,7 +3064,8 @@ function renderShortlists(){
 }
 
 // Kalitlar — server pipeline.CLIENT_REASONS bilan bir xil; yozuvi lug'atda
-const NOT_FIT = ['experience', 'language', 'no_show', 'salary_ask', 'other'];
+// misrepresented / cand_refused — kredit qaytadi (2026-12-15: profildagidek emas — agentlik tekshiradi; nomzod o'zi rad etdi)
+const NOT_FIT = ['experience', 'language', 'no_show', 'salary_ask', 'misrepresented', 'cand_refused', 'other'];
 const nfLabel = k => k === 'other' ? t('nf.other') : t('reason.' + k);
 
 async function decide(slId, candId, body){

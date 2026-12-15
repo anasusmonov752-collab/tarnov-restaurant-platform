@@ -65,6 +65,9 @@ test('1-kun va 7-kun so\'rovlari ikki tomonga, bir martadan; kechasi yo\'q', asy
   assert.ok(sent.some(x => x.chat === 'c100' && /ishga chiqdimi/.test(x.text)));
   assert.ok(sent.some(x => x.chat === 'k200' && /birinchi kun/.test(x.text)));
   assert.equal((await pl.tick(new Date(T0.getTime() + 1 * DAY + 2 * 3600e3))).asked, 0);
+  r = await pl.tick(new Date(T0.getTime() + 3 * DAY + 3600e3));
+  assert.equal(r.asked, 1, '3-kun — kafolat chegarasi');
+  assert.ok(sent.some(x => x.chat === 'c100' && /3 kundan beri/.test(x.text)));
   r = await pl.tick(new Date(T0.getTime() + 7 * DAY + 3600e3));
   assert.equal(r.asked, 1);
   assert.ok(sent.some(x => x.chat === 'c100' && /7 kundan beri/.test(x.text)));
@@ -77,10 +80,10 @@ test('nomzod "muammo bor" — agentlikka bir marta', async () => {
   assert.equal(sent.filter(x => x.chat === 'adm' && /muammo bor/.test(x.text)).length, 1);
 });
 
-test('30 kun ichida ketdi — kafolat: vakansiya qayta ochiladi, +1 kredit, nomzod yana faol', async () => {
+test('3 kun ichida bo\'shatildi — kafolat: kredit qaytadi, vakansiya qayta ochiladi, nomzoddan haq so\'raladi', async () => {
   const p = await hire();
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { jobStatus: 'not_looking' } });
-  const r = await pl.handleCallback({ data: `pl:cl:${p.id}:7`, chatId: 'c100', now: new Date(T0.getTime() + 7 * DAY) });
+  const r = await pl.handleCallback({ data: `pl:cl:${p.id}:3`, chatId: 'c100', now: new Date(T0.getTime() + 2 * DAY) });
   assert.equal(r.ok, true);
   const doc = await M.Placement.findOne({}).lean();
   assert.equal(doc.status, 'left');
@@ -90,14 +93,19 @@ test('30 kun ichida ketdi — kafolat: vakansiya qayta ochiladi, +1 kredit, nomz
   assert.equal(await bal(), 5);
   assert.equal((await M.Candidate.findOne({ id: 'k1' }).lean()).jobStatus, 'active');
   assert.ok(sent.some(x => x.chat === 'c100' && /kafolat/i.test(x.text)));
+  assert.ok(sent.some(x => x.chat === 'k200' && /haq to.landimi/.test(x.text)), 'nomzoddan ish haqi so\'raldi');
+  // Ketgan bo'lsa ham javob qabul qilinadi; "yo'q" — agentlikka ogohlantirish
+  await pl.handleCallback({ data: `pl:pn:${p.id}:3`, chatId: 'k200' });
+  assert.equal((await M.Placement.findOne({}).lean()).payOk, 'no');
+  assert.ok(sent.some(x => x.chat === 'adm' && /BERMAYAPTI/.test(x.text)));
   // Takror bosilsa — ikkinchi kredit yo'q
-  await pl.handleCallback({ data: `pl:cl:${p.id}:7`, chatId: 'c100', now: new Date(T0.getTime() + 7 * DAY) });
+  await pl.handleCallback({ data: `pl:cl:${p.id}:3`, chatId: 'c100', now: new Date(T0.getTime() + 2 * DAY) });
   assert.equal(await bal(), 5);
 });
 
-test('30 kundan keyin ketdi yoki kafolat o\'chiq — kredit yo\'q', async () => {
+test('3 kundan keyin ketdi yoki kafolat o\'chiq — kredit yo\'q', async () => {
   let p = await hire();
-  await pl.handleCallback({ data: `pl:kl:${p.id}:30`, chatId: 'k200', now: new Date(T0.getTime() + 31 * DAY) });
+  await pl.handleCallback({ data: `pl:kl:${p.id}:7`, chatId: 'k200', now: new Date(T0.getTime() + 4 * DAY) });
   assert.equal((await M.Placement.findOne({}).lean()).status, 'left');
   assert.equal(await bal(), 4);
 
@@ -112,7 +120,7 @@ test('30 kundan keyin ketdi yoki kafolat o\'chiq — kredit yo\'q', async () => 
 test('oshpaz — kafolatga kirmaydi: vakansiya qayta ochiladi, kredit yo\'q', async () => {
   await M.Vacancy.updateOne({ id: 'v1' }, { $set: { role: 'oshpaz' } });
   const p = await hire();
-  await pl.handleCallback({ data: `pl:cl:${p.id}:7`, chatId: 'c100', now: new Date(T0.getTime() + 5 * DAY) });
+  await pl.handleCallback({ data: `pl:cl:${p.id}:3`, chatId: 'c100', now: new Date(T0.getTime() + 2 * DAY) });
   assert.equal((await M.Vacancy.findOne({ id: 'v1' }).lean()).status, 'open');
   assert.equal(await bal(), 4);
   assert.ok(sent.some(x => x.chat === 'c100' && /qayta ochildi/.test(x.text)));

@@ -3234,3 +3234,13 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
 - QOLDI: 2-bosqich qaror istisnolari ("profildagidek emas", "nomzod o'zi rad etdi" — kredit qaytadi), qaror bermasa
   3/7 kun qoidasi; 3-bosqich — kafolat 30 kun (+1 kredit) -> 3 kun (kredit qaytadi), ishga chiqish sanasi, 1/3-kun savollari,
   "haq to'landimi"; 4-bosqich yopish + "Keyingi xodim kerakmi?"; daraja (A/B/⭐) va "Mos nomzodlar".
+- **Qurildi (2026-12-15, 3-bosqich):** kafolat 30 kun (+1 kredit) -> **3 kun** (`placements.GUARANTEE_DAYS`, kredit qaytadi, vakansiya
+  qayta ochiladi; oshpaz/menejer istisnosi saqlandi); 3-kun savoli (`STEPS [1,3,7,30]`, `d3At`); 3-kun "ishlayapti" — bitim
+  yopildi + "Yana xodim kerak" (Mini App); mijoz 3 kun ichida bo'shatsa — nomzoddan "ishlagan kunlarga haq to'landimi?"
+  (`pl.payQ3`, "yo'q" — agentlikka). Qaror istisnolari: `cand_refused` (nomzod o'zi rad etdi) — kredit avtomatik qaytadi;
+  `misrepresented` (profildagidek emas) — agentlikka "TEKSHIRING", panelda qaytariladi (Mini App va bot tugmalari).
+  Mijoz suhbatni 2 soatdan oldin bekor qilsa — yechilgan kredit qaytadi (`client_cancel`). Keldi, mijoz 3 kun qaror
+  bermadi — nomzoddan "ishga olishdimi?" (tick 10-qadam, `hireAskAt`); "ha" — ishga olingan deb belgilanadi, mijozga xabar.
+  Oferta 5-bo'lim 3 kunga. Testlar jami 432. Telegramda HALI SINALMAGAN.
+- QOLDI: ishga chiqish sanasi (kafolat hozir "Oldim" bosilgan kundan); daraja (A/B/⭐) va Mini App "Mos nomzodlar" filtrlari;
+  panelda suiiste'mol ko'rsatkichlari (mijoz "kelmadi"/bo'shatish ulushi).

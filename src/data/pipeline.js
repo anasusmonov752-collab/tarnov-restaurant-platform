@@ -63,6 +63,11 @@ const CLIENT_REASONS = [
   { key: 'language',   label: 'Til darajasi' },
   { key: 'no_show',    label: 'Suhbatga kelmadi' },
   { key: 'salary_ask', label: 'Maosh talabi yuqori' },
+  // 2026-12-15 (Anas, "Ko'k yoqa biznes modeli" 2-bosqich istisnolari): bu ikkisida kredit QAYTADI —
+  // misrepresented: profilda yozilganidek emas (agentlik tekshiradi, keyin qaytaradi);
+  // cand_refused: mijoz olmoqchi edi, nomzod o'zi rad etdi (avtomatik qaytadi)
+  { key: 'misrepresented', label: 'Profildagidek emas' },
+  { key: 'cand_refused',   label: 'Nomzod o\'zi rad etdi' },
   { key: 'other',      label: 'Boshqa sabab' }
 ];
 
@@ -77,7 +82,10 @@ const REFUND_REASONS = [
   { key: 'goodwill',     label: 'Mijozga yon berildi' },
   // Avtomatik (services/interviews.js): nomzod suhbatga kelmadi, bormasligini
   // aytdi yoki vaqt tanlamadi — "kelmagan nomzod uchun to'lamaysiz" kafolati
-  { key: 'no_show',      label: 'Suhbatga kelmadi' }
+  { key: 'no_show',      label: 'Suhbatga kelmadi' },
+  { key: 'misrepresented', label: 'Profildagidek emas (tekshirildi)' },
+  { key: 'cand_refused', label: 'Nomzod taklifni rad etdi' },
+  { key: 'client_cancel', label: 'Mijoz suhbatni oldindan bekor qildi' }
 ];
 const REFUNDABLE_STATES = ['revealed', 'interview', 'not_fit'];
 

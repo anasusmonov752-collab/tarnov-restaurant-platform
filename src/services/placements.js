@@ -22,7 +22,10 @@ const tg = require('./telegram');
 const I18N = require('../../public/js/th-i18n');
 
 const H = 3600e3, DAY = 24 * H;
-const STEPS = [1, 7, 30];
+// 3-kun — kafolat chegarasi (2026-12-15, Anas: "Ko'k yoqa biznes modeli"): 3 kun ichida ketsa yoki bo'shatilsa — kredit
+// qaytadi (bir marta), keyin bitim yopiladi; 7/30-kun savollari faqat ma'lumot (ishonchlilik, ish beruvchi reytingi)
+const STEPS = [1, 3, 7, 30];
+const GUARANTEE_DAYS = 3;
 const T = (lang, k, v) => I18N.t(lang, k, v);
 const langOf = x => I18N.resolve(x && x.lang, x && x.tgLang);
 const reachable = c => !!(c && c.tgChatId && !['blocked', 'stopped'].includes(c.tgState));
@@ -114,7 +117,7 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
   await Candidate.updateOne({ restaurantId: p.agencyId, id: p.candidateId },
     { $set: { jobStatus: 'active', jobStatusAt: now, updatedAt: now } });
   const { client, cand } = await partiesOf(up);
-  const within = now.getTime() - new Date(up.hiredAt).getTime() <= 30 * DAY;
+  const within = now.getTime() - new Date(up.hiredAt).getTime() <= GUARANTEE_DAYS * DAY;
   if (!within || !guaranteeOn()) {
     await adminSay(p.agencyId, `ℹ️ ${client.name}: ${nameOf(cand)} ketdi (${Math.floor((now - new Date(up.hiredAt)) / DAY)} kun).`);
     return false;
@@ -137,11 +140,19 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
   let balance = null;
   if (covered) {
     try {
-      const r = await require('./credits').bonus({ agencyId: up.agencyId, clientId: up.clientId, amount: 1, note: 'Kafolat: 30 kun ichida almashtirish' });
+      const r = await require('./credits').bonus({ agencyId: up.agencyId, clientId: up.clientId, amount: 1, note: `Kafolat: ${GUARANTEE_DAYS} kun ichida ketdi` });
       balance = r && r.balance;
     } catch (e) { console.error('[PL] kafolat krediti:', e.message); }
   }
 
+  // Tekin stajirovka himoyasi: mijoz 3 kun ichida bo'shatgan bo'lsa — nomzoddan "ish haqi to'landimi?"
+  // (javob 'yo'q' — agentlikka ogohlantirish; services/employerRating ham shu javobni ishlatadi)
+  if (by === 'client' && reachable(cand)) {
+    const Lk = langOf(cand);
+    await send(cand.tgChatId, T(Lk, 'pl.payQ3', { c: client.name || '' }), kb([[
+      { text: T(Lk, 'pl.payY'), callback_data: cb('py', up, 3) }, { text: T(Lk, 'pl.payQq'), callback_data: cb('pq', up, 3) }],
+      [{ text: T(Lk, 'pl.payN'), callback_data: cb('pn', up, 3) }]]));
+  }
   const Lc = langOf(client);
   const base = String(appBase || '').replace(/\/+$/, '');
   await send(client.tgChatId, T(Lc, covered ? 'pl.guarantee' : 'pl.reopened', { n: nameOf(cand), v: v ? require('./vacancy').titleFor(v, Lc) : '—' }),
@@ -152,7 +163,7 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
 }
 
 // py/pq/pn — "maosh va shartlar va'da qilinganidek bo'ldimi?" (ish beruvchi reytingi)
-const CB_RE = /^pl:(cw|cl|kg|kp|kl|py|pq|pn):([0-9a-f]{10}):(1|7|30)$/;
+const CB_RE = /^pl:(cw|cl|kg|kp|kl|py|pq|pn):([0-9a-f]{10}):(1|3|7|30)$/;
 
 /** Bot tugmasi — {ok, text, alert?, edit?} (iv/ps bilan bir xil shakl) */
 async function handleCallback({ data, chatId, appBase = '', now = new Date() }) {
@@ -171,6 +182,12 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
     if (p.status === 'left') return { ok: true, text: '✓', edit: T(Lc, 'pl.cLeft', { n }) };
     if (op === 'cw') {
       await Placement.updateOne({ _id: p._id }, { $set: { clientOk: now, updatedAt: now } });
+      // 3-kun: kafolat tugadi — bitim yopildi; mijoz eng mamnun paytda keyingi xodimni taklif qilamiz
+      if (step === '3') {
+        const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
+        return { ok: true, text: '✓', edit: T(Lc, 'pl.closed', { n }),
+          keyboard: base ? [[{ text: T(Lc, 'pl.nextHire'), web_app: { url: `${base}/miniapp.html` } }]] : [] };
+      }
       return { ok: true, text: '✓', edit: T(Lc, 'pl.cOk', { n }) };
     }
     const g = await markLeft(p, 'client', { appBase, now });
@@ -178,7 +195,8 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   }
 
   if (!isCand) return { ok: false, text: T(Lk, 'ivx.notYours'), alert: true };
-  if (p.status === 'left') return { ok: true, text: '✓', edit: T(Lk, 'pl.kLeftOk') };
+  // Ketgan bo'lsa ham "ish haqi to'landimi?" javobi qabul qilinadi (3 kun ichida bo'shatilganda so'raladi)
+  if (p.status === 'left' && !['py', 'pq', 'pn'].includes(op)) return { ok: true, text: '✓', edit: T(Lk, 'pl.kLeftOk') };
   if (op === 'kg') {
     await Placement.updateOne({ _id: p._id }, { $set: { candOk: now, updatedAt: now } });
     // 7/30-kunda — maosh va shartlar haqida bitta savol (ish beruvchi reytingi, services/employerRating)
@@ -258,4 +276,5 @@ async function forItems(agencyId, clientId, pairs, now = new Date()) {
     { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt }]));
 }
 
-module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE };
+module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS,
+  adminSayPub: adminSay };

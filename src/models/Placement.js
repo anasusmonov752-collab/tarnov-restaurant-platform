@@ -20,6 +20,7 @@ const PlacementSchema = new mongoose.Schema({
   d1At:    { type: Date, default: null },            // so'rov yuborilgan payt
   d3At:    { type: Date, default: null },            // 3-kun: kafolat oxiri (2026-12-15)
   d7At:    { type: Date, default: null },
+  d14At:   { type: Date, default: null },            // 14-kun: shef-povar/menejer kafolati oxiri (2026-12-15)
   d30At:   { type: Date, default: null },
   clientOk:  { type: Date, default: null },          // mijoz oxirgi "ishlayapti" degan payt
   candOk:    { type: Date, default: null },

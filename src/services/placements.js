@@ -24,15 +24,22 @@ const I18N = require('../../public/js/th-i18n');
 const H = 3600e3, DAY = 24 * H;
 // 3-kun — kafolat chegarasi (2026-12-15, Anas: "Ko'k yoqa biznes modeli"): 3 kun ichida ketsa yoki bo'shatilsa — kredit
 // qaytadi (bir marta), keyin bitim yopiladi; 7/30-kun savollari faqat ma'lumot (ishonchlilik, ish beruvchi reytingi)
-const STEPS = [1, 3, 7, 30];
-const GUARANTEE_DAYS = 3;
+// Toifa (2026-12-15, Anas): elita (shef-povar, menejer — data/roles.tierOf) — 2 hafta. Kafolat — o'rniga boshqa nomzod
+// (kredit qaytadi, vakansiya qayta ochiladi); PUL hech qachon qaytarilmaydi.
+const STEPS = [1, 3, 7, 14, 30];
+const GUARANTEE = { mass: 3, elite: 14 };
+const GUARANTEE_DAYS = GUARANTEE.mass;
+const daysFor = (role, title) => GUARANTEE[require('../data/roles').tierOf(role, title)];
+async function guaranteeOf(p) {
+  const v = p.vacancyId ? await Vacancy.findOne({ agencyId: p.agencyId, id: p.vacancyId }, 'role title').lean() : null;
+  const role = (v && v.role) || ((await Candidate.findOne({ restaurantId: p.agencyId, id: p.candidateId }, 'role').lean()) || {}).role || '';
+  return daysFor(role, (v && v.title) || '');
+}
 const T = (lang, k, v) => I18N.t(lang, k, v);
 const langOf = x => I18N.resolve(x && x.lang, x && x.tgLang);
 const reachable = c => !!(c && c.tgChatId && !['blocked', 'stopped'].includes(c.tgState));
 const daytime = now => { const h = (now.getUTCHours() + 5) % 24; return h >= 10 && h < 20; };
 const guaranteeOn = () => process.env.REPLACE_GUARANTEE !== '0';
-// Kafolatga kirmaydigan lavozimlar (oferta: "Oshpaz va menejer lavozimlari kafolatga kirmaydi")
-const NO_GUARANTEE_ROLES = ['oshpaz', 'menejer'];
 const kb = rows => ({ reply_markup: { inline_keyboard: rows } });
 const cb = (op, p, step) => `pl:${op}:${p.id}:${step}`;
 const send = (chatId, text, opts) => chatId
@@ -117,7 +124,8 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
   await Candidate.updateOne({ restaurantId: p.agencyId, id: p.candidateId },
     { $set: { jobStatus: 'active', jobStatusAt: now, updatedAt: now } });
   const { client, cand } = await partiesOf(up);
-  const within = now.getTime() - new Date(up.hiredAt).getTime() <= GUARANTEE_DAYS * DAY;
+  const gDays = await guaranteeOf(up);                    // 3 (ommaviy) yoki 14 (shef-povar, menejer)
+  const within = now.getTime() - new Date(up.hiredAt).getTime() <= gDays * DAY;
   if (!within || !guaranteeOn()) {
     await adminSay(p.agencyId, `ℹ️ ${client.name}: ${nameOf(cand)} ketdi (${Math.floor((now - new Date(up.hiredAt)) / DAY)} kun).`);
     return false;
@@ -133,17 +141,13 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
         'channelPost.postedAt': null, 'channelPost.closedAt': null, 'channelPost.messageId': 0, 'channelPost.url': '' } },
       { new: true }).lean();
   }
-  // +1 kredit — keyingi kontakt bepul. Oshpaz va menejer kafolatga kirmaydi
-  // (oferta 5-band, data/plans) — ularda faqat vakansiya qayta ochiladi.
-  const role = (v && v.role) || cand.role || '';
-  const covered = !NO_GUARANTEE_ROLES.includes(role);
+  // O'rniga boshqa nomzod: +1 kredit (bir marta). Barcha lavozimlar (2026-12-15 dan oshpaz va menejer ham) — pul qaytmaydi
+  const covered = true;
   let balance = null;
-  if (covered) {
-    try {
-      const r = await require('./credits').bonus({ agencyId: up.agencyId, clientId: up.clientId, amount: 1, note: `Kafolat: ${GUARANTEE_DAYS} kun ichida ketdi` });
-      balance = r && r.balance;
-    } catch (e) { console.error('[PL] kafolat krediti:', e.message); }
-  }
+  try {
+    const r = await require('./credits').bonus({ agencyId: up.agencyId, clientId: up.clientId, amount: 1, note: `Kafolat: ${gDays} kun ichida ketdi` });
+    balance = r && r.balance;
+  } catch (e) { console.error('[PL] kafolat krediti:', e.message); }
 
   // Tekin stajirovka himoyasi: mijoz 3 kun ichida bo'shatgan bo'lsa — nomzoddan "ish haqi to'landimi?"
   // (javob 'yo'q' — agentlikka ogohlantirish; services/employerRating ham shu javobni ishlatadi)
@@ -155,15 +159,14 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
   }
   const Lc = langOf(client);
   const base = String(appBase || '').replace(/\/+$/, '');
-  await send(client.tgChatId, T(Lc, covered ? 'pl.guarantee' : 'pl.reopened', { n: nameOf(cand), v: v ? require('./vacancy').titleFor(v, Lc) : '—' }),
+  await send(client.tgChatId, T(Lc, covered ? 'pl.guarantee' : 'pl.reopened', { n: nameOf(cand), d: gDays, v: v ? require('./vacancy').titleFor(v, Lc) : '—' }),
     base ? kb([[{ text: T(Lc, 'ivx.cOpen'), web_app: { url: `${base}/miniapp.html` } }]]) : {});
-  await adminSay(up.agencyId, `🛡 Kafolat: ${client.name} — ${nameOf(cand)} ${Math.floor((now - new Date(up.hiredAt)) / DAY)} kunda ketdi. Vakansiya qayta ochildi`
-    + (covered ? `, +1 kredit${balance != null ? ' (balans ' + balance + ')' : ''}.` : ` (${role} — kreditsiz, kafolatga kirmaydi).`));
+  await adminSay(up.agencyId, `🛡 Kafolat (${gDays} kun): ${client.name} — ${nameOf(cand)} ${Math.floor((now - new Date(up.hiredAt)) / DAY)} kunda ketdi. Vakansiya qayta ochildi, +1 kredit${balance != null ? ' (balans ' + balance + ')' : ''}.`);
   return true;
 }
 
 // py/pq/pn — "maosh va shartlar va'da qilinganidek bo'ldimi?" (ish beruvchi reytingi)
-const CB_RE = /^pl:(cw|cl|kg|kp|kl|py|pq|pn):([0-9a-f]{10}):(1|3|7|30)$/;
+const CB_RE = /^pl:(cw|cl|kg|kp|kl|py|pq|pn):([0-9a-f]{10}):(1|3|7|14|30)$/;
 
 /** Bot tugmasi — {ok, text, alert?, edit?} (iv/ps bilan bir xil shakl) */
 async function handleCallback({ data, chatId, appBase = '', now = new Date() }) {
@@ -182,10 +185,10 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
     if (p.status === 'left') return { ok: true, text: '✓', edit: T(Lc, 'pl.cLeft', { n }) };
     if (op === 'cw') {
       await Placement.updateOne({ _id: p._id }, { $set: { clientOk: now, updatedAt: now } });
-      // 3-kun: kafolat tugadi — bitim yopildi; mijoz eng mamnun paytda keyingi xodimni taklif qilamiz
-      if (step === '3') {
+      // Kafolat oxirgi kuni (ommaviy — 3, shef-povar/menejer — 14): bitim yopildi; mijoz eng mamnun paytda keyingi xodimni taklif qilamiz
+      if (step === String(await guaranteeOf(p))) {
         const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
-        return { ok: true, text: '✓', edit: T(Lc, 'pl.closed', { n }),
+        return { ok: true, text: '✓', edit: T(Lc, 'pl.closed', { n, d: step }),
           keyboard: base ? [[{ text: T(Lc, 'pl.nextHire'), web_app: { url: `${base}/miniapp.html` } }]] : [] };
       }
       return { ok: true, text: '✓', edit: T(Lc, 'pl.cOk', { n }) };

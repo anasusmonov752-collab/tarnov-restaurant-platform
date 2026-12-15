@@ -117,13 +117,36 @@ test('3 kundan keyin ketdi yoki kafolat o\'chiq — kredit yo\'q', async () => {
   assert.equal(await bal(), 4);
 });
 
-test('oshpaz — kafolatga kirmaydi: vakansiya qayta ochiladi, kredit yo\'q', async () => {
-  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { role: 'oshpaz' } });
-  const p = await hire();
+test('toifa (2026-12-15): oddiy oshpaz — 3 kun; shef-povar — 14 kun (5-kuni ham o\'rniga nomzod); 3/14-kunda bitim yopiladi', async () => {
+  const roles = require('../src/data/roles');
+  assert.deepEqual(['Shef-povar (milliy oshxona)', 'Oshpaz yordamchisi', 'Oshpaz (turk taomlari)', 'Su-shef'].map(t => roles.cookLevel('oshpaz', t)),
+    ['shef', 'yordamchi', 'oshpaz', 'shef']);
+  assert.equal(roles.tierOf('menejer', 'Zal menejeri'), 'elite');
+  assert.equal(roles.tierOf('oshpaz', 'Oshpaz yordamchisi'), 'mass');
+
+  // Oddiy oshpaz: 2-kuni bo'shatildi — kafolat (o'rniga nomzod, +1)
+  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { role: 'oshpaz', title: 'Oshpaz (turk taomlari)' } });
+  let p = await hire();
   await pl.handleCallback({ data: `pl:cl:${p.id}:3`, chatId: 'c100', now: new Date(T0.getTime() + 2 * DAY) });
-  assert.equal((await M.Vacancy.findOne({ id: 'v1' }).lean()).status, 'open');
-  assert.equal(await bal(), 4);
-  assert.ok(sent.some(x => x.chat === 'c100' && /qayta ochildi/.test(x.text)));
+  assert.equal(await bal(), 5, 'oshpaz endi kafolatda');
+  assert.ok(sent.some(x => x.chat === 'c100' && /3 kunlik kafolat/.test(x.text)));
+
+  // Shef-povar: 5-kuni ketdi — 14 kunlik kafolat ichida
+  await M.Placement.deleteMany({});
+  await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.state': 'revealed' } });
+  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { title: 'Shef-povar (milliy oshxona)' } });
+  sent = [];
+  p = await hire();
+  await pl.handleCallback({ data: `pl:kl:${p.id}:7`, chatId: 'k200', now: new Date(T0.getTime() + 5 * DAY) });
+  assert.equal(await bal(), 6, 'shef-povar: 14 kun ichida');
+  assert.ok(sent.some(x => x.chat === 'c100' && /14 kunlik kafolat/.test(x.text)));
+
+  // Shef-povar: 3-kuni "ishlayapti" — hali yopilmaydi; 14-kuni — yopiladi
+  await M.Placement.deleteMany({});
+  await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.state': 'revealed' } });
+  p = await hire();
+  assert.doesNotMatch((await pl.handleCallback({ data: `pl:cw:${p.id}:3`, chatId: 'c100' })).edit, /bitim yopildi/);
+  assert.match((await pl.handleCallback({ data: `pl:cw:${p.id}:14`, chatId: 'c100' })).edit, /14 kundan beri.*bitim yopildi/);
 });
 
 test('boshqa chatdan bosilgan tugma rad etiladi; 33 kundan keyin — done', async () => {

@@ -3266,3 +3266,8 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   to'lanmadi, nomzod rad etdi, bekor qildi; bayroqlar: "kelmadi" kamida 5 javobda QOLGAN mijozlar o'rtachasidan 2x (yoki
   +25 punkt) va >=30%, 3 kunda bo'shatish 2+, haq to'lanmagan 1+, "nomzod rad etdi" 3+ va ishga olishdan ko'p. Nomzodlar —
   2+ marta kelmaganlar. Faqat ko'rsatadi, qaror HR'da. Test `integrity.test.js`; jami 438.
+- **Qurildi (2026-12-15, kafolat toifalari — Anas):** oshpaz uch xil (yordamchi oshpaz, oddiy oshpaz, shef-povar) —
+  `data/roles.cookLevel/tierOf` vakansiya nomidan (shef|bosh oshpaz|su-shef -> shef; yordamchi|zagotov|razdacha -> yordamchi).
+  Elita (shef-povar, menejer) — kafolat 14 kun, ommaviy — 3 kun; kafolat = o'rniga boshqa nomzod (+1 kredit, vakansiya
+  qayta ochiladi), PUL hech qachon qaytmaydi; oshpaz/menejer istisnosi olib tashlandi. `STEPS [1,3,7,14,30]`, `d14At`;
+  bitim kafolat oxirgi kunida yopiladi (`pl.closed {d}`). Oferta 5-bo'lim, Mini App `pl.fReplace`/`pl.terms`.

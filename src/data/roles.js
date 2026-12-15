@@ -86,4 +86,21 @@ function sanitizeRoles(arr) {
   return [...new Set(arr.filter(isValidRole))];
 }
 
-module.exports = { ROLES, ROLE_KEYS, DEFAULT_ROLE, isValidRole, roleLabel, sanitizeRoles, guessRole };
+// ── Lavozim toifasi (2026-12-15, Anas): oshpaz uch xil — yordamchi oshpaz, oddiy oshpaz, shef-povar.
+// Elita — shef-povar (bosh oshpaz, su-shef) va menejer: kafolat 2 hafta; qolgan hammasi ommaviy: 3 kun (services/placements).
+// Toifa vakansiya NOMIDAN (rol bitta 'oshpaz'): "Shef-povar (milliy oshxona)", "Oshpaz yordamchisi", "Oshpaz-zagotovshik".
+const SHEF_RE = /shef|шеф|su-?shef|сушеф|bosh\s*oshpaz|главн\w*\s*повар|chef/i;
+const HELPER_RE = /yordamchi|помощник|zagotov|заготов|razdacha|раздач|assistant/i;
+/** Oshpaz darajasi: 'shef' | 'yordamchi' | 'oshpaz' ('' — oshpaz emas) */
+function cookLevel(role, title = '') {
+  if (role !== 'oshpaz') return '';
+  const t = String(title || '');
+  return SHEF_RE.test(t) ? 'shef' : HELPER_RE.test(t) ? 'yordamchi' : 'oshpaz';
+}
+/** 'elite' — shef-povar va menejer; 'mass' — qolganlar */
+function tierOf(role, title = '') {
+  if (role === 'menejer') return 'elite';
+  return cookLevel(role, title) === 'shef' ? 'elite' : 'mass';
+}
+
+module.exports = { ROLES, ROLE_KEYS, DEFAULT_ROLE, isValidRole, roleLabel, sanitizeRoles, guessRole, cookLevel, tierOf };

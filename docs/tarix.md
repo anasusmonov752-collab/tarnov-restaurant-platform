@@ -3196,3 +3196,30 @@ manbalardan yangilarini qo'shish kerak". Tekshiruv natijasi:
   17-dekabrda, 6 ta qo'lda kiritilgan potensial mijoz vakansiyasi (2-dek) 16-dekabrda nomzodlardan yashirinadi.
 - Avtomatik kunlik yig'ish (`autoTick`) faqat `extAuto` yoqilgan agentlikda — TalentHub'da O'CHIQ: yangi e'lonlar faqat
   panel "Yig'ish" tugmasi bilan keladi.
+
+## Ko'k yoqa biznes modeli: tarif + 4 bosqichli bitim (2026-12-15, Anas tasdiqladi)
+Muhokama: AI ball bilan har arizani baholash 10–20 ming nomzodda ishlamaydi va sifatsiz ("sun'iy baholayapsan" — Anas).
+Bazadagi 30 kun: 739 nomzod / 2333 ariza; suhbatga chaqirilganlarning 46% kelmagan; 6 ishga olingandan 3 tasi ketgan.
+Raqobat: Telegram kanalda e'lon ~200 ming (@rabotarestouz 130 942 obunachi), agentlik (Spectre) — 100% oylik.
+Rad etilgan variantlar: natija uchun 299 ming/xodim ("qimmat — Telegram e'loni 200 ming", Anas); har vakansiyani
+rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
+**Qabul qilingan (ommaviy lavozimlar):**
+- Tarif (30 kun): Start 299 000 — 3 nomzod, Biznes 799 000 — 10, Tarmoq 1 500 000 — 30; yangi restoranga 1 bepul.
+  Tarifda "nomzod" (xodim emas): mijoz suhbatdan keyin olmasa — kredit sarflangan.
+- Nomzodda daraja (A anketa, B telefon+rasm+ovoz, ⭐ 30 kun ishlagan) va ishonchlilik (javob, keldi, qoldi);
+  Mini App "Mos nomzodlar" — filtrlar bilan (keyingi bosqich).
+- Bitim bosqichlari:
+  0. Kredit — nomzod suhbat VAQTINI QABUL QILGANDA (mijoz bosganda emas); 24 soatda tanlamasa — yechilmaydi.
+     Tugma: "1 kredit ishlatiladi. Kelmasa — qaytadi". Oldindan (2 soatdan ko'p) bekor qilinsa — qaytadi; ko'chirish bepul.
+  1. Keldimi: suhbatdan 2 soat keyin ikkala tomon alohida. Ikkalasi "kelmadi" — qaytadi; zid — muzlatiladi, agentlik 24 soatda;
+     mijoz jim — nomzod javobi; ikkalasi jim — "keldi".
+  2. Qaror: Oldim (ishga chiqish sanasi) / Olmadim (sabab) / O'ylayapman. Olmasa — kredit QAYTMAYDI. Istisnolar (qaytadi):
+     nomzod profildagidek chiqmadi (agentlik tekshiradi, nomzod darajasi tushadi); mijoz olmoqchi edi, nomzod o'zi rad etdi.
+     Mijoz 3 kun jim — nomzoddan "ishga olishdimi?"; 7 kun hech kim — yopiladi, sarflangan.
+  3. Kafolat 3 KUN (ishga chiqqan kundan): 1-kun kechqurun va 3-kuni ikkala tomon. 3 kun ichida ketsa yoki bo'shatilsa —
+     kredit qaytadi + 3 ta mos nomzod; bir kreditga bir marta; nomzoddan "3 kunlik haq to'landimi?" (tekin stajirovka himoyasi).
+     3 kundan keyin ketsa — almashtirilmaydi (mijoz javobgarligi).
+  4. Yopildi: 3-kundan keyin avtomatik; mijozga xulosa + "Keyingi xodim kerakmi?"; nomzod ⭐ — 30-kunda (7/30 so'rov faqat ma'lumot).
+- Umumiy: bitta xabar — bitta savol; har kredit o'zgarishi mijozga darhol; 22:00–09:00 jim (suhbat eslatmasidan tashqari);
+  jimlik qoidalari ofertada; panelda mijoz/nomzod suiiste'mol ko'rsatkichlari.
+- Hozirgi koddan farq: kafolat 30 kunlik (+1 kredit, placements.js) -> 3 kun; kredit reveal'da (mijoz bosganda) -> nomzod qabul qilganda.

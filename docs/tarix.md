@@ -3191,7 +3191,7 @@ manbalardan yangilarini qo'shish kerak". Tekshiruv natijasi:
   kesiladi — aks holda @rabotarestouz "kontakt" bo'lib o'tardi. Birinchi yig'ish: 18 post, 9 dublikat (cloz nusxasi),
   6 tasi AI rad etdi (jins talabi), 1 to'liq (Rosso ofitsiant — Anas tasdig'ini kutmoqda).
 - Ruscha nusxa: Gemini kunlik kvotasi tugagan (`fillRu` fonda yiqildi) — 13 ta vakansiyaning `ru` qismi qo'lda yozildi.
-  `fillRu` yiqilsa qayta urinish YO'Q (bo'sh `ru` qoladi, nomzod o'zbekcha ko'radi) — ochiq ish.
+  `fillRu` yiqilsa qayta urinish YO'Q edi — 2026-12-17 dan `vacancy.ruTick` (pastda).
 - Diqqat: nomzod ro'yxati `confirmedAt` 14 kundan eskisini ko'rsatmaydi (`STALE_DAYS`). Tarnovning 5 vakansiyasi (3-dek)
   17-dekabrda, 6 ta qo'lda kiritilgan potensial mijoz vakansiyasi (2-dek) 16-dekabrda nomzodlardan yashirinadi.
 - Avtomatik kunlik yig'ish (`autoTick`) faqat `extAuto` yoqilgan agentlikda — TalentHub'da O'CHIQ: yangi e'lonlar faqat
@@ -3282,3 +3282,12 @@ yashiringan (60 kungacha) vakansiya — mijozga BITTA xabar "Hali odam kerakmi?"
 manba tekshiradi), sinov, agentlik boshqaradigan va botga ulanmagan mijoz — so'ralmaydi. Test `vacancy-refresh.test.js`.
 CLAUDE.md: Contabo (Render/Atlas emas), deploy, env joyi, yangi QOIDA YAGONA qatorlari (pul modeli, kafolat toifalari,
 daraja, nazorat, soatlik cron), tuzoqlar (compose GIT_COMMIT, baza konteynerida og'ir skript, STALE_DAYS), ochiq ishlar.
+
+## Ruscha nusxa qayta urinishi va baza salomatligi (2026-12-17)
+- `vacancy.ruTick` (taymer `RU`, kutilmaydi): `fillRu` fonda bir marta chaqiriladi, AI kvotasi tugasa `ru` bo'sh qolardi.
+  Endi soatiga bir marta nomzodga ko'rinadigan (ochiq, ro'yxatda, eskirmagan, sinov emas) vakansiyalardan ruschasi chala
+  5 tasi; birinchisi yiqilsa — kvota, keyingi soatgacha to'xtaydi; bitta vakansiya 12 soatda bir martadan ko'p emas.
+  Qo'lda yozilgan ruscha ustidan yozilmaydi (`needRu` — faqat bo'sh maydon).
+- `services/dbHealth.js` (taymer `DB`): soatiga mongo rezident xotirasi (chegara 1 GB, 80% dan oshsa) va server diski
+  (85% dan oshsa) — egasiga Telegram (`alert`), bir turdagi ogohlantirish 6 soatda bir marta. `GET /api/agency/storage`
+  javobida `server` (residentMB, cacheMB, diskUsedPct...); eski Atlas `limitMB: 512` olib tashlandi. Test `ru-retry.test.js`.

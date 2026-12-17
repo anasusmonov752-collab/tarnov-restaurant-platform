@@ -227,6 +227,9 @@ async function startServer() {
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
     ['VK', () => require('./src/services/vacancyRefresh').tick()], // vakansiya yashirinishidan oldin: "hali ochiqmi?"
+    ['DB', () => require('./src/services/dbHealth').tick()],       // baza xotirasi va disk — soatiga; chegaraga yaqinlashsa ogohlantirish
+    // Ruscha nusxa chala qolgan vakansiyalar (AI kvotasi) — soatiga. Kutilmaydi: AI so'rovlari eslatmalarni kechiktirmasin
+    ['RU', () => { require('./src/services/vacancy').ruTick().catch(e => console.error('[RU] tick:', e.message)); }],
     // Tashqi vakansiya manbada hali ochiqmi (3 soatda 15 ta). Kutilmaydi: tarmoq so'rovlari boshqa qadamlarni to'smasin
     ['EXT', () => { require('./src/services/extVacancies').refreshTick().catch(e => console.error('[EXT] tick:', e.message)); }],
     // Avtomatik joylash yoqilgan agentlik: har kuni ertalab yangi e'lonlar yig'iladi va tayyorlari o'zi qo'shiladi

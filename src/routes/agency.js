@@ -186,8 +186,10 @@ router.get('/storage', guard, asyncHandler(async (req, res) => {
   // Klasterdagi boshqa bazalar ham kvotaga kiradi (2026-12-09: yozuv bloklandi) — ruxsat bo'lsa ko'rsatamiz
   let dbs = null;
   try { dbs = ((await db.admin().listDatabases()).databases || []).map(d => ({ name: d.name, sizeMB: r1(d.sizeOnDisk) })); } catch (e) { dbs = null; }
+  let server = null;
+  try { server = await require('../services/dbHealth').measure(); } catch (e) { server = null; }
   res.json({
-    limitMB: 512, dbs,
+    server, dbs,
     dataMB: r1(st.dataSize), storageMB: r1(st.storageSize), indexMB: r1(st.indexSize),
     usedMB: r1((st.dataSize || 0) + (st.indexSize || 0)),
     candidates: heavy ? { count: heavy.n, withFile: heavy.withFile, fileDataMB: r1(heavy.fileData), photoMB: r1(heavy.photo), rawTextMB: r1(heavy.rawText) } : null,

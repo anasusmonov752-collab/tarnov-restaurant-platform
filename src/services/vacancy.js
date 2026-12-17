@@ -397,11 +397,17 @@ async function translateRu(src, agencyId) {
  * Qo'lda yozilgan ruscha (panel) USTIDAN YOZILMAYDI — faqat bo'sh maydon. AI band/xato — jim
  * (o'zbekcha ko'rinadi, keyingi tahrirda yana urinadi). Fonda chaqiriladi, javobni kutmaydi.
  */
+// Asl matni bor, ruschasi bo'sh maydonlar
+function needRu(v) {
+  const ru = cleanRu(v.ru || {});
+  return [...Object.keys(RU_TEXT).filter(k => String(v[k] || '').trim() && !ru[k]),
+          ...RU_LIST.filter(k => lines(v[k]).length && !ru[k].length)];
+}
+
 async function fillRu(v) {
   try {
     const ru = cleanRu(v.ru || {});
-    const need = [...Object.keys(RU_TEXT).filter(k => String(v[k] || '').trim() && !ru[k]),
-                  ...RU_LIST.filter(k => lines(v[k]).length && !ru[k].length)];
+    const need = needRu(v);
     if (!need.length) return false;
     const tr = await translateRu(v, v.agencyId);
     if (!tr) return false;
@@ -414,6 +420,31 @@ async function fillRu(v) {
     console.error("[VAC] ruscha tarjima bo'lmadi:", e.message);
     return false;
   }
+}
+
+// ── Ruscha nusxa — qayta urinish (2026-12-17) ──
+// fillRu fonda bir marta chaqiriladi; AI kvotasi tugagan bo'lsa ru bo'sh qolardi va rus tilidagi nomzod
+// vakansiyani o'zbekcha ko'rardi (2026-12 da 13 ta vakansiya qo'lda yozildi). Soatiga bir marta: nomzodga
+// ko'rinadigan (ochiq, ro'yxatda, eskirmagan, sinov emas) vakansiyalardan ruschasi chala 5 tasi. Birinchisi
+// yiqilsa — kvota, keyingi soatgacha to'xtaydi. Bir vakansiya 12 soatda bir martadan ko'p urinilmaydi
+// (AI biror maydonni bermasa ham — navbatni to'sib qo'ymasin).
+const RU_EVERY = 3600e3, RU_BATCH = 5, RU_AGAIN = 12 * 3600e3;
+let ruLast = 0;
+const ruTried = new Map();
+async function ruTick(now = Date.now()) {
+  if (now - ruLast < RU_EVERY) return null;
+  ruLast = now;
+  const Vacancy = require('../models/Vacancy');
+  const vs = await Vacancy.find({ status: 'open', listed: { $ne: false }, isTest: { $ne: true },
+    confirmedAt: { $gte: new Date(now - STALE_DAYS * 864e5) } }).sort({ confirmedAt: -1 }).limit(500).lean();
+  const todo = vs.filter(v => needRu(v).length && !(now - (ruTried.get(v.id) || 0) < RU_AGAIN)).slice(0, RU_BATCH);
+  let ok = 0;
+  for (const v of todo) {
+    ruTried.set(v.id, now);
+    if (await fillRu(v)) ok++; else break;
+  }
+  if (todo.length) console.log(`[VAC] ruscha qayta urinish: ${ok}/${todo.length}`);
+  return { todo: todo.length, ok };
 }
 
 // Mijoz vakansiyalari tartibi (2026-12-02): birinchi ochilgani — asosiy e'lon — birinchi. Mini App tablari va guruhlari,
@@ -438,6 +469,6 @@ function topIds(list, day = Math.floor(Date.now() / 864e5)) {
   return out;
 }
 
-module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, studyClash, reqsFor, clean, cleanGeo, geoOf, full, forCandidate, fillRu, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingReq, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
+module.exports = { isTop, topIds, TOP_PER_ROLE, byOpened, studyClash, reqsFor, clean, cleanGeo, geoOf, full, forCandidate, fillRu, needRu, ruTick, salaryText, payoutText, perkLabels, titleFor, isStale, missing, missingReq, missingText, isPrimary, isManaged, clientAppFilter, primaryIds, guessRole,
   tx, hasRu, cleanRu, translateRu, RU_TEXT, RU_LIST,
   VALID_STATUS, SHIFTS, PERIODS, PAYOUTS, STALE_DAYS };

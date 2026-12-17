@@ -1267,10 +1267,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

@@ -226,6 +226,7 @@ async function startServer() {
     ['AIS', () => require('./src/services/aiScreen').tick()],    // AI saralash: yangi arizalarni baholash (+ avtomatik bajarish)
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
+    ['VK', () => require('./src/services/vacancyRefresh').tick()], // vakansiya yashirinishidan oldin: "hali ochiqmi?"
     // Tashqi vakansiya manbada hali ochiqmi (3 soatda 15 ta). Kutilmaydi: tarmoq so'rovlari boshqa qadamlarni to'smasin
     ['EXT', () => { require('./src/services/extVacancies').refreshTick().catch(e => console.error('[EXT] tick:', e.message)); }],
     // Avtomatik joylash yoqilgan agentlik: har kuni ertalab yangi e'lonlar yig'iladi va tayyorlari o'zi qo'shiladi

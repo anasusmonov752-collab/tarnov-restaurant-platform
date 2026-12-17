@@ -136,7 +136,9 @@ const VacancySchema = new mongoose.Schema({
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
-  closedAt:  { type: Date, default: null }
+  closedAt:  { type: Date, default: null },
+  // "Hali ochiqmi?" mijozga so'ralgan payt (services/vacancyRefresh) — har tasdiq davrida bir marta
+  staleAskAt: { type: Date, default: null }
 });
 
 VacancySchema.index({ agencyId: 1, id: 1 }, { unique: true });

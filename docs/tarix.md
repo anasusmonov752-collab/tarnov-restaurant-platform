@@ -3273,3 +3273,12 @@ rekruter yopishi (faqat top xodimga mos); AI 1–10 ball.
   bitim kafolat oxirgi kunida yopiladi (`pl.closed {d}`). Oferta 5-bo'lim, Mini App `pl.fReplace`/`pl.terms`.
 - **Qurildi (2026-12-15):** Mini App'da "Ishga oldim" -> "Qachon ishga chiqadi? Bugun / Ertaga / Indinga" (`startSheet`,
   `POST /api/ma/shortlists/:id/items/:cid/start`); bot bilan yagona qoida `placements.setStart`. Lokal ko'rinishda tekshirildi.
+
+## "Vakansiya hali ochiqmi?" va CLAUDE.md yangilandi (2026-12-17)
+Sabab: nomzodlar 14 kundan eski tasdiqlangan vakansiyani ko'rmaydi (`STALE_DAYS`); 2026-12-17 Tarnovning 5 vakansiyasi
+mijozga xabarsiz yashirindi. `services/vacancyRefresh.js` (taymer `VK`): kunduzi (10–19), yashirinishga 2 kun qolganda yoki
+yashiringan (60 kungacha) vakansiya — mijozga BITTA xabar "Hali odam kerakmi?" [✅ Ha, ochiq] (confirmedAt yangilanadi)
+[❌ Yopish] (yopiladi, `appLife.closeForVacancy`). Har tasdiq davrida bir marta (`Vacancy.staleAskAt`). Tashqi (`ext` —
+manba tekshiradi), sinov, agentlik boshqaradigan va botga ulanmagan mijoz — so'ralmaydi. Test `vacancy-refresh.test.js`.
+CLAUDE.md: Contabo (Render/Atlas emas), deploy, env joyi, yangi QOIDA YAGONA qatorlari (pul modeli, kafolat toifalari,
+daraja, nazorat, soatlik cron), tuzoqlar (compose GIT_COMMIT, baza konteynerida og'ir skript, STALE_DAYS), ochiq ishlar.

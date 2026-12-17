@@ -45,14 +45,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **TalentHub** — Toshkentdagi ishga joylash agentligi (Anasning shaxsiy biznesi, Tarnovniki EMAS). Restorandan
 boshlangan, lekin platforma UMUMIY (Anas, 2026-11-27): nomzod matni va savoli restoranga bog'lanmasin
-(HR-rekruter, operator vakansiyalari ham bor). Ikki tomon: **mijoz** (restoran) — Mini App `miniapp.html`, kredit bilan kontakt ochadi; **nomzod** —
+(HR-rekruter, operator vakansiyalari ham bor). Ikki tomon: **mijoz** (restoran) — Mini App `miniapp.html`, tarif
+(nomzod soni) bilan nomzodni suhbatga chaqiradi; **nomzod** —
 bot `@TalentHubUzBot`, anketa `anketa.html`, kabinet `profil.html`. Agentlik paneli — `talenthub.html` va
 yon menyudagi sahifalar. Tarnov — birinchi haqiqiy mijoz (`showName` ochiq).
 Shu repoda eski **RestoOne** (ofitsiant o'qitish) ham bor — `docs/restoone.md`.
 
-- Jonli: https://tarnov-restaurant-platform.onrender.com (`/ping` — deploy qilingan commit)
-- GitHub (OCHIQ repo!): `anasusmonov752-collab/tarnov-restaurant-platform` · Render `RestoPro` (bepul,
-  50 s sovuq start, UptimeRobot uyg'otib turadi) · MongoDB Atlas (IP `0.0.0.0/0` — parol yagona himoya)
+- Jonli (2026-12-11 dan): sherikning **Contabo VPS**'i, Docker (`/home/projects/talenthub`, kalit
+  `~/.ssh/talenthub_contabo`, sherik shartlari — xotira `contabo-server`). Baza — shu yerdagi `mongo:7` konteyneri,
+  kunlik zaxira `backups/`. Tashqi manzil hozircha VAQTINCHALIK Cloudflare tunnel (server `.env` dagi `APP_URL`;
+  tunnel qayta ishga tushsa manzil o'zgaradi) — doimiy domen sherik Caddy'siga qo'shilishini kutmoqda. `/ping` —
+  deploy qilingan commit (serverdan: `curl http://172.17.0.1:8100/ping`). **Render va Atlas ISHLATILMAYDI** —
+  Render'ni qayta yoqmang (webhook'ni o'ziga oladi va eski Atlas'ga yozadi).
+- GitHub (OCHIQ repo!): `anasusmonov752-collab/tarnov-restaurant-platform`
 - Stek: Node/Express/Mongoose, frontend — vanilla JS, har sahifa o'z ichki `<script>` i bilan.
 
 **Hujjatlar:** `docs/tarix.md` — HAR BIR qurilgan funksiyaning tarixi (nima uchun, qaror, commit, jonli
@@ -62,10 +67,10 @@ Yangi funksiya tugasa — `docs/tarix.md` oxiriga bo'lim qo'shing; bu faylga faq
 
 ## Buyruqlar va deploy
 
-`npm test` (node:test, pul oqimi mongodb-memory-server replikada) · `npm start` · `npm run dev`.
-**Deploy — faqat `deploy` skill** (`bash .claude/skills/deploy/deploy.sh`, fonda): sintaksis -> CI ->
-o'tsa `main` -> Render -> `/ping` yangi commitda. To'g'ridan-to'g'ri `git push origin main` QILMANG.
-Kunduzi deploy — nomzodlar Render "waking up" sahifasini ko'radi; mayda o'zgarishni kechqurun chiqaring.
+`npm test` (node:test, pul oqimi mongodb-memory-server replikada; lokalda ham ishlaydi, ~5 daq) · `npm start`.
+**Deploy — faqat `deploy` skill** (`bash .claude/skills/deploy/deploy.sh`, fonda): CI -> o'tsa `main` ->
+Contabo'da `deploy.sh` (qayta qurish, uzilish bir necha soniya) -> `/ping` yangi commitda. To'g'ridan-to'g'ri
+`git push origin main` QILMANG. Compose fayli `deploy/contabo/` (serverdagi nusxa qo'lda `scp` qilinadi).
 Lokal ko'rib chiqish: `.preview/` (git'ga kirmaydi) + `.claude/launch.json` "preview-static" (`/__p/` — soxta API).
 
 ## Arxitektura
@@ -84,6 +89,9 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Vakansiya ko'rinishi, ruscha matn | `services/vacancy.js` — `forCandidate`, `tx(v, maydon, lang)`, `titleFor`; `full()` XOM |
 | Anonim karta (kontaktgacha) | `services/anonymize.js` · "ochilgan" ta'rifi — `contactView.js` |
 | Kontakt ochish, kredit | `shortlist.reveal` · balans+jurnal — `credits.move` (bitta tranzaksiya) |
+| **Pul modeli (2026-12-15)**: kredit nomzod suhbatni QABUL QILGANDA | `interviews.chargeDeferred` (`Interview.deferred`) · arizadan/bazadan chaqirish — Mini App `POST /applications/:id/interview`, `/search/:key/candidates/:id/interview` · to'liq qoidalar — `docs/tarix.md` "Ko'k yoqa biznes modeli" |
+| Kafolat muddati (ommaviy 3 kun, shef-povar/menejer 14), lavozim toifasi | `placements.js` (`guaranteeOf`, `setStart`) · `data/roles.tierOf`/`cookLevel` |
+| Nomzod darajasi S/B/A · suiiste'mol nazorati | `services/level.js` · `services/integrity.js` (panel `/nazorat.html`) |
 | Arizadan ochish qoidasi | `applyReveal.js` · ariza yuborish — `applications.submit` |
 | Ariza hayot yo'li, nomzodga xabar | `appLife.js` (`stepsFor`, `notify`, `closeForVacancy`) |
 | Anketa: savollar, shart, yozuv | `survey.js` (`shownQuestions`, `toFields`, `openResponse`, `finalize`, `workSet`) |
@@ -104,7 +112,8 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Agentlik arizani rad etadi (sabab, nomzodga bitta xabar) | `applications.agencyRejectMany` -> `appLife.notifyRejected` |
 | "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |
 | Dublikat kaliti | `utils/candidateKeys.js` (textHash, phoneKey) |
-| Muqova (bittadan ko'rish: panel `/muqova.html`, Mini App "Yangi" -> "Muqovada ko'rish") · "Qatlam": asl rasm + odam NIQOBI (raqam odam orqasida; niqob GitHub Actions'da, Render'da emas; rasmni kesib ko'rsatish RAD etilgan) | `services/muqova.js` · `models/Cutout` (v=3 niqob) + `scripts/cutout-worker.js` |
+| Muqova (bittadan ko'rish: panel `/muqova.html`, Mini App "Yangi" -> "Muqovada ko'rish") · niqob GitHub Actions'da (`cutouts.yml`, qo'lda; APP_URL hali eski onrender — domen ulangach yangilash) | `services/muqova.js` · `models/Cutout` + `scripts/cutout-worker.js` |
+| Soatlik ishlar (chala anketa eslatmasi, tarif muddati) | `routes/cron.js /reminders` — Contabo `cron` konteyneri chaqiradi (GitHub Actions emas) |
 
 Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-app.css` (tokenlar),
 `js/th-resume.js` (`data-resume="<id>"` — istalgan joyda rezyume), `js/th-viewer.js` (rasm oynasi),
@@ -120,7 +129,7 @@ Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-a
   (2026-11-28, mijoz chati 14.5px edi). Telegram sahifalarida viewport `maximum-scale=1` — olib tashlamang.
 - **Telegram ichida `alert()` ko'rinmaydi** — tugma jim qoladi. Mini App'da `showMsg`/`TG.showAlert`, profilda `fail()`.
 - Telegram launch parametrlarini hash'ga qo'yadi — Mini App havolasida `?param=`, hash emas.
-- **Bot rasmini URL bilan bermang** (Telegram Render'dan yuklay olmaydi) — `tg.sendLocalPhoto`/`editLocalPhoto`.
+- **Bot rasmini URL bilan bermang** (Telegram serverimizdan yuklay olmaydi) — `tg.sendLocalPhoto`/`editLocalPhoto`.
   Rasmli xabarda `editMessageText` ishlamaydi. Tahrir qilingan xabarda `parse_mode` ni unutmang (`html: true`).
 - Mini App pastki oyna ZANJIR: har oyna `sheetEnter(kalit, chizish)`, "‹" va BackButton bir qadam orqaga.
 - Chat jonli yangilanishi (`liveTick`, `MSG_SIG`) miniapp.html va profil.html'da BIR XIL — ikkalasini o'zgartiring.
@@ -132,19 +141,29 @@ Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-a
 - SMS: GSM-7 dan tashqari bitta belgi (—, ’, kirill) xabarni UCS-2 ga o'tkazadi (`smsInfo`, `outreach.latin`).
 - Prod ma'lumotni o'zgartiradigan endpoint'lar `apply:false` bilan avval ko'rsatadi — Anas tasdig'isiz `apply:true` yo'q.
 - hh.uz API: qidiruv/rezyume/import bepul; "Открыть контакты" kvota yeydi — faqat Anas qarori bilan.
+- **Serverda `docker compose up -d <servis>`** — avval `export GIT_COMMIT=$(git -C app rev-parse HEAD)`, aks holda
+  `app` qayta yaratilib `/ping` commit'i bo'sh qoladi (2026-12-14). Baza konteyneri ichida og'ir skript yurgizmang —
+  1 GB chegara, mongod OOM bo'ladi; alohida konteyner (`docker run --network talenthub_db --memory=...`).
+- **Nomzod ro'yxati 14 kundan eski tasdiqlangan vakansiyani ko'rsatmaydi** (`vacancy.STALE_DAYS`) — 2026-12-17 Tarnovning
+  5 vakansiyasi jim yashirindi.
 
-## Environment (Render) — qiymatlar FAQAT Render'da, bu fayl OCHIQ repoda
+## Environment — qiymatlar FAQAT serverda (`/home/projects/talenthub/.env`, 600), bu fayl OCHIQ repoda
 
-`MONGODB_URI`, `JWT_SECRET`, `NODE_ENV`, `GEMINI_API_KEY` (+ `ANTHROPIC_API_KEY`, `AI_PROVIDER`, `AI_TIMEOUT_MS`),
+`MONGODB_URI` (compose o'zi beradi — lokal mongo), `APP_URL`, `JWT_SECRET`, `NODE_ENV`, `GEMINI_API_KEY` (+ `ANTHROPIC_API_KEY`, `AI_PROVIDER`, `AI_TIMEOUT_MS`),
 `SUPERADMIN_PASSWORD` (har ishga tushishda bazadagi parol unga tenglashadi), `ALERT_CHAT_ID`, `CRON_SECRET`
 (GitHub Actions'da ham bir xil), to'lov: `PAYME_*`, `CLICK_*`, `UZUM_*` (merchant shartnoma hali yo'q),
 ovoz: `AISHA_API_KEY` (VoiceLab `vlk_`), `VOICELAB_VOICE_UZ/_RU`, `AI_VOICE`, hh: `HH_CLIENT_ID`,
 `HH_CLIENT_SECRET`, `HH_REDIRECT_URI`, `HH_USER_AGENT`, Verifix: `VERIFIX_CLIENT_ID/_SECRET`, boshqa:
 `JOB_CHANNEL`, `REPLACE_GUARANTEE`, `REFERRAL_REWARD`. Lokal — `.env` (gitignore), shakli `.env.example`.
 
-## Ochiq ishlar (2026-11-20)
+## Ochiq ishlar (2026-12-17)
 
-**Telegramda HALI SINALMAGAN** (kod jonli, haqiqiy akkaunt bilan bosilmagan): `/test` -> haqiqiy mijoz (Tarnov),
+**Yangi pul modeli (2026-12-15) Telegramda HALI SINALMAGAN** — `/test` -> "🔁 Mijoz + nomzod" (bir akkauntda
+sinov restoran va sinov nomzodi): chaqirish -> vaqt tanlash (kredit) -> keldi -> oldim -> ishga chiqish kuni -> 3-kun.
+**Infra:** doimiy domen (sherik Caddy) -> `APP_URL`, tunnelni o'chirish, eski chatlarning menyu tugmalari (onrender'ga
+qaraydi), `cutouts.yml` APP_URL; `backup.yml` (Atlas) endi kerak emas. Telegram Business avtojavobi hech qachon
+ulanmagan (`BizChat` bo'sh). VoiceLab TTS 402 (kredit tugagan).
+**Eski ro'yxat (2026-11-20):** `/test` -> haqiqiy mijoz (Tarnov),
 Arizalarim yangi kartasi, suhbat kelishish (ikki akkaunt kerak), prescreen va moslik bali, ishga olingandan
 keyingi kuzatuv, o'sish funksiyalari (smena bozori, do'st taklifi, birinchi kun), anketa ish tajribasi ekrani,
 nomzod kabinetida ish tarixi tahriri, ruscha TTS ovozi; mijoz Mini App v3 (iPhone'da ovoz, mikrofon bilan
@@ -154,8 +173,8 @@ Ha/Yo'q (2026-11-26), dushanbalik haftalik hisobot.
 vakansiyalarida "Kanalga joylash"); Payme/Click/Uzum merchant shartnoma; haqiqiy kartani panelga kiritish;
 Verifix'da OAuth foydalanuvchisiga "Вакансии" ruxsati; ochilib ketgan eski kalitlarni bekor qilish (GitHub
 token, bot tokeni, `admin@tarnov.uz` paroli, **MongoDB Atlas foydalanuvchi paroli va `JWT_SECRET` — ochiq git
-tarixida bor**); Mijozlar -> "Sinov mijozlari" tugmasi bilan sinov mijozlarini belgilash; Render Starter ($7)
-— pulli mijozlardan oldin.
+tarixida bor** — Atlas endi ishlatilmaydi, lekin `JWT_SECRET` hali amalda); Contabo panel paroli (rasmda ko'ringan)
+— almashtirish; Mijozlar -> "Sinov mijozlari" tugmasi bilan sinov mijozlarini belgilash.
 **Kod:** Candidate `fileData`/`photo` ni alohida kolleksiyaga — avval `GET /api/agency/storage` bilan o'lchab,
 kerak bo'lsa; `#searchMode` — eski kod EMAS, botdagi qidiruv natijasi (`?s=`) uni ochadi: avval `?s=` ni `#sx` ga
 ko'chirish, qurilmada sinash; nomzodlar ro'yxati/kanban birlashtirish (dizayn qarori Anas bilan). Tekshiruvlar — `docs/tarix.md`.

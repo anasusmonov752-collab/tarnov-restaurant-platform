@@ -3390,3 +3390,26 @@ yo'q bo'lsa — "Vakansiya ochish"); botda bo'lmasa — "HR orqali bog'lanish" (
 **Karta:** ixcham qator (78b87cb) o'rniga avvalgi katta karta + "O'qishi". Sukut tartibi — "Eng moslari" ("Eng yangilari" — Filtr'da).
 
 Test: `test/rank.test.js` (10). Lokalda bosib chiqildi (tungi rejim ham); **Telegramda HALI SINALMAGAN**.
+
+## Xaritada hudud, km va mijoz savoli (2026-12-22)
+
+**Nega.** Anas: "juda uzoq, juda yaqin degan savolga aniq raqamlar bilan javob olamiz" va "mijozda nomzodga nisbatan savol paydo bo'lsa-chi,
+unda nima qiladi?". Ilgari nomzoddan faqat tuman va "yo'l qancha vaqt oladi" (taxmin) bor edi; kartada esa savol berish yo'li yo'q edi.
+
+**Xarita va km** (`services/distance.js`, `th-map.js pick`).
+- Doira (~700 m) ekran o'rtasida turadi, xarita suriladi. Anketada tuman savolidan keyin (ixtiyoriy, "Keyinroq" bor; xarita yuklanmasa anketa davom etadi),
+  kabinetda profil qatori va ish o'rinlaridagi taklif, botda "yo'l qancha" savolida "Xaritada belgilash" (saqlangach savol o'zi yopiladi — `prescreen.homeSaved`).
+- `Candidate.home` ~100 m aniqlikda. Mijozga faqat butun km chiqadi, nuqta emas. Masofa to'g'ri chiziqda, ekranda shunday yozilgan.
+- Ish joyi: vakansiya nuqtasi -> nomi mos filial -> eng yaqin filial. Nuqta yo'q, nomzod esa belgilagan bo'lsa — kartada "Ish joyingizni xaritada belgilang".
+- Tartibda (`rank`): 7 km gacha ✓, 15 km dan uzoq ✕, orasi faqat raqam. Aniq km "yo'lim 1 soat" javobidan ustun. Ikkala nuqta bo'lsa botda yo'l so'ralmaydi (`screen.geoPre`).
+
+**Savol berish** (`services/ask.js`, `models/Ask`).
+- Mijoz tayyor savolni tanlaydi (kartada javobi borlari chiqmaydi) yoki o'zi yozadi -> bot nomzoddan so'raydi -> javob kartaga va mijoz Telegramiga keladi. Bepul, kontakt yopiq.
+- Ikkala tomonda telefon, @username, havola va nomzod ismi yashiriladi. Nomzodga mijoz nomi aytilmaydi.
+- Javob hisoblanadi: "Javob berish" dan keyin 30 daqiqa, savolga reply, yoki savoldan keyin 1 soat ichidagi gap ("?" bilan tugasa — botga savol, javob emas).
+- Chegara: javobsiz 2 ta, haftada 5 ta (bir nomzodga), kuniga 20 ta (bir mijozdan). Nomzodda javobsiz 3 ta bo'lsa yoki u botda bo'lmasa (hh) — savol HR suhbatiga tushadi.
+- Rad etilgan variant: savol uchun kontaktni ochish — kredit bekorga yechilardi, mijoz esa platformani chetlab o'tardi.
+
+**Tekshirishda topilgan xatolar:** `/applications` keshi yangi javobni 5 daqiqa ko'rsatmasdi; ruscha "На собеседование" ekrandan chiqib ketardi; anketada tuman
+almashtirilganda eski nuqta qolardi (ikki so'rov bir vaqtda yozardi).
+**Holat:** testlar (`test/askdistance.test.js`) va lokal sinov o'tgan. Haqiqiy Telegramda SINALMAGAN. 2026-12-22 da 35 ochiq vakansiyadan 6 tasida nuqta bor.

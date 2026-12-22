@@ -624,6 +624,18 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     }
     const body = said ? (voice && !text ? '🎤 ' + said : said) : '[ovozli xabar — Telegramda tinglang]';
 
+    // ── Ish beruvchining savoliga javob (services/ask, 2026-12-22) — kontakt hali yopiq ──
+    if (said) {
+      const ans = await require('../services/ask').takeAnswer({ cand, text: said, replyTo: msg.reply_to_message && msg.reply_to_message.message_id })
+        .catch(e => { console.error('[TG] savolga javob:', e.message); return null; });
+      if (ans) {
+        await tg.sendMessage(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'aq.sent') + '\n\n«' + ans.ask.answer + '»'
+          + (ans.ask.answer.includes('•••') ? '\n\n' + T(I18N.resolve(cand.lang, cand.tgLang), 'aq.hid') : '')).catch(() => {});
+        await relay.logMsg({ restaurantId: rest.id, candidateId: cand.id, direction: 'in', kind: 'text', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});
+        return;
+      }
+    }
+
     // ── Ish beruvchi yozgan bo'lsa — javob o'sha suhbatga (2026-12-07) ──
     // Nomzod push xabariga botning o'zida javob beradi; ilgari bu AI yordamchiga ketardi va mijoz ko'rmasdi
     if (said) {
@@ -1313,10 +1325,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

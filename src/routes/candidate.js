@@ -33,6 +33,7 @@ const { phoneKey } = require('../utils/candidateKeys');
 const appLife = require('../services/appLife');
 const interviews = require('../services/interviews');
 const Interview = require('../models/Interview');
+const distance = require('../services/distance');
 const profileStyle = require('../services/profileStyle');
 const survey = require('../services/survey');
 const I18N = require('../../public/js/th-i18n');
@@ -103,6 +104,7 @@ function profileOf(c) {
     fullName: c.fullName, phone: c.phone, email: c.email,
     desiredPosition: c.desiredPosition, role: c.role,
     age: c.age, location: c.location, shift: c.shift,
+    home: distance.has(c.home) ? { lat: c.home.lat, lng: c.home.lng } : null,      // o'zi belgilagan hudud — faqat o'ziga
     experienceYears: c.experienceYears, experienceMonths: c.experienceMonths || 0, experienceSummary: c.experienceSummary,
     education: c.education, salaryExpectation: c.salaryExpectation,
     languages: c.languages || [], skills: c.skills || [],
@@ -296,6 +298,17 @@ router.patch('/me', guard, asyncHandler(async (req, res) => {
   res.json({ ok: true, profile: profileOf(c) });
 }));
 
+// ── Yashaydigan hududi: xaritadagi doira (services/distance). { clear: true } — olib tashlash ──
+router.put('/home', guard, asyncHandler(async (req, res) => {
+  const c = req.cand, b = req.body || {};
+  const home = distance.cleanHome(b);
+  if (!home && !b.clear) return res.status(400).json({ error: I18N.t(req.lang, 'mp.fail'), code: 'option' });
+  await Candidate.updateOne({ _id: c._id }, { $set: { home: home || { lat: null, lng: null, at: null } } });
+  if (home) await require('../services/prescreen').homeSaved(Object.assign(c.toObject ? c.toObject() : Object.assign({}, c), { home }))
+    .catch(e => console.error('[PS] hududdan keyin:', e.message));
+  res.json({ ok: true, home: home ? { lat: home.lat, lng: home.lng } : null });
+}));
+
 // ── Ish tajribasi (rezyume kartalari) ──
 // Anketadagi savol bilan BITTA qoida — services/survey.js:
 // cleanWork (tekshirish) -> workSet (maydonlar). Tajriba yillari va oylari
@@ -398,7 +411,7 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
   // Hudud uchun mijoz ma'lumoti; NOM faqat kontakt ochilgan mijozda (vacFor)
   const cids = [...new Set(rows.map(r => r.clientId))];
   const [clients, openSet] = await Promise.all([
-    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName isTest managed note').lean(),
+    Client.find({ agencyId: c.restaurantId, id: { $in: cids } }, 'id name location status showName isTest managed note places').lean(),
     openClientIds(c)
   ]);
   const byId = Object.fromEntries(clients.map(x => [x.id, x]));
@@ -430,6 +443,8 @@ router.get('/vacancies', guard, asyncHandler(async (req, res) => {
       appState: appMap[v.id] || '',
       saved: (c.savedVac || []).includes(v.id),
       popular: pop[v.id] || 0,
+      km: (distance.nearest(cand, distance.pointsOf(v, byId[v.clientId])) || {}).km || null,       // uyidan necha km
+      hasPoint: distance.pointsOf(v, byId[v.clientId]).length > 0,
       match: m.match, matchWhy: m.why, matchScore: m.score,
       // Asosiy mijoz (faol, sinov emas — hozir Tarnov): Anas, 2026-11-29 "Tarnov vakansiyalarini ajratib qo'y,
       // ko'proq ariza yig'aylik — u yagona haqiqiy mijoz". Ro'yxat tepasida alohida blok.
@@ -559,7 +574,7 @@ function screenPending(scr) {
   const step = scr && scr.step;
   if (!step || ['done', 'stopped'].includes(step)) return null;
   if (step === 'voice') return { left: 0, voice: true };
-  const L = scr.startPre ? ['fit', 'commute'] : ['fit', 'start', 'commute'];
+  const L = require('../services/prescreen').stepsOf(scr);
   const i = L.indexOf(step === 'fitWhy' ? 'fit' : step);
   return { left: i < 0 ? 1 : L.length - i, voice: false };
 }

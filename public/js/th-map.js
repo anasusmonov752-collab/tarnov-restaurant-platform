@@ -59,6 +59,94 @@
     };
   }
 
+  // ── Hudud yoki nuqta tanlash: to'liq ekran (2026-12-22, Anas: "karta ochiladi, dumaloq diapazonni yashaydigan joyiga suradi") ──
+  // Doira (yoki pin) ekran O'RTASIDA turadi, xarita uning tagida suriladi — telefonda pinni ushlab surishdan oson, barmoq
+  // doirani yopib qo'ymaydi. Joyni bosish ham bo'ladi. mode: 'area' — ~700 m doira (nomzod uyi), 'pin' — aniq nuqta (ish joyi).
+  // Matnlar chaqiruvchidan (o.tx) — lug'at bu faylda emas. locate() -> {lat,lng} (GPS), bo'lmasa tugma chiqmaydi.
+  // Leaflet yuklanmasa onFail — anketa to'xtab qolmasin.
+  const AREA_M = 700;
+  const PICK_CSS = `
+.thp{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;background:var(--th-bg,#F2F2F7);color:var(--th-ink,#111)}
+.thp-h{flex:none;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;gap:12px;align-items:flex-start}
+.thp-h div{flex:1;min-width:0}
+.thp-h b{display:block;font-size:20px;line-height:1.25;font-weight:var(--th-fw-h,700)}
+.thp-h span{display:block;margin-top:5px;font-size:14px;line-height:1.4;color:var(--th-muted,#6b7280)}
+.thp-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--th-fill,rgba(120,120,128,.14));color:inherit;font-size:15px;cursor:pointer}
+.thp-m{flex:1;position:relative;min-height:200px;overflow:hidden}
+.thp-map{position:absolute;inset:0;z-index:1;background:#E8EDF3}
+.thp-c{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none}
+.thp-c.pin{transform:translate(-50%,-100%)}
+.thp-c.dot{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#0A5BD8;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.thp-g{position:absolute;right:14px;bottom:26px;z-index:3;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:22px;
+  background:var(--th-surface,#fff);color:var(--th-brand,#0A5BD8);font:inherit;font-size:15px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.18);cursor:pointer}
+.thp-g svg{width:19px;height:19px}
+.thp-f{flex:none;padding:14px 18px calc(16px + env(safe-area-inset-bottom))}
+.thp-ok{width:100%;height:52px;border:0;border-radius:15px;background:var(--th-brand,#0A5BD8);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.thp-ok:disabled{opacity:.5}
+.thp-sk{display:block;width:100%;margin-top:6px;padding:11px;border:0;background:none;color:var(--th-muted,#6b7280);font:inherit;font-size:15px;font-weight:600;cursor:pointer}`;
+  async function pick({ mode = 'area', start = null, zoom = 0, tx = {}, locate = null, onOk, onSkip, onClose, onFail }) {
+    const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    if (!document.getElementById('thpCss')) { const s = document.createElement('style'); s.id = 'thpCss'; s.textContent = PICK_CSS; document.head.appendChild(s); }
+    const area = mode === 'area', el = document.createElement('div');
+    el.className = 'thp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div class="thp-h"><div><b>${E(tx.title)}</b><span>${E(tx.sub)}</span></div>${onClose ? `<button type="button" class="thp-x" aria-label="${E(tx.close)}">&#10005;</button>` : ''}</div>
+      <div class="thp-m"><div class="thp-map"></div>${area ? '<div class="thp-c dot"></div>'
+        : '<div class="thp-c pin"><svg viewBox="0 0 34 44" width="40" height="52"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.4 17 43 17 43s16-14.6 16-26.3C33 8 25.8 1 17 1z" fill="#0A5BD8" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="6" fill="#fff"/></svg></div>'}
+        ${locate ? `<button type="button" class="thp-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L13.500 21z"/></svg><span>${E(tx.gps)}</span></button>` : ''}</div>
+      <div class="thp-f"><button type="button" class="thp-ok" disabled>${E(tx.ok)}</button>${onSkip ? `<button type="button" class="thp-sk">${E(tx.skip)}</button>` : ''}</div>`;
+    document.body.appendChild(el);
+    let m = null, gone = false;
+    const close = () => { if (gone) return; gone = true; try { if (m) m.remove(); } catch (e) {} el.remove(); };
+    const q = s => el.querySelector(s), okB = q('.thp-ok');
+    if (q('.thp-x')) q('.thp-x').onclick = () => { close(); onClose(); };
+    if (q('.thp-sk')) q('.thp-sk').onclick = () => { close(); onSkip(); };
+    let L;
+    try { L = await load(); } catch (e) { if (!gone) { close(); if (onFail) onFail(e); } return { close }; }
+    if (gone) return { close };
+    const at = start && start.lat != null ? [start.lat, start.lng] : TASH;
+    m = L.map(q('.thp-map'), { zoomControl: false, attributionControl: true, inertiaMaxSpeed: 900 }).setView(at, zoom || (start ? 14 : 11));
+    tiles(L).addTo(m);
+    const ring = area ? L.circle(at, { radius: AREA_M, color: '#0A5BD8', weight: 2, fillColor: '#0A5BD8', fillOpacity: .16, interactive: false }).addTo(m) : null;
+    if (ring) m.on('move', () => ring.setLatLng(m.getCenter()));
+    // Butun shahar ko'rinib turganda "shu yer" deb bo'lmaydi: doira ko'rinadigan darajagacha yaqinlashtirish shart
+    const minZ = area ? 12 : 14;
+    const sync = () => { const far = m.getZoom() < minZ; okB.disabled = false; okB.textContent = far ? tx.closer : tx.ok; };
+    m.on('zoomend', sync); sync();
+    m.on('click', e => m.setView(e.latlng, Math.max(m.getZoom(), area ? 14 : 16)));
+    okB.onclick = async () => {
+      if (m.getZoom() < minZ) { m.setZoom(area ? 14 : 16); return; }
+      const c = m.getCenter(); okB.disabled = true;
+      try { await onOk({ lat: c.lat, lng: c.lng }); close(); } catch (e) { okB.disabled = false; if (tx.fail) q('.thp-h span').textContent = (e && e.message) || tx.fail; }
+    };
+    if (q('.thp-g')) q('.thp-g').onclick = async () => {
+      const s = q('.thp-g span'); s.textContent = '...';
+      try { const p = await locate(); if (!gone) m.setView([p.lat, p.lng], area ? 14 : 17); s.textContent = tx.gps; } catch (e) { s.textContent = tx.gpsNo; }
+    };
+    setTimeout(() => { if (!gone) m.invalidateSize(); }, 80);
+    return { close, map: m };
+  }
+
+  // Telefon joylashuvi: Telegram LocationManager (8.0+), bo'lmasa brauzer
+  function locate() {
+    return new Promise((resolve, reject) => {
+      const TG = window.Telegram && window.Telegram.WebApp;
+      const web = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : reject(new Error('no'));
+      const LM = TG && TG.LocationManager;
+      if (LM && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) {
+        const go = () => { try { LM.getLocation(d => d && d.latitude != null ? resolve({ lat: d.latitude, lng: d.longitude }) : web()); } catch (e) { web(); } };
+        try { LM.isInited ? go() : LM.init(go); } catch (e) { web(); }
+      } else web();
+    });
+  }
+
+  // Tuman tanlangach xarita shu atrofdan ochiladi (taxminiy markaz — faqat boshlang'ich ko'rinish, hech qayerga yozilmaydi)
+  const DIST = { bektemir: [41.228, 69.335], chilonzor: [41.277, 69.204], mirobod: [41.290, 69.280], mirzo: [41.327, 69.335], olmazor: [41.350, 69.222],
+    sergeli: [41.222, 69.222], shayxontohur: [41.325, 69.225], uchtepa: [41.297, 69.175], yakkasaroy: [41.284, 69.250], yashnobod: [41.295, 69.330],
+    yunusobod: [41.365, 69.288], yangihayot: [41.205, 69.215] };
+  // key — tuman kaliti yoki matn ("Toshkent, Yunusobod tumani")
+  const around = s => { const x = String(s || '').toLowerCase().replace(/[^a-z]/g, ''), k = Object.keys(DIST).find(d => x.includes(d)); return k ? { lat: DIST[k][0], lng: DIST[k][1] } : null; };
+
   // "41.2956, 69.2553" yoki Yandex/Google/2GIS havolasidan nuqta
   function parse(s) {
     const t = String(s || '').trim();
@@ -89,5 +177,5 @@
     google: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
   });
 
-  window.thMap = { load, view, picker, parse, search, links, TASH };
+  window.thMap = { load, view, pick, locate, around, picker, parse, search, links, TASH };
 })();

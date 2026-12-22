@@ -6,10 +6,10 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=45"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=50"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
-<script src="/js/th-map.js?v=1" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
+<script src="/js/th-map.js?v=2" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- vakansiya story'lari (Instagram kabi) -->
 <style>
 /* Ranglar — dizayn tizimidan (css/th.css); kunduz/tun Telegram'dan (applyTheme).
@@ -812,6 +812,15 @@ body.vp-lock{overflow:hidden}
 .jbk button svg{width:20px;height:20px}
 .jbk-t{margin:4px 2px 2px;font-size:22px;font-weight:var(--th-fw-h);letter-spacing:calc(-.4px * var(--th-lsk))}
 .jbk-s{margin:0 2px 4px;font-size:13px;color:var(--muted)}
+/* Yashaydigan hudud: profil qatori va ish sahifasidagi taklif */
+.hm-r,.hm-a{display:flex;align-items:center;gap:12px;width:100%;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.hm-r{padding:11px 16px;background:none;border-top:1px solid var(--line)}
+.hm-r span,.hm-a span{flex:1;min-width:0}
+.hm-r small,.hm-a small{display:block;font-size:13px;line-height:1.35;color:var(--muted)}
+.hm-r b,.hm-a b{display:block;font-size:15.5px;font-weight:600}
+.hm-r em,.hm-a em{flex:none;font-style:normal;font-size:15px;font-weight:600;color:var(--blue)}
+.hm-a{margin:0 0 12px;padding:13px 14px;border-radius:16px;background:var(--card)}
+.hm-a svg{flex:none;width:24px;height:24px;color:var(--blue)}
 /* Vakansiya story'lari (js/th-stories.js, 2026-12-03): to'q rang + bitta yumshoq yorug'lik, katta raqam; har slaydda
    matn qatorlari ketma-ket chiqadi (bitta harakat). Reklama emas — ma'lumot. */
 #jStories{margin:2px -2px 6px}
@@ -1340,6 +1349,7 @@ function render(p){
       ${row(t('cb.fPhone'), p.phone)}
       ${row(t('cb.fAge'), p.age ? t('cb.ageVal', { n: p.age }) : '')}
       ${row(t('cb.fLoc'), p.location)}
+      <button type="button" class="hm-r" data-home><span><small>${esc(t('mp.home'))}</small><b>${esc(t(p.home ? 'mp.homeSet' : 'mp.homeNo'))}</b></span><em>${esc(t(p.home ? 'mp.chg' : 'mp.set'))}</em></button>
     </div>
 
     <div class="card">
@@ -1395,6 +1405,7 @@ function render(p){
   // '.ed' (bo'lim sarlavhasi), '.gap' (yetishmagan maydon) va holat
   // chipi — hammasi data-e bilan bir xil oynani ochadi
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => openSheet(b.dataset.e));
+  document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => pickHome());
   wireVideoCard();
   if ($('bStyle')) $('bStyle').onclick = () => openStyle();
   if ($('bPhoto')) $('bPhoto').onclick = () => openSheet('photo');
@@ -1798,7 +1809,8 @@ async function save(patch){
 // Vakansiya smenasi: "ikkalasi" bu yerda "Kunduzgi va kechki" (profilda "Farqi yo'q")
 const vShift = k => k === 'ikkalasi' ? t('cb.vsh.ikkalasi') : shiftLbl(k);
 // Joy satri: tuman va mo'ljal ("Yunusobod · Bodomzor metrosi yonida")
-const placeOf = v => [v.where || (v.landmark ? '' : t('cb.tashkent')), v.landmark].filter(Boolean).join(' · ') || v.place || '';
+const placeOf = v => [placeOnly(v), v.km ? t('mp.km', { n: v.km }) : ''].filter(Boolean).join(' · ');     // + uyidan necha km (o'zi belgilagan hududdan)
+const placeOnly = v => [v.where || (v.landmark ? '' : t('cb.tashkent')), v.landmark].filter(Boolean).join(' · ') || v.place || '';
 // Ish beruvchi nomi faqat mijoz ochiq ko'rsatishga rozi bo'lsa keladi
 // (Client.showName -> vac.forCandidate.employer). Aks holda bo'sh.
 const venueOf = v => [v.employer, v.venue].filter(Boolean).join(' · ');
@@ -1900,6 +1912,7 @@ function vacPageHtml(v){
       <div class="vp-sal ${v.salaryText ? '' : 'no'}">${salLine(v) || esc(t('cb.noSal'))}</div>
       ${trust || v.match || noExp ? `<div class="vp-tags">${noExp ? `<span class="tg2 gold">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.match ? matchTag() : ''}${trust}</div>` : ''}
     </div>
+    ${homeAsk(v)}
     ${v.hook ? `<div class="vp-hook">${esc(v.hook)}</div>` : ''}
     ${facts.length ? `<div class="vp-facts">${facts.map(([k, val]) => `<div><span>${esc(t(k))}</span><b>${esc(val)}</b></div>`).join('')}</div>` : ''}
     ${v.geo ? `<div class="vp-sec"><h3>${esc(t('cb.addr'))}</h3>
@@ -1949,6 +1962,21 @@ function showJob(v){
   document.body.classList.add('vp-lock');
   syncBack();
   if (v.geo) wireVacMap(v.geo);
+  $('vpBody').querySelectorAll('[data-home]').forEach(b => b.onclick = () => pickHome(v.id));
+}
+// ── Yashaydigan hudud (2026-12-22): xaritadagi doira. Belgilagach har ishda "uyingizdan N km" chiqadi.
+// Taklif faqat ish joyi xaritada bor bo'lsa (hasPoint) ko'rinadi — aks holda belgilasa ham raqam chiqmasdi
+const homeAsk = v => (!v.km && v.hasPoint && P && !P.home && window.thMap) ? homeAskHtml() : '';
+const homeAskHtml = () => `<button type="button" class="hm-a" data-home>${VP_IC.pin}<span><b>${esc(t('mp.ask'))}</b><small>${esc(t('mp.askSub'))}</small></span><em>${esc(t('mp.set'))}</em></button>`;
+function pickHome(vacId){
+  if (HOME_PICK || !window.thMap) return;
+  haptic(); HOME_PICK = true;
+  const done = () => { HOME_PICK = null; syncBack(); };
+  thMap.pick({ mode: 'area', start: P.home || thMap.around(P.location), zoom: P.home ? 14 : thMap.around(P.location) ? 13 : 11, locate: thMap.locate,
+    tx: { title: t('mp.homeQ'), sub: t('mp.homeSub'), ok: t('mp.homeOk'), closer: t('mp.closer'), gps: t('mp.gps'), gpsNo: t('mp.gpsNo'), fail: t('mp.fail'), close: t('mp.close') },
+    onOk: async p => { const r = await api('/api/cand/home', { method: 'PUT', body: JSON.stringify(p) }); P.home = r.home; done(); toast(t('mp.saved')); render(P);
+      await loadJobs(); if (vacId && $('vp').classList.contains('on')) { const j = JOBS.find(x => x.id === vacId); if (j) showJob(j); } },
+    onClose: done, onFail: e => { done(); toast(t('mp.fail')); } }).then(x => { if (HOME_PICK) HOME_PICK = x; syncBack(); });
 }
 // ── Aniq joy xaritada (js/th-map.js, 2026-12-02): sahifada kichik ko'rinish; bosilsa — to'liq ekran,
 // barmoq bilan kattalashtiriladi; Yandex/Google xaritada ochish (yo'l topish) ──
@@ -1990,10 +2018,11 @@ function syncBack(){
     // + ish o'rinlarining 2-qavati (lavozim ichi): "Orqaga" lavozim kartalariga qaytaradi
     const inList = !$('vJ').classList.contains('hide') && typeof jobsInList === 'function' && jobsInList();
     const story = window.thStories && thStories.isOpen();
-    if (story || $('sheet').classList.contains('on') || $('vp').classList.contains('on') || $('mapFs').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
+    if (HOME_PICK || story || $('sheet').classList.contains('on') || $('vp').classList.contains('on') || $('mapFs').classList.contains('on') || inList) TG.BackButton.show(); else TG.BackButton.hide();
   } catch(e){}
 }
 function onBack(){
+  if (HOME_PICK) { if (HOME_PICK.close) { HOME_PICK.close(); HOME_PICK = null; syncBack(); } return; }   // hudud xaritasi — eng ustida
   if (window.thStories && thStories.isOpen()) { thStories.close(); return; }   // story — eng ustida
   if ($('mapFs').classList.contains('on')) { closeMapFs(); return; }      // to'liq ekranli xarita — eng ustida
   if ($('sheet').classList.contains('on')) { if (shBack) shBack(); else closeSheet(); return; }
@@ -2006,6 +2035,8 @@ $('vpBack').onclick = closeJob;
 $('mapFsX').onclick = closeMapFs;
 $('vpBody').addEventListener('scroll', () => $('vp').classList.toggle('scrolled', $('vpBody').scrollTop > 90), { passive: true });
 // Havola bilan to'g'ridan-to'g'ri vakansiya: profil.html#v=<id> (bot xabarlari uchun)
+let HOME_PICK = null;                                             // ochiq hudud xaritasi (pickHome)
+let OPEN_HOME = new URLSearchParams(location.search).get('home') === '1';   // bot: "yo'l qancha" -> "Xaritada belgilash"
 let OPEN_VAC = (location.hash.match(/^#v=([0-9a-f-]{36})$/) || [])[1] || null;
 // Lavozim ro'yxati: profil.html#r=<lavozim> ("yangi ishlar" xabari — jobPost.digest)
 let OPEN_ROLE = (location.hash.match(/^#r=([a-z]{3,20})$/) || [])[1] || null;
@@ -2219,7 +2250,7 @@ function jobsHome(){
   const groups = {};
   JOBS.forEach(v => { (groups[roleKey(v)] = groups[roleKey(v)] || []).push(v); });
   const keys = Object.keys(groups).sort((a, b) => (b === myRole) - (a === myRole) || groups[b].length - groups[a].length || (a === 'boshqa') - (b === 'boshqa'));
-  let html = '<div id="jStories"></div>';
+  let html = '<div id="jStories"></div>' + (JOBS.some(v => v.hasPoint) && P && !P.home && window.thMap ? homeAskHtml() : '');
   const nSaved = JOBS.filter(v => v.saved).length;
   if (nSaved) html += `<button class="jsav" id="jSaved"><i><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></i><span>${esc(t('cb.savedT'))}</span><b>${nSaved}</b></button>`;
   const nNew = k => groups[k].filter(v => v.isNew).length;
@@ -2243,6 +2274,7 @@ function jobsHome(){
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
   if ($('jMos')) $('jMos').onclick = () => jobsOpen({ mos: true });
+  document.querySelectorAll('#jobList [data-home]').forEach(el => el.onclick = () => pickHome());
   $('jAll').onclick = () => jobsOpen({ all: true });
   if ($('jSaved')) $('jSaved').onclick = () => { haptic(); jobsOpen({ saved: true }); };
   drawStories();
@@ -2348,6 +2380,7 @@ async function loadJobs(){
   try{
     const rows = await api('/api/cand/vacancies');
     JOBS = rows;
+    if (OPEN_HOME && P && window.thMap) { OPEN_HOME = false; pickHome(); }
     if (!rows.length) {
       $('jobBar').classList.add('hide');
       $('jobList').innerHTML = `<div class="msg">${nl2br(t('cb.noJobs'))}</div>`;

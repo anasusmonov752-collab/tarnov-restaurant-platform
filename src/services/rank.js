@@ -17,6 +17,7 @@
 const { compare, jobsOf, rusOf } = require('./matchScore');
 const { guessRole } = require('../data/roles');
 const { phoneKey } = require('../utils/candidateKeys');
+const { NEAR_KM, FAR_KM } = require('./distance');
 
 const DAY = 864e5;
 const FRESH_DAYS = 3;             // ariza "yangi" hisoblanadigan muddat
@@ -32,6 +33,9 @@ const yearsOf = mo => (mo >= 12 ? ok('jobY', { n: Math.floor(mo / 12) }) : ok('j
 const soonOf = (c, scr = {}) => ['now', 'week'].includes(scr.start) || SOON.includes(c.startWhen)
   || !!(c.availableFrom && new Date(c.availableFrom) <= new Date(Date.now() + 7 * DAY));
 
+// Masofa: yaqin ✓, uzoq ✕, orasi — kartada raqam bilan ko'rinadi, belgi qo'yilmaydi
+const wayOf = w => (w.km <= NEAR_KM ? ok('kmNear', { n: w.km }) : w.km > FAR_KM ? no('kmFar', { n: w.km }) : unk('kmMid', { n: w.km }));
+
 // Suhbatlarga kelgani — faqat tarixi bor odamda (yo'qligi ayb emas)
 function history(rel) {
   const out = [];
@@ -43,10 +47,11 @@ const count = checks => checks.filter(x => x.ok === true).length - (checks.some(
 
 /**
  * Ariza bergan nomzod x vakansiya.
+ * way — { km } (services/distance): bo'lsa "yo'lim 1 soat" degan taxmin emas, aniq masofa hisobga olinadi
  * @returns {{ g:'top'|'mid'|'low', n:number, of:number, mo:number, checks:Array<{k,ok,v}> }}
  *   low — aniq to'siq bor (lavozim, talab qilingan tajriba yoki til, shartlarni rad etgan): ro'yxat oxirida, lekin KO'RINADI
  */
-function forVacancy(c = {}, v = {}, a = {}, rel = null, now = new Date()) {
+function forVacancy(c = {}, v = {}, a = {}, rel = null, now = new Date(), way = null) {
   const scr = a.screen || {};
   const cmp = compare(c, v, scr);
   const row = k => cmp.rows.find(r => r.k === k) || {};
@@ -66,7 +71,8 @@ function forVacancy(c = {}, v = {}, a = {}, rel = null, now = new Date()) {
   checks.push(time === 'ok' ? ok('shift') : time === 'warn' ? no('shiftNo') : unk('shiftAsk'));
   // 4. Yo'li
   const place = row('place').st;
-  checks.push(place === 'ok' ? ok('near') : place === 'warn' ? no('far') : unk('placeAsk'));
+  if (way) checks.push(wayOf(way));
+  else checks.push(place === 'ok' ? ok('near') : place === 'warn' ? no('far') : unk('placeAsk'));
   // 5. Tayyorligi: shartlarga rozi va tez chiqa oladi
   if (scr.fit === 'no') checks.push(no('fitNo'));
   else if (scr.fit === 'ok') checks.push(ok('fit'));
@@ -88,7 +94,7 @@ function forVacancy(c = {}, v = {}, a = {}, rel = null, now = new Date()) {
  * @param role  qidirilgan lavozim (yo'q bo'lsa — nomzodning o'zi istagani)
  * @param seen  oxirgi faolligi (ariza yoki anketa sanasi)
  */
-function forBase(c = {}, { role = '', rel = null, seen = null, now = new Date() } = {}) {
+function forBase(c = {}, { role = '', rel = null, seen = null, now = new Date(), way = null } = {}) {
   const key = role || (c.role && c.role !== 'boshqa' ? c.role : guessRole(c.desiredPosition || ''));
   const jobs = jobsOf(c);
   const same = jobs.filter(j => key && j.key === key);
@@ -104,6 +110,7 @@ function forBase(c = {}, { role = '', rel = null, seen = null, now = new Date() 
   else checks.push(jobs.length ? no('stayNo') : unk('stayAsk'));
   const r = rusOf(c);
   checks.push(r == null ? unk('rusAsk') : r >= 2 ? ok('rus') : no('rusNo'));
+  if (way) checks.push(wayOf(way));
   checks.push(soonOf(c) ? ok('soon') : unk('soonAsk'));
   const at = seen || c.createdAt;
   checks.push(at && now - new Date(at) < ACTIVE_DAYS * DAY ? ok('active') : no('activeNo'));
@@ -118,8 +125,8 @@ function forBase(c = {}, { role = '', rel = null, seen = null, now = new Date() 
 }
 
 /** Bazadan topilganlarni tartiblaydi: kuchlisi tepada, bitta odam (telefon) — bir marta. rows — RANK_FIELDS bilan */
-function orderBase(rows, { role = '', relBy = {}, seenBy = {}, now = new Date() } = {}) {
-  const list = rows.map(c => ({ c, r: forBase(c, { role, rel: relBy[c.id], seen: seenBy[c.id], now }) }));
+function orderBase(rows, { role = '', relBy = {}, seenBy = {}, now = new Date(), wayOf: way = () => null } = {}) {
+  const list = rows.map(c => ({ c, r: forBase(c, { role, rel: relBy[c.id], seen: seenBy[c.id], now, way: way(c) }) }));
   list.sort((x, y) => (x.r.low - y.r.low) || (y.r.power - x.r.power) || (Math.min(y.r.mo, 120) - Math.min(x.r.mo, 120))
     || ((!!y.c.hasPhoto) - (!!x.c.hasPhoto)) || (new Date(y.c.createdAt || 0) - new Date(x.c.createdAt || 0))
     || (String(x.c.id) < String(y.c.id) ? -1 : 1));

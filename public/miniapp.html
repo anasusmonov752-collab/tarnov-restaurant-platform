@@ -9,7 +9,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=49"></script>
+<script src="/js/th-i18n.js?v=50"></script>
+<script src="/js/th-map.js?v=2" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
@@ -1414,6 +1415,12 @@ body.vp-lock{overflow:hidden}
 /* Kontakt ochilgan: asosiy — Suhbatga chaqirish, qo'ng'iroq — kichik zaxira tugma (2026-12-03) */
 #cxFoot .row3 .btn.cx-tel{flex:none;width:54px;display:grid;place-items:center;padding:0}
 #cxFoot .cx-tel svg{width:21px;height:21px}
+/* Uch tugma bir qatorda (Rad etish · savol · chaqirish): ruscha "На собеседование" sig'sin */
+#cxFoot .row3 .cx-tel[data-aq]{width:48px}
+#cxFoot .row3:has([data-aq]) .btn{min-width:0}
+#cxFoot .row3:has([data-aq]) .btn.s:not(.cx-tel){flex:none;padding-left:14px;padding-right:14px;font-size:15px}
+#cxFoot .row3:has([data-aq]) .cx-iv{padding-left:8px;padding-right:8px;font-size:16px;white-space:nowrap}
+#cxFoot .row3:has([data-rej]):has([data-aq]) .cx-iv svg{display:none}
 #cxFoot .cx-iv{display:flex;align-items:center;justify-content:center;gap:8px}
 #cxFoot .cx-iv svg{width:20px;height:20px}
 /* "Kontakt ochildi" va "Taklif qabul qilindi" oynalari */
@@ -2111,7 +2118,7 @@ textarea.vfi{line-height:1.45;min-height:64px}
 #cxFoot #cxIvCh.s{color:var(--blue)}
 .cx-ask{margin:0 0 9px;text-align:center;font-size:15px;font-weight:600}
 #cxMvHold .cx-mvrow:first-child{margin-top:18px}
-#cxWork .gh3:first-child{padding-top:16px}
+#cxWork .gh3:first-child,#cxAq .gh3:first-child{padding-top:16px}
 .gh3 span:first-child::first-letter{text-transform:uppercase}
 /* Oyna foni deyarli zich: ostidagi matn ko'rinib, tugmalar kulrang bo'lib qolmasin */
 :root:not([data-theme="dark"]) .sh{background:rgba(250,251,253,.97) !important}
@@ -2119,6 +2126,12 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .sh-h{background:var(--card)}
 :root:not([data-theme="dark"]) .sh-h,:root:not([data-theme="dark"]) .vff.ivff{background:rgb(250,251,253)}
 .cx-mvrow + .cx-mvrow{margin-top:8px}
+.aq-i{padding:12px 16px}
+.aq-i + .aq-i{border-top:1px solid var(--line)}
+.aq-i b{display:block;font-size:14px;font-weight:500;color:var(--muted);line-height:1.4}
+.aq-i p{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.aq-i small{display:block;margin-top:4px;font-size:13.5px;color:var(--blue)}
+textarea.plc-in{resize:none;display:block}
 </style>
 </head>
 <body>
@@ -2946,24 +2959,36 @@ async function showPlaces(){
     catch(e){ showMsg(e.message); }
   });
 }
-function placeForm(){
-  sheetEnter('plcN', placeForm);
+function placeForm(onDone){
+  onDone = typeof onDone === 'function' ? onDone : null;
+  sheetEnter('plcN', () => placeForm(onDone));
   let geo = null;
   openSheet(t('plc.add').replace(/^\+\s*/, ''), `
     <div class="ivq">${esc(t('plc.name'))}</div>
     <input class="plc-in" id="plName" maxlength="60" placeholder="${esc(t('plc.namePh'))}">
     <div class="ivq">${esc(t('plc.where'))}</div>
+    <button type="button" class="plc-here" id="plMap" style="margin-bottom:8px">${PIN_SVG}<span><b>${esc(t('plc.map2'))}</b><small id="plMapS">${esc(t('plc.map2Sub'))}</small></span></button>
     <button type="button" class="plc-here" id="plHere">${PIN_SVG}<span><b>${esc(t('plc.here'))}</b><small id="plHereS">${esc(t('plc.hereSub'))}</small></span></button>
     <div class="plc-or">${esc(t('plc.or'))}</div>
     <input class="plc-in" id="plLink" placeholder="${esc(t('plc.linkPh'))}" inputmode="url">
     <div class="ivq">${esc(t('plc.addr'))}</div>
     <input class="plc-in" id="plAddr" maxlength="160" placeholder="${esc(t('plc.addrPh'))}">
     <button class="btn" id="plSave" style="width:100%;margin-top:16px">${esc(t('plc.save'))}</button>`);
+  // Xaritadan tanlash (2026-12-22): menejer filialda turmasa ham bo'ladi — havola izlash shart emas
+  $('plMap').onclick = () => {
+    if (MAP_PICK || !window.thMap) return;
+    haptic(); MAP_PICK = true;
+    const done = () => { MAP_PICK = null; syncBack(); };
+    thMap.pick({ mode: 'pin', start: geo, zoom: geo ? 17 : 12, locate: thMap.locate,
+      tx: { title: t('mp.wpQ'), sub: t('mp.wpSub'), ok: t('mp.wpOk'), closer: t('mp.closer'), gps: t('mp.gps'), gpsNo: t('mp.gpsNo'), fail: t('mp.fail'), close: t('mp.close') },
+      onOk: p => { geo = p; $('plLink').value = ''; $('plMap').classList.add('on'); $('plMapS').textContent = t('plc.got'); $('plHere').classList.remove('on'); $('plHereS').textContent = t('plc.hereSub'); done(); },
+      onClose: done, onFail: () => { done(); showMsg(t('mp.fail')); } }).then(x => { if (MAP_PICK) MAP_PICK = x; syncBack(); });
+  };
   $('plHere').onclick = async () => {
     $('plHereS').textContent = t('common.loading');
     try {
       geo = await getGeo();
-      $('plHere').classList.add('on');
+      $('plHere').classList.add('on'); $('plMap').classList.remove('on'); $('plMapS').textContent = t('plc.map2Sub');
       $('plHereS').textContent = t('plc.got') + ' · ' + geo.lat.toFixed(5) + ', ' + geo.lng.toFixed(5);
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
     } catch(e){ geo = null; $('plHere').classList.remove('on'); $('plHereS').textContent = t('plc.gpsNo'); }
@@ -2978,7 +3003,7 @@ function placeForm(){
       await api('/api/ma/places', { method: 'POST', body: JSON.stringify(Object.assign({ name, address: $('plAddr').value.trim() },
         link ? { link } : { lat: geo.lat, lng: geo.lng })) });
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
-      sheetBack();
+      if (onDone) { closeSheet(); onDone(); } else sheetBack();
     } catch(e){ showMsg(e.message); $('plSave').disabled = false; }
   };
 }
@@ -3304,6 +3329,7 @@ $('bChat').onclick = () => { if (TG) TG.close(); };
 // (oyna o'zini yangilasa) zanjirga qo'shilmaydi.
 // Telegram'ning o'z "Orqaga" tugmasi ham shu zanjir bo'yicha ishlaydi.
 let SH_CUR = null, SH_STACK = [], SH_RESTORE = false;
+let MAP_PICK = null;                       // ochiq xarita (placeForm)
 function sheetEnter(key, render){
   if (!SH_RESTORE && SH_CUR && SH_CUR.key !== key && $('sheet').classList.contains('on')) SH_STACK.push(SH_CUR);
   SH_CUR = { key, render };
@@ -3326,7 +3352,7 @@ function syncBack(){
       const inChat = !$('cv').classList.contains('hide');
       const inOf = CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide');
       const inStory = !!(window.thStories && thStories.isOpen());
-      if (inStory || $('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
+      if (MAP_PICK || inStory || $('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
     }
   } catch(e){}
 }
@@ -3385,6 +3411,7 @@ $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 function onTgBack(){
   // Avval ochiq rasm (th-viewer) yopiladi — ilova yoki oyna emas
   if (window.thViewer && thViewer.consumeBack()) return;
+  if (MAP_PICK) { if (MAP_PICK.close) { MAP_PICK.close(); MAP_PICK = null; syncBack(); } return; }   // ish joyi xaritasi
   if (window.thStories && thStories.isOpen()) { thStories.close(); return; }   // nomzod story'si
   if ($('sheet').classList.contains('on')) { sheetBack(); return; }
   if (!$('cv').classList.contains('hide')) { closeChatView(); return; }
@@ -4495,7 +4522,7 @@ function rcHtml(r){
     ['exp', t('rc2.exp'), exp],
     ['edu', t('rc2.edu'), eduTxt(c.education)],
     ['age', t('rc2.age'), c.age ? t('fact.age', { n: c.age }) : ''],
-    ['loc', t('d.region'), placeShort(c.location)],
+    ['loc', t('d.region'), [placeShort(c.location), c.km ? t('mp.kmC', { n: c.km }) : ''].filter(Boolean).join(' · ')],
     ['sh', t('d.shift'), c.shift ? shiftL(c.shift) : ''],
     ['sal', t('d.salary'), salNice(c.salaryExpectation)]
   ].filter(x => x[2]);
@@ -4503,7 +4530,7 @@ function rcHtml(r){
   const jobHtml = jobs.slice(0, 2).map(j => `<span class="l"><b>${esc(j.company || j.position)}</b>${[j.company ? j.position : '', perTx(j.period)].filter(Boolean).map(x => `<span> · ${esc(x)}</span>`).join('')}</span>`).join('')
     + (jobs.length > 2 ? `<span class="l"><span>${esc(t('rc.more', { n: jobs.length - 2 }))}</span></span>` : '');
   const voice = ap && it.screen && it.screen.voice;
-  const gl = [it.rec && ap ? [t('rc2.rec'), 1] : 0, c.level === 'S' ? ['⭐ ' + t('lv.S'), 1] : c.level === 'B' ? [t('lv.B'), 1] : 0,
+  const gl = [(c.asks || []).some(a => a.st === 'answered') ? [t('aq.tag'), 1] : 0, it.rec && ap ? [t('rc2.rec'), 1] : 0, c.level === 'S' ? ['⭐ ' + t('lv.S'), 1] : c.level === 'B' ? [t('lv.B'), 1] : 0,
     c.picked ? [t('sx.picked'), 1] : 0, it.video ? ['▶ ' + t('rc2.video'), 0] : 0, voice ? [t('rc2.voice'), 0] : 0].filter(Boolean).slice(0, 2);
   return `<button class="rc rc2" data-cx="${esc(r.key)}">
     <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
@@ -5058,6 +5085,66 @@ function salNice(s){
   const lo = Math.min(...nums), hi = Math.max(...nums);
   return (nums.length === 2 && lo !== hi ? m(lo) + '–' + m(hi) : m(lo)) + ' ' + t('cx.mlnSum');
 }
+// ══ NOMZODGA SAVOL (2026-12-22, Anas: "mijozda savol paydo bo'lsa-chi, unda nima qiladi?") ══
+// Bot orqali so'raladi, kontakt ochilmaydi, bepul (services/ask). Nomzod botda bo'lmasa — HR so'raydi.
+// Kontakt ochiq bo'lsa savol emas, "Yozish" bor.
+const canAsk = r => { const c = candOf(r); return !!(c && r.cid && !whoOf(c).open && r.seg !== 'arch' && r.seg !== 'hired'); };
+const viaBot = r => !!(r.it.tg || candOf(r).tg || candOf(r).askBot);
+function drawAsks(r){
+  const box = $('cxAq'); if (!box) return;
+  const list = candOf(r).asks || [];
+  const row = canAsk(r) ? `<button class="cx-mvrow" data-aq><span class="i">${IC.chat}</span><span class="m"><b>${esc(t(list.length ? 'aq.more' : 'aq.t'))}</b><small>${esc(t(viaBot(r) ? 'aq.sub' : 'aq.subHr'))}</small></span><span class="ch">›</span></button>` : '';
+  const c = candOf(r), need = c.kmNeed && !MANAGED && window.thMap
+    ? `<button class="cx-mvrow" data-need><span class="i">${PIN_SVG}</span><span class="m"><b>${esc(t('mp.need'))}</b><small>${esc(t('mp.needSub'))}</small></span><span class="ch">›</span></button>` : '';
+  box.innerHTML = need + (list.length ? cxSec(t('aq.sec'), list.map(a => `<div class="aq-i"><b>${esc(a.q)}</b>${a.st === 'answered' ? `<p>${esc(a.a)}</p>`
+    : `<small>${esc(t(a.st === 'hr' ? 'aq.wtHr' : 'aq.wt'))}</small>`}</div>`).join('')) : '') + row;
+  box.querySelectorAll('[data-aq]').forEach(b => b.onclick = () => { haptic(); askSheet(r); });
+  box.querySelectorAll('[data-need]').forEach(b => b.onclick = () => { haptic(); placeForm(async () => {
+    // Masofa serverda hisoblanadi — ro'yxat yangilanib, shu nomzod qayta chiziladi
+    if (r.k !== 'sx') { await loadPeople(); renderCab(); candRows(); }
+    else { const d = await api('/api/ma/session/' + encodeURIComponent(SX.key), { method: 'POST', body: '{}' }); const n = (d.candidates || []).find(x => x.id === r.cid); if (n) Object.assign(r.it, { km: n.km, kmFrom: n.kmFrom, kmNeed: n.kmNeed }); }
+    if (CX_KEY === r.key && ROW_BY[r.key]) showCand(r.key); }); });
+}
+function askSheet(r){
+  const c = candOf(r), asked = new Set((c.asks || []).map(a => a.key).filter(Boolean));
+  // Kartada javobi bor narsa so'ralmaydi
+  const has = { sal: !!c.salaryExpectation, start: !!(c.startWhen || (r.it.screen && r.it.screen.start)), rus: (c.languages || []).some(l => /rus|рус/i.test(l)), last: !!c.workNone, left: !!c.workNone };
+  const keys = ['last', 'left', 'rus', 'late', 'long', 'sal', 'start'].filter(k => !asked.has(k) && !has[k]).slice(0, 5);
+  let pick = '';
+  sheetEnter('aq:' + r.cid, () => askSheet(r));
+  openSheet(t('aq.pick'), `<div class="vf-l">${keys.map(k => `<button type="button" class="vf-o" data-k="${k}" aria-pressed="false"><span>${esc(t('aq.q.' + k))}</span><i></i></button>`).join('')}</div>
+    <div class="ivq">${esc(t('aq.own'))}</div>
+    <textarea class="plc-in" id="aqT" rows="2" maxlength="300" placeholder="${esc(t('aq.ph'))}" aria-label="${esc(t('aq.own'))}"></textarea>
+    <button class="btn" id="aqGo" style="width:100%;margin-top:14px" disabled>${esc(t('aq.send'))}</button>
+    <div class="cx-g">${esc(t(viaBot(r) ? 'aq.sub' : 'aq.subHr'))}</div>`);
+  const go = $('aqGo'), ta = $('aqT'), opts = [...$('shB').querySelectorAll('[data-k]')];
+  const sync = () => { opts.forEach(b => { const on = b.dataset.k === pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.lastElementChild.innerHTML = on ? OK_SVG : ''; });
+    go.disabled = !pick && ta.value.trim().length < 3; };
+  opts.forEach(b => b.onclick = () => { haptic('sel'); pick = pick === b.dataset.k ? '' : b.dataset.k; if (pick) ta.value = ''; sync(); });
+  ta.oninput = () => { if (ta.value) pick = ''; sync(); };
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = '…';
+    try {
+      const d = await api('/api/ma/ask', { method: 'POST', body: JSON.stringify({ candidateId: r.cid, vacancyId: r.it.vacancyId || (r.k === 'sx' && SX && SX.vacancyId) || '', key: pick, text: pick ? '' : ta.value.trim() }) });
+      c.asks = (c.asks || []).concat(d.ask);
+      try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
+      closeSheet();
+      if (CX_KEY === r.key) { drawAsks(r); const el = $('cxAq'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    } catch(e){ showMsg(e.message); go.textContent = t('aq.send'); sync(); }
+  };
+}
+// "Javob berdi" xabaridagi "Nomzodni ochish": ro'yxatda bo'lsa — o'sha karta, umumiy bazadan bo'lsa — bir kishilik seans
+async function openAsk(id){
+  try { if (!AP_ROWS.length && !SL_ROWS.length) await loadPeople(); } catch(e){}
+  const rows = candRows(), r = rows.find(x => x.cid === id && x.k === 'sl') || rows.find(x => x.cid === id);
+  if (r) { pickTab('tAP'); showCand(r.key); return; }
+  try {
+    const d = await api('/api/ma/ask/open', { method: 'POST', body: JSON.stringify({ candidateId: id }) });
+    await openSx({ key: d.key });
+    const c = SX.cands.find(x => x.id === id);
+    if (c) { ROW_BY['sx:' + id] = { k: 'sx', it: c, key: 'sx:' + id, cid: id, vac: '', seg: 'sx', at: null }; showCand('sx:' + id); }
+  } catch(e){ showMsg(e.message); }
+}
 async function showCand(key){
   const r = ROW_BY[key]; if (!r) return;
   CX_KEY = key;
@@ -5081,7 +5168,8 @@ async function showCand(key){
   // ma'nosiz, 2026-12-02). Ostida 3 raqam — menejer birinchi qaraydigan: tajriba, yosh, qayerda yashaydi
   const sub = w.open ? [w.sub, ctx] : [ctx];
   const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
-  const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
+  const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, c.km ? [t('mp.kmC', { n: c.km }), [t('mp.fromHome'), placeShort(c.location)].filter(Boolean).join(' · ')]
+      : placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
   // Profil kartasi (2026-12-06): rasm moslik halqasi ichida (bosilsa — to'liq ko'rinish), yonida lavozim va kontekst
   // Halqa — nechta belgi to'g'ri keldi (masalan 5/7), foiz emas (2026-12-22)
   const f0 = r.k === 'ap' && it && it.fit ? it.fit : null, sc0 = f0 ? Math.round(Math.min(f0.n, f0.of) / f0.of * 100) : null;
@@ -5089,6 +5177,7 @@ async function showCand(key){
   let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${f0 ? `<em>${Math.min(f0.n, f0.of)}/${f0.of}</em>` : ''}</span>
       <div class="cx-pt"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
     <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 8 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    ${c.km ? `<div class="cx-g" style="margin:8px 0 0">${esc((c.kmFrom ? t('mp.kmFrom', { n: c.km, p: c.kmFrom }) : t('mp.kmLine', { n: c.km })) + '. ' + t('mp.kmHow'))}</div>` : ''}
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
 
   // Holat: tanlov elementi — bosqichlar chizig'i (Kontakt → Suhbat → Ishga olindi);
@@ -5120,6 +5209,7 @@ async function showCand(key){
     + (c.fromAnketa ? cxRow('ib', CX_IC.doc, t('card.anketa'), t('cx.self')) : '')
     + (c.rel && c.rel.total ? cxRow(c.rel.came === c.rel.total ? '' : 'ia', CX_IC.cal, t('rel.came', { a: c.rel.came, b: c.rel.total }), t('cx.relSub')) : '')
     + (c.rel && c.rel.stayed ? cxRow('', CX_IC.ok, t('rel.stayed'), t('cx.relSub')) : '');
+  html += '<div id="cxAq"></div>';                        // savol va javob — qarorga eng yaqin joyda, ish tarixidan oldin
   html += '<div id="cxWork"></div>';
   if (trust) html += cxSec(t('cx.trust'), trust);
   html += '<div id="cxMvHold"></div>';                    // kam ishlatiladigan amallar — ma'lumotdan keyin (2026-12-22)
@@ -5130,8 +5220,11 @@ async function showCand(key){
   if (voiceApp) mountVoice($('cxVoice'), `/api/ma/applications/${encodeURIComponent(it.id)}/voice.m4a`, it.screen.voiceDur,
     `/api/ma/applications/${encodeURIComponent(it.id)}/voice`);
 
+  drawAsks(r);
+
   // Pastki tugmalar: qaror qilinmagan ariza — Rad etish / Ochish; ochiq kontakt — Yozish / Qo'ng'iroq
   const foot = $('cxFoot');
+  const aqBtn = canAsk(r) ? `<button class="btn s cx-tel" data-aq aria-label="${esc(t('aq.btn'))}">${IC.chat}</button>` : '';
   const tel = c.contact && String(c.contact.phone || '').replace(/[^\d+]/g, '');
   if (undecided) {
     // Agentlik boshqaradigan mijoz: "Kerak emas" / "Suhbatga chaqirish" — kontaktni HR kelishadi
@@ -5141,7 +5234,7 @@ async function showCand(key){
     const inv = inst && it.tg;
     // Haqiqiy ariza (agentlik taklifi emas): rad — sabab bilan; boshqa vakansiyaga o'tkazish (mijozda 2+ ochiq vakansiya)
     const realApp = !it.offer && !MANAGED;
-    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+    foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>${aqBtn}
         ${inv ? `<button class="btn cx-iv" ${invAttr(it, c, r.cid)}>${NX_IC.cal}${esc(t('ap.inviteS'))}</button>`
           : inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
           : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
@@ -5161,7 +5254,7 @@ async function showCand(key){
     const canIv = !MANAGED && c.tg && SX && SX.key && (SX.vacancyId || vs.length);
     const needVac = !MANAGED && c.tg && free && !vs.length;
     foot.innerHTML = canIv
-      ? `<button class="btn cx-iv" id="cxSxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button>
+      ? `<div class="row3">${aqBtn}<button class="btn cx-iv" id="cxSxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button></div>
          <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${CX_IC.shield}${esc(t('cx.guarDef'))}</div>`
       : needVac ? `<button class="btn" id="cxNv">${esc(t('bs.newVac', { r: c.roleText || c.roleLabel || '' }))}</button>
          <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${esc(t('bs.newVacHint'))}</div>`
@@ -5223,6 +5316,7 @@ async function showCand(key){
   };
   wireApps($('cx'), refresh);
   wireCards($('cxBody'), refresh);
+  foot.querySelectorAll('[data-aq]').forEach(b => b.onclick = () => { haptic(); askSheet(r); });
   // Pastki panel: Keldi / Kelmadi -> sahifa yangi holat bilan qayta chiziladi (keyingi tugma — "Ishga oldim")
   foot.querySelectorAll('[data-ivo]').forEach(b => b.onclick = async () => {
     haptic(); foot.querySelectorAll('button').forEach(x => { x.disabled = true; });
@@ -7053,6 +7147,7 @@ $('bBackCab').onclick = backToCab;
   if (QS.get('open') === 'plans') showPlans();
   else if (QS.get('open') === 'pay' && QS.get('o')) showCardPay(null, QS.get('o'));
   // Botdagi "kontakt ochildi" xabari tugmasi: ?open=cand&c=<nomzod> — to'g'ri nomzod sahifasi (suhbatga chaqirish)
+  else if (QS.get('ask')) openAsk(QS.get('ask'));
   else if (QS.get('open') === 'cand' && QS.get('c')) { pickTab('tAP'); showResume(QS.get('c')); }
 })();
 </script>

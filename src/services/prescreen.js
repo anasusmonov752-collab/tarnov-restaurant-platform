@@ -32,7 +32,8 @@ function termsOf(v, lang) {
 }
 
 // Savollar ro'yxati: anketada "qachondan" javob berilgan bo'lsa (startPre) — so'ralmaydi
-const stepsOf = scr => (scr && scr.startPre) ? ['fit', 'commute'] : ['fit', 'start', 'commute'];
+// Uyi va ish joyi xaritada bo'lsa (geoPre) — yo'l ham so'ralmaydi: masofa aniq ma'lum (services/distance)
+const stepsOf = scr => ['fit', 'start', 'commute'].filter(s => !(s === 'start' && scr && scr.startPre) && !(s === 'commute' && scr && scr.geoPre));
 const numOf = (step, scr) => { const L = stepsOf(scr); return { i: L.indexOf(step) + 1, n: L.length }; };
 
 // Anketadagi "qachondan" (Candidate.availableFrom) -> now | week | later
@@ -66,12 +67,47 @@ function question(step, a, v, lang) {
   if (step === 'commute') {
     return [T(lang, 'ps.q3', num), kb([
       [{ text: T(lang, 'ps.c30'), callback_data: cb('c', a, '30') }, { text: T(lang, 'ps.c60'), callback_data: cb('c', a, '60') }],
-      [{ text: T(lang, 'ps.c90'), callback_data: cb('c', a, '90') }, { text: T(lang, 'ps.cNa'), callback_data: cb('c', a, 'na') }]])];
+      [{ text: T(lang, 'ps.c90'), callback_data: cb('c', a, '90') }, { text: T(lang, 'ps.cNa'), callback_data: cb('c', a, 'na') }],
+      // Ish joyi xaritada bor — taxmin o'rniga aniq masofa (saqlangach savol o'zi yopiladi: homeSaved)
+      ...(a._map ? [[{ text: T(lang, 'ps.map'), web_app: { url: a._map } }]] : [])])];
   }
   if (step === 'voice') {
     return [T(lang, 'ps.qVoice'), kb([[{ text: T(lang, 'ps.skip'), callback_data: cb('v', a, 'skip') }]])];
   }
   return [T(lang, 'ps.done'), {}];
+}
+
+// Ish joyining nuqtasi bor bo'lsa — yo'l savoliga "Xaritada belgilash" tugmasi qo'shiladi
+async function ask(step, a, v, lang) {
+  const base = String(process.env.APP_URL || '').replace(/\/$/, '');
+  if (step === 'commute' && base && (await pointsFor(v, a)).length) a = Object.assign({}, a, { _map: base + '/profil.html?home=1' });
+  return question(step, a, v, lang);
+}
+async function pointsFor(v, a) {
+  const client = await require('../models/Client').findOne({ agencyId: a.agencyId, id: a.clientId }, 'places').lean();
+  return require('./distance').pointsOf(v, client);
+}
+
+// Masofa aniqmi: nomzod hududini belgilagan VA vakansiyaning (yoki filialning) nuqtasi bor
+async function wayKnown(cand, vacancy, app) {
+  const D = require('./distance');
+  if (!D.has(cand && cand.home)) return false;
+  return !!D.nearest(cand, await pointsFor(vacancy, app));
+}
+
+/** Nomzod hududini belgiladi: "yo'l qancha" savoli ochiq turgan bo'lsa — javob ma'lum, keyingi savol yuboriladi */
+async function homeSaved(cand) {
+  const rows = await Application.find({ agencyId: cand.restaurantId, candidateId: cand.id, 'screen.step': 'commute' }).limit(5).lean();
+  let n = 0;
+  for (const a of rows) {
+    const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean();
+    if (!v || !await wayKnown(cand, v, a)) continue;
+    const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': 'commute' }, { $set: { 'screen.step': 'voice', 'screen.geoPre': true } }, { new: true }).lean();
+    if (!up) continue;
+    n++;
+    if (reachable(cand)) { const lang = langOf(cand), [q, opts] = question('voice', up, v, lang); await send(cand.tgChatId, q, opts); }
+  }
+  return n;
 }
 
 /** Ariza berilgach — birinchi savol. Yiqilsa jim: ariza allaqachon tushgan. */
@@ -85,6 +121,7 @@ async function start({ app, cand, vacancy, now = new Date() }) {
     const pre = startFromDate(cand.availableFrom, now);
     const set = { 'screen.step': 'fit', 'screen.startedAt': now };
     if (pre) Object.assign(set, { 'screen.start': pre, 'screen.startPre': true });
+    if (await wayKnown(cand, vacancy, app)) set['screen.geoPre'] = true;
     const up = await Application.findOneAndUpdate({ _id: app._id, 'screen.step': { $in: ['', null] } },
       { $set: set }, { new: true }).lean();
     if (!up) return false;
@@ -126,6 +163,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   let next = NEXT[spec.step];
   if (op === 'f' && val === 'no') next = 'fitWhy';
   else if (next === 'start' && a.screen.startPre) next = 'commute';
+  if (next === 'commute' && a.screen.geoPre) next = 'voice';
   const set = { 'screen.step': next };
   if (spec.field) set['screen.' + spec.field] = val;
   if (next === 'done') set['screen.doneAt'] = now;
@@ -133,7 +171,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   if (!up) return { ok: true, text: '✓' };
 
   const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean() || {};
-  const [q, opts] = question(next, up, v, lang);
+  const [q, opts] = await ask(next, up, v, lang);
   let edit = q, keyboard = opts.reply_markup ? opts.reply_markup.inline_keyboard : undefined;
   if (next === 'done') {
     edit = T(lang, up.screen.fit === 'no' ? 'ps.doneNo' : 'ps.done');
@@ -178,7 +216,7 @@ async function tick(now = new Date()) {
     if (!reachable(cand)) continue;
     const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean() || {};
     const lang = langOf(cand);
-    const [q, opts] = question(up.screen.step, up, v, lang);
+    const [q, opts] = await ask(up.screen.step, up, v, lang);
     await send(cand.tgChatId, T(lang, 'ps.remind', { v: vac.titleFor(v, lang) }) + '\n\n' + q, opts);
     reminded++;
   }
@@ -201,7 +239,7 @@ async function resend({ app, cand, now = new Date() }) {
   if (!up) return true;                                   // hozirgina yuborilgan — chat ochilaveradi
   const v = await Vacancy.findOne({ agencyId: up.agencyId, id: up.vacancyId }).lean() || {};
   const lang = langOf(cand);
-  const [q, opts] = question(up.screen.step, up, v, lang);
+  const [q, opts] = await ask(up.screen.step, up, v, lang);
   return !!(await send(cand.tgChatId, T(lang, 'ps.again', { v: vac.titleFor(v, lang) }) + '\n\n' + q, opts));
 }
 
@@ -213,4 +251,4 @@ function view(scr = {}) {
     commute: scr.commute || '', voice: !!scr.voiceFileId, voiceDur: scr.voiceDur || 0 };
 }
 
-module.exports = { start, handleCallback, takeVoice, sendVoiceTo, tick, resend, view, termsOf, startFromDate, CB_RE };
+module.exports = { stepsOf, homeSaved, start, handleCallback, takeVoice, sendVoiceTo, tick, resend, view, termsOf, startFromDate, CB_RE };

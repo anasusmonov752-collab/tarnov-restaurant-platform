@@ -11,6 +11,7 @@ const Candidate = require('../models/Candidate');
 const Application = require('../models/Application');
 const ai = require('./ai');
 const rank = require('./rank');
+const distance = require('./distance');
 const reliability = require('./reliability');
 const { ROLES, ROLE_KEYS, roleLabel, guessRole } = require('../data/roles');
 
@@ -234,12 +235,13 @@ function buildQuery(criteria, restaurantId, skip) {
  */
 // Tartib — services/rank.forBase (tajriba, bir joyda ishlagani, til, tayyorligi, faolligi). 2026-12-22 gacha fitScore (AI bahosi)
 // edi. Mos kelganlarning HAMMASI o'qilib tartiblanadi (bazada ~1600 yozuv): bot, HR yordamchi, Mini App va "Umumiy baza" — bir xil tartib.
-const RANK_FIELDS = FIELDS + ' rawText workHistory workRaw workNone education createdAt';
+const RANK_FIELDS = FIELDS + ' home rawText workHistory workRaw workNone education createdAt';
 const POOL_MAX = 3000;
 const ranked = async (criteria, restaurantId, skip) =>
-  rankRows(await Candidate.find(buildQuery(criteria, restaurantId, skip), RANK_FIELDS).limit(POOL_MAX).lean(), restaurantId, criteria.role);
+  rankRows(await Candidate.find(buildQuery(criteria, restaurantId, skip), RANK_FIELDS).limit(POOL_MAX).lean(), restaurantId, criteria.role, criteria.points);
 /** Yozuvlarni tartiblaydi va har biriga rank (✓ lar) qo'shadi. Saqlangan seansni ochishda ham shu — kartadagi ✓ lar bir xil chiqadi */
-async function rankRows(rows, restaurantId, role) {
+// points — ish joyi nuqtalari (services/distance.pointsOf): bo'lsa masofa ham hisobga olinadi va way ({km}) qo'shiladi; home o'zi CHIQMAYDI
+async function rankRows(rows, restaurantId, role, points = []) {
   if (!rows.length) return [];
   const ids = rows.map(r => r.id);
   const [relBy, last] = await Promise.all([
@@ -249,8 +251,8 @@ async function rankRows(rows, restaurantId, role) {
       { $group: { _id: '$candidateId', at: { $max: '$createdAt' } } }
     ])
   ]);
-  return rank.orderBase(rows, { role: role || '', relBy, seenBy: Object.fromEntries(last.map(x => [x._id, x.at])) })
-    .map(({ c, r }) => { const o = Object.assign({}, c, { rank: r }); delete o.rawText; return o; });
+  return rank.orderBase(rows, { role: role || '', relBy, seenBy: Object.fromEntries(last.map(x => [x._id, x.at])), wayOf: c => distance.nearest(c, points) })
+    .map(({ c, r }) => { const o = Object.assign({}, c, { rank: r, way: distance.nearest(c, points), homeSet: distance.has(c.home) }); delete o.rawText; delete o.home; return o; });
 }
 
 async function search(criteria, restaurantId, { limit = 8 } = {}) {

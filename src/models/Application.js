@@ -51,6 +51,7 @@ const ApplicationSchema = new mongoose.Schema({
     fitWhy:    { type: String, default: '' },     // sal | far | shift | other
     start:     { type: String, default: '' },     // now | week | later | busy
     startPre:  { type: Boolean, default: false }, // anketadagi "qachondan" dan olingan — so'ralmaydi
+    geoPre:    { type: Boolean, default: false }, // uyi va ish joyi xaritada bor — yo'l so'ralmaydi (services/distance)
     commute:   { type: String, default: '' },     // 30 | 60 | 90 | na (daqiqa)
     voiceFileId: { type: String, default: '' },   // Telegram file_id (shu bot uchun)
     voiceDur:  { type: Number, default: 0 },

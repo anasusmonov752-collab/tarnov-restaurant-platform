@@ -150,6 +150,20 @@ router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ── Yashaydigan hududi (xaritadagi doira, services/distance) — ixtiyoriy, "tuman" savolidan keyin ──
+router.post('/:rid/home', guard, asyncHandler(async (req, res) => {
+  const r = req.resp;
+  if (r.status === 'done') return fail(res, 409, 'already');
+  const home = require('../services/distance').cleanHome(req.body);
+  // Tumanni almashtirib "Keyinroq" bosdi — eski nuqta boshqa tumanniki, qolmasin
+  if (req.body && req.body.clear) { const a = Object.assign({}, r.answers || {}); delete a.home; r.answers = a; r.markModified('answers'); await r.save(); return res.json({ ok: true }); }
+  if (!home) return fail(res, 400, 'option');
+  r.answers = Object.assign({}, r.answers || {}, { home });
+  r.markModified('answers'); r.updatedAt = new Date();
+  await r.save();
+  res.json({ ok: true });
+}));
+
 // ── Yuborish ──
 router.post('/:rid/submit', guard, asyncHandler(async (req, res) => {
   const r = req.resp;

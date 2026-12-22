@@ -1,0 +1,23 @@
+const mongoose = require('mongoose');
+
+// Mijozning nomzodga savoli — kontakt ochilmasdan (services/ask, 2026-12-22)
+const AskSchema = new mongoose.Schema({
+  id:          { type: String, required: true, unique: true },
+  agencyId:    { type: String, required: true },
+  clientId:    { type: String, required: true },
+  candidateId: { type: String, required: true },
+  vacancyId:   { type: String, default: '' },
+  key:         { type: String, default: '' },        // tayyor savol kaliti (aq.q.<key>) — nomzodga o'z tilida boradi
+  text:        { type: String, default: '' },        // o'zi yozgan savol
+  // sent — botda nomzodga ketdi; hr — nomzod botda yo'q, savol HR'ga tushdi; answered — javob keldi
+  status:      { type: String, default: 'sent', enum: ['sent', 'hr', 'answered'] },
+  answer:      { type: String, default: '' },
+  tgMessageId: { type: Number, default: null },      // nomzodga ketgan xabar — unga "reply" ham javob
+  replyAt:     { type: Date, default: null },        // "Javob berish" bosilgan vaqt
+  createdAt:   { type: Date, default: Date.now },
+  answeredAt:  { type: Date, default: null }
+});
+AskSchema.index({ agencyId: 1, clientId: 1, candidateId: 1, createdAt: -1 });
+AskSchema.index({ agencyId: 1, candidateId: 1, status: 1, createdAt: -1 });
+
+module.exports = mongoose.model('Ask', AskSchema);

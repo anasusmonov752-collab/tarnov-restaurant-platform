@@ -975,6 +975,8 @@ async function finalizeOwned(r, { appBase } = {}) {
   // "Tajribam yo'q": eski ish tarixi qolib ketmasin — bo'sh ro'yxat
   // yuqoridagi tsiklda ataylab o'tkazib yuboriladi (tillarni o'chirmasin)
   if (f.workNone) { cand.workHistory = []; cand.workRaw = []; }
+  const home = require('./distance').cleanHome(a.home);         // xaritada belgilagan hududi (ixtiyoriy)
+  if (home) cand.home = home;
   if (phone) cand.phone = normPhone(phone);
   if (r.phoneVerifiedAt) cand.phoneVerifiedAt = r.phoneVerifiedAt;
   if (r.photo) { cand.photo = r.photo; cand.hasPhoto = true; }

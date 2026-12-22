@@ -102,6 +102,8 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Ishga olingandan keyin, kafolat | `placements.js` · ishonchlilik — `reliability.js` |
 | Tarif, to'lov | `data/plans.js`, `billing.activate` (yagona yoqish), `cardPay.js`, payme/click/uzum |
 | **Kim tepada turadi**: arizalar va umumiy baza tartibi, kartadagi ✓/✕ (AI'siz, foizsiz) — mijoz Mini App, bot, HR yordamchi bir xil | `services/rank.js` (`forVacancy`, `forBase`) |
+| **Uyidan ish joyigacha km** (`Candidate.home` — xaritadagi doira; nuqta mijozga HECH QACHON chiqmaydi, faqat km; to'g'ri chiziq) | `services/distance.js` (`pointsOf`, `nearest`) · xarita oynasi — `th-map.js pick` |
+| Mijozning nomzodga savoli (kontakt ochilmasdan, bepul; botda bo'lmasa — HR'ga) va nomzodning qaysi gapi javob hisoblanishi | `services/ask.js` (`create`, `takeAnswer`, `aq:`) |
 | Test rejimi | `testMode.js` (sinov yozuvlari `isTest` — qidiruv, sanoq, reveal himoyalangan) |
 | Analitika hodisalari | `track.js` (`Event`, xato yutiladi) |
 | Kanalga post | `jobPost.js` · chala anketa eslatmasi — `reminders.js` |
@@ -149,6 +151,7 @@ Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-a
 - **Serverda `docker compose up -d <servis>`** — avval `export GIT_COMMIT=$(git -C app rev-parse HEAD)`, aks holda
   `app` qayta yaratilib `/ping` commit'i bo'sh qoladi (2026-12-14). Baza konteyneri ichida og'ir skript yurgizmang —
   1 GB chegara, mongod OOM bo'ladi; alohida konteyner (`docker run --network talenthub_db --memory=...`).
+- **Mini App `/applications` keshi** (`appsSig`): kartaga yangi ma'lumot qo'shsangiz, imzoga ham qo'shing — aks holda 5 daqiqa eski ko'rinadi.
 - **Nomzod ro'yxati 14 kundan eski tasdiqlangan vakansiyani ko'rsatmaydi** (`vacancy.STALE_DAYS`) — 2026-12-17 Tarnovning
   5 vakansiyasi jim yashirindi.
 

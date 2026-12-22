@@ -63,6 +63,8 @@ const CandidateSchema = new mongoose.Schema({
   skills:            { type: [String], default: [] },
   languages:         { type: [String], default: [] },
   location:          { type: String, default: '' },
+  // Yashaydigan hududi — xaritadagi doira markazi, ~100 m (services/distance). Ish beruvchiga faqat km chiqadi
+  home: { lat: { type: Number, default: null }, lng: { type: Number, default: null }, at: { type: Date, default: null } },
   age:               { type: Number, default: null },
   education:         { type: String, default: '' },
   salaryExpectation: { type: String, default: '' },

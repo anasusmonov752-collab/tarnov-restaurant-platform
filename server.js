@@ -227,6 +227,7 @@ async function startServer() {
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
     ['VK', () => require('./src/services/vacancyRefresh').tick()], // vakansiya yashirinishidan oldin: "hali ochiqmi?"
+    ['LP', () => require('./src/services/leadPitch').tick()],      // agentlikka har kuni 10–12: "Bugungi takliflar" (tashqi ish beruvchilar)
     ['DB', () => require('./src/services/dbHealth').tick()],       // baza xotirasi va disk — soatiga; chegaraga yaqinlashsa ogohlantirish
     // Ruscha nusxa chala qolgan vakansiyalar (AI kvotasi) — soatiga. Kutilmaydi: AI so'rovlari eslatmalarni kechiktirmasin
     ['RU', () => { require('./src/services/vacancy').ruTick().catch(e => console.error('[RU] tick:', e.message)); }],

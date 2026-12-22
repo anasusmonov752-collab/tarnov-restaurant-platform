@@ -165,7 +165,7 @@ const HINT = {
 };
 
 let DATA = { items: [], counts: {}, job: {} }, TAB = 'leads', SEL = new Set(), POLL = null, CF = 'has', LEADS = [];
-HINT.leads = 'Arizasi bor tashqi ish beruvchilar. Avval «Nomzodlarni tanlash» — mijoz faqat siz belgilaganlarni ko\'radi. Keyin «Taklif matni»ni o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 3 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas». Mijoz tanlagan nomzodga qo\'ng\'iroq qiling va «Suhbat vaqti»ni kiriting — kontakt ochiladi, vaqt nomzodga ham, mijozga ham boradi.';
+HINT.leads = 'Arizasi bor tashqi ish beruvchilar, e\'loni yangisi tepada. «Moslarini tanlash» talabga mos 5 tagacha nomzodni ko\'rsatadi — mijoz faqat tanlanganlarni ko\'radi. Keyin «Taklif matni»ni o\'z Telegramingizdan yoki SMS orqali yuboring (bot ish beruvchiga birinchi yoza olmaydi). Havolani ochsa — 1 ta bepul nomzod, Mini App\'da faqat «Suhbatga chaqirish / Kerak emas». Mijoz tanlagan nomzodga qo\'ng\'iroq qiling va «Suhbat vaqti»ni kiriting — kontakt ochiladi, vaqt nomzodga ham, mijozga ham boradi.';
 
 // ── Potensial mijoz qadamlari: qayergacha yetdi va qayerda to'xtadi (ma'lumot — /api/ext/leads steps) ──
 function whenTx2(d){
@@ -201,7 +201,7 @@ function renderLeads(){
     return `<div class="vc">
       <div class="vh"><div style="flex:1;min-width:0">
         <div class="vt">${esc(r.name)}</div>
-        <div class="vm">${esc((r.vacancies || []).join(' · ') || '—')}</div>
+        <div class="vm">${esc((r.vacancies || []).join(' · ') || '—')}${r.postedAt ? ` · e'lon ${ago(r.postedAt)}` : ''}</div>
         <div class="vs" style="color:var(--ink)">${r.apps} ta ariza · ${r.recommended ? `<b>${r.recommended} tasi tanlangan</b> — mijoz faqat shularni ko'radi` : '<span style="color:var(--warn)">nomzod hali tanlanmagan</span>'}${r.todo ? ` · <b style="color:var(--warn)">${r.todo} tasiga qo'ng'iroq qiling</b>` : ''}${r.linked ? ` · balans ${r.credits}` : ''}</div>
       </div></div>
       <div class="emp">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>` : '<span>Telefon yo\'q</span>'}
@@ -209,12 +209,14 @@ function renderLeads(){
       ${leadStepsHtml(r.steps)}
       ${(r.picks || []).length ? `<div class="pk"><h4>Suhbatga chaqirilganlar</h4>${r.picks.map(p => pickRow(r, p)).join('')}</div>` : ''}
       <div class="acts">
-        <button class="btn ${!r.recommended && !r.todo ? 'btn-p' : ''}" data-rec="${esc(r.id)}">${r.recommended ? 'Tanlovni o\'zgartirish' : 'Nomzodlarni tanlash'}</button>
+        ${!r.recommended && (r.vacancies || []).length ? `<button class="btn ${r.todo ? '' : 'btn-p'}" data-auto="${esc(r.id)}">Moslarini tanlash</button>` : ''}
+        <button class="btn" data-rec="${esc(r.id)}">${r.recommended ? 'Tanlovni o\'zgartirish' : 'Bittalab ko\'rish'}</button>
         ${r.recommended ? `<button class="btn ${r.todo ? '' : 'btn-p'}" data-inv="${esc(r.id)}">Taklif matni</button>` : ''}</div>
     </div>`;
   }).join('');
   // Nomzod tanlash — alohida sahifa (Huntflow kabi uch ustun)
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { location.href = '/tanlov.html?c=' + encodeURIComponent(b.dataset.rec); });
+  document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => autoPick(b.dataset.auto, b));
   document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invite(b.dataset.inv));
   document.querySelectorAll('[data-sch]').forEach(b => b.onclick = () => schedule(b.dataset.cl, b.dataset.sch));
   document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decline(b.dataset.cl, b.dataset.dec));
@@ -302,6 +304,36 @@ function decline(cl, k){
         body: JSON.stringify({ shortlistId: p.shortlistId, candidateId: p.candidateId, reason: $('dR').value }) });
       $('dlg').classList.remove('on'); toastMsg('Saqlandi'); load();
     } catch(e){ $('dOk').disabled = false; toastMsg(e.message); }
+  };
+  $('dlg').classList.add('on');
+}
+// Eng moslari (services/leadPitch.pick — faqat faktlar): ro'yxat ko'rinadi, keraksizi olib tashlanadi, keyin taklif matni
+async function autoPick(id, btn){
+  btn.disabled = true;
+  let d;
+  try { d = await api('/api/ext/leads/' + encodeURIComponent(id) + '/auto', { method: 'POST', body: '{}' }); }
+  catch(e){ toastMsg(e.message); btn.disabled = false; return; }
+  btn.disabled = false;
+  const all = d.groups.flatMap(g => g.picks);
+  if (!all.length) { toastMsg('Talabga to\'liq mos ariza yo\'q. «Bittalab ko\'rish» orqali tanlang'); return; }
+  $('dlgBox').innerHTML = `<h3>${esc(d.client.name)}: eng moslari</h3>
+    <div style="max-height:56vh;overflow:auto">${d.groups.filter(g => g.picks.length).map(g => `
+      <p style="margin:8px 0 2px"><b>${esc(g.title)}</b> · ${g.total} ta ariza, talabga mosi ${g.fit + g.already}</p>
+      ${g.picks.map(p => `<label class="pr" style="cursor:pointer"><input type="checkbox" class="ck" data-pk="${esc(p.appId)}" checked>
+        <span class="pr-m"><span class="pr-n">${esc([p.name, p.age ? p.age + ' yosh' : ''].filter(Boolean).join(', '))}</span>
+        <span class="pr-s" style="display:block">${esc([p.job, p.location, p.start].filter(Boolean).join(' · '))}${p.warn.length ? `<br>Telefonda aniqlang: ${esc(p.warn.join(', '))}` : ''}</span></span></label>`).join('')}`).join('')}</div>
+    <div class="row"><button class="btn btn-q" id="aX">Bekor</button><button class="btn btn-p" id="aOk"></button></div>`;
+  const ids = () => [...$('dlgBox').querySelectorAll('[data-pk]:checked')].map(x => x.dataset.pk);
+  const cnt = () => { const n = ids().length; $('aOk').textContent = n ? `${n} tasini tanlash` : 'Tanlanmagan'; $('aOk').disabled = !n; };
+  $('dlgBox').querySelectorAll('[data-pk]').forEach(x => x.onchange = cnt); cnt();
+  $('aX').onclick = () => $('dlg').classList.remove('on');
+  $('aOk').onclick = async () => {
+    $('aOk').disabled = true;
+    try {
+      await api('/api/ext/leads/' + encodeURIComponent(id) + '/auto', { method: 'POST', body: JSON.stringify({ apply: true, appIds: ids() }) });
+      $('dlg').classList.remove('on');
+      if (d.client.linked) { toastMsg('Tanlandi, mijozga xabar bordi'); load(); } else invite(id);
+    } catch(e){ toastMsg(e.message); cnt(); }
   };
   $('dlg').classList.add('on');
 }

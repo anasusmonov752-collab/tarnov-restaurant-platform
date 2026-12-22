@@ -106,6 +106,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Kanalga post | `jobPost.js` · chala anketa eslatmasi — `reminders.js` |
 | Tugmali e'lon (admin botga yuboradi, "📝 Anketa", inline) | `announce.js` |
 | Tashqi vakansiyalar (cloz.uz, tozaish.uz -> kutish ro'yxati -> "Qo'shish", manba har kuni tekshiriladi) | `extVacancies.js` · panel `/tashqi.html` |
+| Tashqi ish beruvchiga taklif: eng mos 5 arizachi (faktlar, AI'siz), matn, har kuni 10–12 "Bugungi takliflar" va bot `/taklif` | `leadPitch.js` (`pick`, `recommend`, `invite`, `lp:`) |
 | Potensial mijoz qaysi arizalarni ko'radi (faqat agentlik tavsiya qilgani, `recommendedAt`) | `vacancy.clientAppFilter` |
 | Qo'shimcha nomzodlar — ariza bermagan, agentlik bazasidan (ilmoq; hh nomi mijozga chiqmaydi) | `offers.js` (`Offer`) · panel `/tanlov.html` |
 | Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq navbati va natijasi — `callQueue.js` (panel `/arizalar.html` — ish stoli) |

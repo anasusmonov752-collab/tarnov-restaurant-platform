@@ -491,6 +491,15 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       return;
     }
 
+    // "Bugungi takliflar" — ertalabki xabarni kutmasdan (services/leadPitch); admin bo'lmasa — null, oddiy oqim davom etadi
+    if (/^\/taklif(@\w+)?$/i.test(text)) {
+      const v = await require('../services/leadPitch').listFor(chatId);
+      if (v) {
+        await tg.sendMessage(token, chatId, v.edit, { parse_mode: 'HTML', reply_markup: { inline_keyboard: v.keyboard } });
+        return;
+      }
+    }
+
     // ── Admin chati ──
     // reply bo'lsa -> nomzodga javob;  reply bo'lmasa -> nomzod qidiruvi.
     // Test rejimida (mijoz/nomzod) admin akkaunti o'sha rol bo'lib ishlaydi —
@@ -1267,10 +1276,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

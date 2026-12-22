@@ -550,7 +550,11 @@ async function roleRoom(agencyId, role) {
   if (cap == null) return Infinity;
   return cap - await Vacancy.countDocuments({ agencyId, source: 'ext', status: 'open', role });
 }
-const canAuto = async (agencyId, x) => autoReady(x) && await roomLeft(agencyId) > 0 && await roleRoom(agencyId, x.draft.role || x.role) > 0;
+// Avtomatik faqat YANGI e'lon chiqadi (Anas, 2026-12-22: "eskirmagan mahali taklif bilan chiqaylik"): kutish ro'yxatidagi
+// eski yuzlab qoralama yoqilganda birdan chiqib ketmasin. Qo'lda "Qo'shish" — cheklovsiz
+const AUTO_FRESH_DAYS = 7;
+const autoFresh = x => Date.now() - new Date((x.raw && x.raw.datePosted) || x.fetchedAt || 0).getTime() <= AUTO_FRESH_DAYS * DAY;
+const canAuto = async (agencyId, x) => autoReady(x) && autoFresh(x) && await roomLeft(agencyId) > 0 && await roleRoom(agencyId, x.draft.role || x.role) > 0;
 /** Har kuni ertalab (Toshkent 06–09) avtomatik agentliklar uchun yangi e'lonlarni yig'adi — kuniga bir marta */
 let lastAuto = 0;
 async function autoTick(now = new Date()) {

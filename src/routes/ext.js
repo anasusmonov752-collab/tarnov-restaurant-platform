@@ -96,6 +96,7 @@ const I18N = require('../../public/js/th-i18n');
 const Shortlist = require('../models/Shortlist');
 const interviews = require('../services/interviews');
 const shortlistSvc = require('../services/shortlist');
+const leadPitch = require('../services/leadPitch');
 router.get('/leads', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const clients = (await Client.find({ agencyId, status: { $ne: 'blocked' }, isTest: { $ne: true } },
@@ -104,7 +105,7 @@ router.get('/leads', guard, asyncHandler(async (req, res) => {
   const apps = await Application.find({ agencyId, clientId: { $in: ids }, isTest: { $ne: true } }, 'clientId vacancyId state recommendedAt seenAt').lean();
   // Qo'shimcha nomzodlar (Offer) — qadamlar uchun: nechtasi ko'rsatildi, ochildi, qaror
   const ofs = await require('../models/Offer').find({ agencyId, clientId: { $in: ids } }, 'clientId state seenAt').lean();
-  const vacs = await Vacancy.find({ agencyId, clientId: { $in: ids } }, 'id clientId title status').lean();
+  const vacs = await Vacancy.find({ agencyId, clientId: { $in: ids } }, 'id clientId title status ext createdAt').lean();
   // Mijoz "Suhbatga chaqirish" bosgan nomzodlar — HR bilan gaplashadi va vaqtni shu yerda kiritadi
   const sls = await Shortlist.find({ agencyId, clientId: { $in: ids } }, 'id clientId vacancyId summary items').lean();
   const pairs = sls.flatMap(s => (s.items || []).map(i => [s, i]));
@@ -124,18 +125,21 @@ router.get('/leads', guard, asyncHandler(async (req, res) => {
     const a = apps.filter(x => x.clientId === c.id);
     const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
     const picks = picksOf(c.id);
+    const open = vacs.filter(v => v.clientId === c.id && v.status === 'open');
     return {
+      postedAt: open.length ? new Date(Math.max(...open.map(v => leadPitch.postedAt(v).getTime()))) : null,   // eng yangi ochiq e'lon
       id: c.id, name: c.name, phone: c.phone || '', telegram: tgm ? tgm[1] : '',
       linked: !!c.tgChatId, invitedAt: c.invitedAt, credits: c.credits || 0,
       apps: a.length, waiting: a.filter(x => !['shortlisted', 'rejected'].includes(x.state)).length,
       picked: a.filter(x => x.state === 'shortlisted').length,
       recommended: a.filter(x => x.recommendedAt && x.state !== 'rejected').length,
       todo: picks.filter(p => LEAD_TODO.includes(p.state)).length, picks,
-      vacancies: vacs.filter(v => v.clientId === c.id && v.status === 'open').map(v => v.title),
+      vacancies: open.map(v => v.title),
       steps: leadSteps(c, a, ofs.filter(o => o.clientId === c.id))
     };
   }).filter(r => r.apps > 0 || r.picks.length)
-    .sort((x, y) => (y.todo - x.todo) || (y.waiting - x.waiting) || (y.apps - x.apps));
+    // Avval qo'ng'iroq kutayotganlar, keyin ochiq e'loni yangisi: taklif e'lon eskirmasidan borsin (Anas, 2026-12-22)
+    .sort((x, y) => (y.todo - x.todo) || (new Date(y.postedAt || 0) - new Date(x.postedAt || 0)) || (y.waiting - x.waiting));
   res.json({ items: rows });
 }));
 
@@ -199,36 +203,28 @@ router.post('/leads/:clientId/decline', guard, asyncHandler(async (req, res) => 
   res.json({ ok: true, clientNotified });
 }));
 
+// Matn va havola — services/leadPitch.invite (botdagi "Bugungi takliflar" bilan yagona)
 router.post('/leads/:clientId/invite', guard, asyncHandler(async (req, res) => {
   const agencyId = req.user.restaurantId;
   const c = await Client.findOne({ agencyId, id: req.params.clientId });
   if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
-  const tg = require('../services/telegram');
-  if (!tg.isPlatformReady()) return res.status(400).json({ error: 'Bot sozlanmagan' });
-  // Mijoz Mini App'da faqat tavsiya qilinganlarni ko'radi (vacancy.clientAppFilter) — matn ham faqat ular haqida
-  const apps = await Application.find({ agencyId, clientId: c.id, state: { $nin: ['shortlisted', 'rejected'] }, isTest: { $ne: true },
-    ...vac.clientAppFilter(c) }, 'candidateId vacancyId').sort({ recommendedAt: 1 }).limit(20).lean();
-  if (!apps.length) return res.status(400).json({ error: 'Avval nomzodlarni tanlang — mijoz faqat siz tanlaganlarni ko\'radi' });
-  if (!c.tgLinkToken) c.tgLinkToken = require('../services/botRelay').makeToken();
-  c.invitedAt = new Date();
-  await c.save();
-  const link = tg.deepLink(await tg.platformUsername(), 'client_' + c.tgLinkToken);
-  // Qisqa ilmoq (Anas, 2026-11-30: "nomzodlarni ketma-ket yozibsan, tushunarsiz"): nomzodlar ro'yxati YO'Q —
-  // qaysi e'longa nechta odam ariza bergani (bazadan) va saralanganlar soni; oxirida havola — Telegram uning ostida
-  // botning kartasini va "Botni ochish" tugmasini o'zi chiqaradi (shaxsiy xabarda tugma qo'yib bo'lmaydi)
-  const people = new Set(apps.map(a => a.candidateId)).size;
-  const vids = [...new Set(apps.map(a => a.vacancyId))];
-  const [vs, allApps] = await Promise.all([
-    Vacancy.find({ agencyId, id: { $in: vids } }, 'id title role shift ru createdAt').lean().then(vac.byOpened),
-    Application.find({ agencyId, clientId: c.id, vacancyId: { $in: vids }, state: { $ne: 'rejected' }, isTest: { $ne: true } }, 'vacancyId').lean()
-  ]);
-  const applied = id => allApps.filter(a => a.vacancyId === id).length;
-  const text = lang => vs.length === 1
-    ? I18N.t(lang, 'inv.msgOne', { v: vac.titleFor(vs[0], lang), a: applied(vs[0].id), n: people, link })
-    : I18N.t(lang, 'inv.msgMany', { n: people, link,
-      x: vs.map(v => I18N.t(lang, 'inv.vacLine', { v: vac.titleFor(v, lang), a: applied(v.id) })).join('\n') });
-  const tgm = /Telegram:\s*(@\w{4,})/.exec(c.note || '');
-  res.json({ link, phone: c.phone || '', telegram: tgm ? tgm[1] : '', text: { uz: text('uz'), ru: text('ru') } });
+  try { res.json(await leadPitch.invite(agencyId, c)); }
+  catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+}));
+
+// Eng moslarini bir bosishda tanlash: { apply:false } — kimlar chiqishini ko'rsatadi, { apply:true, appIds } — tanlaydi
+router.post('/leads/:clientId/auto', guard, asyncHandler(async (req, res) => {
+  const agencyId = req.user.restaurantId;
+  const c = await Client.findOne({ agencyId, id: req.params.clientId });
+  if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
+  const b = req.body || {};
+  if (b.apply === true) {
+    if (!Array.isArray(b.appIds) || !b.appIds.length) return res.status(400).json({ error: 'Ariza tanlanmagan' });
+    return res.json(Object.assign({ apply: true }, await leadPitch.recommend({ agencyId, client: c, appIds: b.appIds, appBase: publicBase(req) })));
+  }
+  const groups = await leadPitch.pick(agencyId, c);
+  res.json({ apply: false, client: { id: c.id, name: c.name, linked: !!c.tgChatId },
+    groups: groups.map(g => ({ vacancyId: g.v.id, title: g.v.title, total: g.total, already: g.already, fit: g.fit, picks: g.picks })) });
 }));
 
 // ── Tavsiya (2026-11-30, Anas: "eng mos nomzodlarni yuboramiz"): HR arizachilardan eng moslarini belgilaydi —
@@ -381,37 +377,9 @@ router.post('/leads/:clientId/recommend', guard, asyncHandler(async (req, res) =
   const agencyId = req.user.restaurantId;
   const c = await Client.findOne({ agencyId, id: req.params.clientId });
   if (!c || !vac.isManaged(c)) return res.status(404).json({ error: 'Potensial mijoz topilmadi' });
-  const ids = (Array.isArray(req.body && req.body.appIds) ? req.body.appIds : []).map(String).slice(0, 50);
-  if (!ids.length) return res.status(400).json({ error: 'Ariza tanlanmagan' });
-  const on = req.body.on !== false;
-  const base = { agencyId, clientId: c.id, id: { $in: ids } };
-  let changed = [];
-  if (on) {
-    // Faqat qaror qilinmagan ariza; allaqachon tavsiya qilingani qayta sanalmaydi (takror xabar yo'q)
-    const q = Object.assign({}, base, { state: { $in: ['new', 'seen'] }, recommendedAt: null });
-    changed = await Application.find(q, 'id vacancyId').lean();
-    if (changed.length) await Application.updateMany(Object.assign({}, q, { id: { $in: changed.map(a => a.id) } }), { $set: { recommendedAt: new Date() } });
-  } else {
-    // Mijoz allaqachon "Suhbatga chaqirgan" (shortlisted) arizani yashirib bo'lmaydi
-    const q = Object.assign({}, base, { state: { $in: ['new', 'seen'] }, recommendedAt: { $ne: null } });
-    changed = await Application.find(q, 'id vacancyId').lean();
-    if (changed.length) await Application.updateMany(Object.assign({}, q, { id: { $in: changed.map(a => a.id) } }), { $set: { recommendedAt: null } });
-  }
-  let clientNotified = false;
-  const tg = require('../services/telegram');
-  if (on && changed.length && c.tgChatId && c.status === 'active' && tg.isPlatformReady()) {
-    const lang = I18N.resolve(c.lang, c.tgLang);
-    const cnt = changed.reduce((m, a) => (m[a.vacancyId] = (m[a.vacancyId] || 0) + 1, m), {});
-    const vs = await Vacancy.find({ agencyId, id: { $in: Object.keys(cnt) } }, 'id title role shift ru').lean();
-    const appBase = publicBase(req);
-    for (const v of vs) {
-      await tg.sendMessage(tg.platformToken(), c.tgChatId, I18N.t(lang, 'inv.recNew', { v: vac.titleFor(v, lang), n: cnt[v.id] }),
-        { reply_markup: { inline_keyboard: [[{ text: I18N.t(lang, 'inv.open'),
-          web_app: { url: `${appBase}/miniapp.html?apps=${encodeURIComponent(v.id)}` } }]] } })
-        .then(() => { clientNotified = true; }, e => console.error('[EXT] tavsiya xabari:', e.message));
-    }
-  }
-  res.json({ ok: true, changed: changed.length, clientNotified });
+  const b = req.body || {};
+  if (!Array.isArray(b.appIds) || !b.appIds.length) return res.status(400).json({ error: 'Ariza tanlanmagan' });
+  res.json(Object.assign({ ok: true }, await leadPitch.recommend({ agencyId, client: c, appIds: b.appIds, on: b.on !== false, appBase: publicBase(req) })));
 }));
 
 // Chala tashqi vakansiyalar (maosh/grafik/vazifa yo'q): apply:false — ro'yxat, apply:true — yopish + to'liqlari bilan to'ldirish

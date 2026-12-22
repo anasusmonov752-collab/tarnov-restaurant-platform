@@ -3291,3 +3291,20 @@ daraja, nazorat, soatlik cron), tuzoqlar (compose GIT_COMMIT, baza konteynerida 
 - `services/dbHealth.js` (taymer `DB`): soatiga mongo rezident xotirasi (chegara 1 GB, 80% dan oshsa) va server diski
   (85% dan oshsa) — egasiga Telegram (`alert`), bir turdagi ogohlantirish 6 soatda bir marta. `GET /api/agency/storage`
   javobida `server` (residentMB, cacheMB, diskUsedPct...); eski Atlas `limitMB: 512` olib tashlandi. Test `ru-retry.test.js`.
+
+## Tashqi ish beruvchiga taklif: e'lon eskirmasidan (2026-12-22)
+Anas: "tashqi vakansiyalar eskirmagan mahali taklif bilan chiqsa bo'ladi... arizalarni filtrlashni yo'lga qo'ya olmadik, vaqt
+o'tib ketyapti". O'lchov (jonli): 20 ochiq tashqi vakansiyada 500+ ariza, taklif tayyorlangan ish beruvchi — 0, haqiqiy to'lov — 0
+(bitta to'langan buyurtma — sinov restorani). To'lov yo'li bor (kartaga o'tkazma, karta kiritilgan) — unga yetib kelgan mijoz yo'q.
+Uzilgan joy: nomzodni har mijozga bittalab tanlash kerak edi, tanlanmaguncha taklif matni ham chiqmasdi.
+- **`services/leadPitch.js`** (AI'siz): `pick` — `matchScore.compare` da qizil bandi yo'q, telefoni bor, botda "mos emas/bandman"
+  demagan, 18+, 30 kundan yangi ariza; tartib: shu ishda ishlagan -> boshqa joyga tavsiya qilinmagan -> aniqlanadigan bandi kam ->
+  chiqishga tayyor -> tajribasi uzoqroq. Vakansiyaga 5 tagacha; bitta odam 14 kunda ko'pi bilan 2 ish beruvchiga.
+  `recommend` va `invite` — ext.js yo'llaridan ko'chirildi (panel va bot uchun yagona). Tanlanmaganlar rad etilmaydi.
+- **Bot (admin chati)**: har kuni 10–12 da bitta "Bugungi takliflar" (`Restaurant.pitchAt`), istalgan payt `/taklif`. Ish beruvchi ->
+  nomzodlar -> "tanlash va matn" -> `t.me/<hr>?text=` (matn yozilgan chat ochiladi, telefon bo'lsa raqam bo'yicha) -> "Yubordim"
+  (`invitedAt`). 2 kunda havola ochilmasa — bir marta "qo'ng'iroq qiling" (`lead.nudgeAt`). Matnni ODAM yuboradi.
+- **Panel `/tashqi.html`**: "Moslarini tanlash" (`POST /leads/:id/auto`, `apply:false` — ro'yxat), e'lon yoshi, yangi e'lon tepada.
+- **Avtomatik joylash** (`extAuto`, hozir O'CHIQ): yoqilganda faqat 7 kungacha bo'lgan e'lon chiqadi (`AUTO_FRESH_DAYS`) — kutish
+  ro'yxatidagi 447 ta eski qoralama birdan chiqib ketmasin.
+- Jonli bazada (faqat o'qish) sinaldi: 19 ish beruvchining hammasida mos nomzod bor, ~1 soniya. Test `leadpitch.test.js`.

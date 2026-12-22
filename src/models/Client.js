@@ -84,6 +84,7 @@ const ClientSchema = new mongoose.Schema({
     appAt:    { type: Date, default: null },    // Mini App'ni birinchi ochgani
     appLast:  { type: Date, default: null },    // oxirgi ochgani
     appOpens: { type: Number, default: 0 },     // necha marta ochgan (30 daqiqa ichidagisi bitta)
+    nudgeAt:  { type: Date, default: null },    // "havolani ochmadi, qo'ng'iroq qiling" eslatmasi berildi (services/leadPitch)
     ofAt:     { type: Date, default: null }     // "Tajribali nomzodlarni ko'rish" ni birinchi bosgani
   },
 

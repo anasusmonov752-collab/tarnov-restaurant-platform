@@ -50,7 +50,7 @@ const I18N = require('../../public/js/th-i18n');
 const billing = require('../services/billing');
 const PL = require('../data/plans');
 const interviews = require('../services/interviews');
-const matchScore = require('../services/matchScore');
+const rank = require('../services/rank');               // kim tepada turadi, kartadagi ✓ lar (2026-12-22)
 const prescreen = require('../services/prescreen');
 const reliability = require('../services/reliability');
 const level = require('../services/level');             // nomzod darajasi S/B/A (2026-12-15)
@@ -170,12 +170,14 @@ router.post('/session/:key', clientGuard, asyncHandler(async (req, res) => {
 
   const rows = await Candidate.find(
     { restaurantId: ses.agencyId, id: { $in: ses.candidateIds } },
-    '-fileData -rawText -photo -tgInviteToken'
+    '-fileData -photo -tgInviteToken'
   ).lean();
+  const role = (ses.criteria && ses.criteria.role) || '';
 
   // Tartib seansdagidek bo'lsin — bot aytgan tartib saqlanadi
   const byId = {};
   for (const r of rows) byId[r.id] = r;
+  for (const r of await candidateSearch.rankRows(rows, ses.agencyId, role)) byId[r.id] = r;   // ✓ lar; tartib — seansniki
   const ordered = ses.candidateIds.map(id => byId[id]).filter(Boolean);
 
   res.json({
@@ -211,8 +213,21 @@ async function sessionCards(agencyId, client, ordered, lang) {
     roleLabel: ids[card.id].roleText,
     location: placeLabel(card.location, lang),
     languages: langsLabel(card.languages, lang),
+    // Nega shu o'rinda turibdi (services/rank): "3 yil shu ishda", "rus tilini biladi"...
+    checks: rankChecks(ordered.find(c => c.id === card.id).rank, lang),
     picked: picked.has(card.id)
   }));
+}
+
+const rankChecks = (r, lang) => (r ? rank.publicChecks(r.checks, (k, v) => I18N.t(lang, k, v)) : []);
+
+// "Umumiy baza"da ko'rinmaydiganlar: shu mijozga ariza berganlar ("Ariza berganlar"da turibdi) va tanlovdagilar
+async function mineIds(client) {
+  const [ap, sl] = await Promise.all([
+    Application.distinct('candidateId', Object.assign({ agencyId: client.agencyId, clientId: client.id }, visibleApps(client))),
+    Shortlist.distinct('items.candidateId', { agencyId: client.agencyId, clientId: client.id })
+  ]);
+  return [...new Set(ap.concat(sl).map(String))];
 }
 
 // Kriteriyalar — mijoz tahrirlaydigan qismi (chiplar)
@@ -270,14 +285,16 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
       crit = cleanCriteria({ role: vac.guessRole(text) });
     }
   } else crit = cleanCriteria(b.criteria);
-  if (!crit.role && !crit.keywords.length && !crit.location) {
+  const base = b.base === true;             // "Umumiy baza" bo'limi: lavozimsiz ham ochiladi (hammasi, kuchlilari tepada)
+  if (!base && !crit.role && !crit.keywords.length && !crit.location) {
     return res.status(aiErr && ai.isBusy(aiErr) ? 503 : 400).json({ error: tl(req, aiErr && ai.isBusy(aiErr) ? 'sx.aiBusy' : 'sx.needMore') });
   }
 
   crit.includeTest = !!req.client.isTest;    // sinov mijozi sinov nomzodini ham ko'radi (agent bilan bir xil)
   crit.limit = 30;
+  if (base) crit.excludeIds = await mineIds(req.client);
   const found = await candidateSearch.search(crit, agencyId, { limit: 30 });
-  const total = found.rows.length ? await candidateSearch.countRelaxed(crit, agencyId) : 0;
+  const total = found.total || 0;
   const [facets, mk] = await Promise.all([
     found.rows.length ? candidateSearch.facets(crit, agencyId, total) : [],
     crit.role ? market.stats(agencyId, { role: crit.role, location: crit.location || '' }).catch(() => null) : null
@@ -292,7 +309,7 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
   const key = relay.makeToken();
   await SearchSession.create({ key, agencyId, clientId: req.client.id, vacancyId,
     criteria: publicCriteria(crit), summary, candidateIds: found.rows.map(r => r.id),
-    relaxFields: found.relaxFields || [], includeTest: crit.includeTest });
+    relaxFields: found.relaxFields || [], includeTest: crit.includeTest, base });
 
   res.json({
     key, vacancyId, summary, transcript,
@@ -301,6 +318,7 @@ router.post('/search', clientGuard, asyncHandler(async (req, res) => {
     relaxed: found.relaxFields || [],
     facets: facets.map(f => ({ key: f.key, count: f.count, patch: f.patch })),
     market: mk && mk.median ? { median: mk.median, p25: mk.p25, p75: mk.p75, n: mk.n } : null,
+    ...(base ? { roles: await candidateSearch.rolesIn({ includeTest: crit.includeTest, excludeIds: crit.excludeIds }, agencyId) } : {}),
     candidates: await sessionCards(agencyId, req.client, found.rows, req.lang)
   });
 }));
@@ -317,7 +335,7 @@ router.post('/search/:key/more', clientGuard, asyncHandler(async (req, res) => {
   let step = 'crit';
   try {
     const shown = (ses.candidateIds || []).map(String);
-    const crit = Object.assign(cleanCriteria(ses.criteria || {}), { includeTest: !!ses.includeTest, excludeIds: shown, limit: 30 });
+    const crit = Object.assign(cleanCriteria(ses.criteria || {}), { includeTest: !!ses.includeTest, excludeIds: ses.base ? shown.concat(await mineIds(req.client)) : shown, limit: 30 });
     step = 'search';
     const found = await candidateSearch.search(crit, ses.agencyId, { limit: 30 });
     const have = new Set(shown);
@@ -411,8 +429,8 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
   if (out.searchKey) {
     const ses = await SearchSession.findOne({ key: out.searchKey, clientId: c.id }).lean();
     const ids = ((ses && ses.candidateIds) || []).slice(0, 5);
-    const rows = await Candidate.find({ restaurantId: c.agencyId, id: { $in: ids } }, '-fileData -rawText -photo -tgInviteToken').lean();
-    const by = Object.fromEntries(rows.map(r => [r.id, r]));
+    const rows = await Candidate.find({ restaurantId: c.agencyId, id: { $in: ids } }, '-fileData -photo -tgInviteToken').lean();
+    const by = Object.fromEntries((await candidateSearch.rankRows(rows, c.agencyId, (ses && ses.criteria && ses.criteria.role) || '')).map(r => [r.id, r]));
     cands = await sessionCards(c.agencyId, c, ids.map(id => by[id]).filter(Boolean), L);
   }
   const reply = out.searchKey
@@ -506,7 +524,9 @@ router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(a
   const candidateId = String(req.params.id || '');
   if (!ses.candidateIds.includes(candidateId)) return res.status(404).json({ error: 'Nomzod topilmadi' });
   const agencyId = ses.agencyId;
-  const v = ses.vacancyId ? await Vacancy.findOne({ agencyId, clientId: req.client.id, id: ses.vacancyId, status: { $ne: 'closed' } }).lean() : null;
+  // Umumiy bazadan (vakansiyasiz qidiruv) chaqirishda vakansiyani mijoz tanlaydi — nomzod aniq shartlarni ko'radi
+  const vacId = ses.vacancyId || String((req.body || {}).vacancyId || '');
+  const v = vacId ? await Vacancy.findOne({ agencyId, clientId: req.client.id, id: vacId, status: { $ne: 'closed' } }).lean() : null;
   if (!v) return res.status(400).json({ error: 'Nomzodni vakansiyadan qidiring («Mos nomzodlar»)' });
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id tgChatId tgState jobStatus isTest').lean();
   if (!cand || cand.jobStatus === 'not_looking') return res.status(400).json({ error: 'Nomzod hozir ish qidirmayapti' });
@@ -552,16 +572,20 @@ router.post('/shortlist', clientGuard, asyncHandler(async (req, res) => {
   //   bot qidiruvi                           -> topiladi yoki yasaladi
   let vacancyId = '', fromVacancy = null;
   try {
-    if (ses.vacancyId) {
+    // Umumiy bazadan: mijozning shu lavozimdagi ochiq vakansiyasi (b.vacancyId); bo'lmasa — qidiruvdan yasaladi
+    const vacId = ses.vacancyId || String(b.vacancyId || '');
+    if (vacId) {
       fromVacancy = await Vacancy.findOne({
-        agencyId: ses.agencyId, clientId: req.client.id, id: ses.vacancyId
+        agencyId: ses.agencyId, clientId: req.client.id, id: vacId
       }).lean();
     }
     if (fromVacancy) {
       vacancyId = fromVacancy.id;
     } else {
+      const crit = Object.assign({}, ses.criteria || {});
+      if (!crit.role) crit.role = ((await Candidate.findOne({ restaurantId: ses.agencyId, id: picked[0] }, 'role').lean()) || {}).role || null;
       const v = await vacAuto.ensureFromSearch({
-        agencyId: ses.agencyId, client: req.client, criteria: ses.criteria || {}
+        agencyId: ses.agencyId, client: req.client, criteria: crit
       });
       vacancyId = v.id;
     }
@@ -1461,15 +1485,15 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
   const T = stepTimer(tm);
   const cands = await Candidate.find(
     { restaurantId: agencyId, id: { $in: apps.map(a => a.candidateId) } },
-    '-fileData -rawText -photo -tgInviteToken'
+    '-fileData -photo -tgInviteToken'   // rawText — til darajasi (rank); mijozga chiqmaydi (anonymize oq ro'yxati)
   ).lean();
   T('v.cands:' + cands.length);
   await assignCodes(agencyId, cands);
   T('v.codes:' + cands.filter(c => !c.publicCode).length);
   const byId = Object.fromEntries(cands.map(c => [c.id, c]));
-  // Moslik bali uchun vakansiyalar (services/matchScore — har safar hisoblanadi)
+  // Tartib va ✓ lar uchun vakansiyalar (services/rank — har safar hisoblanadi)
   const vacs = await Vacancy.find({ agencyId, id: { $in: [...new Set(apps.map(a => a.vacancyId))] } },
-    'id role minExp salaryFrom salaryTo salaryPeriod salaryCurrency location shift').lean();
+    'id title role minExp salaryFrom salaryTo salaryPeriod salaryCurrency location landmark shift schedule requirements duties').lean();
   const vacBy = Object.fromEntries(vacs.map(v => [v.id, v]));
 
   // "Ko'rildi" bu yerda QO'YILMAYDI: ro'yxat Mini App ochilishi bilan yuklanadi va hamma ariza
@@ -1517,21 +1541,20 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
       candidate: ac,
       // Videotanishuv (services/videoIntro): faqat agentlik tasdiqlagani; havola imzolangan (utils/mediaToken)
       video: c && videoIntro.visible(c) ? { url: mediaToken.url(c.id, c.videoIntro.uniqueId || ''), dur: c.videoIntro.dur } : null,
-      ...matchView(c, vacBy[a.vacancyId], a.screen, lang)
+      ...matchView(c, vacBy[a.vacancyId], a, relBy[c && c.id], lang)
     };
   });
 }
 
 // Ball + sabablar (mijoz tilida) + botdagi javoblar
-function matchView(c, v, scr, lang) {
-  if (!c || !v) return { score: null, scoreWhy: [], screen: prescreen.view(scr) };
-  const r = matchScore.score(c, v, scr || {});
-  return {
-    score: r.score,
-    scoreWhy: r.parts.map(p => ({ ok: p.ok, t: I18N.t(lang, 'ms.' + p.k, p.v)
-      + (p.k === 'fitNo' && scr && scr.fitWhy ? ': ' + I18N.t(lang, 'ms.w.' + scr.fitWhy) : '') })),
-    screen: prescreen.view(scr)
-  };
+// 2026-12-22 (Anas: foizli ball — "sun'iy"): foiz o'rniga aniq ✓ lar va ular soni (services/rank) — tartib ham shundan
+function matchView(c, v, a, rel, lang) {
+  const scr = a.screen;
+  if (!c || !v) return { fit: null, checks: [], screen: prescreen.view(scr) };
+  const r = rank.forVacancy(c, v, a, rel);
+  const checks = rankChecks(r, lang);
+  if (scr && scr.fit === 'no' && scr.fitWhy) checks.filter(x => x.k === 'fitNo').forEach(x => { x.t += ': ' + I18N.t(lang, 'ms.w.' + scr.fitWhy); });
+  return { fit: { g: r.g, n: r.n, of: r.of, mo: r.mo }, checks, screen: prescreen.view(scr) };
 }
 
 // ── Arizachining ovozli tanishuvi — mijozning Telegram chatiga ──

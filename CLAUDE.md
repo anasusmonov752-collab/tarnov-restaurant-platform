@@ -101,6 +101,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Suhbat kelishish (agentlik belgilaydi — `agencySchedule`) | `interviews.js` · ariza tekshiruvi — `prescreen.js` · moslik bali — `matchScore.js` |
 | Ishga olingandan keyin, kafolat | `placements.js` · ishonchlilik — `reliability.js` |
 | Tarif, to'lov | `data/plans.js`, `billing.activate` (yagona yoqish), `cardPay.js`, payme/click/uzum |
+| **Kim tepada turadi**: arizalar va umumiy baza tartibi, kartadagi ✓/✕ (AI'siz, foizsiz) — mijoz Mini App, bot, HR yordamchi bir xil | `services/rank.js` (`forVacancy`, `forBase`) |
 | Test rejimi | `testMode.js` (sinov yozuvlari `isTest` — qidiruv, sanoq, reveal himoyalangan) |
 | Analitika hodisalari | `track.js` (`Event`, xato yutiladi) |
 | Kanalga post | `jobPost.js` · chala anketa eslatmasi — `reminders.js` |

@@ -128,12 +128,12 @@ test('ovozli tanishuv: faqat oxirgi savolda qabul qilinadi; mijozga yuboriladi',
   assert.equal(doc.screen.voiceFileId, 'F1');
   assert.equal(doc.screen.step, 'done');
 
-  // Mini App: ball, sabablar, ovoz tugmasi; ovoz mijoz chatiga
+  // Mini App: belgilar, ovoz tugmasi; ovoz mijoz chatiga
   const client = await M.Client.findOne({ id: 'cl1' });
   const list = await call(R.list, { client });
   const it = list.j.find(x => x.id === a.id);
-  assert.ok(it.score >= 80, 'score ' + it.score);
-  assert.ok(it.scoreWhy.some(w => /Bugun-ertaga/.test(w.t)));
+  assert.ok(it.fit && it.fit.n >= 3, JSON.stringify(it.fit));      // 2026-12-22: foiz o'rniga belgilar (services/rank)
+  assert.ok(it.checks.some(w => w.ok && w.k === 'soon'));
   assert.equal(it.screen.voice, true);
   sent = [];
   const v = await call(R.voice, { client, params: { id: a.id } });

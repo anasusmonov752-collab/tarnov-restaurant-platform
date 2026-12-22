@@ -21,6 +21,7 @@ const SearchSessionSchema = new mongoose.Schema({
   // Mini App "Yana ko'rsatish": keyingi sahifa AYNAN shu yumshatish bilan (candidateSearch.page)
   relaxFields:  { type: [String], default: [] },
   includeTest:  { type: Boolean, default: false },
+  base:         { type: Boolean, default: false },   // "Umumiy baza" bo'limi: ariza berganlar chiqarib tashlangan
 
   // Mini App'da vakansiyadan "Mos nomzodlar" bosilganda — tanlov shu
   // vakansiyaga bog'lanadi (bot qidiruvida bo'sh, vakansiya o'zi yasaladi)

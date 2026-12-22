@@ -8,7 +8,10 @@
 // kriteriyani qaytaradi.
 
 const Candidate = require('../models/Candidate');
+const Application = require('../models/Application');
 const ai = require('./ai');
+const rank = require('./rank');
+const reliability = require('./reliability');
 const { ROLES, ROLE_KEYS, roleLabel, guessRole } = require('../data/roles');
 
 const ROLE_HINT = ROLES.map(r => `${r.key} (${r.label})`).join(', ');
@@ -179,7 +182,7 @@ function buildQuery(criteria, restaurantId, skip) {
   // Allaqachon tanlanganlar (vakansiyadan qidiruvda) qayta chiqmasin.
   // Yumshatish bu shartga tegmaydi — u filtr emas, takrorning oldini olish.
   if (Array.isArray(criteria.excludeIds) && criteria.excludeIds.length) {
-    q.id = { $nin: criteria.excludeIds.slice(0, 500) };
+    q.id = { $nin: criteria.excludeIds.slice(0, 5000) };
   }
 
   if (!skip.has('minExp') && Number.isFinite(criteria.minExp) && criteria.minExp > 0) {
@@ -229,7 +232,26 @@ function buildQuery(criteria, restaurantId, skip) {
  * hisobga olmaganini aytib natija bergan foydaliroq.
  * @returns {{rows:Array, relaxed:string[]}}
  */
-const SORT = { fitScore: -1, experienceYears: -1, createdAt: -1 };
+// Tartib — services/rank.forBase (tajriba, bir joyda ishlagani, til, tayyorligi, faolligi). 2026-12-22 gacha fitScore (AI bahosi)
+// edi. Mos kelganlarning HAMMASI o'qilib tartiblanadi (bazada ~1600 yozuv): bot, HR yordamchi, Mini App va "Umumiy baza" — bir xil tartib.
+const RANK_FIELDS = FIELDS + ' rawText workHistory workRaw workNone education createdAt';
+const POOL_MAX = 3000;
+const ranked = async (criteria, restaurantId, skip) =>
+  rankRows(await Candidate.find(buildQuery(criteria, restaurantId, skip), RANK_FIELDS).limit(POOL_MAX).lean(), restaurantId, criteria.role);
+/** Yozuvlarni tartiblaydi va har biriga rank (✓ lar) qo'shadi. Saqlangan seansni ochishda ham shu — kartadagi ✓ lar bir xil chiqadi */
+async function rankRows(rows, restaurantId, role) {
+  if (!rows.length) return [];
+  const ids = rows.map(r => r.id);
+  const [relBy, last] = await Promise.all([
+    reliability.forCandidates(restaurantId, ids),
+    Application.aggregate([
+      { $match: { agencyId: restaurantId, candidateId: { $in: ids }, createdAt: { $gte: new Date(Date.now() - rank.ACTIVE_DAYS * 864e5) } } },
+      { $group: { _id: '$candidateId', at: { $max: '$createdAt' } } }
+    ])
+  ]);
+  return rank.orderBase(rows, { role: role || '', relBy, seenBy: Object.fromEntries(last.map(x => [x._id, x.at])) })
+    .map(({ c, r }) => { const o = Object.assign({}, c, { rank: r }); delete o.rawText; return o; });
+}
 
 async function search(criteria, restaurantId, { limit = 8 } = {}) {
   const n = Math.min(Math.max(criteria.limit || limit, 1), 30);
@@ -237,15 +259,12 @@ async function search(criteria, restaurantId, { limit = 8 } = {}) {
   const relaxed = [];
 
   for (let step = 0; step <= RELAX_ORDER.length; step++) {
-    const rows = await Candidate
-      .find(buildQuery(criteria, restaurantId, skip), FIELDS)
-      .sort(SORT)
-      .limit(n)
-      .lean();
+    const all = await ranked(criteria, restaurantId, skip);
+    const rows = all.slice(0, n);
 
     // relaxFields ham qaytariladi: keyingi sahifa AYNAN shu yumshatish
     // bilan olinishi kerak, aks holda ro'yxat sakrab ketadi.
-    if (rows.length) return { rows, relaxed, relaxFields: [...skip] };
+    if (rows.length) return { rows, relaxed, relaxFields: [...skip], total: all.length };
     if (step === RELAX_ORDER.length) return { rows: [], relaxed, relaxFields: [...skip] };
 
     // Keyingi shartni tashlaymiz — faqat u haqiqatan qo'llangan bo'lsa
@@ -284,11 +303,8 @@ async function countRelaxed(criteria, restaurantId) {
  * takrorlanar yoki tushib qolardi.
  */
 async function page(criteria, restaurantId, { skip = 0, limit = 20, relaxFields = [] } = {}) {
-  const q = buildQuery(criteria, restaurantId, new Set(relaxFields));
-  const [rows, total] = await Promise.all([
-    Candidate.find(q, FIELDS).sort(SORT).skip(skip).limit(Math.min(limit, 30)).lean(),
-    Candidate.countDocuments(q)
-  ]);
+  const all = await ranked(criteria, restaurantId, new Set(relaxFields));
+  const total = all.length, rows = all.slice(skip, skip + Math.min(limit, 30));
   return { rows, total, hasMore: skip + rows.length < total };
 }
 
@@ -378,4 +394,11 @@ async function facets(criteria, restaurantId, total) {
   return out.sort((a, b) => b.count - a.count).slice(0, 4);
 }
 
-module.exports = { parseQuery, search, page, format, countFor, countRelaxed, facets, normalizeRole, normalizeShift, EMPTY };
+/** "Umumiy baza" tugmalari: bazada odami bor lavozimlar, ko'pidan boshlab */
+async function rolesIn(criteria, restaurantId) {
+  const rows = await Candidate.aggregate([{ $match: buildQuery(fill(Object.assign({}, criteria, { role: null })), restaurantId, new Set()) },
+    { $group: { _id: '$role', n: { $sum: 1 } } }, { $sort: { n: -1 } }]);
+  return rows.map(x => x._id).filter(r => r && r !== 'boshqa' && ROLE_KEYS.includes(r)).slice(0, 12);
+}
+
+module.exports = { parseQuery, search, page, rankRows, rolesIn, format, countFor, countRelaxed, facets, normalizeRole, normalizeShift, EMPTY };

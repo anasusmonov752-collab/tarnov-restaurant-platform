@@ -2050,6 +2050,22 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cdf-g button{min-height:48px;border:0;border-radius:14px;background:var(--th-fill);color:var(--ink);font:600 15px var(--th-font,inherit);cursor:pointer}
 .cdf-g button.on{background:var(--blue);color:#fff}
 .cdf-rs{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--blue);font:600 15px var(--th-font,inherit);cursor:pointer}
+.rc2-hd{padding-right:0}
+.rc2-hd b>span{color:inherit;font:inherit;letter-spacing:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc2-tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.rc2-tg em{font-style:normal;font-size:12px;font-weight:650;padding:3px 8px;border-radius:9px;background:rgba(255,255,255,.72);color:#0B1220}
+.rc2-tg em.ok{color:#1F7A3A}
+.rk{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:13.5px;line-height:1.35;margin-top:5px}
+.rk i{font-style:normal;font-weight:600;color:#1F7A3A}
+.rk i.n{color:var(--muted);font-weight:500}
+:root[data-theme="dark"] .rk i.y{color:#5FD38A}
+#apList .rc2 .rk{margin:12px 16px 0;padding:11px 0 14px;border-top:.5px solid var(--line)}
+#apList .srt3.cdm{margin:0 0 10px}
+#apList .rc2-top{padding:12px 14px}
+#apList .rc2-ph{width:64px;height:64px;border-radius:19px}
+#apList .rc2-kv{gap:9px 12px;padding:12px 16px 0}
+#apList .rc2-kv b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bs-ai{margin-bottom:10px}
 #apList .rc3{display:flex;gap:13px;padding:13px 14px}
 .rc3-ph{flex:none;width:58px;height:58px;border-radius:18px;overflow:hidden;display:grid;place-items:center;color:#0A6CFF}
 .rc3-ph img{width:100%;height:100%;object-fit:cover}
@@ -2860,6 +2876,7 @@ async function ivSheet(it, refresh){
       const url = it._appId ? `/api/ma/applications/${encodeURIComponent(it._appId)}/interview`
         : it._sxKey ? `/api/ma/search/${encodeURIComponent(it._sxKey)}/candidates/${encodeURIComponent(it.candidateId)}/interview`
         : `/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`;
+      if (it._vacId) body.vacancyId = it._vacId;
       const r = await api(url, { method:'POST', body: JSON.stringify(body) });
       if ((it._appId || it._sxKey) && r && r.shortlistId) it.shortlistId = r.shortlistId;
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
@@ -4033,14 +4050,13 @@ function appCardHtml(it){
 // Qaror qilinmagan arizada: ball, 4 tagacha sabab (mos — yashil, mos emas —
 // qizil), ovozli tanishuv tugmasi. Emoji'siz — bosiq uslub.
 const MIC_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
-const scoreTier = n => n >= 75 ? 'hi' : n >= 50 ? 'mid' : 'lo';
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 function matchHtml(it){
-  if (it.score == null || it.state === 'shortlisted' || it.state === 'rejected') return '';
-  const why = (it.scoreWhy || []).slice().sort((a, b) => (b.ok === true) - (a.ok === true)).slice(0, 4);
+  if (!it.fit || it.state === 'shortlisted' || it.state === 'rejected') return '';
+  const why = (it.checks || []).slice(0, 4);
   const scr = it.screen;
   return `<div class="ms">
-      <span class="ms-sc ${scoreTier(it.score)}">${esc(t('ms.score', { n: it.score }))}</span>
+      <span class="ms-sc ${{ top: 'hi', mid: 'mid' }[it.fit.g] || 'lo'}">${esc(t('rk.count', { n: it.fit.n, m: it.fit.of }))}</span>
       ${why.map(x => `<span class="ms-w ${x.ok === true ? 'ok' : x.ok === false ? 'no' : ''}">${esc(x.t)}</span>`).join('')}
       ${scr && scr.waiting ? `<span class="ms-w">${esc(t('ms.wait'))}</span>` : ''}
     </div>
@@ -4048,7 +4064,7 @@ function matchHtml(it){
 }
 // Qaror qilinmaganlar ball bo'yicha tepada, qolgani sanasi bo'yicha
 const appOrder = (a, b) => (appWaiting(b) - appWaiting(a))
-  || (appWaiting(a) ? ((b.score ?? -1) - (a.score ?? -1)) : 0)
+  || (appWaiting(a) ? ((FIT_G[(a.fit || {}).g] ?? 3) - (FIT_G[(b.fit || {}).g] ?? 3) || ((b.fit || {}).n || 0) - ((a.fit || {}).n || 0)) : 0)
   || (new Date(b.createdAt) - new Date(a.createdAt));
 
 // "Suhbatga chaqirish" tugmasi atributlari — nomzod sahifasi, kartalar ko'rinishi va ro'yxat uchun bitta
@@ -4196,7 +4212,13 @@ function candRows(){
 }
 // Videotanishuvi bor arizachi birinchi (nomzodga shunday va'da qilingan: vi2.ask "ro'yxatda birinchi turasiz"), keyin moslik
 // "Eng moslari": avval daraja (⭐, B), keyin video, ball, sana (2026-12-15)
-const byScore = (a, b) => ((!!(b.it && b.it.rec)) - (!!(a.it && a.it.rec))) || (lvRank(candOf(a)) - lvRank(candOf(b))) || ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
+// 2026-12-22: tartib — serverdagi aniq belgilar (services/rank.forVacancy, it.fit): to'sig'i borlar oxirida, qolganlarda agentlik
+// tavsiyasi va videosi borlar, keyin ✓ soni, shu ishdagi tajribasi, yangi ariza. ("⭐" ham ✓ bo'lib sanaladi)
+const FIT_G = { top: 0, mid: 1, low: 2 };
+const isTop = r => { const f = r.it && r.it.fit; return !!f && f.g !== 'low' && (f.g === 'top' || !!r.it.rec || !!r.it.video); };
+const fitG = r => { const f = r.it && r.it.fit; return !f ? 1 : isTop(r) ? 0 : FIT_G[f.g]; };
+const byScore = (a, b) => (fitG(a) - fitG(b)) || ((!!b.it.rec) - (!!a.it.rec)) || ((!!b.it.video) - (!!a.it.video))
+  || (((b.it.fit || {}).n || 0) - ((a.it.fit || {}).n || 0)) || (((b.it.fit || {}).mo || 0) - ((a.it.fit || {}).mo || 0)) || (new Date(b.at) - new Date(a.at));
 // Filtrlar ("Yangi" bo'limi): daraja B va ⭐, tez chiqadi (anketa yoki arizadagi javob), smena
 let CD_F = { lv: false, now: false, sh: '' };
 const cdPass = r => {
@@ -4210,11 +4232,11 @@ const cdPass = r => {
 let CD_LEFT = 0;
 const cdOnN = () => (CD_F.lv ? 1 : 0) + (CD_F.now ? 1 : 0) + (CD_F.sh ? 1 : 0);
 const cdToolHtml = () => { const n = cdOnN();
-  return `<button class="cdt-b${n || CD_SORT === 'fit' ? ' on' : ''}" id="cdTool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>${esc(t('cdf.btn'))}</span>${n ? `<b>${n}</b>` : ''}</button>`; };
+  return `<button class="cdt-b${n || CD_SORT === 'new' ? ' on' : ''}" id="cdTool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>${esc(t('cdf.btn'))}</span>${n ? `<b>${n}</b>` : ''}</button>`; };
 function cdSheet(){
   const chip = (k, l) => { const on = k.startsWith('sh:') ? CD_F.sh === k.slice(3) : CD_F[k]; return `<button type="button" class="${on ? 'on' : ''}" data-cdf="${k}">${esc(l)}</button>`; };
   openSheet(t('cdf.title'), `<div class="vfq">${esc(t('cdf.sort'))}</div>
-    <div class="srt3">${['new', 'fit'].map(k => `<button type="button" class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>
+    <div class="srt3">${['fit', 'new'].map(k => `<button type="button" class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>
     <div class="vfq">${esc(t('cdf.only'))}</div>
     <div class="cdf-g">${chip('lv', t('cdf.lv'))}${chip('now', t('cdf.now'))}${chip('sh:kunduzgi', t('cdf.day'))}${chip('sh:kechki', t('cdf.night'))}</div>
     <button class="btn" id="cdGo" style="width:100%;margin-top:20px">${esc(t('cdf.show', { n: CD_LEFT }))}</button>
@@ -4222,7 +4244,7 @@ function cdSheet(){
   const again = () => { haptic('sel'); renderCands(); cdSheet(); };
   $('shB').querySelectorAll('[data-cdf]').forEach(b => b.onclick = () => { cdSet(b.dataset.cdf); again(); });
   $('shB').querySelectorAll('[data-srt]').forEach(b => b.onclick = () => { CD_SORT = b.dataset.srt;
-    try { localStorage.setItem('th_cd_sort', CD_SORT); } catch(e){} again(); });
+    try { localStorage.setItem('th_cd_sort2', CD_SORT); } catch(e){} again(); });
   $('cdGo').onclick = () => { haptic(); closeSheet(); window.scrollTo(0, 0); };
 }
 function cdSet(k){
@@ -4427,8 +4449,7 @@ function rowHtml3(r, opt = {}){
   // Ochiq: ism (lavozim holat satrida emas — rezyumeda)
   const title = w.open ? w.title : [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : ''].filter(Boolean).join(', ');
   const [line, cls] = rowLine(r, opt);
-  const sc = r.k === 'ap' && r.seg === 'new' && r.it.score != null
-    ? `<span class="pc ${r.it.score >= 75 ? '' : 'lo'}">${r.it.score}%</span>` : '';
+  const sc = '';
   return `<button class="cr" data-cx="${esc(r.key)}">
     <span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
     <span class="cr-m"><span class="cr-1">${r.k === 'ap' && r.it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></span>
@@ -4448,32 +4469,50 @@ const RC2_IC = {
   loc: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   sh: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   sal: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-  st: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  edu: '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>'
 };
 const rc2Ic = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + RC2_IC[k] + '</svg>';
-// 2026-12-22: karta 290px edi — ekranga 1,5 nomzod sig'ardi va lavozim ikki marta yozilardi. Endi hh.uz ro'yxatidagidek ixcham:
-// ajratib turadigan fakt sarlavhada (tajriba, yosh), keyin tuman · smena · qachondan, maosh va oxirgi ish joyi. Bosish — nomzod sahifasi.
+// 2026-12-22 (Anas: "oldingi usul yaxshi edi — tajribasi, o'qishi birinchi kartochkaning o'zida turardi"): ixcham qator (rc3)
+// olib tashlandi, katta karta qaytdi. Farqi: "O'qishi" qo'shildi, foizli ball o'rniga pastda ✓ lar (services/rank) — tartib shundan.
+const eduKey = s => { const e = String(s || '').trim();
+  return /talaba emas|o.qimaydi|не студент|не учусь/i.test(e) ? 'no' : /kunduzgi|дневн/i.test(e) ? 'day' : /kechki|вечерн/i.test(e) ? 'evening' : /sirtqi|masofaviy|заочн|дистанц/i.test(e) ? 'distance' : ''; };
+// Rezyumedan kelgan daraja (ko'pi ruscha) — mijoz tilida; o'quv yurti nomi bo'lsa o'zi qoladi
+const eduLevel = e => /неоконч|незаконч/i.test(e) ? t('edu.part') : /средн\S*\s+(спец|проф)|o.rta maxsus/i.test(e) ? t('edu.spec')
+  : /^(высшее|бакалавр|магистр|oliy)/i.test(e) ? t('edu.high') : /^(средн|secondary|o.rta)/i.test(e) ? t('edu.mid') : e;
+const eduTxt = s => { const k = eduKey(s); return k === 'no' ? t('cx.studNo') : k ? t('cx.stud.' + k) : eduLevel(String(s || '').trim().split(/[,\n]/)[0]); };
+// Kartada: ✓ lar birinchi, lekin birinchi ✕ ham ko'rinadi — kamchiligi yashirilmaydi
+const ckHtml = (checks, max) => { const y = (checks || []).filter(x => x.ok), n = (checks || []).filter(x => x.ok === false).slice(0, 1);
+  const list = y.slice(0, max - n.length).concat(n);
+  return list.length ? `<span class="rk">${list.map(x => `<i class="${x.ok ? 'y' : 'n'}">${x.ok ? '✓' : '✕'} ${esc(x.t)}</i>`).join('')}</span>` : ''; };
 function rcHtml(r){
-  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it;
-  const exp = c.workNone ? t('rc2.none') : expTxt(c.experienceYears, c.experienceMonths);
-  const age = c.age ? t('fact.age', { n: c.age }) : '';
-  const title = w.open ? w.title : [exp, age].filter(Boolean).join(', ') || w.title;
-  const l1 = [r.vac || (w.open ? w.sub : ''), w.open ? exp : '', placeShort(c.location)].filter(Boolean).join(' · ');
-  const l2 = [salNice(c.salaryExpectation), c.shift ? shiftL(c.shift) : '', startL(c.startWhen)].filter(Boolean).join(' · ');
-  const j = c.workNone ? null : (c.workHistory || []).find(x => x && (x.position || x.company));
-  const job = j ? [j.company || j.position, perTx(j.period)].filter(Boolean).join(' · ') : '';
-  const voice = r.k === 'ap' && it.screen && it.screen.voice;
-  const tags = [it && it.rec && r.k === 'ap' ? t('rc2.rec') : '', c.level === 'S' || c.level === 'B' ? t('lv.' + c.level) : '', it && it.video ? t('rc2.video') : '', voice ? t('rc2.voice') : ''].filter(Boolean);
-  const sc = it && it.score != null ? `<span class="pc ${it.score >= 75 ? '' : 'lo'}" aria-label="${esc(t('ms.score', { n: it.score }))}">${it.score}%</span>` : '';
-  return `<button class="rc rc3" data-cx="${esc(r.key)}">
-    <span class="rc3-ph" style="background:${RC_BG[c.role] || '#DFE5EE'}">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-    <span class="rc3-m">
-      <span class="rc3-t"><b>${r.k === 'ap' && it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></b>${sc}</span>
-      ${l1 ? `<span class="rc3-l">${esc(l1)}</span>` : ''}
-      ${l2 ? `<span class="rc3-l k">${esc(l2)}</span>` : ''}
-      <span class="rc3-f"><span>${job ? rc2Ic('exp') + `<span>${esc(job)}</span>` : ''}</span><em>${esc(shortAgo(r.at))}</em></span>
-      ${tags.length ? `<span class="rc3-g">${tags.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r), it = r.it, ap = r.k === 'ap';
+  // Yil yozilmagan rezyume "Tajribasiz" emas — ish joylari pastda ko'rinadi (jonli bazada 25 ta shunday yozuv)
+  const exp = c.workNone ? t('rc2.none') : c.experienceYears || c.experienceMonths ? expTxt(c.experienceYears, c.experienceMonths)
+    : (c.workHistory || []).length || !c.fromAnketa ? '' : t('rc2.none');
+  const title = w.open ? w.title : (c.roleText || c.desiredPosition || w.title);
+  const sub = [r.vac && r.vac !== title ? r.vac : w.open ? w.sub : '', r.at ? (ap ? t('rc2.applied', { t: shortAgo(r.at) }) : shortAgo(r.at)) : ''].filter(Boolean).join(' · ');
+  const kv = [
+    ['exp', t('rc2.exp'), exp],
+    ['edu', t('rc2.edu'), eduTxt(c.education)],
+    ['age', t('rc2.age'), c.age ? t('fact.age', { n: c.age }) : ''],
+    ['loc', t('d.region'), placeShort(c.location)],
+    ['sh', t('d.shift'), c.shift ? shiftL(c.shift) : ''],
+    ['sal', t('d.salary'), salNice(c.salaryExpectation)]
+  ].filter(x => x[2]);
+  const jobs = c.workNone ? [] : (c.workHistory || []).filter(j => j && (j.position || j.company));
+  const jobHtml = jobs.slice(0, 2).map(j => `<span class="l"><b>${esc(j.company || j.position)}</b>${[j.company ? j.position : '', perTx(j.period)].filter(Boolean).map(x => `<span> · ${esc(x)}</span>`).join('')}</span>`).join('')
+    + (jobs.length > 2 ? `<span class="l"><span>${esc(t('rc.more', { n: jobs.length - 2 }))}</span></span>` : '');
+  const voice = ap && it.screen && it.screen.voice;
+  const gl = [it.rec && ap ? [t('rc2.rec'), 1] : 0, c.level === 'S' ? ['⭐ ' + t('lv.S'), 1] : c.level === 'B' ? [t('lv.B'), 1] : 0,
+    c.picked ? [t('sx.picked'), 1] : 0, it.video ? ['▶ ' + t('rc2.video'), 0] : 0, voice ? [t('rc2.voice'), 0] : 0].filter(Boolean).slice(0, 2);
+  return `<button class="rc rc2" data-cx="${esc(r.key)}">
+    <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
+      <span class="rc2-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="rc2-hd"><b>${ap && it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></b>${sub ? `<span>${esc(sub)}</span>` : ''}${gl.length ? `<span class="rc2-tg">${gl.map(([x, k]) => `<em class="${k ? 'ok' : ''}">${esc(x)}</em>`).join('')}</span>` : ''}</span>
     </span>
+    ${kv.length ? `<span class="rc2-kv">${kv.map(([k, l, v]) => `<span><i>${rc2Ic(k)}</i><span><small>${esc(l)}</small><b>${esc(v)}</b></span></span>`).join('')}</span>` : ''}
+    ${jobHtml ? `<span class="rc-j">${jobHtml}</span>` : ''}
+    ${ckHtml(ap ? it.checks : c.checks, 4)}
   </button>`;
 }
 const wireRows = root => {
@@ -4514,10 +4553,13 @@ async function loadCands(){
   renderCands(); refreshUnread();
 }
 // "Yangi" tartibi: 'new' — eng yangilari (sana, kun guruhlari), 'fit' — eng moslari (vakansiya guruhlari, ball)
-let CD_SORT = (() => { try { return localStorage.getItem('th_cd_sort') === 'fit' ? 'fit' : 'new'; } catch(e){ return 'new'; } })();
+// 2026-12-22 (Anas): sukutda eng yaxshilari tepada; "Eng yangilari" — Filtr oynasida (kalit yangilandi: eski tanlov sukutni bosib ketmasin)
+let CD_SORT = (() => { try { return localStorage.getItem('th_cd_sort2') === 'new' ? 'new' : 'fit'; } catch(e){ return 'fit'; } })();
 const dayHead = s => { const dd = dayDiff(s); return dd === 0 ? t('cd.dToday') : dd === 1 ? t('td.dYest') : dShort(s); };
 function renderCands(){
   const all = candRows();
+  if (CD_OPEN_AP || CD_VAC_ID) CD_MODE = 'ap';            // bot tugmasi har doim arizani ochadi
+  if (CD_MODE === 'base') { renderBase(all); return; }
   const vacs = [...new Set(all.map(r => r.vac).filter(Boolean))];
   // ?apps=<vakansiya>&a=<ariza> (bot "yangi ariza" tugmasi) — o'sha nomzodning o'zi ochiladi, ro'yxat filtrsiz qoladi.
   // 2026-12-07: avval faqat vakansiya filtri qo'yilardi va u ochiq qolardi — keyingi ariza boshqa vakansiyaga tushsa
@@ -4556,20 +4598,20 @@ function renderCands(){
 
   // Vakansiya bo'yicha guruh (filtr "hammasi" bo'lsa); sarlavha — kichik kulrang
   const groups = [], gBy = {};
-  const FRESH = '\u0001fresh';
   for (const r of list) {
-    const g = byNew ? dayHead(r.at) : CD_SEG === 'new' && isFresh(r) ? FRESH : CD_VAC ? '' : r.vac;
-    if (!gBy[g]) { gBy[g] = { title: g, label: g === FRESH ? t('cd.freshG') : '', rows: [] }; groups.push(gBy[g]); }
+    // "Yangi" bo'limida guruh — vakansiya emas, o'rni: Eng moslari / Qolganlari / Talabga to'liq mos emas (vakansiya nomi kartada)
+    const g = byNew ? dayHead(r.at) : CD_SEG === 'new' ? 'g' + fitG(r) : CD_VAC ? '' : r.vac;
+    if (!gBy[g]) { gBy[g] = { title: g, label: !byNew && CD_SEG === 'new' ? t('cd.' + g) : '', rows: [] }; groups.push(gBy[g]); }
     gBy[g].rows.push(r);
   }
-  if (!byNew) groups.sort((a, b) => ((b.title === FRESH) - (a.title === FRESH)) || (vacRank(a.title) - vacRank(b.title)));
+  if (!byNew && CD_SEG !== 'new') groups.sort((a, b) => vacRank(a.title) - vacRank(b.title));
   const one = groups.length === 1 && !byNew;
   const seg3 = `<div class="seg3">${CD_SEGS.map(s => `<button class="${CD_SEG === s ? 'on' : ''}" data-seg="${s}">${esc(t('cd.' + s))}${cnt[s] ? `<b>${cnt[s]}</b>` : ''}</button>`).join('')}</div>`;
   const canMq = CD_SEG === 'new' && list.some(r => r.k === 'ap');
   const tools = [vacTabsHtml(vacs, all), CD_SEG === 'new' && segAll.length > 1 ? cdToolHtml() : '',
     canMq ? `<button class="cdt-b" id="mqOpen">${MQ_IC.cover}<span>${esc(t('mq.vCards'))}</span></button>` : ''].filter(Boolean);
   CD_LEFT = list.length;
-  $('apList').innerHTML = seg3 + (tools.length ? `<div class="cdt">${tools.join('')}</div>` : '')
+  $('apList').innerHTML = cdModeHtml() + seg3 + (tools.length ? `<div class="cdt">${tools.join('')}</div>` : '')
     + (freshOther ? `<button class="frx" id="frOther"><span>${esc(t('cd.freshOther', { n: freshOther }))}</span><b>${esc(t('cd.freshShow'))}</b></button>` : '')
     + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
 ''
@@ -4582,6 +4624,7 @@ function renderCands(){
       : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : CD_SEG === 'rw' ? 'cd.emptyRw' : 'cd.empty'))}</div>`)
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
+  wireCdMode();
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
@@ -4624,6 +4667,74 @@ function renderCands(){
   if (openKey) showCand(openKey);
 }
 
+// ══ UMUMIY BAZA (2026-12-22, Anas: "mijoz faqat ariza topshirganlarni emas, umumiy bazadagi nomzodlarni ham ko'ra olsin") ══
+// Nomzodlar tepasida ikki tugma: "Ariza berganlar" / "Umumiy baza". Baza — hh va anketadan kelganlar aralash, kuchlilari tepada
+// (server: POST /search {base:true}, tartib services/rank.forBase). HR yordamchi ham shu bazadan va shu tartibda beradi.
+let CD_MODE = 'ap', BS = null, BS_RUN = 0;
+const cdModeHtml = () => `<div class="srt3 cdm">${['ap', 'base'].map(k =>
+  `<button type="button" class="${CD_MODE === k ? 'on' : ''}" data-cdm="${k}">${esc(t('cdm.' + k))}</button>`).join('')}</div>`;
+function wireCdMode(){
+  $('apList').querySelectorAll('[data-cdm]').forEach(b => b.onclick = () => {
+    if (CD_MODE === b.dataset.cdm) return;
+    CD_MODE = b.dataset.cdm; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
+}
+async function loadBase(role){
+  const run = ++BS_RUN;
+  BS = Object.assign({}, BS, { base: true, role: role || '', cands: [], loading: true, err: '', vacancyId: '' });
+  renderCands();
+  try {
+    if (!VACS.length) { try { VACS = await api('/api/ma/vacancies'); } catch(e){} }
+    const d = await api('/api/ma/search', { method: 'POST', body: JSON.stringify({ base: true, criteria: role ? { role } : {} }) });
+    if (run !== BS_RUN) return;
+    Object.assign(BS, { key: d.key, criteria: d.criteria, cands: d.candidates || [], total: d.total || 0, hasMore: (d.total || 0) > (d.candidates || []).length });
+    if ((d.roles || []).length) BS.roles = d.roles;
+  } catch(e){ if (run !== BS_RUN) return; BS.err = e.message; }
+  BS.loading = false; renderCands();
+}
+async function bsMore(){
+  if (!BS || BS.more || !BS.key) return;
+  BS.more = true; const run = BS_RUN, b = $('bsMore'); if (b) { b.disabled = true; b.textContent = t('common.loading'); }
+  try {
+    const d = await api('/api/ma/search/' + encodeURIComponent(BS.key) + '/more', { method: 'POST', body: JSON.stringify({ total: BS.total }) });
+    if (run === BS_RUN) { const have = new Set(BS.cands.map(c => c.id));
+      BS.cands = BS.cands.concat((d.candidates || []).filter(c => !have.has(c.id))); BS.hasMore = !!d.hasMore; }
+  } catch(e){ showMsg(e.message); }
+  BS.more = false; if (run === BS_RUN && CD_MODE === 'base') renderCands();
+}
+// Botda yo'q nomzod (yoki menejer orqali) — agentlik bog'lanadi: tanlov darhol yuboriladi
+async function bsPick(r, v){
+  const b = $('cxSel'); if (!b || b.disabled) return;
+  b.disabled = true; b.textContent = t('common.sending');
+  try {
+    await api('/api/ma/shortlist', { method: 'POST', body: JSON.stringify({ key: SX.key, ids: [r.cid], vacancyId: v ? v.id : '' }) });
+    const c = candOf(r); c.picked = true; haptic(); showMsg(t('sub.done', { n: 1 })); closeCand(); renderCands(); loadShortlists();
+  } catch(e){ b.disabled = false; b.textContent = t('bs.hr'); showMsg(e.message); }
+}
+function renderBase(all){
+  const nNew = all.filter(r => r.seg === 'new' && !r.of).length;
+  if (!BS) { BS = {}; loadBase(''); return; }
+  const mine = new Set(VACS.filter(v => v.status === 'open').map(v => v.role));
+  const roles = (BS.roles || []).slice().sort((x, y) => (mine.has(y) - mine.has(x)));
+  if (!CD_VAC) setAppsDot(nNew);
+  const rows = (BS.cands || []).map(c => { const r = { k: 'sx', it: c, key: 'sx:' + c.id, cid: c.id, vac: '', seg: 'sx', at: null }; ROW_BY[r.key] = r; return r; });
+  SX = BS; SX_SEL = new Set();                              // rasm manzili va nomzod sahifasi shu seansdan
+  $('apList').innerHTML = cdModeHtml()
+    + `<div class="bs-ai">${sxEntryHtml()}</div>`
+    + (roles.length ? `<div class="seg3">${['', ...roles].map(k => `<button class="${BS.role === k ? 'on' : ''}" data-bsr="${esc(k)}">${esc(k ? t('role.' + k) : t('cd.vacAll2'))}</button>`).join('')}</div>` : '')
+    + (BS.loading ? `<div class="bx" style="margin-top:14px">${'<div class="sx-sk"></div>'.repeat(4)}</div>`
+      : BS.err ? `<div class="msg3">${esc(BS.err)}<br><button class="cdf-x" id="bsAgain">${esc(t('bs.again'))}</button></div>`
+      : !rows.length ? `<div class="msg3">${esc(t('sx.none'))}</div>`
+      : `<div class="gh3"><span>${esc(t('bs.strong'))}</span><span>${esc(t('bs.total', { n: BS.total }))}</span></div><div class="rcs">${rows.map(rcHtml).join('')}</div>`
+        + (BS.hasMore ? `<button class="sx-more" id="bsMore">${esc(t('sx.more'))}</button>` : ''));
+  wireCdMode(); wireSxEntry($('apList')); wireRows($('apList'));
+  // HR yordamchidagi qidiruv SX ni almashtirgan bo'lishi mumkin — karta ochilganda baza seansiga qaytaramiz
+  $('apList').querySelectorAll('[data-cx]').forEach(b => b.addEventListener('click', () => { SX = BS; SX_SEL = new Set(); }, true));
+  CD_ORDER = rows.map(r => r.key);
+  $('apList').querySelectorAll('[data-bsr]').forEach(b => b.onclick = () => { if (BS.role === b.dataset.bsr) return; haptic('sel'); loadBase(b.dataset.bsr); });
+  if ($('bsMore')) $('bsMore').onclick = () => { haptic(); bsMore(); };
+  if ($('bsAgain')) $('bsAgain').onclick = () => { haptic(); loadBase(BS.role); };
+}
+
 // ══ NOMZOD STORY'LARI (videotanishuv, 2026-12-03) ══
 // Agentlik tasdiqlagan dumaloq videolar (services/videoIntro) — "Yangi" bo'limi tepasida halqalar. Video ovozsiz
 // boshlanadi (iOS/Telegram avtoijro qoidasi), ovozni yoqish tugmasi bor; ustida faktlar — ovozsiz ham qaror qilsa bo'ladi.
@@ -4643,7 +4754,7 @@ function drawCandStories(list){
     const title = w.open ? w.title : (c.desiredPosition || w.title);
     const facts = [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location)].filter(Boolean);
     const overlay = `<div class="cs-ov"><div class="cs-t">${esc(title)}</div><div class="cs-f">${esc(facts.join(' · '))}</div>
-      ${it.score != null ? `<div class="cs-s">${esc(t('cs.match', { n: it.score }))}</div>` : ''}${r.vac ? `<div class="cs-v">${esc(r.vac)}</div>` : ''}</div>`;
+      ${it.fit ? `<div class="cs-s">${esc(t('rk.count', { n: it.fit.n, m: it.fit.of }))}</div>` : ''}${r.vac ? `<div class="cs-v">${esc(r.vac)}</div>` : ''}</div>`;
     return { id: r.key, title, sub: r.vac || '', ringLabel: title,
       avatar: ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : (w.avatar || ''),
       slides: [{ video: it.video.url, poster: ph || '', overlay }],
@@ -4969,9 +5080,10 @@ async function showCand(key){
   const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
   const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
   // Profil kartasi (2026-12-06): rasm moslik halqasi ichida (bosilsa — to'liq ko'rinish), yonida lavozim va kontekst
-  const sc0 = r.k === 'ap' && it && it.score != null ? Math.max(0, Math.min(100, it.score)) : null;
-  const tone0 = sc0 == null ? 'na' : sc0 >= 75 ? 'hi' : sc0 >= 50 ? 'md' : 'lo';
-  let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${sc0 != null ? `<em>${sc0}%</em>` : ''}</span>
+  // Halqa — nechta belgi to'g'ri keldi (masalan 5/7), foiz emas (2026-12-22)
+  const f0 = r.k === 'ap' && it && it.fit ? it.fit : null, sc0 = f0 ? Math.round(Math.min(f0.n, f0.of) / f0.of * 100) : null;
+  const tone0 = !f0 ? 'na' : { top: 'hi', mid: 'md' }[f0.g] || 'lo';
+  let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${f0 ? `<em>${Math.min(f0.n, f0.of)}/${f0.of}</em>` : ''}</span>
       <div class="cx-pt"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
     <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 8 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
@@ -4989,12 +5101,11 @@ async function showCand(key){
     } else if (it.state === 'waiting') html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(t('cx.hr'))} · ${esc(agoTxt(it.since))}</div>`);
     else if (it.stage && it.stage !== 'not_fit') html += cxSec(t('cx.status'), `<div class="cd cx-st">${stepsHtml(it, { inCx: true })}<div class="cd-box"></div></div>`);
     else html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(it.reason || it.stateLabel || '')}</div>`);
-  } else if (undecided && it.score != null) {
-    const why = (it.scoreWhy || []).slice().sort((a, b) => (b.ok === true) - (a.ok === true)).slice(0, 5);
-    const dash = (Math.max(0, Math.min(100, it.score)) / 100 * 97.4).toFixed(1);
-    html += cxSec(t('cx.match'), `<div class="cx-match">
+  } else if ((undecided && it.fit) || (r.k === 'sx' && (c.checks || []).length)) {
+    const why = (undecided ? it.checks : c.checks) || [];
+    html += cxSec(t(undecided ? 'cx.match' : 'rk.why'), `<div class="cx-match">
         <!-- foiz profil kartasida (halqa) — bu yerda takrorlanmaydi, 2026-12-06 -->
-        <div class="cx-why">${why.map(x => `<div class="${x.ok === true ? 'cw-y' : x.ok === false ? 'cw-n' : ''}"><i>${x.ok === true ? '✓' : x.ok === false ? '!' : '·'}</i>${esc(x.t)}</div>`).join('')}</div>
+        <div class="cx-why">${why.map(x => `<div class="${x.ok === true ? 'cw-y' : x.ok === false ? 'cw-n' : ''}"><i>${x.ok === true ? '✓' : x.ok === false ? '✕' : '·'}</i>${esc(x.t)}</div>`).join('')}</div>
       </div>${it.screen && it.screen.waiting ? `<div class="cx-note">${esc(t('ms.wait'))}</div>` : ''}`);
   } else if (r.seg === 'arch') {
     html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(rowLine(r)[0])}</div>`);
@@ -5039,20 +5150,29 @@ async function showCand(key){
     if ($('cxMv')) $('cxMv').onclick = () => { haptic(); mvSheet(it, r.vac || '', () => { closeCand(); loadCab(); }); };
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)
-    const lbl = () => t(SX_SEL.has(r.cid) ? 'sx.unsel' : 'sx.sel');
+    const lbl = () => t(SX && SX.base ? 'bs.hr' : SX_SEL.has(r.cid) ? 'sx.unsel' : 'sx.sel');
     // Vakansiyadan "Mos nomzodlar", nomzod botda, o'zi tanlaydigan mijoz — to'g'ridan-to'g'ri suhbatga chaqirish (2026-12-15):
     // kontakt ochilmaydi, kredit nomzod qabul qilganda. HR orqali tanlash — ikkinchi darajali
-    const canIv = !MANAGED && c.tg && SX && SX.vacancyId && SX.key;
+    // Umumiy bazadan (vakansiyasiz): shu lavozimdagi ochiq vakansiyaga chaqiriladi; yo'q bo'lsa — avval vakansiya (nomzod shartni ko'radi)
+    const free = SX && !SX.vacancyId, vs = free ? VACS.filter(v => v.status === 'open' && v.role && v.role === c.role) : [];
+    const canIv = !MANAGED && c.tg && SX && SX.key && (SX.vacancyId || vs.length);
+    const needVac = !MANAGED && c.tg && free && !vs.length;
     foot.innerHTML = canIv
       ? `<button class="btn cx-iv" id="cxSxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button>
          <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${CX_IC.shield}${esc(t('cx.guarDef'))}</div>`
-      : `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t('sx.agencyNote'))}</div>`;
+      : needVac ? `<button class="btn" id="cxNv">${esc(t('bs.newVac', { r: c.roleText || c.roleLabel || '' }))}</button>
+         <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${esc(t('bs.newVacHint'))}</div>`
+      : `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t(SX && SX.base ? 'bs.hrHint' : 'sx.agencyNote'))}</div>`;
     foot.classList.remove('hide');
-    $('cxSel').onclick = () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
+    $('cxSel').onclick = SX && SX.base ? () => bsPick(r, vs[0]) : () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
+    if ($('cxNv')) $('cxNv').onclick = () => { haptic(); closeCand(); vacForm(null, { role: c.role, title: c.roleText || c.roleLabel || '' }); };
     if ($('cxSxIv')) $('cxSxIv').onclick = () => {
       if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) { showMsg(t('open.noCredit')); showPlans(); return; }
-      ivSheet({ shortlistId: 'sx:' + r.cid, candidateId: r.cid, tg: true, _sxKey: SX.key,
+      const go = v => ivSheet({ shortlistId: 'sx:' + r.cid, candidateId: r.cid, tg: true, _sxKey: SX.key, _vacId: v ? v.id : '',
         roleText: c.roleText || c.roleLabel || '', publicCode: c.publicCode || '' }, () => { c.picked = true; loadShortlists(); });
+      if (vs.length < 2) { go(vs[0]); return; }
+      openSheet(t('bs.whichVac'), `<div class="vf-l">${vs.map((v, i) => `<button type="button" class="vf-o" data-bv="${i}"><span>${esc(v.title)}</span></button>`).join('')}</div>`);
+      $('shB').querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { haptic('sel'); go(vs[+b.dataset.bv]); });
     };
   } else if (r.k === 'sl' && it.iv && it.iv.canAnswer && r.seg !== 'arch' && r.seg !== 'hired') {
     // Suhbat vaqti o'tdi, natija belgilanmagan — bitta savol: keldimi?
@@ -5127,7 +5247,7 @@ async function showCand(key){
   // boshqa manbadagi erkin matn (hh: "Высшее, ТашГУ") — "Ta'lim" nomi bilan, o'zgarmasdan
   // eski yozuvlarda variant matni o'zi turadi ("Yo'q, talaba emasman", "Kunduzgi ta'lim") — ikkalasini taniymiz
   const edu = String(rz.education || '').trim();
-  const eduK = /talaba emas|o.qimaydi|не студент/i.test(edu) ? 'no' : /kunduzgi|дневн/i.test(edu) ? 'day' : /kechki|вечерн/i.test(edu) ? 'evening' : /sirtqi|masofaviy|заочн|дистанц/i.test(edu) ? 'distance' : '';
+  const eduK = eduKey(edu);
   const eduT = eduK ? [t('cx.stud'), eduK === 'no' ? t('cx.studNo') : t('cx.stud.' + eduK)] : [t('d.edu'), edu];
   const tiles = [[t('rz.start'), start], [t('d.shift'), shiftL(rz.shift)], eduT, [t('cx.salary'), salNice(rz.salaryExpectation)],
                  [t('d.langs'), (rz.languages || []).join(', ')]].filter(x => x[1]).slice(0, 5);
@@ -5444,7 +5564,7 @@ function hrCandHtml(c, key){
   const title = w.open ? w.title : [expTxt(c.experienceYears, c.experienceMonths), c.age ? t('fact.age', { n: c.age }) : ''].filter(Boolean).join(', ');
   const line = [w.open ? w.sub : (c.roleText || ''), placeShort(c.location)].filter(Boolean).join(', ');
   return `<button class="cr" data-hk="${esc(key)}"><span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-    <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span></span>
+    <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span>${ckHtml((c.checks || []).filter(x => x.ok), 3)}</span>
     ${c.picked ? `<span class="st3 ok">${esc(t('sx.picked'))}</span>` : ''}</button>`;
 }
 function drawHr(){
@@ -5678,7 +5798,7 @@ function sxRowHtml(c){
     : `<span class="sx-ck ${SX_SEL.has(c.id) ? 'on' : ''}" data-ck="${esc(c.id)}">${SX_IC.check}</span>`;
   return `<div class="cr" data-sxc="${esc(c.id)}">
     <span class="cr-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-    <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span></span>
+    <span class="cr-m"><span class="cr-1"><span>${esc(title)}</span></span><span class="cr-2">${esc(line)}</span>${ckHtml((c.checks || []).filter(x => x.ok), 3)}</span>
     ${right}</div>`;
 }
 

@@ -3365,3 +3365,28 @@ Kredit qaytgan nomzodda "boshqasi tanlandi" o'rniga "Suhbat bo'lmadi" (`ended`).
 (ilgari forma to'xtatardi) · mijoz havolasi qayta ochilganda o'zgarmaydi (`?new=1` — yangisi) · xavfli tugmalarda tasdiq.
 
 Test: `test/hrflow.test.js` (11). Lokalda bosib ko'rildi; **Telegramda HALI SINALMAGAN**.
+
+## Kim tepada turadi, to'liq karta va "Umumiy baza" (2026-12-22)
+
+Anas: "tepada eng yaxshilari turishi kerak, qaysi kriteriya bilan — bilmayman"; "umumiy bazadagilar ham ko'rinsin, hh ham, anketa ham"; "oldingi
+kartochka yaxshi edi — tajribasi, o'qishi birinchi kartochkada turardi".
+
+**Mezon — ball emas, belgilar** (`services/rank.js`, yagona joy). Mijoz kartada AYNAN shu ✓/✕ larni o'qiydi; foiz (87%) mijoz Mini App'idan olib
+tashlandi. Yosh, jins, millat — mezon emas.
+- Ariza (`forVacancy`): shu ishda ishlagan · til (talab qilingan bo'lsa) · smena · yo'li · shartlarga rozi · tez chiqa oladi · arizasi yangi (3 kun);
+  suhbatga kelgan/kelmagan tarixi qo'shiladi. Guruh: **Eng moslari** (3 dan 2 qismi ✓) / **Qolganlari** / **Talabga to'liq mos emas** (yashirilmaydi).
+  Tavsiya va videosi borlar — to'sig'i bo'lmasa — birinchi guruhda.
+- Baza (`forBase`): tajriba ikki hissa, bir joyda 1+ yil, rus tili, keyin yarim hissadan: tez chiqadi, faol, botda, telefoni tasdiqlangan. Yarim hissa
+  sababi: to'liq hissa bilan birinchi 30 talikda birorta ham hh nomzodi chiqmasdi (hh'da bu ma'lumotlar yo'q). Takror telefon — bir marta.
+- O'lchov (jonli, 40 suhbat — namuna KICHIK, natijalar ko'paygach qayta o'lchang): ariza kuni chaqirilgan 24 dan 13 keldi, 3 kundan keyin 8 dan 1;
+  shartga rozi 16 dan 9, javobsiz 23 dan 8; tajriba kelishni belgilamadi (1+ yil 25 dan 10, kam 15 dan 7).
+- Jonli bazada sinab hisoblandi: 1245 ochiq ariza -> 277 / 450 / 518; baza 1606 kishi, o'qish + tartib ~0,7 s.
+
+**Tartib hamma joyda bir xil:** `candidateSearch.search/page` endi `fitScore` (AI bahosi) bilan emas, `rank.orderBase` bilan — bot, HR yordamchi, vakansiyadan
+"Mos nomzodlar" va "Umumiy baza".
+**Umumiy baza** (Nomzodlar tepasidagi ikki tugma): `POST /api/ma/search {base:true}` — lavozimsiz ham ochiladi; shu mijozga ariza berganlar va tanlovdagilar
+chiqmaydi; ism/telefon yashirin, "hh" yozilmaydi. Chaqirish: botda bo'lsa — mijozning shu lavozimdagi ochiq vakansiyasiga (bir nechta bo'lsa so'raladi,
+yo'q bo'lsa — "Vakansiya ochish"); botda bo'lmasa — "HR orqali bog'lanish" (tanlov).
+**Karta:** ixcham qator (78b87cb) o'rniga avvalgi katta karta + "O'qishi". Sukut tartibi — "Eng moslari" ("Eng yangilari" — Filtr'da).
+
+Test: `test/rank.test.js` (10). Lokalda bosib chiqildi (tungi rejim ham); **Telegramda HALI SINALMAGAN**.

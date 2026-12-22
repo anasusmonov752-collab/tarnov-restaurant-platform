@@ -113,7 +113,8 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | "Bugun" ishlari ro'yxati, "natija kerak" ta'rifi | `todo.js` · suhbat natijasini agentlik yozadi — `interviews.agencyResult` |
 | Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq natijasi — `callQueue.js` |
 | Agentlik arizani rad etadi (sabab, nomzodga bitta xabar) | `applications.agencyRejectMany` -> `appLife.notifyRejected` |
-| "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |
+| "Hali ish qidiryapsizmi?" (14 kunda) · javobsiz arizachiga holat xabari (`waitTick`, `Restaurant.waitNotice` — sukutda o'chiq) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |
+| Javob kutayotgan yozishmalar sanog'i · bot yordamchisi biladigan ariza/suhbat faktlari | `todo.chatsWaiting` · `appLife.brief` |
 | Dublikat kaliti | `utils/candidateKeys.js` (textHash, phoneKey) |
 | Muqova (bittadan ko'rish: panel `/muqova.html`, Mini App "Yangi" -> "Muqovada ko'rish") · niqob GitHub Actions'da (`cutouts.yml`, qo'lda; APP_URL hali eski onrender — domen ulangach yangilash) | `services/muqova.js` · `models/Cutout` + `scripts/cutout-worker.js` |
 | Soatlik ishlar (chala anketa eslatmasi, tarif muddati) | `routes/cron.js /reminders` — Contabo `cron` konteyneri chaqiradi (GitHub Actions emas) |

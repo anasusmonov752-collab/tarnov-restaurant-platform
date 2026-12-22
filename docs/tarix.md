@@ -3345,3 +3345,23 @@ yasab ber". Solishtirildi: Fountain (bosqichlar, ommaviy o'tkazish/rad), Greenho
   Saralash ichidagi tugma. Eski havolalar (`?c=`, `?v=`, `?cl=`) ishlaydi.
 - **`/kirish.html`** — TalentHub'ning o'z kirish sahifasi; `/` RestoOne'niki bo'lib qoldi.
 - Test: `sift.test.js`. Lokal bazada kompyuter va telefon kengligida bosib chiqildi.
+
+## HR ko'rigi: butun yo'l bosqichma-bosqich (2026-12-22)
+
+**O'lchov (jonli, faqat o'qish, 30 kun):** 1112 boshladi -> 841 anketa -> 786 ariza. Haqiqiy mijozlarda 17 suhbatga keldi, 34 kelmadi.
+Mijoz bitta vaqtni o'zi belgilaganda 40 dan 9 keldi, nomzod o'zi tanlaganda 11 dan 8. Tasdiqlamaganlardan 26 dan 3 keldi.
+678 arizachi javob kutyapti, 566 tasi 7 kundan oshgan. Botga yozilgan 51 xabar javobsiz (ko'pi "arizam nima bo'ldi?").
+
+**Suhbat:** vaqtni o'zi tanlagan nomzod = tasdiqlagan (qayta "javobingizni kutyapmiz" ketmaydi) · suhbat kuni bitta savol (3–15 soat qolganda, `dayAt`) ·
+"Yo'ldaman" faqat 4 soat ichida · band/tasdiqlangan suhbatda ham "Bora olmayman" · Mini App bitta vaqt tanlansa yana ikkitasini taklif qiladi (`#ivMore`).
+**Nomzod boti:** `agent.handleCandidate` arizalari va suhbatini faktlar bilan biladi (`appLife.brief`): "status" — holat va "Arizalarim", "interview" —
+suhbat tugmalari (`interviews.showCurrent`); salom/rahmat HR navbatiga tushmaydi; bot javobi yozishmada ko'rinadi; anketasiz odam va rasm yuborgan jim qolmaydi.
+"Qidirmayapman" — kutayotgan arizalari yopiladi (`applications.withdrawAll`). Ishga chiqish kuni nomzodga ham boradi (`startTold`).
+Kredit qaytgan nomzodda "boshqasi tanlandi" o'rniga "Suhbat bo'lmadi" (`ended`). "Bir necha kun ichida javob" va'dalari olib tashlandi.
+**Kutayotganlarga holat xabari** — `lookCheck.waitTick`: 5 kundan oshgan ariza, 14 kunda bir marta, kuniga ko'pi bilan 150 kishi.
+**Sukut bo'yicha O'CHIQ** (`Restaurant.waitNotice`) — ommaviy xabar, faqat Anas qarori bilan yoqiladi.
+**Panel:** "javob kerak" bitta qoida (`todo.chatsWaiting`, mijoz ↔ nomzod suhbati kirmaydi) · Tanlovda "Suhbatga yozish" haqiqiy suhbat yaratadi
+(`POST /api/shortlists/:id/schedule/:candidateId`) · vakansiya yopishdan oldin necha kishiga xabar ketishi aytiladi; talabi to'liq bo'lmaganini ham yopish mumkin
+(ilgari forma to'xtatardi) · mijoz havolasi qayta ochilganda o'zgarmaydi (`?new=1` — yangisi) · xavfli tugmalarda tasdiq.
+
+Test: `test/hrflow.test.js` (11). Lokalda bosib ko'rildi; **Telegramda HALI SINALMAGAN**.

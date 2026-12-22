@@ -628,7 +628,7 @@ async function importOne(agencyId, id, { apply = false, appBase = '' } = {}) {
     client = await Client.create({
       id: crypto.randomUUID(), agencyId, name: name.slice(0, 120), phone, status: 'pending', managed: true,
       location: x.draft.location || '', address: String(emp.address || '').slice(0, 200), about: String(emp.about || '').slice(0, 200),
-      note: `Tashqi manba (${x.source}): ${x.url}\n${contact}\nAriza kelsa: nomzodga qo'ng'iroq, keyin ish beruvchiga "birinchi 3 nomzod bepul".`
+      note: `Tashqi manba (${x.source}): ${x.url}\n${contact}\nAriza kelsa: nomzodga qo'ng'iroq, keyin ish beruvchiga "birinchi ${require('../data/plans').TRIAL.contacts} nomzod bepul".`
     });
   }
   const v = await Vacancy.create(Object.assign({ id: crypto.randomUUID(), agencyId, clientId: client.id }, x.draft, {

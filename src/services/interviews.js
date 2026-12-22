@@ -214,38 +214,47 @@ function slotDays(iv) {
 }
 // day — kun indeksi (null: kun tanlanmagan). Bitta kun bo'lsa — darhol soatlar.
 function slotsView(iv, client, lang, { day = null, again = false, now = new Date() } = {}) {
-  const days = slotDays(iv);
-  const di = days.length === 1 ? 0 : day;
+  const all = slotDays(iv), okAt = i => new Date(iv.slots[i]).getTime() >= now.getTime() + 30 * MIN;
+  // O'tib ketgan vaqt ko'rsatilmaydi; kun va vaqt indekslari (tugma) o'zgarmaydi. Hammasi o'tgan bo'lsa — borini ko'rsatadi
+  const live = all.map(g => Object.assign({}, g, { idx: g.idx.filter(okAt) }));
+  const days = live.some(g => g.idx.length) ? live : all;
+  const open = days.map((g, i) => i).filter(i => days[i].idx.length);
+  const di = open.length === 1 ? open[0] : day != null && days[day] && !days[day].idx.length ? null : day;
   const head = [T(lang, again ? 'ivx.kOfferAgain' : 'ivx.kOffer', { c: client.name }), '', placeLines(iv, client, lang), ''];
   if (di == null || !days[di]) {
     return { text: [...head, T(lang, 'ivx.kPickDay')].join('\n'),
-      keyboard: withMap([...days.map((g, i) => [{ text: dayLabel(g.first, lang, now), callback_data: cb('d', iv, i) }]),
+      keyboard: withMap([...open.map(i => [{ text: dayLabel(days[i].first, lang, now), callback_data: cb('d', iv, i) }]),
         [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]], iv, lang) };
   }
   const g = days[di], rows = [];
   for (let k = 0; k < g.idx.length; k += 4) rows.push(g.idx.slice(k, k + 4).map(i => ({ text: timeOf(iv.slots[i]), callback_data: cb('p', iv, i) })));
   return { text: [...head, T(lang, 'ivx.kPickTime', { d: dayLabel(g.first, lang, now) })].join('\n'),
-    keyboard: withMap([...rows, days.length > 1 ? [{ text: T(lang, 'ivx.kBack'), callback_data: cb('b', iv) }] : [],
+    keyboard: withMap([...rows, open.length > 1 ? [{ text: T(lang, 'ivx.kBack'), callback_data: cb('b', iv) }] : [],
       [{ text: T(lang, 'ivx.kNone'), callback_data: cb('n', iv) }]].filter(r => r.length), iv, lang) };
 }
-const slotsText = (iv, client, lang, again) => slotsView(iv, client, lang, { again }).text;
-const slotsKeyboard = (iv, lang, client) => kb(slotsView(iv, client || {}, lang).keyboard);
 
 // ── Birinchi xabar qisqa, to'liq taklif "Ko'rish" bosilganda (2026-12-04) ──
 // Holatga qarab to'liq ko'rinish: offered — vaqtlar; scheduled — aniq vaqt va ✅/❌; confirmed — tasdiqlangan vaqt
-function fullView(iv, client, lang) {
-  if (iv.status === 'offered') return slotsView(iv, client, lang);
+function fullView(iv, client, lang, now = new Date()) {
+  if (iv.status === 'offered') return slotsView(iv, client, lang, { now });
   if (iv.status === 'scheduled') return {
     text: [T(lang, 'ivx.kFixed', { c: client.name, w: whenOf(iv.at, lang) }), '', placeLines(iv, client, lang), '', T(lang, 'ivx.kFixedQ')].join('\n'),
     keyboard: withMap([[{ text: T(lang, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(lang, 'ivx.kNo'), callback_data: cb('n', iv) }]], iv, lang) };
   if (iv.status === 'confirmed') return { text: [T(lang, 'ivx.kConfirmed', { w: whenOf(iv.at, lang) }), '', placeLines(iv, client, lang)].join('\n'),
-    keyboard: withMap([[{ text: T(lang, 'ivx.kOnWay'), callback_data: cb('w', iv) }]], iv, lang) };
+    keyboard: withMap(okRows(iv, lang, now), iv, lang) };
   return null;
 }
+// Tasdiqlagan nomzod tugmalari (2026-12-22): "Yo'ldaman" faqat suhbat yaqinida, "Bora olmayman" doim qo'l ostida —
+// ilgari reja o'zgarsa keyingi eslatmagacha aytadigan joy yo'q edi, odam shunchaki kelmasdi
+const WAY = 4 * H;
+const nearIv = (iv, now) => iv.at && new Date(iv.at).getTime() - now.getTime() <= WAY;
+const okRows = (iv, lang, now = new Date()) => [
+  ...(nearIv(iv, now) ? [[{ text: T(lang, 'ivx.kOnWay'), callback_data: cb('w', iv) }]] : []),
+  [{ text: T(lang, 'ivx.kNo'), callback_data: cb('n', iv) }]];
 // Darhol TO'LIQ taklif (2026-12-06): vaqt, manzil va ✅/❌ birinchi xabarda — bildirishnomada vaqt ko'rinadi, qo'shimcha
 // bosish yo'q (teaser davrida javob ulushi 55% -> 27% tushdi). Yetmasa — jamoaga darhol xabar (teaser bilan bir xil).
 async function sendFull(cand, iv, client, lang, now = new Date()) {
-  const fv = fullView(iv, client, lang);
+  const fv = fullView(iv, client, lang, now);
   const r = fv ? await send(cand.tgChatId, fv.text, kb(fv.keyboard)) : null;
   if (!r) {
     await Interview.updateOne({ _id: iv._id }, { $set: { deliverFail: true, escalatedAt: now, updatedAt: now } });
@@ -470,7 +479,7 @@ async function remindNow({ agencyId, id, now = new Date() }) {
   const r = iv.status === 'scheduled'
     ? await send(cand.tgChatId, [T(L, 'ivx.kNudge', { c: client.name, w: whenOf(iv.at, L) }), '', placeLines(iv, client, L), '', T(L, 'ivx.kFixedQ')].join('\n'),
         kb(withMap([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', iv) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', iv) }]], iv, L)))
-    : await send(cand.tgChatId, slotsText(iv, client, L, true), slotsKeyboard(iv, L, client));
+    : await (sv => send(cand.tgChatId, sv.text, kb(sv.keyboard)))(slotsView(iv, client, L, { again: true }));
   await Interview.updateOne({ _id: iv._id }, { $set: r
     ? { nudgeAt: now, deliveredAt: iv.deliveredAt || now, deliverFail: false, updatedAt: now }
     : { deliverFail: true, updatedAt: now } });
@@ -484,7 +493,7 @@ async function cancel({ agencyId, clientId, id, now = new Date() }) {
     { $set: { status: 'cancelled', updatedAt: now } }, { new: true }).lean();
   if (!iv) throw new Error('Faol suhbat topilmadi');
   const { client, cand } = await partiesOf(iv);
-  if (reachable(cand)) await send(cand.tgChatId, T(langCa(cand), 'ivx.kCancelled', { c: client.name }));
+  if (reachable(cand)) await send(cand.tgChatId, T(langCa(cand), 'ivx.kCancelled', { c: client.name }), kb(jobsBtn(langCa(cand), baseUrl())));
   // Oldindan bekor qilindi (suhbatga 2 soatdan ko'p) — yechilgan kredit qaytadi (2026-12-15, 0-bosqich qoidasi).
   // Yechilmagan (nomzod hali qabul qilmagan) — qaytaradigan narsa yo'q. Kech bekor qilish — kredit qoladi.
   const early = !iv.at || new Date(iv.at).getTime() - now.getTime() > 2 * H;
@@ -559,6 +568,10 @@ async function refundNoShow(iv, why) {
 const cabBtn = (lang, appBase) => appBase
   ? [[{ text: T(lang, 'ivx.cOpen'), web_app: { url: `${appBase}/miniapp.html` } }]] : [];
 
+// Boshi berk xabar bo'lmasin: bekor / bora olmadi — keyingi qadam ochiq ishlar
+const jobsBtn = (lang, appBase) => (appBase || LAST_BASE)
+  ? [[{ text: T(lang, 'al.bJobs'), web_app: { url: `${appBase || LAST_BASE}/profil.html#jobs` } }]] : [];
+
 // ── Bot tugmalari: iv:<op>:<id>[:<arg>] ──
 const CB_RE = /^iv:([a-z0-9]{1,2}):([A-Za-z0-9]{6,16})(?::([a-z0-9_]{1,20}))?$/;
 
@@ -601,7 +614,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
 
     if (op === 'v') {                                   // "Ko'rish" — to'liq taklif, ko'rdi vaqti, xarita pini
       if (!iv.seenAt) await Interview.updateOne({ _id: iv._id }, { $set: { seenAt: now } });
-      const fv = fullView(iv, client, Lk);
+      const fv = fullView(iv, client, Lk, now);
       if (!fv) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
       await pin(cand.tgChatId, iv, client);
       return { ok: true, text: '', edit: fv.text, keyboard: fv.keyboard };
@@ -614,7 +627,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       return { ok: true, text: '', edit: sv.text, keyboard: sv.keyboard };
     }
     if (op === 'b') {
-      const fv = fullView(iv, client, Lk);
+      const fv = fullView(iv, client, Lk, now);
       if (!fv) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
       return { ok: true, text: '', edit: fv.text, keyboard: fv.keyboard };
     }
@@ -635,7 +648,9 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
         return nv ? { ok: true, text: T(Lk, 'ivx.kTaken'), alert: true, edit: nv.text, keyboard: nv.keyboard } : { ok: true, text: T(Lk, 'ivx.kNoSlots'), alert: true };
       }
       const up = await Interview.findOneAndUpdate({ _id: iv._id, status: 'offered' },
-        { $set: { status: 'scheduled', at, scheduledAt: now, updatedAt: now } }, { new: true }).lean();
+        // Vaqtni o'zi tanladi — bu tasdiq (2026-12-22): ilgari 2 soatdan keyin "javobingizni kutyapmiz", mijozga esa
+        // "hali tasdiqlamadi" ketardi. 2 soat qolganda baribir "Boraman / Bora olmayman" so'raladi (status 'scheduled').
+        { $set: { status: 'scheduled', at, scheduledAt: now, confirmedAt: now, updatedAt: now } }, { new: true }).lean();
       if (!up) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
       // Nomzod vaqtni QABUL QILDI — kechiktirilgan kredit shu yerda yechiladi, kontakt mijozga ochiladi
       const ch = await chargeDeferred(up, appBase);
@@ -643,7 +658,8 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       const phLine = ch.charged && ch.candidate ? '\n📞 ' + (ch.candidate.phone || T(Lc, 'nc.noPhone')) : '';
       await send(client.tgChatId, T(Lc, 'ivx.cPicked', { n: ch.ok ? nm : nmC, w: whenOf(at, Lc) }) + phLine, kb(cabBtn(Lc, appBase)));
       await adminSay(iv.agencyId, `📅 ${client.name}: ${nm} — suhbat ${whenOf(at, 'uz')}`);
-      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'), keyboard: withMap([], up, Lk) };
+      return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'),
+        keyboard: withMap([[{ text: T(Lk, 'ivx.kNo'), callback_data: cb('n', up) }]], up, Lk) };
     }
 
     if (op === 'y') {                                   // boraman
@@ -654,7 +670,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       const phLine = ch.charged && ch.candidate ? '\n📞 ' + (ch.candidate.phone || T(Lc, 'nc.noPhone')) : '';
       if (iv.status !== 'confirmed' || ch.charged) await send(client.tgChatId, T(Lc, 'ivx.cConfirmed', { n: ch.ok ? nm : clientNm(iv, cand, Lc), w: whenOf(iv.at, Lc) }) + phLine);
       return { ok: true, text: '✅', edit: [T(Lk, 'ivx.kConfirmed', { w: whenOf(iv.at, Lk) }), '', placeLines(iv, client, Lk)].join('\n'),
-        keyboard: withMap([[{ text: T(Lk, 'ivx.kOnWay'), callback_data: cb('w', iv) }]], iv, Lk) };
+        keyboard: withMap(okRows(iv, Lk, now), iv, Lk) };
     }
 
     if (op === 'n') {                                   // bora olmayman -> boshqa vaqt yoki umuman yo'q
@@ -677,11 +693,12 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       if (!up) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
       await send(client.tgChatId, T(Lc, 'ivx.cDeclined', { n: clientNm(iv, cand, Lc) }), kb(cabBtn(Lc, appBase)));
       await refundNoShow(up, 'nomzod bormasligini aytdi');
-      return { ok: true, text: '', edit: T(Lk, 'ivx.kDeclinedOk') };
+      return { ok: true, text: '', edit: T(Lk, 'ivx.kDeclinedOk'), keyboard: jobsBtn(Lk, appBase) };
     }
 
     if (op === 'w') {                                   // yo'ldaman
       if (!['scheduled', 'confirmed'].includes(iv.status)) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
+      if (!nearIv(iv, now)) return { ok: false, text: T(Lk, 'ivx.kWayEarly'), alert: true };
       const first = !iv.onWayAt;
       await Interview.updateOne({ _id: iv._id }, { $set: { onWayAt: iv.onWayAt || now, status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
       const ch = await chargeDeferred(iv, appBase);          // "Yo'ldaman" — "Boraman"siz ham qabul
@@ -717,7 +734,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
       const up = await Interview.findOneAndUpdate({ _id: iv._id, candSaid: '' }, { $set: { candSaid: said, updatedAt: now } }, { new: true }).lean();
       if (!up) return { ok: true, text: '✓' };
       await settle(up, appBase);
-      return { ok: true, text: '✓', edit: T(Lk, said === 'went' ? 'ivx.kWentOk' : 'ivx.kMissedOk') };
+      return { ok: true, text: '✓', edit: T(Lk, said === 'went' ? 'ivx.kWentOk' : 'ivx.kMissedOk'), ...(said === 'went' ? {} : { keyboard: jobsBtn(Lk, appBase) }) };
     }
   }
 
@@ -763,7 +780,7 @@ async function reoffer(iv, client, cand, now, again, { quiet = false } = {}) {
   if (!slots.length) return false;
   const up = await Interview.findOneAndUpdate({ _id: iv._id, status: { $in: ACTIVE } },
     { $set: { status: 'offered', slots, at: null, scheduledAt: null, confirmedAt: null, offeredAt: now,
-      offerRemindAt: null, r24At: null, r2At: null, warnAt: null, updatedAt: now } }, { new: true }).lean();
+      offerRemindAt: null, r24At: null, r2At: null, warnAt: null, dayAt: null, nudgeAt: null, escalatedAt: null, onWayAt: null, updatedAt: now } }, { new: true }).lean();
   if (!up) return false;
   const lang = langCa(cand);
   const sv = slotsView(up, client, lang, { again, now });
@@ -918,7 +935,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     const ph = await Candidate.findOne({ restaurantId: up.agencyId, id: up.candidateId }, 'phone').lean();
     await adminSay(up.agencyId, `⏰ ${client.name}: ${candName(cand)} suhbat taklifiga 3 soatdan beri javob bermadi — ` +
       `${up.seenAt ? 'xabarni ko\'rgan' : 'tugmani bosmagan'}${up.at ? ' (suhbat: ' + whenOf(up.at, 'uz') + ')' : ''}. Qo'ng'iroq qiling${ph && ph.phone ? ': ' + ph.phone : ''}` +
-      `\nPanel → Arizalar → qo'ng'iroq navbati: «Boradi / Bormaydi» deb belgilang.`);
+      `\nPanel → Suhbatlar → Tasdiqlamagan: «Boradi / Bormaydi» deb belgilang.`);
     out.escalated++;
   }
 
@@ -942,8 +959,9 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
       if (!up) continue;
       const { client, cand } = await partiesOf(up);
       // Eskirgan vaqtlar bo'lsa — yangilari
-      if (up.slots.some(s => new Date(s).getTime() < t + LEAD)) await reoffer(up, client, cand, now, true);
-      else if (reachable(cand)) await send(cand.tgChatId, slotsText(up, client, langCa(cand), true), slotsKeyboard(up, langCa(cand)));
+      // Mijoz bergan vaqtlardan hali yaroqlisi bor — o'shalar (2026-12-22: bittasi o'tsa ham hammasi avtomat vaqtga almashardi)
+      if (!up.slots.some(s => new Date(s).getTime() >= t + H)) await reoffer(up, client, cand, now, true);
+      else if (reachable(cand)) { const sv = slotsView(up, client, langCa(cand), { again: true, now }); await send(cand.tgChatId, sv.text, kb(sv.keyboard)); }
       await Interview.updateOne({ _id: up._id }, { $set: { offerRemindAt: now, offeredAt: up.offeredAt } });
       out.offerRemind++;
     }
@@ -984,6 +1002,25 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
       kb(withMap(ok ? [[{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]] : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]], up, L)));
     if (reachable(cand)) await pin(cand.tgChatId, up, client);
     out.r24++;
+  }
+
+  // 3b. Ertalabki / kechki xabar (2026-12-22). Ko'p suhbat 17–22 soat oldin kelishiladi: bir kunlik eslatma o'tkazib
+  //     yuboriladi va "Boraman" degan nomzod 2 soat qolguncha hech narsa eshitmasdi (tasdiqlagan 26 tadan 11 tasi kelmagan).
+  //     Kunduzi, suhbatga 3–15 soat qolganda va oxirgi xabarga 5 soatdan oshganda — bitta savol, ikkita tugma.
+  if (daytime(now)) {
+    for (const iv of await Interview.find({ status: { $in: ['scheduled', 'confirmed'] }, dayAt: null, onWayAt: null, confirmedAt: { $ne: null },
+      at: { $gt: new Date(t + 3 * H), $lte: new Date(t + 15 * H) } }).limit(50).lean()) {
+      const lastAt = Math.max(...[iv.confirmedAt, iv.scheduledAt, iv.nudgeAt, iv.r24At].filter(Boolean).map(x => new Date(x).getTime()));
+      if (t - lastAt < 5 * H) continue;
+      const up = await claim({ _id: iv._id, dayAt: null, status: { $in: ['scheduled', 'confirmed'] } }, { dayAt: now });
+      if (!up) continue;
+      const { client, cand } = await partiesOf(up);
+      if (!reachable(cand)) continue;
+      const L = langCa(cand);
+      await send(cand.tgChatId, [T(L, 'ivx.kDay', { w: whenOf(up.at, L) }), '', placeLines(up, client, L)].join('\n'),
+        kb(withMap([[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]], up, L)));
+      out.day = (out.day || 0) + 1;
+    }
   }
 
   // 4. 2 soat oldin
@@ -1112,6 +1149,20 @@ async function latestFor(agencyId, clientId, pairs) {
   return out;
 }
 
-module.exports = { pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+/** Nomzod botga yozdi: "bora olmayman", "vaqtni o'zgartiray" — hozirgi suhbat to'liq ko'rinishi (tugmalari bilan) */
+async function showCurrent({ agencyId, candidateId, now = new Date() }) {
+  const iv = await currentOf(agencyId, candidateId, now);
+  if (!iv) return false;
+  const { client, cand } = await partiesOf(iv);
+  if (!reachable(cand)) return false;
+  const fv = fullView(iv, client, langCa(cand), now);
+  if (!fv) return false;
+  await send(cand.tgChatId, fv.text, kb(fv.keyboard));
+  return true;
+}
+const currentOf = (agencyId, candidateId, now = new Date()) => Interview.findOne({ agencyId, candidateId, status: { $in: ACTIVE }, candSaid: '',
+  $or: [{ at: null }, { at: { $gt: new Date(now.getTime() - H) } }] }).sort({ at: 1, createdAt: -1 }).lean();
+
+module.exports = { showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   chargeDeferred,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

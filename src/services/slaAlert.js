@@ -70,7 +70,7 @@ function messageFor(kind, list) {
     (x.cand.phone ? `\n    ${esc(x.cand.phone)}` : ''));
   const more = list.length > MAX_LINES ? `\n…va yana ${list.length - MAX_LINES} ta` : '';
   return `${head}\nIchki me'yor — 24 soat: kutgan nomzod boshqa ish topib ketadi.\n\n${lines.join('\n')}${more}\n\n` +
-    `Qo'ng'iroq qilgach panel «Qo'ng'iroqlar» bo'limida «Gaplashdik» bosing — ro'yxatdan chiqadi.`;
+    `Panel «Saralash»: mosini ish beruvchiga tavsiya qiling, mos emasini yoping.`;
 }
 
 /**

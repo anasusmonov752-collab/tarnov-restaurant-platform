@@ -98,6 +98,7 @@
 
 </div></div>
 
+<div id="toast-container"></div>
 <script src="/js/utils.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -217,7 +218,7 @@ $('list').addEventListener('click', async ev => {
   const id = row.dataset.id;
   const undo = !!ev.target.closest('[data-undo]');
   const tgBtn = ev.target.closest('.tg');
-  if (!undo && !tgBtn && !ev.target.closest('.go')) return;
+  if (!undo && !tgBtn && !ev.target.closest('.wa') && !ev.target.closest('.go')) return;     // WhatsApp ham "yuborildi"
   if (tgBtn) {                                 // Telegram'ga matn oldindan qo'yilmaydi — nusxalanadi
     const c = S.rows.find(r => r.id === id);
     const text = c ? fill(tplText(), c) : '';
@@ -241,9 +242,9 @@ async function load(reset){
     return;
   }
   S.link = d.link; S.total = d.total;
-  S.rows = S.rows.concat(d.rows);
+  S.rows = S.rows.concat(d.rows.filter(x => !S.rows.some(r => r.id === x.id)));
   $('sub').textContent = `${d.total} ta navbatda · bugun ${d.sentToday} ta yuborildi`;
-  $('more').hidden = S.rows.length >= d.total;
+  $('more').hidden = !d.rows.length || S.rows.filter(r => !S.sent.has(r.id)).length >= d.total;
 
   DEF_TPL = d.tpl;
   if (reset) loadTpl();
@@ -256,7 +257,8 @@ $('chips').addEventListener('click', ev => {
   const b = ev.target.closest('.chip'); if (!b) return;
   S.role = b.dataset.role; load(true);
 });
-$('more').addEventListener('click', () => { S.skip = S.rows.length; load(false); });
+// Yuborilgan odam server navbatidan chiqadi — o'tkazish soni faqat yuborilmaganlar bo'yicha (aks holda shuncha odam tushib qolardi)
+$('more').addEventListener('click', () => { S.skip = S.rows.filter(r => !S.sent.has(r.id)).length; load(false); });
 $('tpl').addEventListener('input', () => {
   try { localStorage.setItem(tplKey(), tplText()); } catch (e) {}
   drawTpl();

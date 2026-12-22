@@ -66,7 +66,8 @@ router.get('/', guard, asyncHandler(async (req, res) => {
   const q = { agencyId };
   if (kind === 'cc' || kind === 'ca') q.kind = kind;
   // Faqat javobsiz qolganlar — ish ro'yxati sifatida
-  if (unread) q.unreadAgency = { $gt: 0 };
+  // Mijoz ↔ nomzod suhbatini agentlik faqat kuzatadi — ish ro'yxatiga kirmaydi (todo.chatsWaiting bilan bir qoida)
+  if (unread) { q.unreadAgency = { $gt: 0 }; q.kind = 'ca'; }
 
   const rows = await ChatThread.find(q).sort({ lastMsgAt: -1 }).limit(200).lean();
   if (!rows.length) return res.json(bots);

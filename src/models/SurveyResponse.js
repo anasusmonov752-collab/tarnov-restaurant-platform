@@ -18,6 +18,7 @@ const SurveyResponseSchema = new mongoose.Schema({
   tgUserId:  { type: String, required: true },  // kim to'ldiryapti (initData bilan tekshiriladi)
   chatId:    { type: String, default: '' },
   lang:      { type: String, default: '' },     // anketa tili (uz | ru)
+  tgLang:    { type: String, default: '' },     // Telegram tili (taxmin) — faqat eslatma tili uchun, anketa tili emas
 
   // Botda (vakansiyasiz /start) tanlangan lavozim va o'sha ekranda ko'rsatilgan ishlar:
   // anketa lavozimni QAYTA so'ramaydi (survey.presetRoleOf), tugagach shu ishlarga ariza

@@ -533,7 +533,7 @@ function card(c){
       <div class="cb ${SEL.has(c.id)?'on':''}" data-sel="${c.id}"></div>
       ${ank && c.phone ? `<a class="btn btn-sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}" data-call="${c.id}">Qo'ng'iroq</a>` : ''}
       ${tgUrl(c) ? `<a class="btn btn-sm btn-tg" href="${esc(tgUrl(c))}" target="_blank" rel="noopener" title="Telegram chatini ochish" aria-label="Telegram">${TG_SVG}</a>` : ''}
-      ${(c.apps || []).some(a => a.st === 'new') ? `<a class="btn btn-sm btn-p" href="/arizalar.html?c=${encodeURIComponent(c.id)}" title="Talablar bilan solishtirib, ish beruvchiga yuborish yoki yopish">Arizalarda ochish</a>` : ''}
+      ${(c.apps || []).some(a => a.st === 'new') ? `<a class="btn btn-sm btn-p" href="/arizalar.html?c=${encodeURIComponent(c.id)}" title="Talablar bilan solishtirib, ish beruvchiga yuborish yoki yopish">Saralashda ochish</a>` : ''}
       ${hasApps(c) ? '' : `<details class="more"><summary class="btn btn-sm" title="Arizasiz nomzodning bosqichi — nomzodga xabar bormaydi">Bosqich ⋯</summary><div class="more-m">
         <button class="btn btn-sm" data-mv="interview|${c.id}">Suhbatga chaqirildi</button>
         <button class="btn btn-sm" data-mv="reserve|${c.id}">Zaxiraga</button>
@@ -768,9 +768,10 @@ function openCard(id){
   document.getElementById('md').innerHTML = `
     <div class="md-top">
       ${tgUrl(c) ? `<a class="btn btn-tg" href="${esc(tgUrl(c))}" target="_blank" rel="noopener" title="Telegram chatini ochish">${TG_SVG}&nbsp;Telegram</a>` : ''}
-      <button class="btn btn-p" data-mv2="interview">Suhbatga chaqirish</button>
+      ${hasApps(c) ? `<a class="btn btn-p" href="/arizalar.html?c=${encodeURIComponent(c.id)}">Saralashda ochish</a>` : `<span style="font-size:12px;color:var(--muted)">Bazadagi bosqich, nomzodga xabar bormaydi:</span>
+      <button class="btn" data-mv2="interview">Suhbatga chaqirildi</button>
       <button class="btn" data-mv2="reserve">Zaxiraga</button>
-      <button class="btn" data-mv2="rejected">Rad etish</button>
+      <button class="btn" data-mv2="rejected">Bazada mos emas</button>`}
       <button class="md-x" id="mdX">✕</button>
     </div>
     <div class="md-grid">
@@ -914,8 +915,8 @@ document.getElementById('bPropose').onclick = async () => {
         <select id="pVc" style="width:100%;padding:9px 10px"><option value="">— vakansiyasiz —</option></select></div>
       <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">Qisqacha (mijoz kabinetida sarlavha bo'ladi)</div>
         <input id="pSm" maxlength="200" placeholder="Masalan: 2 ta xostess, kunduzgi smena" style="width:100%;padding:9px 10px"></div>
-      <div style="font-size:12.5px;color:var(--muted);line-height:1.5">Mijoz nomzodlarni kabinetida anonim ko'radi. Kontaktni nomzod rozi bo'lgach,
-        Mijozlar sahifasidan ochasiz (1 kredit).</div>
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.5">Mijoz nomzodlarni kabinetida anonim ko'radi. U suhbatga chaqiradi;
+        nomzod vaqtni qabul qilganda 1 kredit yechiladi va kontakt ochiladi.</div>
       <button class="btn btn-p" id="pGo" style="align-self:flex-start">Taklif qilish</button>
     </div>`;
   document.getElementById('ov').classList.add('on');
@@ -1043,7 +1044,7 @@ async function doUpload(fileList){
     batch.forEach(f=>fd.append('files', f));
     fd.append('source', source); fd.append('branch', branch);
     try{
-      const r = await fetch('/api/recruitment/upload', { method:'POST', body: fd }).then(x=>x.json());
+      const r = await fetch('/api/recruitment/upload', { method:'POST', body: fd }).then(async x => { const d = await x.json().catch(() => ({})); if (!x.ok) throw new Error(d.error || 'Xato'); return d; });
       agg.created += r.created||0; agg.duplicates += r.duplicates||0; agg.failed += r.failed||0;
     }catch(e){ agg.failed += batch.length; }
     done += batch.length;

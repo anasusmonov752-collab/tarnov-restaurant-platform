@@ -208,6 +208,7 @@ const CandidateSchema = new mongoose.Schema({
   callNextAt:      { type: Date,   default: null },
   // "Hali ish qidiryapsizmi?" bot so'rovi (services/lookCheck) — oxirgi so'ralgan payt
   lookAskedAt:     { type: Date,   default: null },
+  waitAskedAt:     { type: Date,   default: null },     // javobsiz arizasi haqida oxirgi holat xabari (lookCheck.waitTick)
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }

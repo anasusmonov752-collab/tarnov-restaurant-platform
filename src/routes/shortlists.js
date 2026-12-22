@@ -138,6 +138,8 @@ router.get('/:id', guard, asyncHandler(async (req, res) => {
   ).lean();
   const byId = Object.fromEntries(cands.map(c => [c.id, c]));
 
+  // Suhbat holati: taklif ketgan bo'lsa agentlik ustidan yana kontakt ochib yubormasin (kredit nomzod rozi bo'lganda yechiladi)
+  const ivBy = await require('../services/interviews').latestFor(agencyId, row.clientId, ids.map(x => [row.id, x]));
   // Tartib mijoz tanlagandek qolsin
   const items = row.items.map(i => {
     const c = byId[i.candidateId] || null;
@@ -150,6 +152,7 @@ router.get('/:id', guard, asyncHandler(async (req, res) => {
       interviewAt: i.interviewAt,
       decidedAt: i.decidedAt,
       note: i.note,
+      iv: ivBy[row.id + ':' + i.candidateId] || null,
       revealedAt: i.revealedAt,
       refundedAt: i.refundedAt,
       // Kontakt FAQAT ochilgandan keyin mijozga ketadi, lekin SIZ doim
@@ -213,6 +216,16 @@ router.post('/:id/outcome/:candidateId', guard, asyncHandler(async (req, res) =>
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
+}));
+
+// ── A3b. Suhbatga yozish (2026-12-22) ── qoida interviews.agencySchedule: haqiqiy suhbat yozuvi (eslatmalar, "keldimi?",
+// panel Suhbatlar), nomzodga botda taklif, mijozga bitta xabar. Ilgari "Suhbat belgilandi" faqat holatni o'zgartirardi.
+router.post('/:id/schedule/:candidateId', guard, asyncHandler(async (req, res) => {
+  try {
+    const b = req.body || {};
+    res.json(await require('../services/interviews').agencySchedule({ agencyId: req.user.restaurantId, shortlistId: req.params.id,
+      candidateId: req.params.candidateId, at: b.at, address: b.address || '', appBase: publicBase(req) }));
+  } catch (e) { res.status(400).json({ error: e.message }); }
 }));
 
 // ── A4. Kontaktni ochish (-1 kredit) ──

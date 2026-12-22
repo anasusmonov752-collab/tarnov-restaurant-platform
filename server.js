@@ -225,6 +225,7 @@ async function startServer() {
     ['SH', () => require('./src/services/shifts').tick()],       // smena bozori
     ['SLA', () => require('./src/services/slaAlert').tick()],    // "HR 24 soatda qo'ng'iroq qiladi"
     ['AIS', () => require('./src/services/aiScreen').tick()],    // AI saralash: yangi arizalarni baholash (+ avtomatik bajarish)
+    ['WT', () => require('./src/services/lookCheck').waitTick()],    // javobsiz ariza: holat xabari (Restaurant.waitNotice yoqilgan bo'lsa)
     ['LK', () => require('./src/services/lookCheck').tick()],    // "Hali ish qidiryapsizmi?" (14 kunda bir)
     ['WR', () => require('./src/services/weekly').tick()],       // haftalik hisobot, dushanba ertalab
     ['VK', () => require('./src/services/vacancyRefresh').tick()], // vakansiya yashirinishidan oldin: "hali ochiqmi?"

@@ -98,7 +98,8 @@ async function run({ appBase, dry = false, now = new Date(), send } = {}) {
 
   for (const r of list) {
     if (jobsBy[r.agencyId] === undefined) jobsBy[r.agencyId] = await openJobs(r.agencyId);
-    const lang = I18N.LANGS.includes(r.lang) ? r.lang : 'uz';
+    // Til tanlamagan — /start xabari qaysi tilda bo'lgan bo'lsa, eslatma ham o'sha tilda
+    const lang = I18N.resolve(r.lang, r.tgLang);
     const m = textFor(r, { jobs: jobsBy[r.agencyId], lang });
     const item = { id: r.id, channel: r.channel, kind: r.step ? 'partial' : 'notStarted', n: (r.reminders || 0) + 1 };
     report.items.push(item);

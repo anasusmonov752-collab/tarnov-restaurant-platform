@@ -10,7 +10,6 @@ const Shortlist = require('../models/Shortlist');
 const Application = require('../models/Application');
 const Client = require('../models/Client');
 const Candidate = require('../models/Candidate');
-const ChatThread = require('../models/ChatThread');
 const Vacancy = require('../models/Vacancy');
 const contactLog = require('../services/contactLog');
 
@@ -27,15 +26,14 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
 
   // Yopilgan vakansiyaga kelgan arizalar sanoqqa kirmaydi (Arizalar — "Yakunlangan")
   const liveVac = await Vacancy.distinct('id', { agencyId, status: { $in: ['open', 'paused'] } });
-  const [shortlists, appsNew, clients, candTotal, candWeek, unread, anketaUnseen, baseWeek, appsUnseen] = await Promise.all([
+  const [shortlists, appsNew, clients, candTotal, candWeek, unreadChats, anketaUnseen, baseWeek, appsUnseen] = await Promise.all([
     Shortlist.find({ agencyId, status: { $ne: 'done' } }, 'id clientId items createdAt updatedAt summary').lean(),
     Application.countDocuments({ agencyId, state: 'new', isTest: { $ne: true }, vacancyId: { $in: liveVac } }),
     Client.find({ agencyId }, 'id name credits status isTest').lean(),
     // Sinov yozuvlari (admin test rejimi) sanoqlarga kirmaydi
     Candidate.countDocuments({ restaurantId: agencyId, isTest: { $ne: true } }),
     Candidate.countDocuments({ restaurantId: agencyId, createdAt: { $gte: weekAgo }, isTest: { $ne: true } }),
-    ChatThread.aggregate([{ $match: { agencyId, unreadAgency: { $gt: 0 } } },
-                          { $group: { _id: null, n: { $sum: '$unreadAgency' } } }]),
+    require('../services/todo').chatsWaiting(agencyId),
     // Yon menyu: "Anketadan" — ko'rilmaganlar, "hh.uz bazasi" — shu hafta qo'shilgan
     Candidate.countDocuments(Object.assign({ restaurantId: agencyId, source: 'anketa', isTest: { $ne: true } }, contactLog.UNSEEN)),
     Candidate.countDocuments({ restaurantId: agencyId, source: { $ne: 'anketa' }, createdAt: { $gte: weekAgo }, isTest: { $ne: true } }),
@@ -58,7 +56,9 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     Vacancy.countDocuments(Object.assign({ confirmedAt: { $lt: fresh } }, openQ))
   ]);
   // Yon menyu "Chaqirilganlar" (2026-12-09): oldindagi suhbatga hali "Boraman" demagan nomzodlar — qo'ng'iroq kerak
-  const ivPending = await require('../models/Interview').countDocuments({ agencyId, status: { $in: ['offered', 'scheduled'] },
+  const tests = clients.filter(c => c.isTest).map(c => c.id);
+  const chosen = await require('../services/todo').chosenCount(agencyId, tests);
+  const ivPending = await require('../models/Interview').countDocuments({ agencyId, clientId: { $nin: tests }, status: { $in: ['offered', 'scheduled'] },
     confirmedAt: null, $or: [{ at: { $gt: now } }, { at: null }] });
   // Natijasi yozilmagan o'tgan suhbatlar ("Suhbatlar" -> "Natija kerak") va mijozlarga hali tavsiya qilinmagan mos nomzodlar ("Saralash")
   const ivResult = await require('../services/todo').needResult(agencyId, now);
@@ -102,10 +102,7 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     activeClients: active.length,
     candidates: candTotal, candidatesWeek: candWeek, anketaUnseen, baseWeek, appsUnseen, ordersPending,
     openJobs, staleJobs, ivPending, ivResult, ivTodo: ivPending + ivResult, siftFit: sift.clientFit,
-    // + nomzodlar agentlikka yozgan o'qilmagan xabarlar (Suhbatlar -> "Nomzod ↔ Agentlik", BotMessage / tgUnread)
-    unreadChats: ((unread[0] || {}).n || 0) + ((await Candidate.aggregate([
-      { $match: { restaurantId: agencyId, tgUnread: { $gt: 0 } } }, { $group: { _id: null, n: { $sum: '$tgUnread' } } }
-    ]))[0] || {}).n || 0,
+    unreadChats, chosen,
     queue: queue.slice(0, 20)
   });
 }));

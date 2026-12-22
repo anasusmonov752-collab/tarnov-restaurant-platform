@@ -2735,6 +2735,17 @@ function ivPicker(root, { busy = [], self = '', multi = true, dur = 20, onChange
   draw();
   return {
     slots: () => st.sel.map(m => at(st.day, m)),
+    // Yana 2 ta vaqt (2026-12-22, jonli: o'zi tanlagan nomzod 11 tadan 8 tasi kelgan, tayyor vaqt berilgan — 40 tadan 9).
+    // Tanlangan vaqtga yaqin (3 soat ichida), orasi kamida 1 soat bo'lgan bo'sh vaqtlar; yetmasa — borini qo'shadi.
+    near: () => {
+      if (st.sel.length !== 1) return [];
+      const got = [st.sel[0]], all = IV_HOURS.map(h => h * 60 + st.sel[0] % 60)
+        .filter(m => { const d = at(st.day, m); return Math.abs(m - got[0]) <= 180 && d.getTime() >= Date.now() + 30 * 60e3 && !busyAt(d); })
+        .sort((a, b) => Math.abs(a - got[0]) - Math.abs(b - got[0]) || b - a);
+      all.forEach(m => { if (got.length < 3 && got.every(x => Math.abs(x - m) >= 60)) got.push(m); });
+      return got.slice(1);
+    },
+    add: ms => { st.sel = [...new Set([...st.sel, ...ms])].sort((a, b) => a - b); haptic('sel'); draw(); onChange(); },
     dayText: () => `${lbl(st.day)}, ${dShort(days[st.day])}`
   };
 }
@@ -2827,6 +2838,11 @@ async function ivSheet(it, refresh){
     $('ivPv').innerHTML = !s.length ? esc(t('ivm.pv0'))
       : `<small>${esc(t('ivm.pvT'))}</small>${esc(s.length === 1 ? t('ivm.pv1', { d: pk.dayText(), t: tOf(s[0]) })
         : t('ivm.pvN', { d: pk.dayText(), l: s.map(tOf).join(', ') }))}`;
+    const more = pk.near();
+    if (more.length) {
+      $('ivPv').insertAdjacentHTML('beforeend', `<button type="button" class="plc-add" id="ivMore">${esc(t('ivm.more', { l: more.slice().sort((a, b) => a - b).map(m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')).join(', ') }))}</button>`);
+      $('ivMore').onclick = () => pk.add(more);
+    }
     $('ivGo').textContent = s.length > 1 ? t('ivm.sendN', { n: s.length }) : t('ivm.send');
   }
   pv();

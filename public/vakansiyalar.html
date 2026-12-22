@@ -37,6 +37,8 @@
 /* Qator amallari: 2 asosiy + "⋯" menyusi (2026-12-06) */
 #list td.acts{ white-space:nowrap; text-align:right; position:relative; }
 #list td.acts > .btn{ margin-left:6px; }
+/* Tor ekranda tugmalar ikki qatorga tushadi — jadval yon tomonga chiqib ketmasin */
+@media (max-width:1500px) and (min-width:900px){ #list td.acts{ white-space:normal; min-width:190px; } #list td.acts > .btn, #list td.acts > details{ margin-bottom:6px; } }
 details.more{ display:inline-block; position:relative; margin-left:6px; vertical-align:middle; }
 details.more > summary{ list-style:none; cursor:pointer; min-width:36px; justify-content:center; font-weight:700 !important; letter-spacing:1px; }
 details.more > summary::-webkit-details-marker{ display:none; }
@@ -294,6 +296,7 @@ async function load(){
           ${v.verifiedAt ? '<div><span class="pill p-ok" style="margin-top:4px" title="Nomzod «TalentHub tekshirgan ✓» belgisini ko\'radi">tekshirilgan ✓</span></div>' : ''}
           ${v.topUntil ? `<div><span class="pill p-top" style="margin-top:4px" title="Nomzod ro'yxatida tepada, «TOP» belgisi bilan">TOP · ${esc(new Date(v.topUntil).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' }))} gacha${v.topFree ? ' (bepul)' : ''}</span></div>` : ''}</td>
         <td class="acts">
+          ${v.listed && v.stale && v.status === 'open' ? `<button class="btn btn-sm btn-p" data-cf="${v.id}" title="Ish beruvchi o'rin ochiqligini aytdi — nomzodlarga yana 14 kun ko'rinadi">Hali ochiq</button>` : ''}
           <button class="btn btn-sm btn-p" data-app="${v.id}">Arizalar${v.apps ? ' · ' + v.apps : ''}</button>
           <button class="btn btn-sm" data-ed="${v.id}">Tahrirlash</button>
           <details class="more"><summary class="btn btn-sm" title="Boshqa amallar" aria-label="Boshqa amallar">⋯</summary><div class="more-m">
@@ -417,7 +420,7 @@ $('bAnk').onclick = () => showAnketaLink('', '');
 // hamma joyda. Busiz vakansiya 'boshqa' bo'lib qolardi va bot qidiruvi
 // uni tanimay yoniga dublikat ochardi.
 const ROLES = [['ofitsiant','Ofitsiant'],['barmen','Barmen'],['xostess','Xostess'],
-  ['oshpaz','Oshpaz'],['kassir','Kassir'],['menejer','Menejer'],['administrator','Administrator'],['operator','Call-markaz operatori'],['sotuvchi','Sotuvchi, savdo vakili']];
+  ['oshpaz','Oshpaz'],['kassir','Kassir'],['menejer','Menejer'],['administrator','Administrator'],['operator','Call-markaz operatori'],['sotuvchi','Sotuvchi, savdo vakili'],['boshqa','Boshqa kasb']];
 const SHIFT_T = { kunduzgi:'kunduzgi smena', kechki:'kechki smena', ikkalasi:'kunduzgi/kechki smena' };
 // Afzalliklar — server bilan bir xil kalitlar va yozuvlar (th-i18n PERK_KEYS)
 const PERKS = THI18N.PERK_KEYS.map(k => [k, THI18N.t('uz', 'perk.' + k)]);
@@ -582,14 +585,15 @@ function form(v){
   $('fAgA').onchange = () => { const on = $('fAgA').checked; ['fAg1', 'fAg2'].forEach(id => { $(id).disabled = on; if (on) $(id).value = ''; }); };
   $('fSave').onclick = async () => {
     const role = $('fRo').value;
-    if (!role) return toast('Lavozimni tanlang', 'error');
+    if (!role && !(v && $('fStt').value === 'closed')) return toast('Lavozimni tanlang', 'error');
     // 4 asosiy talab — bo'sh qolsa saqlanmaydi (server ham tekshiradi: vac.missingReq)
     const langs = [...document.querySelectorAll('[data-lg]:checked')].map(x => x.dataset.lg);
     const miss = [[!($('fAg1').value || $('fAg2').value || $('fAgA').checked), 'qAge', 'yosh'], [$('fEx').value === '', 'qExp', 'tajriba'],
       [!langs.length, 'qLang', 'til'], [!$('fSh').value, 'qShift', 'smena']];
     miss.forEach(([bad, id]) => $(id).classList.toggle('need', bad));
     const left = miss.filter(x => x[0]).map(x => x[2]);
-    if (left.length) { $(miss.find(x => x[0])[1]).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // Yopilayotgan vakansiyadan talab so'ralmaydi (server ham tekshirmaydi) — ilgari to'liq bo'lmaganini yopib bo'lmasdi
+    if (left.length && !(v && $('fStt').value === 'closed')) { $(miss.find(x => x[0])[1]).scrollIntoView({ block: 'center', behavior: 'smooth' });
       return toast('Restorandan so\'rang: ' + left.join(', ') + ' («Farqi yo\'q» ham javob)', 'error'); }
     const title = $('fTi').value.trim() || autoTitle(role, $('fSh').value);
     const body = {
@@ -609,6 +613,12 @@ function form(v){
     if (v && $('fStt')) body.status = $('fStt').value;
 
     $('fSave').disabled = true;
+    // Yopish — kutayotgan nomzodlarga xabar ketadi: necha kishi ekanini oldin aytamiz
+    if (v && body.status === 'closed' && v.status !== 'closed') {
+      const pre = await api('/api/vacancies/close-many', { method:'POST', body: JSON.stringify({ ids: [v.id] }) }).catch(() => null);
+      if (!confirm(pre && !pre.people ? 'Vakansiya yopiladi. Davom etamizmi?'
+        : `Vakansiya yopiladi va kutayotgan ${pre ? pre.people + ' ta ' : ''}nomzodga «o'rin yopildi» xabari ketadi. Davom etamizmi?`)) { $('fSave').disabled = false; return; }
+    }
     try {
       if (v) await api('/api/vacancies/' + v.id, { method:'PATCH', body: JSON.stringify(body) });
       else   await api('/api/vacancies', { method:'POST', body: JSON.stringify(body) });
@@ -656,18 +666,6 @@ async function storyForm(){
         <div class="st-h">Lavozimlar <span>ko'pi bilan 4 ta · bittasini tanlasangiz — alohida ko'rinish</span></div>
         <div id="sVac" class="st-vac"></div>
         <button class="st-add" id="sAddBtn" type="button">+ Yangi lavozim</button>
-        <div id="sAdd" class="st-addf" hidden>
-          <div class="fld"><label>Nomi</label><input type="text" id="aT" maxlength="120" placeholder="Masalan: Shashlikchi"></div>
-          <div class="row2">
-            <div class="fld"><label>Maosh, so'm</label><input type="text" id="aP" inputmode="numeric" placeholder="300 000 yoki 250 000–350 000"></div>
-            <div class="fld"><label>Davr</label><select id="aD"><option value="day">kuniga</option><option value="month">oyiga</option><option value="shift">smenaga</option></select></div>
-          </div>
-          <div class="st-note" id="aHint"></div>
-          <div style="display:flex;gap:8px">
-            <button class="btn btn-p btn-sm" id="aSave" type="button">Qo'shish</button>
-            <button class="btn btn-sm" id="aCancel" type="button">Bekor</button>
-          </div>
-        </div>
         <label class="st-ck" style="margin-top:8px"><input type="checkbox" id="sPay" checked><span>Maoshni ko'rsatish</span><em>o'chirilsa — o'rnida vakansiyaning shartlari</em></label>
         <div class="st-h">Uslub</div>
         <div class="st-sty" id="sSty">${Object.entries(STY).map(([k, n]) => `<button type="button" data-st="${k}"><canvas width="108" height="192"></canvas>${esc(n)}</button>`).join('')}</div>
@@ -769,7 +767,7 @@ async function storyForm(){
     $('sVac').previousElementSibling.hidden = all;
     $('sAllF').hidden = !all; $('sSub').closest('.row2').hidden = all; $('sStick').hidden = all;
     $('sCv').classList.toggle('sq', all);          // "Lavozimlar · ko'pi bilan 4 ta" — umumiyda hammasi
-    if (all) { $('sAdd').hidden = true; $('sTh').hidden = $('sThH').hidden = true; $('sPh').hidden = true; return; }
+    if (all) { $('sTh').hidden = $('sThH').hidden = true; $('sPh').hidden = true; return; }
     $('sSty').querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === S.style));
     const kl = S.style === 'klassik';
     $('sTh').hidden = $('sThH').hidden = !kl;
@@ -777,54 +775,8 @@ async function storyForm(){
     $('sPh').hidden = !kl || S.theme !== 'rasm';
   }
 
-  // ── Yangi lavozim -> haqiqiy vakansiya ──
-  // "300 000", "250 000–350 000", "3 mln", "300" (= 300 000 — ming deb tushuniladi, ostida ko'rsatiladi)
-  function parsePay(s){
-    const t = String(s || '').toLowerCase();
-    const mln = /mln|млн|million/.test(t);
-    const nums = t.split(/[-–—]|dan|gacha|до/).map(p => p.replace(',', '.').replace(/[^\d.]/g, '')).filter(Boolean).map(Number).filter(n => n > 0);
-    const k = n => mln && n < 1000 ? Math.round(n * 1e6) : n < 1000 ? n * 1000 : Math.round(n);
-    const [a, b] = nums.map(k);
-    if (!a) return null;
-    return b && b !== a ? { from: Math.min(a, b), to: Math.max(a, b) } : { from: a, to: null };
-  }
-  const UNIT = { day: "so'm / kun", month: "so'm / oy", shift: "so'm / smena" };
-  function addHint(){
-    const p = parsePay($('aP').value);
-    const nm = byCl[S.cl].name;
-    $('aHint').innerHTML = (p ? `Storyda: <b>${esc(thStory.money(p.from, p.to, 'uz'))}</b> ${UNIT[$('aD').value]}<br>` : '')
-      + `${esc(nm)} uchun ochiq vakansiya ham ochiladi — nomzod botda shu ishni topib ariza beradi.`;
-  }
-  // Mijozning umumiy ma'lumoti (filiallar, maosh berish tartibi) — boshqa vakansiyalaridan; afzalliklar KO'CHIRILMAYDI
-  // (har lavozimda boshqacha bo'lishi mumkin — keyin vakansiya formasida qo'shiladi)
-  const common = f => { const n = {}; cur().forEach(v => { if (v[f]) n[v[f]] = (n[v[f]] || 0) + 1; }); return (Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [''])[0]; };
-  $('sAddBtn').onclick = () => { $('sAdd').hidden = false; $('sAddBtn').hidden = true; addHint(); $('aT').focus(); };
-  $('aCancel').onclick = () => { $('sAdd').hidden = true; $('sAddBtn').hidden = false; };
-  ['aP', 'aD'].forEach(id => $(id).oninput = addHint);
-  $('aSave').onclick = async () => {
-    const title = $('aT').value.trim(), p = parsePay($('aP').value);
-    if (!title) { toast('Lavozim nomini yozing'); $('aT').focus(); return; }
-    if (!p) { toast('Maoshni yozing — storyda shu raqam chiqadi'); $('aP').focus(); return; }
-    const dup = cur().find(v => v.title.trim().toLowerCase() === title.toLowerCase());
-    if (dup) { toast('Bu lavozim ro\'yxatda bor — belgilang'); return; }
-    const b = $('aSave'); b.disabled = true;
-    try {
-      const v = await api('/api/vacancies', { method: 'POST', body: JSON.stringify({
-        clientId: S.cl, title, salaryFrom: p.from, salaryTo: p.to, salaryPeriod: $('aD').value,
-        location: common('location'), payout: common('payout'), listed: true }) });
-      v.clientName = byCl[S.cl].name;
-      cur().push(v);
-      // Shu lavozim uchun story: faqat yangisi belgilanadi (bitta lavozim ko'rinishi); qolganini qo'lda qo'shish mumkin
-      S.sel = new Set([v.id]);
-      $('aT').value = ''; $('aP').value = '';
-      $('sAdd').hidden = true; $('sAddBtn').hidden = false;
-      const o = $('sCl').querySelector(`option[value="${S.cl}"]`); if (o) o.textContent = `${byCl[S.cl].name} · ${cur().length} ta`;
-      vacList(); draw(true);
-      toast('Vakansiya ochildi — botda ko\'rinadi', 'success');
-      if (typeof load === 'function') load();
-    } catch (e) { toast(e.message, 'error'); }
-    b.disabled = false;
-  };
+  // Yangi lavozim — to'liq vakansiya formasi (2026-12-22): qisqa forma majburiy talablarsiz yuborardi va server har doim rad etardi
+  $('sAddBtn').onclick = () => { const cl = S.cl; closeMd(); form(null); if ($('fCl') && CLIENTS.some(c => c.id === cl)) $('fCl').value = cl; toast('Saqlangach, story oynasini qayta oching'); };
 
   $('sTh').onclick = e => {
     const b = e.target.closest('[data-th]'); if (!b) return;

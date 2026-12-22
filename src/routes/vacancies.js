@@ -410,6 +410,8 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
     if (miss.length) return res.status(400).json({ error: 'To\'ldiring: ' + vac.missingText(miss), missing: miss });
   }
   Object.assign(v, vac.clean(req.body || {}, v.toObject()));
+  // Qayta ochildi — agentlik o'rin ochiqligini biladi: aks holda eski tasdiq sanasi bilan nomzodga ko'rinmay qolardi
+  if (v.status === 'open' && v.isModified('status')) v.confirmedAt = new Date();
   v.updatedAt = new Date();
   await v.save();
   // Yopildi — qaror qilinmagan arizachilarga "o'rin yopildi" (appLife.closeForVacancy)

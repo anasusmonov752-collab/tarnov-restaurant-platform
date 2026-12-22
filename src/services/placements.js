@@ -82,8 +82,19 @@ async function setStart({ agencyId, shortlistId, candidateId, clientId = '', d =
   const start = new Date(Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + n, 4, 0));   // 09:00 Toshkent
   const q = { agencyId, shortlistId, candidateId, status: 'active', d1At: null };
   if (clientId) q.clientId = clientId;
-  const r = await Placement.updateOne(q, { $set: { hiredAt: start, updatedAt: now } });
-  return r.modifiedCount || r.matchedCount ? start : null;
+  const p = await Placement.findOneAndUpdate(q, { $set: { hiredAt: start, updatedAt: now } }, { new: true }).lean();
+  if (!p) return null;
+  // Nomzod ham bilsin (2026-12-22): paket kun belgilanmasdan oldin ketadi. Bir kun uchun bir marta.
+  try {
+    const own = await Placement.findOneAndUpdate({ _id: p._id, startTold: { $ne: start } }, { $set: { startTold: start } });
+    if (own) {
+      const { client, cand } = await partiesOf(p);
+      const L2 = langOf(cand);
+      if (reachable(cand)) await send(cand.tgChatId, T(L2, 'pl.startDay', { c: client.name || '',
+        d: T(L2, 'cb.dateFmt', { d: start.getUTCDate(), m: T(L2, 'cb.months').split(',')[start.getUTCMonth()] }) }));
+    }
+  } catch (e) { console.error('[PL] ishga chiqish kuni xabari:', e.message); }
+  return start;
 }
 
 /**

@@ -140,8 +140,9 @@ router.get('/:id/link', guard, asyncHandler(async (req, res) => {
   const c = await Client.findOne({ agencyId: req.user.restaurantId, id: req.params.id });
   if (!c) return res.status(404).json({ error: 'Mijoz topilmadi' });
 
-  c.tgLinkToken = relay.makeToken();
-  await c.save();
+  // Oldin yuborilgan havola ishlayversin (2026-12-22): har ochilganda yangi token yozilardi va ish beruvchiga ketgan
+  // taklifdagi havola o'lardi. Yangisi kerak bo'lsa — ?new=1
+  if (!c.tgLinkToken || req.query.new === '1') { c.tgLinkToken = relay.makeToken(); await c.save(); }
   res.json({ link: tg.deepLink(await tg.platformUsername(), 'client_' + c.tgLinkToken) });
 }));
 

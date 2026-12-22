@@ -22,11 +22,12 @@ const STEP_LABEL = {
   interview: 'Suhbat',
   hired:     'Ishga qabul qilindingiz',
   closed:    'Bu safar boshqa nomzod tanlandi',
+  ended:     'Suhbat bo\'lmadi',            // kelmadi / bekor bo'ldi / kredit qaytgan — "boshqasi tanlandi" emas
   withdrawn: 'Ariza qaytarib olindi',       // nomzod o'zi (kabinet) — panel va nomzodga bir xil gap
   vacClosed: 'O\'rin yopildi'                // vakansiya yopildi, arizaga qaror qilinmagan edi
 };
 // Tanlovdagi holatdan nomzod ko'radigan natija (pipeline.STATES)
-const FINAL_BAD = ['candidate_no', 'not_fit', 'refunded'];
+const FINAL_BAD = ['candidate_no', 'not_fit'];
 
 /**
  * Nomzod uchun bosqichlar: [{ key, label, at, done }] va joriy holat.
@@ -55,6 +56,7 @@ function stepsFor(a, item, lang = 'uz') {
       if (item.interviewAt && ['interview', 'hired', 'not_fit'].includes(item.state)) add('interview', item.interviewAt);
       if (item.state === 'hired') final = 'hired';
       else if (FINAL_BAD.includes(item.state)) final = 'closed';
+      else if (item.state === 'refunded') final = 'ended';
     }
   }
   if (final) add(final, a.state === 'rejected' ? a.decidedAt : (item && item.decidedAt));
@@ -65,7 +67,7 @@ function stepsFor(a, item, lang = 'uz') {
     stage: last.key,
     stageLabel: last.key === 'interview' && last.at ? `${L('interview')}: ${fmt(last.at, lang)}` : last.label,
     final: !!final,
-    tone: final === 'hired' ? 'ok' : ['closed', 'vacClosed'].includes(final) ? 'no' : (last.key === 'sent' ? 'wait' : 'go')
+    tone: final === 'hired' ? 'ok' : ['closed', 'vacClosed', 'ended'].includes(final) ? 'no' : (last.key === 'sent' ? 'wait' : 'go')
   };
 }
 
@@ -75,6 +77,28 @@ function fmt(d, lang = 'uz') {
   const hh = String(x.getUTCHours()).padStart(2, '0'), mm = String(x.getUTCMinutes()).padStart(2, '0');
   const m = I18N.t(lang, 'cb.months').split(',')[x.getUTCMonth()];
   return `${I18N.t(lang, 'cb.dateFmt', { d: x.getUTCDate(), m })}, ${hh}:${mm}`;
+}
+
+/**
+ * Nomzodning hozirgi arizalari va suhbati — bot yordamchisi (agent.handleCandidate) uchun faqat FAKT, AI'ga matn.
+ * Ish beruvchi nomi berilmaydi (tanlovgacha yashirin bo'lishi mumkin).
+ */
+async function brief(cand, now = new Date()) {
+  const Application = require('../models/Application'), Vacancy = require('../models/Vacancy'), Shortlist = require('../models/Shortlist');
+  const apps = await Application.find({ agencyId: cand.restaurantId, candidateId: cand.id }).sort({ createdAt: -1 }).limit(8).lean();
+  const [vs, sls] = await Promise.all([
+    Vacancy.find({ agencyId: cand.restaurantId, id: { $in: apps.map(a => a.vacancyId) } }, 'id title').lean(),
+    Shortlist.find({ agencyId: cand.restaurantId, 'items.candidateId': cand.id }, 'vacancyId items').lean()
+  ]);
+  const V = Object.fromEntries(vs.map(v => [v.id, v.title]));
+  const lines = apps.map(a => {
+    const sl = a.state === 'shortlisted' && sls.find(s => s.vacancyId === a.vacancyId);
+    const life = stepsFor(a, sl && (sl.items || []).find(i => i.candidateId === cand.id));
+    return `- ${V[a.vacancyId] || 'ish'}: ${life.stageLabel} (ariza ${Math.floor((now - new Date(a.createdAt)) / 864e5)} kun oldin)`;
+  });
+  const iv = await require('./interviews').currentOf(cand.restaurantId, cand.id, now);
+  return { hasInterview: !!iv, hasApps: !!apps.length,
+    text: 'ARIZALARI:\n' + (lines.join('\n') || 'yo\'q') + '\nSUHBATI: ' + (!iv ? 'yo\'q' : iv.at ? fmt(iv.at) + (iv.address ? ', ' + iv.address : '') : 'taklif yuborilgan, vaqt tanlanmagan') };
 }
 
 // ── Nomzodga xabar ──
@@ -366,4 +390,4 @@ async function notifyProposedMany(cand, vacs, { appBase = '' } = {}) {
   }
 }
 
-module.exports = { stepsFor, notify, notifyRejected, rejectTail, notifyClientReject, notifyMoved, RJ_KEYS, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };
+module.exports = { brief, stepsFor, notify, notifyRejected, rejectTail, notifyClientReject, notifyMoved, RJ_KEYS, notifyProposedMany, decisionsText, notifyDecisions, closeForVacancy, closedSweep, openJobsCount, STEP_LABEL, fmt };

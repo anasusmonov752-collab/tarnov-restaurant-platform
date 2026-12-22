@@ -71,6 +71,7 @@ button,input{font-family:inherit}
 .pf{flex:none;display:flex;gap:9px;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
 .pf input{flex:1;border:1px solid var(--line);border-radius:20px;padding:10px 15px;
   font-size:14.5px;outline:none;background:var(--bg);color:var(--ink)}
+.pf input{font-size:16px}
 .pf input:focus{border-color:var(--blue)}
 .pf button{flex:none;background:var(--blue);color:#fff;border:0;border-radius:20px;
   padding:10px 20px;font-weight:650;font-size:14px;cursor:pointer}
@@ -165,7 +166,7 @@ async function j(p, opt){
   return d;
 }
 
-let ROWS = [], CUR = null, F = '';
+let ROWS = [], CUR = null, F = location.hash === '#unread' ? 'unread' : '', BUSY = false, SIG = '';
 
 async function load(){
   const q = F === 'unread' ? '?unread=1' : (F ? '?kind=' + F : '');
@@ -176,7 +177,7 @@ async function load(){
 }
 
 function draw(){
-  if(!ROWS.length){ $('side').innerHTML = '<div class="empty">Suhbat yoq</div>'; return; }
+  if(!ROWS.length){ $('side').innerHTML = '<div class="empty">' + (F === 'unread' ? 'Hamma xabarga javob berilgan.' : 'Suhbat yo\'q') + '</div>'; return; }
   $('side').innerHTML = ROWS.map(function(t, i){
     const cc = t.kind === 'cc', nb = t.kind === 'nb';
     // nb — nomzod sizga yozgan (bot / kabinet "TalentHub" chati)
@@ -207,11 +208,13 @@ async function openThread(t){
     + (cc && t.candidateCode ? ' <span class="kd cc">' + esc(t.candidateCode) + '</span>' : '')
     + (nb ? ' <span class="kd nb">Nomzod ↔ Siz</span><button class="ph-a" data-resume="' + esc(t.candidateId) + '">Rezyume</button>' : '')
     + (t.position || (nb && t.tgState === 'blocked')
-        ? '<div class="sb">' + esc([t.position, nb && t.tgState === 'blocked' ? 'botni bloklagan — javob yetmaydi' : ''].filter(Boolean).join(' · ')) + '</div>' : '');
+        ? '<div class="sb">' + esc([t.position, nb && t.tgState === 'blocked' ? 'botni bloklagan, javob yetmaydi' : ''].filter(Boolean).join(' · ')) + '</div>' : '');
   $('backM').onclick = function(){ $('main').classList.remove('open'); };
   $('pb').innerHTML = '<div class="empty">Yuklanmoqda…</div>';
   $('inp').disabled = false;
   $('snd').disabled = false;
+  $('inp').placeholder = cc ? 'Mijoz va nomzod ikkalasi ham ko\'radi…' : nb ? 'Nomzodga yozing…' : 'Mijozga yozing…';
+  SIG = '';
   await reload();
   t.unread = 0;
   draw();
@@ -219,11 +222,16 @@ async function openThread(t){
 
 async function reload(){
   if(!CUR) return;
+  const at = CUR;
   try {
     const d = await j('/api/chats/' + encodeURIComponent(CUR.id) + '/messages');
     const W = { client:'Mijoz', candidate:'Nomzod', agency:'Siz' };
     const C = { client:'cl', candidate:'cd', agency:'ag' };
     const ms = d.messages || [];
+    if (CUR !== at) return;                                   // boshqa suhbat ochildi — eski javob chizilmaydi
+    const sig = CUR.id + ':' + ms.length + ':' + (ms.length ? ms[ms.length - 1].createdAt : '');
+    if (sig === SIG) return;
+    SIG = sig;
     $('pb').innerHTML = ms.length
       ? ms.map(function(m){
           if (m.kind === 'system') return '<div class="cmsg sys">' + esc(m.text) + '</div>';
@@ -232,15 +240,15 @@ async function reload(){
             + (m.error ? '<div class="cmsg-e">Yetmadi: ' + esc(m.error) + '</div>' : '')
             + '<div class="cmsg-t">' + tmOf(m.createdAt) + '</div></div>';
         }).join('')
-      : '<div class="empty">Hali xabar yoq</div>';
+      : '<div class="empty">Hali xabar yo\'q</div>';
     $('pb').scrollTop = $('pb').scrollHeight;
   } catch(e){ $('pb').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
 async function send(){
   const t = $('inp').value.trim();
-  if(!t || !CUR) return;
-  $('snd').disabled = true;
+  if(!t || !CUR || BUSY) return;
+  BUSY = true; $('snd').disabled = true;
   try {
     await j('/api/chats/' + encodeURIComponent(CUR.id) + '/messages',
       { method:'POST', body: JSON.stringify({ text: t }) });
@@ -248,12 +256,13 @@ async function send(){
     await reload();
     await load();
   } catch(e){ if (typeof toast === 'function') toast(e.message, 'error'); }
-  $('snd').disabled = false;
+  BUSY = false; $('snd').disabled = false;
 }
 
 $('snd').onclick = send;
 $('inp').onkeydown = function(e){ if(e.key === 'Enter') send(); };
 document.querySelectorAll('.chip').forEach(function(c){
+  c.classList.toggle('on', c.dataset.f === F);
   c.onclick = function(){
     document.querySelectorAll('.chip').forEach(function(x){ x.classList.remove('on'); });
     c.classList.add('on');
@@ -264,7 +273,7 @@ document.querySelectorAll('.chip').forEach(function(c){
 
 load();
 // Yangi xabarlar o'zi kelsin — sahifa ochiq turganda qo'lda yangilash kerak emas
-setInterval(function(){ if(!document.hidden) load(); }, 30000);
+setInterval(function(){ if(!document.hidden){ load(); reload(); } }, 30000);
 </script>
 </body>
 </html>

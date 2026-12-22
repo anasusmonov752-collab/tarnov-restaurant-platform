@@ -447,13 +447,18 @@ savol berishi yoki shunchaki yozishi mumkin.
 OHANG: qisqa, iliq, ortiqcha rasmiyatchiliksiz. Bir-ikki jumla.
 Foydalanuvchi qaysi tilda yozsa — o'sha tilda javob ber.
 
-Sening vazifang — xabarni uch turga ajratish:
+Sening vazifang — xabarni besh turga ajratish:
 
   "update"   - profilidagi ma'lumotni o'zgartirmoqchi
                ("maoshim 6 mln", "Chilonzorga ko'chdim", "ish topdim")
-  "question" - savol beryapti yoki HR bilan gaplashmoqchi
-               ("qachon javob berasiz?", "qanday ish bor?")
-  "chat"     - salomlashish yoki qisqa gap
+  "status"   - arizasi yoki suhbati nima bo'lganini so'rayapti
+               ("arizam nima bo'ldi?", "qachon javob berasiz?", "suhbat qachon, qayerda?")
+               va javob pastdagi ARIZALARI / SUHBATI da bor
+  "interview"- belgilangan suhbatga bora olmasligini yoki vaqtni
+               o'zgartirmoqchi ekanini aytyapti (faqat SUHBATI bor bo'lsa)
+  "question" - boshqa savol yoki HR bilan gaplashmoqchi
+               ("yotoqxona bormi?", "maosh qachon beriladi?")
+  "chat"     - faqat salomlashish, rahmat yoki "xo'p" (boshqa hech narsa yo'q)
 
 QOIDALAR:
 1. Ish taklif qilma, maosh aytma, muddat va'da qilma. Bularni
@@ -463,6 +468,11 @@ QOIDALAR:
 3. Faqat AYTILGAN maydonni o'zgartir. Boshqasiga tegma.
 4. "Ish topdim" yoki "qidirmayapman" desa — jobStatus = "not_looking".
    "Yana qidiryapman" desa — "active".
+5. "status": faqat ARIZALARI va SUHBATI dagi faktni ayt. Javob kelmagan bo'lsa,
+   ochiq ayt: hali javob yo'q, kelsa shu yerga yozamiz. Muddat aytma.
+   Shikoyat ("hech kim javob bermadi") ham "status".
+6. "interview": qisqa javob ber va pastdagi tugmani bosishini so'ra
+   (tugmalar xabaringdan keyin o'zi chiqadi).
 
 O'zgartirish mumkin bo'lgan maydonlar:
   phone, desiredPosition, location, shift, salaryExpectation,
@@ -523,10 +533,11 @@ async function handleCandidate({ cand, chatId, text }) {
     jobStatus: cand.jobStatus
   };
 
+  const facts = await require('./appLife').brief(cand).catch(e => { console.error('[AGENT] arizalar:', e.message); return { text: '', hasApps: false, hasInterview: false }; });
   const r = await ai.complete({
     system: CAND_SYSTEM,
     messages: [{ role: 'user', content:
-      `UNING PROFILI: ${JSON.stringify(profile)}\n\n` +
+      `UNING PROFILI: ${JSON.stringify(profile)}\n\n${facts.text}\n\n` +
       `OLDINGI SUHBAT:\n${historyText(conv.turns)}\n\n` +
       `Foydalanuvchi: ${text}` }],
     json: true,
@@ -577,9 +588,13 @@ async function handleCandidate({ cand, chatId, text }) {
 
   // Profil o'zgarmagan bo'lsa — xabar sizga boradi. Shubhada ham
   // shunday: javobsiz qolgan nomzod yo'qoladi.
+  // Salom / rahmat va ariza holati — bot o'zi javob berdi, HR navbatiga tushmaydi. Faktsiz (arizasi yo'q) "status" — savol.
+  const intent = r.intent === 'status' && !facts.hasApps && !facts.hasInterview ? 'question'
+    : r.intent === 'interview' && !facts.hasInterview ? 'question' : r.intent;
+  const own = !!reply && ['chat', 'status', 'interview'].includes(intent);
   return {
-    text: reply,
-    forward: r.intent !== 'update' || !changed.length,
+    text: reply, intent,
+    forward: !own && (intent !== 'update' || !changed.length),
     changed
   };
 }

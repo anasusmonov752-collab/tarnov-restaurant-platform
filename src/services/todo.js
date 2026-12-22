@@ -20,6 +20,27 @@ const needResultQ = (agencyId, now, testIds = []) => ({ agencyId, clientId: { $n
   at: { $lt: new Date(now - RESULT_AFTER), $gt: new Date(now - RESULT_DAYS * DAY) },
   $or: [{ status: 'conflict' }, { status: { $in: ['scheduled', 'confirmed'] }, clientSaid: '' }] });
 const testClients = agencyId => Client.distinct('id', { agencyId, isTest: true });
+/**
+ * Agentlik javobini kutayotgan YOZISHMALAR soni (2026-12-22, bitta qoida: menyu, "Bugun", "Javob kerak").
+ * Faqat mijoz ↔ agentlik ('ca') va nomzod ↔ agentlik (tgUnread). Mijoz ↔ nomzod ('cc') suhbatini agentlik faqat kuzatadi —
+ * ilgari u ham sanalib, "69 ta javob kutyapti" deb ko'rinardi.
+ */
+async function chatsWaiting(agencyId) {
+  const [a, b] = await Promise.all([
+    ChatThread.countDocuments({ agencyId, kind: 'ca', unreadAgency: { $gt: 0 } }),
+    Candidate.countDocuments({ restaurantId: agencyId, tgUnread: { $gt: 0 }, isTest: { $ne: true } })
+  ]);
+  return a + b;
+}
+/** Mijoz tanlagan, hali hech kim bog'lanmagan nomzodlar (sinov va suhbati borlar kirmaydi) */
+async function chosenCount(agencyId, tests) {
+  const lists = await Shortlist.find({ agencyId, clientId: { $nin: tests || await testClients(agencyId) }, status: { $ne: 'done' },
+    'items.state': { $in: CHOSEN } }, 'id items.state items.candidateId').lean();
+  const live = new Set((await Interview.find({ agencyId, shortlistId: { $in: lists.map(s => s.id) }, status: { $nin: ['cancelled'] } }, 'shortlistId candidateId').lean())
+    .map(x => x.shortlistId + ':' + x.candidateId));
+  return lists.reduce((n, s) => n + (s.items || []).filter(i => CHOSEN.includes(i.state) && !live.has(s.id + ':' + i.candidateId)).length, 0);
+}
+const CHOSEN = ['selected', 'contacting', 'candidate_ok'];
 async function needResult(agencyId, now = new Date()) {
   return Interview.countDocuments(needResultQ(agencyId, now, await testClients(agencyId)));
 }
@@ -29,31 +50,25 @@ async function build(agencyId, now = new Date()) {
   const d0 = dayStart(now), d1 = new Date(+d0 + DAY);
   const fresh = new Date(now - require('./vacancy').STALE_DAYS * DAY);
   const vacQ = { agencyId, status: 'open', listed: { $ne: false }, isTest: { $ne: true } };
-  const [resN, waitAll, today, chatsA, chatsB, orders, lists, stale, openJobs, sift] = await Promise.all([
+  const [resN, waitAll, today, chats, orders, chosen, stale, openJobs, sift] = await Promise.all([
     Interview.countDocuments(needResultQ(agencyId, now, tests)),
     Interview.find({ agencyId, clientId: { $nin: tests }, status: { $in: ['offered', 'scheduled'] }, confirmedAt: null, $or: [{ at: { $gt: now } }, { at: null }] }, 'at').lean(),
     Interview.find({ agencyId, clientId: { $nin: tests }, at: { $gte: d0, $lt: d1 }, status: { $nin: ['cancelled', 'expired', 'offered'] } }).sort({ at: 1 }).limit(60).lean(),
-    ChatThread.aggregate([{ $match: { agencyId, unreadAgency: { $gt: 0 } } }, { $group: { _id: null, n: { $sum: 1 } } }]),
-    Candidate.countDocuments({ restaurantId: agencyId, tgUnread: { $gt: 0 }, isTest: { $ne: true } }),
+    chatsWaiting(agencyId),
     Order.countDocuments({ agencyId, status: 'pending', $or: [{ provider: { $in: ['manual', 'invoice'] } }, { provider: 'card', claimedAt: { $ne: null } }] }),
-    Shortlist.find({ agencyId, clientId: { $nin: tests }, status: { $ne: 'done' }, 'items.state': { $in: ['selected', 'contacting', 'candidate_ok'] } }, 'id clientId items.state items.candidateId').lean(),
+    chosenCount(agencyId, tests),
     Vacancy.countDocuments({ ...vacQ, confirmedAt: { $lt: fresh } }),
     Vacancy.countDocuments({ ...vacQ, confirmedAt: { $gte: fresh } }),
     require('./sift').overview(agencyId, now)
   ]);
   const waitToday = waitAll.filter(x => x.at && x.at < d1).length, waitLater = waitAll.length - waitToday;
-  // Vaqt taklif qilingan nomzod (Interview) allaqachon "Suhbat" ishida — bu yerda faqat hech kim bog'lanmaganlari
-  const live = new Set((await Interview.find({ agencyId, shortlistId: { $in: lists.map(s => s.id) }, status: { $nin: ['cancelled'] } }, 'shortlistId candidateId').lean())
-    .map(x => x.shortlistId + ':' + x.candidateId));
-  const chosen = lists.reduce((n, s) => n + (s.items || []).filter(i => ['selected', 'contacting', 'candidate_ok'].includes(i.state) && !live.has(s.id + ':' + i.candidateId)).length, 0);
-  const chats = ((chatsA[0] || {}).n || 0) + chatsB;
   const T = [];
   const add = (k, n, title, sub, btn, href, hot) => { if (n) T.push({ k, n, title, sub, btn, href, hot: !!hot }); };
   add('waitToday', waitToday, 'Bugungi suhbatni tasdiqlamagan nomzod', 'Qo\'ng\'iroq qilib, kelishini aniqlang', 'Qo\'ng\'iroq qilish', '/chaqiruvlar.html#wait', true);
   add('result', resN, 'Suhbat natijasi yozilmagan', 'Nomzod keldimi? Ish beruvchidan so\'rang', 'Natijani yozish', '/chaqiruvlar.html#res', true);
-  add('chats', chats, 'Javob kutayotgan yozishma', 'O\'qilmagan xabarlar bor', 'Javob berish', '/suhbatlar.html', true);
+  add('chats', chats, 'Javob kutayotgan yozishma', 'O\'qilmagan xabarlar bor', 'Javob berish', '/suhbatlar.html#unread', true);
   add('orders', orders, 'Tasdiq kutayotgan to\'lov', 'Tasdiqlangach mijozga tarif yoqiladi', 'Tekshirish', '/tolovlar.html', true);
-  add('chosen', chosen, 'Mijoz tanlagan nomzod', 'Nomzod bilan hali bog\'lanilmagan', 'Bog\'lanish', '/mijozlar.html', true);
+  add('chosen', chosen, 'Mijoz tanlagan nomzod', 'Nomzod bilan hali bog\'lanilmagan', 'Bog\'lanish', '/mijozlar.html#tan', true);
   add('sift', sift.clientFit, 'Talabga mos nomzod', `${sift.clientVacs} ta vakansiyada mijozga hali tavsiya qilinmagan`, 'Saralash', '/arizalar.html');
   add('wait', waitLater, 'Keyingi kunlardagi suhbatga javob yo\'q', 'Nomzod vaqtni hali tasdiqlamagan', 'Ko\'rish', '/chaqiruvlar.html#wait');
   add('stale', stale, 'Tasdiqlanmagan vakansiya', 'Nomzodlarga ko\'rinmayapti: tasdiqlang yoki yoping', 'Ko\'rib chiqish', '/vakansiyalar.html');
@@ -74,4 +89,4 @@ async function build(agencyId, now = new Date()) {
   };
 }
 
-module.exports = { build, needResult, RESULT_AFTER };
+module.exports = { build, needResult, chatsWaiting, chosenCount, RESULT_AFTER };

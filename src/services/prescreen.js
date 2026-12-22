@@ -78,6 +78,10 @@ function question(step, a, v, lang) {
 async function start({ app, cand, vacancy, now = new Date() }) {
   try {
     if (!reachable(cand)) return false;
+    // Bir vaqtda bitta tekshiruv (2026-12-22): 5 ta ariza bergan odam 5 xil "savollarga javob bering" va 5 ta eslatma olardi.
+    // Oldingisi javobsiz tursa — yangisi boshlanmaydi (ariza baribir tushgan, savollar bo'sh qoladi)
+    if (await Application.exists({ agencyId: app.agencyId, candidateId: app.candidateId, _id: { $ne: app._id },
+      'screen.step': { $in: ['fit', 'fitWhy', 'start', 'commute', 'voice'] }, 'screen.startedAt': { $gte: new Date(now.getTime() - 12 * H) } })) return false;
     const pre = startFromDate(cand.availableFrom, now);
     const set = { 'screen.step': 'fit', 'screen.startedAt': now };
     if (pre) Object.assign(set, { 'screen.start': pre, 'screen.startPre': true });

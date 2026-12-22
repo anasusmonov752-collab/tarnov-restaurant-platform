@@ -152,4 +152,12 @@ async function agencyReject({ agencyId, appId, appBase, why = 'unfit' }) {
   return r[0] || null;
 }
 
-module.exports = { submit, agencyReject, agencyRejectMany, REJECT_WHY };
+/** Nomzod "hozir ish qidirmayapman" dedi — qaror qilinmagan arizalari qaytarib olinadi. Tanlovdagilar (shortlisted) tegilmaydi. @returns {number} */
+async function withdrawAll({ agencyId, candidateId, now = new Date() }) {
+  const q = { agencyId, candidateId, state: { $in: ['new', 'seen'] } };
+  await Application.updateMany(Object.assign({ 'screen.step': { $in: ['fit', 'fitWhy', 'start', 'commute', 'voice'] } }, q), { $set: { 'screen.step': 'stopped' } });
+  const r = await Application.updateMany(q, { $set: { state: 'rejected', reason: 'withdrawn', decidedAt: now } });
+  return r.modifiedCount || 0;
+}
+
+module.exports = { withdrawAll, submit, agencyReject, agencyRejectMany, REJECT_WHY };

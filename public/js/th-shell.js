@@ -43,9 +43,9 @@
       { href: '/arizalar.html', also: ['/qongiroq.html', '/saralash.html', '/muqova.html'], l: 'Saralash', ic: 'inbox', n: 'siftFit', nTitle: 'mijozga hali tavsiya qilinmagan mos nomzodlar' },
       // Uchrashuvlar: tasdiqlamaganlar va natijasi yozilmaganlar (services/todo.needResult)
       { href: '/chaqiruvlar.html', l: 'Suhbatlar', ic: 'cal', n: 'ivTodo', nTitle: 'tasdiqlanmagan yoki natijasi yozilmagan suhbatlar', hot: true },
-      { href: '/suhbatlar.html', l: 'Xabarlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar', hot: true },
+      { href: '/suhbatlar.html', l: 'Xabarlar', ic: 'chat', n: 'unreadChats', nTitle: 'javob kutayotgan yozishmalar', hot: true },
       { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase', n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
-      { href: '/mijozlar.html', l: 'Mijozlar', ic: 'building', n: 'waitingShortlists', nTitle: 'sizni kutayotgan tanlovlar' },
+      { href: '/mijozlar.html', l: 'Mijozlar', ic: 'building', n: 'chosen', nTitle: 'mijoz tanlagan, hali bog\'lanilmagan nomzodlar' },
       { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Nomzodlar', ic: 'users' }
     ] },
     { g: 'Yana', more: true, items: [

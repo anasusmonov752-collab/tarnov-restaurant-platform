@@ -306,7 +306,7 @@ async function attachApps(agencyId, list, page) {
   const RANK = { closed: 1, applied: 2, contacted: 3, proposed: 4, interview: 5, hired: 6 };
   const stageOfApp = a => { const sl = SL[a.shortlistId]; const item = sl ? (sl.items || []).find(i => i.candidateId === a.candidateId) : null;
     const k = appLife.stepsFor(a, item).stage;
-    return k === 'hired' ? 'hired' : ['closed', 'withdrawn', 'vacClosed'].includes(k) ? 'closed' : k === 'interview' ? 'interview' : k === 'proposed' ? 'proposed' : k === 'contacted' ? 'contacted' : 'applied'; };
+    return k === 'hired' ? 'hired' : ['closed', 'withdrawn', 'vacClosed', 'ended'].includes(k) ? 'closed' : k === 'interview' ? 'interview' : k === 'proposed' ? 'proposed' : k === 'contacted' ? 'contacted' : 'applied'; };
   const st = (a, v) => a.state === 'shortlisted' ? 'sent' : a.state === 'rejected' ? (a.reason === 'withdrawn' ? 'back' : 'no') : (!v || !['open', 'paused'].includes(v.status)) ? 'closed' : 'new';
   for (const d of list) {
     d.apps = apps.filter(a => a.candidateId === d.id).map(a => { const v = V[a.vacancyId]; return { t: (v && v.title) || 'Vakansiya o\'chirilgan', cl: v ? (C[v.clientId] || '') : '', st: st(a, v), at: a.createdAt }; });

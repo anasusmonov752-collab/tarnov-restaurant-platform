@@ -33,6 +33,7 @@ const PlacementSchema = new mongoose.Schema({
   refRewardAt: { type: Date, default: null },        // do'st tavsiyasi mukofoti berildi
   // Birinchi hafta paketi (services/onboard): paket yuborildi, standartlar testi
   packAt:     { type: Date, default: null },
+  startTold:  { type: Date, default: null },         // nomzodga aytilgan ishga chiqish kuni
   quizStep:   { type: Number, default: 0 },
   quizScore:  { type: Number, default: 0 },
   quizDoneAt: { type: Date, default: null },

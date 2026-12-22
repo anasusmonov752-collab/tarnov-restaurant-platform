@@ -375,7 +375,7 @@ async function toggle(x, on){
       r = await api('/api/ext/leads/' + encodeURIComponent(CID) + '/recommend', { method: 'POST', body: JSON.stringify({ appIds: [x.appId], on }) });
       x.recommendedAt = on ? new Date().toISOString() : null;
     }
-    toastMsg(on ? (r.clientNotified ? 'Yuborildi · mijozga xabar ketdi' : 'Mijozga yuborildi') : 'Olib tashlandi');
+    toastMsg(on ? (r.clientNotified ? 'Tavsiya qilindi, mijozga xabar ketdi' : 'Ro\'yxatga qo\'shildi. Mijoz taklif havolasini ochganda ko\'radi') : 'Olib tashlandi');
     const keep = CUR;
     draw();
     if (on) { CUR = keep; step(1); }

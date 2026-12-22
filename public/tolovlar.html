@@ -188,7 +188,7 @@ function render(){
     · Avto-yangilash <span class="pill ${DATA.subscribe ? 'on' : 'off'}">${DATA.subscribe ? 'ulangan' : 'ulanmagan'}</span>
     ${pv.length < 3 ? `<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--muted)">Qanday ulanadi</summary>
       <div style="color:var(--muted);line-height:1.6;margin-top:6px">Ulanmagan tizim o'rniga mijoz "Menejer orqali" yoki "Hisob-faktura" so'rovini yuboradi — shu yerda yoki botdagi tugma bilan tasdiqlaysiz.<br>
-      <b>Payme</b> (business.payme.uz, kassa → "order_id" hisob maydoni, bir martalik): Render'ga <code>PAYME_MERCHANT_ID</code>, <code>PAYME_KEY</code>
+      <b>Payme</b> (business.payme.uz, kassa → "order_id" hisob maydoni, bir martalik): server <code>.env</code> fayliga <code>PAYME_MERCHANT_ID</code>, <code>PAYME_KEY</code>
       (sinovda TEST_KEY va <code>PAYME_TEST=1</code>); endpoint <code>${esc(base)}/api/pay/payme</code>. Fiskal chek: <code>PAYME_IKPU</code>, <code>PAYME_PACKAGE_CODE</code> (soliq.uz MXIK), <code>PAYME_VAT</code>.
       Avto-yangilash: kassada Subscribe ruxsati + <code>PAYME_SUBSCRIBE=1</code>.<br>
       <b>Click</b> (merchant.click.uz): <code>CLICK_SERVICE_ID</code>, <code>CLICK_MERCHANT_ID</code>, <code>CLICK_SECRET_KEY</code>;
@@ -247,11 +247,13 @@ function render(){
     catch(e){ toastMsg(e.message); b.disabled = false; }
   });
   $('list').querySelectorAll('[data-rej]').forEach(b => b.onclick = async () => {
+    if (!confirm('Mijozga «to\'lov topilmadi» xabari ketadi. Davom etamizmi?')) return;
     b.disabled = true;
     try { await api('/api/billing/orders/' + b.dataset.rej + '/reject', { method: 'POST' }); toastMsg('Mijozga "to\'lov topilmadi" xabari yuborildi'); load(); window.thShell && thShell.refreshCounts(); }
     catch(e){ toastMsg(e.message); b.disabled = false; }
   });
   $('list').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    if (!confirm('So\'rov bekor qilinadi, mijozga xabar bormaydi. Davom etamizmi?')) return;
     b.disabled = true;
     try { await api('/api/billing/orders/' + b.dataset.cancel + '/cancel', { method: 'POST' }); toastMsg('Bekor qilindi'); load(); window.thShell && thShell.refreshCounts(); }
     catch(e){ toastMsg(e.message); b.disabled = false; }

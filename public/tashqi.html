@@ -386,7 +386,11 @@ async function load(){
   catch(e){ $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (TAB === 'leads') { render(); renderLeads(); } else render();
   clearTimeout(POLL);
-  if (DATA.job && DATA.job.running) POLL = setTimeout(load, 4000);
+  if (DATA.job && DATA.job.running) POLL = setTimeout(function again(){
+    // Tahrir oynasi ochiq — ro'yxat qayta chizilsa yozilgani o'chib ketardi
+    if (document.querySelector('[id^="ed-"].on')) { POLL = setTimeout(again, 4000); return; }
+    load();
+  }, 4000);
 }
 
 function renderJob(){
@@ -562,7 +566,7 @@ async function ask(ids){
   const newCl = [...new Set(ok.filter(r => !r.client.existing).map(r => r.client.name))];
   const oldCl = [...new Set(ok.filter(r => r.client.existing).map(r => r.client.name))];
   $('dlgBox').innerHTML = `<h3>${ok.length} ta vakansiya qo'shilsinmi?</h3>
-    <p>Nomzodlarga darhol ko'rinadi va kanalga navbat bilan chiqadi — ish beruvchi nomisiz. Ariza kelsa: nomzodga qo'ng'iroq, keyin ish beruvchiga «birinchi 3 nomzod bepul».</p>
+    <p>Nomzodlarga darhol ko'rinadi va kanalga navbat bilan chiqadi — ish beruvchi nomisiz. Ariza kelsa: nomzodga qo'ng'iroq, keyin ish beruvchiga taklif: birinchi nomzod bepul.</p>
     ${newCl.length ? `<p>Yangi «Kutilmoqda» mijoz (${newCl.length}):</p><ul>${newCl.slice(0, 8).map(n => `<li>${esc(n)}</li>`).join('')}${newCl.length > 8 ? `<li>yana ${newCl.length - 8} ta</li>` : ''}</ul>` : ''}
     ${oldCl.length ? `<p>Mavjud mijozga qo'shiladi: ${oldCl.map(esc).join(', ')}</p>` : ''}
     ${bad.length ? `<p style="color:var(--danger)">${bad.length} tasi qo'shilmaydi: ${esc(bad[0].error)}</p>` : ''}
@@ -588,6 +592,7 @@ $('bCollect').onclick = async () => {
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').classList.remove('on'); };
 $('auto').onchange = async e => {
   const on = e.target.checked;
+  if (on && !confirm('Tayyor e\'lonlar hozirning o\'zida, keyingilari har kuni o\'zi qo\'shiladi va nomzodlarga ko\'rinadi. Yoqamizmi?')) { e.target.checked = false; return; }
   try {
     const r = await api('/api/ext/auto', { method: 'POST', body: JSON.stringify({ on }) });
     DATA.auto = r.auto;

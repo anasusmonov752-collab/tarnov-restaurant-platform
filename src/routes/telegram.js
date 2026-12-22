@@ -178,7 +178,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     }
     // Tugmali e'lon: admin rasm/video/forward yoki /elon dan keyingi matn yuborsa (services/announce)
     if (!text.startsWith('/start') && await require('../services/announce').onMessage({ msg, chatId })) return;
-    if (!text && !voice) return;
+    if (!text && !voice) { await mediaReply(msg, chatId, publicBase(req)); return; }
     const token = tg.platformToken();
 
     // ── /start <payload> ──
@@ -580,7 +580,11 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
 
     // ── Nomzoddan oddiy xabar ──
     const cand = await Candidate.findOne({ tgChatId: chatId });
-    if (!cand) return;
+    // Hali anketasi yo'q odam yozdi — jim qolmaymiz: /start bosgandagi ekran (ishlar va bitta tugma)
+    if (!cand) {
+      if ((!msg.chat || !msg.chat.type || msg.chat.type === 'private') && firstIn(chatId, 60e3)) await plainStart(msg, chatId, I18N.fromTelegram(msg.from && msg.from.language_code), publicBase(req));
+      return;
+    }
     const rest = await Restaurant.findOne({ id: cand.restaurantId });
     if (!rest) return;
 
@@ -635,7 +639,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     // Lekin SIZ nomzod bilan yozishayotgan bo'lsangiz aralashmaydi:
     // oxirgi sutkada javob yozgan bo'lsangiz, bu tirik suhbat va
     // bot o'rtaga tushsa chalkashlik bo'ladi.
-    let handled = false;
+    let handled = false, quiet = false, botReply = null;
     if (said) {
       // Bot siz bilan nomzod o'rtasidagi TIRIK suhbatga aralashmasligi
       // kerak. Lekin "tirik" — soatlar masalasi, sutka emas: avval 24
@@ -664,8 +668,14 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
 
           // Javob HAR DOIM ketadi. Avval `if (out.text)` edi — model bo'sh
           // matn qaytarsa nomzod jim qolardi va "bot o'lgan" deb o'ylardi.
-          await tg.sendMessage(token, chatId,
-            out.text || T(I18N.resolve(cand.lang, cand.tgLang), 'bot.gotIt'));
+          // Suhbati bor odam "bora olmayman / vaqtni o'zgartiray" desa — o'sha suhbat tugmalari shu yerda chiqadi
+          const L = I18N.resolve(cand.lang, cand.tgLang);
+          const reply = out.text || T(L, 'bot.gotIt');
+          const sentMsg = await tg.sendMessage(token, chatId, reply, out.intent === 'status' && publicBase(req) ? { reply_markup: { inline_keyboard: [[
+            { text: T(L, 'al.bApps'), web_app: { url: `${publicBase(req)}/profil.html#apps` } }]] } } : {});
+          if (out.intent === 'interview') await require('../services/interviews').showCurrent({ agencyId: rest.id, candidateId: cand.id }).catch(e => console.error('[TG] suhbat tugmalari:', e.message));
+          quiet = !out.forward && !out.changed.length;
+          botReply = { text: reply, id: sentMsg && sentMsg.message_id };
           if (cand.prefersVoice && out.text) {
             await require('../services/tts').speak(chatId, out.text, I18N.resolve(cand.lang, cand.tgLang)).catch(() => {});
           }
@@ -689,16 +699,43 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         }
       }
     }
-    if (handled) return;
-
-    await relay.receiveFromCandidate(rest, cand, body, {
-      kind: said ? 'text' : 'system', tgMessageId: msg.message_id, sentBy: 'telegram'
-    });
+    // Salom, rahmat, "arizam nima bo'ldi" — bot javob berdi: tarixda qoladi, lekin "javob kerak" bo'lib sanalmaydi
+    if (!handled) {
+      await relay.receiveFromCandidate(rest, cand, body, {
+        kind: said ? 'text' : 'system', tgMessageId: msg.message_id, sentBy: 'telegram'
+      });
+    } else if (quiet) {
+      await relay.logMsg({ restaurantId: rest.id, candidateId: cand.id, direction: 'in', kind: 'text', sentBy: 'telegram', text: body, tgMessageId: msg.message_id });
+    }
+    // Bot nima deganini HR ham ko'rsin (ilgari yozishmada faqat nomzodning gapi turardi)
+    if (botReply && (!handled || quiet)) await relay.logMsg({ restaurantId: rest.id, candidateId: cand.id, direction: 'out', kind: 'text', sentBy: 'bot',
+      text: botReply.text, tgMessageId: botReply.id || null });
+    // Ovozni matnga o'girib bo'lmadi — nomzod jim qolmasin
+    if (!said) await tg.sendMessage(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'bot.forwarded')).catch(() => {});
 
   } catch (e) {
     console.error('[TG] webhook xatosi:', e.message);
   }
 }));
+
+// Nomzod rasm yoki fayl yubordi (2026-12-22): ilgari bot umuman jim qolardi. Rasm bu yerda saqlanmaydi — qayerga
+// qo'yishni aytamiz. Albom / ketma-ket rasmlarga bitta javob.
+const REPLY_AT = new Map();
+/** Shu chatga oxirgi ms ichida javob ketmagan bo'lsa true (ketma-ket xabarlarga bitta javob) */
+function firstIn(chatId, ms) {
+  if (Date.now() - (REPLY_AT.get(chatId) || 0) < ms) return false;
+  if (REPLY_AT.size > 5000) REPLY_AT.clear();
+  REPLY_AT.set(chatId, Date.now());
+  return true;
+}
+async function mediaReply(msg, chatId, appBase) {
+  if (!(msg.photo || msg.document) || (msg.chat && msg.chat.type && msg.chat.type !== 'private')) return;
+  const cand = await Candidate.findOne({ tgChatId: chatId }, 'lang tgLang').lean();
+  if (!cand || !firstIn(chatId, 60e3)) return;
+  const L = I18N.resolve(cand.lang, cand.tgLang);
+  await tg.sendMessage(tg.platformToken(), chatId, T(L, 'bot.media'), { reply_markup: { inline_keyboard: [[
+    { text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }]] } }).catch(() => {});
+}
 
 // ── Kodsiz /start ────────────────────────────────────────────
 // Odam botni qidiruvdan topib "Start" bosgan (yoki havoladagi kod
@@ -890,7 +927,7 @@ async function startSurvey(msg, chatId, ank, appBase) {
   if (!vacancyId) {
     // Vakansiyasiz: bitta odamga BITTA ochiq yozuv — chala qolgani davom etadi, javobsizi
     // shu anketaga o'tadi; lavozim tanlanganda ham o'sha yozuv (survey.openResponse)
-    r = await surveySvc.openResponse({ agencyId: s.agencyId, tgUserId, chatId, surveyId: s.id,
+    r = await surveySvc.openResponse({ agencyId: s.agencyId, tgUserId, chatId, surveyId: s.id, tgLang: (msg.from && msg.from.language_code) || '',
       channel: ank.channel, refBy: ank.refBy || '', isTest, resume: !!s.isDefault });
   } else {
     // Vakansiya havolasi: chala qolgan shu anketa bo'lsa — davom ettiriladi (javoblar saqlangan)
@@ -898,7 +935,7 @@ async function startSurvey(msg, chatId, ank, appBase) {
       .sort({ updatedAt: -1 });
     if (!r) {
       r = await SurveyResponse.create({ id: uuidv4(), agencyId: s.agencyId, surveyId: s.id, vacancyId,
-        channel: ank.channel, tgUserId, chatId, status: 'started', isTest, refBy: ank.refBy || '' });
+        channel: ank.channel, tgUserId, chatId, status: 'started', isTest, tgLang: (msg.from && msg.from.language_code) || '', refBy: ank.refBy || '' });
     } else if ((ank.channel && !r.channel) || (isTest && !r.isTest)) {
       if (ank.channel && !r.channel) r.channel = ank.channel;
       if (isTest) r.isTest = true;
@@ -1505,9 +1542,12 @@ async function handleCallbackInner(cq, appBase, st) {
     c.updatedAt   = new Date();
     await c.save();
 
+    // Qidirmayapti — kutayotgan arizalari ham yopiladi (HR behuda qo'ng'iroq qilmasin). Qayta ariza berish ochiq.
+    const wd = data === 'cn' ? await require('../services/applications').withdrawAll({ agencyId: c.restaurantId, candidateId: c.id }) : 0;
+
     await done(T(L, data === 'cp' ? 'lk.yesDone' : 'lk.noDone').split('\n')[0]);
     if (msgId) {
-      let text = T(L, data === 'cp' ? 'lk.yesDone' : 'lk.noDone'), markup;
+      let text = T(L, data === 'cp' ? 'lk.yesDone' : wd ? 'lk.noDoneApps' : 'lk.noDone'), markup;
       if (data === 'cp' && appBase) {
         const n = await require('../services/appLife').openJobsCount(c.restaurantId).catch(() => 0);
         if (n) {

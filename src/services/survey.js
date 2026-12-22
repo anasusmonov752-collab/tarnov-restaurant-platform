@@ -1066,7 +1066,7 @@ function isShell(r) {
 
 // resume — umumiy havola: boshqa anketani yarmigacha to'ldirgan odam o'shani davom ettiradi
 // (yangi bo'sh yozuv ochilmaydi)
-async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel = '', refBy = '', isTest = false, lang = '', resume = false }) {
+async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel = '', refBy = '', isTest = false, lang = '', tgLang = '', resume = false }) {
   const uid = String(tgUserId);
   const base = { agencyId, tgUserId: uid, vacancyId: '', status: 'started' };
   const same = await SurveyResponse.findOne(Object.assign({ surveyId }, base)).sort({ updatedAt: -1 });
@@ -1089,6 +1089,7 @@ async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel
   if (r.refBy !== rb) r.refBy = rb;
   if (isTest && !r.isTest) r.isTest = true;
   if (lang && !r.lang) r.lang = lang;
+  if (tgLang && !r.tgLang) r.tgLang = tgLang;
   if (chatId && !r.chatId) r.chatId = chatId;
   if (r.isNew || r.isModified()) await r.save();
   return r;

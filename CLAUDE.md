@@ -109,7 +109,9 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Tashqi ish beruvchiga taklif: eng mos 5 arizachi (faktlar, AI'siz), matn, har kuni 10–12 "Bugungi takliflar" va bot `/taklif` | `leadPitch.js` (`pick`, `recommend`, `invite`, `lp:`) |
 | Potensial mijoz qaysi arizalarni ko'radi (faqat agentlik tavsiya qilgani, `recommendedAt`) | `vacancy.clientAppFilter` |
 | Qo'shimcha nomzodlar — ariza bermagan, agentlik bazasidan (ilmoq; hh nomi mijozga chiqmaydi) | `offers.js` (`Offer`) · panel `/tanlov.html` |
-| Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq navbati va natijasi — `callQueue.js` (panel `/arizalar.html` — ish stoli) |
+| **Saralash** — ariza guruhi (mos/aniqlash/mos emas, sababi, AI'siz), tavsiya, ommaviy yopish | `sift.js` (`classify`, `overview`, `board`) · panel `/arizalar.html` |
+| "Bugun" ishlari ro'yxati, "natija kerak" ta'rifi | `todo.js` · suhbat natijasini agentlik yozadi — `interviews.agencyResult` |
+| Ko'rildi/bog'lanildi | `contactLog.js` · qo'ng'iroq natijasi — `callQueue.js` |
 | Agentlik arizani rad etadi (sabab, nomzodga bitta xabar) | `applications.agencyRejectMany` -> `appLife.notifyRejected` |
 | "Hali ish qidiryapsizmi?" (14 kunda) · haftalik hisobot | `lookCheck.js` (`cp`/`cn`) · `weekly.js` |
 | Dublikat kaliti | `utils/candidateKeys.js` (textHash, phoneKey) |

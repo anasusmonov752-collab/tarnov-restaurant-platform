@@ -211,7 +211,7 @@ async function onCallMe({ data, chatId, now = new Date() }) {
       const Restaurant = require('../models/Restaurant');
       const ag = await Restaurant.findOne({ id: c.restaurantId }, 'telegram').lean();
       const chat = ag && ag.telegram && ag.telegram.adminChatId;
-      if (chat) await tg.sendMessage(tg.platformToken(), chat, `📞 ${c.fullName || 'Nomzod'} hozir gaplasha olishini aytdi\n${c.phone || ''}\nArizalar sahifasida navbat boshida.`);
+      if (chat) await tg.sendMessage(tg.platformToken(), chat, `📞 ${c.fullName || 'Nomzod'} hozir gaplasha olishini aytdi\n${c.phone || ''}\nSaralash: javobini yozib qo\'ying.`);
     } catch (e) { /* jim */ }
   }
   return { ok: true, text: I18N.t(L, 'cq.callMeOk'), edit: I18N.t(L, 'cq.callMeOk') };

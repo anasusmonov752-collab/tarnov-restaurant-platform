@@ -2,969 +2,348 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TalentHub — Arizalar</title>
-<!-- Arizalar (2026-11-30, v3): ikki rejim. "Qo'ng'iroq rejimi" — bitta odam, o'ngda qo'ng'iroq pulti (Greenhouse App
-     Review / Ashby kabi bitta-bitta, klaviatura bilan), ishlar belgilanib BITTA amal bilan yuboriladi/yopiladi.
-     "Ro'yxat" — jadval (hh "Отклики" kabi). Navbat qoidasi services/callQueue, arizalar /api/vacancies/applications/inbox. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>TalentHub — Saralash</title>
+<!-- SARALASH (2026-12-22). Uch ustun: vakansiya -> nomzodlar (guruhlangan) -> bitta nomzod. Guruhni server faktlar bilan ajratadi
+     (services/sift, AI'siz va ballsiz): Mos / Aniqlash kerak / To'g'ri kelmaydi / Yuborilgan. Hech narsa o'zi yuborilmaydi va
+     o'zi yopilmaydi — odam tasdiqlaydi, tasdiqlashdan oldin kimga qanday xabar borishi ko'rsatiladi.
+     Havolalar: ?v=<vakansiya>  ?c=<nomzod>  ?cl=<mijoz>. Telefonda ustunlar ketma-ket ekran bo'ladi. -->
 <link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
-<script src="/js/uz-date.js"></script>
 <script src="/js/th-i18n.js"></script>
 <link rel="stylesheet" href="/css/th.css?v=2">
 <link rel="stylesheet" href="/css/th-app.css?v=3">
-<script src="/js/th-shell.js?v=7" defer></script>
-<script src="/js/th-viewer.js?v=2" defer></script>
+<script src="/js/th-shell.js?v=11" defer></script>
+<script src="/js/th-resume.js" defer></script>
 <style>
-:root{
-  --paper:#F3F5F9; --card:#FFFFFF; --ink:#16233A; --ink2:#41506A; --mute:#738199; --line:#E3E8F0;
-  --acc:#2563EB; --ok:#157347; --okb:#E7F4EC; --warn:#A15C07; --warnb:#FDF3E3; --bad:#B42318; --badb:#FDEDEB;
-  --con:#15233B; --con2:#1D2E4A; --conl:#2A3D5E; --cont:#E9EFF8; --conm:#93A3BE;
+.topbar{ display:flex; align-items:center; }
+.sf{ flex:1; min-height:0; display:grid; grid-template-columns:272px minmax(300px,1fr) minmax(340px,1.15fr); gap:12px; padding:12px 16px 16px; }
+.col{ min-height:0; min-width:0; display:flex; flex-direction:column; background:var(--th-surface); border-radius:var(--th-r-lg); overflow:hidden; }
+.scroll{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.muted{ color:var(--th-muted); }
+/* 1. Vakansiyalar */
+.vg{ font-size:13px; font-weight:600; color:var(--th-muted); padding:16px 16px 6px; }
+.v{ display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; text-align:left; padding:10px 16px; cursor:pointer; color:var(--th-ink); }
+.v:hover{ background:var(--th-surface-2); }
+.v.on{ background:var(--th-brand-soft); }
+.v .t{ flex:1; min-width:0; }
+.v b{ display:block; font-size:15px; font-weight:600; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.v small{ display:block; font-size:13px; color:var(--th-muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.v .n{ font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--th-ok); }
+.v .n.z{ color:var(--th-muted); font-weight:400; }
+/* 2. Nomzodlar */
+.mh{ padding:14px 16px 10px; border-bottom:1px solid var(--th-line); }
+.mh .r1{ display:flex; align-items:flex-start; gap:10px; }
+.mh h2{ font-size:18px; font-weight:700; line-height:1.25; margin:0; }
+.mh p{ font-size:13px; color:var(--th-muted); margin:3px 0 0; line-height:1.4; }
+.mh .lk{ margin-left:auto; flex:none; font-size:14px; color:var(--th-link); text-decoration:none; padding:3px 0; }
+.seg{ display:flex; margin-top:12px; width:100%; }
+.seg button{ flex:1; min-height:34px !important; padding:0 4px !important; white-space:nowrap; }
+.seg button span{ font-variant-numeric:tabular-nums; color:var(--th-muted); margin-left:3px; }
+.tl{ display:flex; align-items:center; gap:14px; padding:8px 16px; font-size:13px; color:var(--th-muted); border-bottom:1px solid var(--th-line); min-height:44px; }
+.tl button{ border:0; background:none; color:var(--th-link); font-size:14px; cursor:pointer; padding:6px 0; }
+.tl select{ margin-left:auto; max-width:56%; min-height:32px; padding:0 8px; font-size:13px; }
+.p{ display:grid; grid-template-columns:32px 44px minmax(0,1fr); gap:10px; align-items:center; padding:10px 16px 10px 8px; cursor:pointer; border-bottom:1px solid var(--th-line); }
+.p:hover{ background:var(--th-surface-2); }
+.p.on{ background:var(--th-brand-soft); }
+.ck{ width:32px; height:44px; display:grid; place-items:center; border:0; background:none; cursor:pointer; }
+.ck i{ width:22px; height:22px; border-radius:50%; border:1.5px solid var(--th-line-2); display:grid; place-items:center; }
+.ck.on i{ background:var(--th-brand); border-color:var(--th-brand); }
+.ck i svg{ width:13px; height:13px; color:#fff; opacity:0; } .ck.on i svg{ opacity:1; }
+.ph{ width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--th-fill); display:grid; place-items:center; font-weight:600; font-size:15px; color:var(--th-muted); flex:none; }
+.ph img{ width:100%; height:100%; object-fit:cover; display:block; }
+.p .a{ display:flex; gap:8px; align-items:baseline; }
+.p .a b{ font-size:15px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p .a small{ font-size:12px; color:var(--th-muted); flex:none; }
+.p .l{ font-size:13px; color:var(--th-muted); line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p .w{ font-size:13px; line-height:1.4; color:var(--th-warn); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.p .w.no{ color:var(--th-danger); } .p .w.ok{ color:var(--th-ok); }
+.ft{ padding:12px 16px; border-top:1px solid var(--th-line); display:flex; gap:10px; align-items:center; }
+.ft .th-btn{ flex:1; min-width:0; }
+.th-app .th-btn{ font-size:15px; }
+.empty{ padding:44px 24px; text-align:center; color:var(--th-muted); font-size:15px; line-height:1.5; }
+/* 3. Bitta nomzod */
+.dh{ display:flex; gap:14px; align-items:center; padding:16px 18px 12px; }
+.dh .ph{ width:72px; height:72px; font-size:22px; }
+.dh h3{ font-size:20px; font-weight:700; line-height:1.2; margin:0; }
+.dh p{ font-size:14px; color:var(--th-muted); margin:4px 0 0; line-height:1.4; }
+.cts{ display:flex; flex-wrap:wrap; gap:8px; padding:0 18px 14px; }
+.cts .th-btn{ min-height:38px; padding:0 14px; text-decoration:none; }
+.box{ margin:0 18px 16px; padding:12px 14px; border-radius:14px; background:var(--th-warn-soft); }
+.box.no{ background:var(--th-danger-soft); } .box.ok{ background:var(--th-ok-soft); }
+.box b{ display:block; font-size:14px; font-weight:600; } .box ul{ margin:6px 0 0; padding-left:18px; font-size:14px; line-height:1.5; }
+.sec{ font-size:13px; font-weight:600; color:var(--th-muted); padding:4px 18px 6px; }
+.cmp{ margin:0 18px 18px; border-top:1px solid var(--th-line); }
+.cmp>div{ display:grid; grid-template-columns:20px 92px minmax(0,1fr); gap:8px; padding:9px 0; border-bottom:1px solid var(--th-line); font-size:14px; line-height:1.4; }
+.cmp .k{ color:var(--th-muted); } .cmp .vv{ display:block; color:var(--th-muted); font-size:13px; }
+.mk{ font-weight:700; text-align:center; } .mk.ok{ color:var(--th-ok); } .mk.warn{ color:var(--th-warn); } .mk.bad{ color:var(--th-danger); }
+.jobs{ margin:0 18px 18px; font-size:14px; line-height:1.45; } .jobs div{ padding:8px 0; border-bottom:1px solid var(--th-line); } .jobs small{ color:var(--th-muted); display:block; font-size:13px; }
+.oth{ margin:0 18px 18px; } .oth button{ display:block; width:100%; text-align:left; border:0; background:none; padding:9px 0; font-size:14px; color:var(--th-link); cursor:pointer; border-bottom:1px solid var(--th-line); }
+.bk{ display:none; }
+/* Tasdiq oynasi */
+.shw{ position:fixed; inset:0; z-index:9500; background:rgba(0,0,0,.32); display:none; place-items:center; padding:16px; }
+.shw.on{ display:grid; }
+.sh{ width:min(460px,100%); max-height:90vh; overflow:auto; background:var(--th-surface); border-radius:var(--th-r-lg); padding:22px; box-shadow:var(--th-shadow-2); }
+.sh h3{ font-size:19px; font-weight:700; margin:0 0 6px; line-height:1.3; } .sh p{ font-size:15px; line-height:1.5; margin:0 0 12px; color:var(--th-ink-2); }
+.msg{ background:var(--th-surface-2); border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.5; white-space:pre-line; margin:0 0 10px; }
+.msg small{ display:block; color:var(--th-muted); font-size:12.5px; margin-bottom:4px; }
+.sh .bt{ display:flex; gap:10px; margin-top:16px; } .sh .bt .th-btn{ flex:1; }
+.sh select{ width:100%; min-height:42px; padding:0 10px; margin-bottom:12px; font-size:15px; }
+@media (max-width:1180px) and (min-width:901px){ .sf{ grid-template-columns:220px minmax(270px,1fr) minmax(310px,1.1fr); gap:8px; padding:8px; } }
+@media (max-width:900px){
+  .th-app .topbar{ flex-wrap:nowrap; min-height:54px; } .topbar .tb-sub{ display:none; } .th-app .topbar .view-sw{ white-space:nowrap; font-size:14px; }
+  .sf{ display:block; padding:0; position:relative; }
+  .col{ position:absolute; inset:0; border-radius:0; display:none; }
+  .sf[data-s="1"] .c1, .sf[data-s="2"] .c2, .sf[data-s="3"] .c3{ display:flex; }
+  .bk{ display:inline-flex; align-items:center; border:0; background:none; color:var(--th-link); font-size:16px; padding:6px 0; margin:0 0 6px; cursor:pointer; }
+  .c3 .bk{ margin:10px 18px 0; }
+  .ft{ padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .tl select{ font-size:16px; } .sh select{ font-size:16px; }
+  .seg button{ font-size:12px !important; }
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-feature-settings:'tnum' 1}
-button,select,input{font-family:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.top{flex:none;display:flex;align-items:center;gap:20px;padding:14px 26px;background:var(--card);border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.4px * var(--th-lsk,1))}
-.mode{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:3px}
-.mode button{border:0;background:none;padding:7px 14px;border-radius:7px;font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer}
-.mode button.on{background:var(--ink);color:#fff}
-.today{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
-.today span{padding:5px 10px;border-radius:8px;background:var(--paper);white-space:nowrap}
-.today b{color:var(--ink);font-weight:700;margin-right:3px}
-.prog{width:150px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-left:6px}
-.prog i{display:block;height:100%;background:var(--ok)}
-/* Qo'ng'iroq rejimi */
-.focus{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
-.dos{overflow:auto;padding:26px 34px 40px}
-.dos-in{max-width:840px}
-.who{display:flex;gap:18px;align-items:center}
-.ph{width:76px;height:76px;border-radius:18px;background:#DCE4F1;color:#30466B;font-weight:700;font-size:24px;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
-.ph img{width:100%;height:100%;object-fit:cover}
-.who h2{font-size:25px;font-weight:var(--th-fw-h,700);letter-spacing:calc(-.5px * var(--th-lsk,1));line-height:1.15;cursor:pointer}
-.who p{font-size:15px;color:var(--ink2);margin-top:4px}
-.flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-.fl{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--paper);color:var(--ink2);border:1px solid var(--line)}
-.fl.ok{background:var(--okb);color:var(--ok);border-color:transparent}
-.fl.warn{background:var(--warnb);color:var(--warn);border-color:transparent}
-.fl.bad{background:var(--badb);color:var(--bad);border-color:transparent}
-.fl.hot{background:#E8EFFE;color:var(--acc);border-color:transparent}
-.box{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.box h3{font-size:14px;font-weight:700;padding:14px 18px 10px}
-.box h3 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:8px}
-.ask dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.ask dl div{padding:11px 18px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;min-width:0}
-.ask dl div:nth-child(odd){border-right:1px solid var(--line)}
-.ask dt{font-size:13px;color:var(--mute);width:118px;flex:none}
-.ask dd{font-size:14.5px;font-weight:600;flex:1;min-width:0}
-.ask dd em{font-style:normal;font-size:12.5px;font-weight:600;margin-left:6px}
-.ask dd em.y{color:var(--ok)} .ask dd em.n{color:var(--bad)} .ask dd .q{color:var(--mute);font-weight:500}
-.jr{display:grid;grid-template-columns:30px minmax(0,1fr) 100px 60px;gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);cursor:pointer}
-.jr:hover{background:#FAFBFD}
-.jr.sel{background:#F0F5FF}
-.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid #B8C3D6;display:flex;align-items:center;justify-content:center;background:#fff}
-.jr.sel .cb{background:var(--acc);border-color:var(--acc)}
-.jr.sel .cb:after{content:'';width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
-.jt{font-size:15px;font-weight:600}
-.je{font-size:13px;color:var(--ink2);margin-top:2px}
-.jw{font-size:12.5px;color:var(--mute);margin-top:5px;line-height:1.55}
-.jw .n{color:var(--bad)}
-.jd{font-size:12.5px;color:var(--mute);text-align:right}
-.kind{font-size:12px;font-weight:600;color:var(--ok);margin-left:6px}
-.kind.p{color:var(--warn)}
-.sc{text-align:right;font-size:17px;font-weight:700}
-.sc small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}
-.sc.lo{color:var(--mute)}
-.past{display:flex;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);font-size:13.5px}
-.past span:first-child{flex:1;min-width:0}
-.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--paper);color:var(--ink2);white-space:nowrap}
-.tag.ok{background:var(--okb);color:var(--ok)} .tag.no{background:var(--badb);color:var(--bad)}
-.note{font-size:13px;color:var(--mute);line-height:1.5;padding:0 18px 16px}
-.empty{padding:90px 20px;text-align:center;color:var(--mute);font-size:15px;line-height:1.6}
-/* Pult */
-.con{background:var(--con);color:var(--cont);display:flex;flex-direction:column;min-height:0}
-.con-in{flex:1;overflow:auto;padding:24px 24px 18px}
-.num{font-size:29px;font-weight:700;letter-spacing:.4px;color:#fff;white-space:nowrap}
-.wait{font-size:13px;color:var(--conm);margin-top:5px}
-.wait b{color:#F5C67A;font-weight:600}
-.callrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.cbtn{border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;background:#2F6BF0;color:#fff;text-align:center;text-decoration:none}
-.callrow .cbtn:first-child{grid-column:1 / -1}
-.cbtn.g{background:var(--con2);color:var(--cont);border:1px solid var(--conl);font-weight:600;padding:11px;font-size:14px}
-.cl{font-size:13px;font-weight:600;color:var(--conm);margin:24px 0 10px}
-.res{display:grid;gap:8px}
-.rb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--conl);background:var(--con2);color:var(--cont);border-radius:12px;padding:11px 14px;cursor:pointer}
-.rb:hover{border-color:#4C6390}
-.rb.on{border-color:#7DA2F5;background:#22385E}
-.rb.no.on{border-color:#E8968A;background:#3A2630}
-.rb:disabled{opacity:.5;cursor:default}
-.rb kbd{font:600 12px 'Inter',sans-serif;width:24px;height:24px;border-radius:6px;background:var(--conl);color:#C9D5EA;display:flex;align-items:center;justify-content:center;flex:none}
-.rb b{font-size:14.5px;font-weight:600;display:block}
-.rb small{font-size:12px;color:var(--conm);display:block;margin-top:2px;line-height:1.35}
-.dec{background:var(--con2);border:1px solid var(--conl);border-radius:14px;padding:14px}
-.dline{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.dline + .dline{margin-top:10px;padding-top:12px;border-top:1px solid var(--conl)}
-.dline p{font-size:13.5px;line-height:1.35}
-.dline p b{color:#fff}
-.go{border:0;border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
-.go.send{background:#2F6BF0;color:#fff}
-.go.send.mute{background:var(--conl);color:var(--conm)}
-.go.close{background:transparent;color:#F3A69B;border:1px solid #6B3A3A}
-.go.close.full{width:100%;margin-top:12px;background:#B4463A;border-color:#B4463A;color:#fff}
-.go:disabled{opacity:.5;cursor:default}
-.why{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.why button{border:1px solid var(--conl);background:transparent;color:var(--cont);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
-.why button.on{background:#F3A69B;border-color:#F3A69B;color:#3B1410}
-.bub{margin-top:10px;background:#F7F9FC;color:#22304A;border-radius:4px 14px 14px 14px;padding:10px 12px;font-size:13px;line-height:1.5;white-space:pre-line}
-.bub small{display:block;color:#6C7A93;font-size:11.5px;margin-bottom:4px}
-.cnote{font-size:12.5px;color:var(--conm);line-height:1.45;margin-top:10px}
-.nav{flex:none;display:flex;align-items:center;gap:10px;padding:14px 24px;border-top:1px solid var(--conl)}
-.nav button{border:1px solid var(--conl);background:var(--con2);color:var(--cont);border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer}
-.nav span{flex:1;text-align:center;font-size:13px;color:var(--conm)}
-.nav span b{color:#fff}
-.keys{font-size:11.5px;color:var(--conm);padding:0 24px 12px;flex:none}
-/* Ro'yxat */
-.list{flex:1;overflow:auto;padding:18px 26px 40px;display:none}
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
-.seg button span{color:var(--mute);font-weight:500;margin-left:4px}
-.seg button.on{background:var(--paper);color:var(--ink)}
-.bar input,.bar select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13.5px;background:#fff;color:var(--ink)}
-.bar input{width:220px}
-.bar .sp{flex:1}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
-.chips button span{color:var(--mute);font-weight:500;margin-left:4px}
-.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.chips button.on span{color:#C3CEE0}
-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-th{font-size:12.5px;font-weight:600;color:var(--mute);text-align:left;padding:11px 14px;background:#FAFBFD;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
-tr:last-child td{border-bottom:0}
-tbody tr{cursor:pointer}
-tbody tr:hover td{background:#FAFBFD}
-.nm{display:flex;gap:10px;align-items:center}
-.nm .ph{width:36px;height:36px;border-radius:10px;font-size:13px}
-.nm b,.best b{font-weight:600;display:block}
-.nm small,.best small,.sub{color:var(--mute);font-size:12.5px;display:block}
-.r{text-align:right}
-.late{color:var(--warn);font-weight:600}
-td.dt{white-space:nowrap}td.dt b{display:block;font-weight:600}td.dt .hot{display:block;font-size:12.5px}
-.hot{color:var(--acc);font-weight:600}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;background:#16233A;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:600;display:none;max-width:calc(100% - 32px);text-align:center}
-@media(max-width:1200px){ .today span:nth-child(2){display:none} .focus{grid-template-columns:minmax(0,1fr) 360px} .dos{padding:22px 22px 40px} }
-@media(max-width:900px){
-  .top{flex-wrap:wrap;gap:10px;padding:12px 16px} .today{margin-left:0;width:100%;flex-wrap:wrap} .today span{white-space:normal} .prog{display:none}
-  .focus{grid-template-columns:minmax(0,1fr);overflow:auto} .dos,.con-in{overflow:visible} .con{min-height:auto}
-  .dos{padding:18px 16px} .ask dl{grid-template-columns:minmax(0,1fr)} .ask dl div:nth-child(odd){border-right:0}
-  .jr{grid-template-columns:28px minmax(0,1fr) 50px} .jd{display:none} .keys{display:none}
-  .list{padding:14px 16px} .hide-m{display:none} .bar input{width:100%}
-  .th-app table.th-stack td.hide-m{display:none !important}
-  .seg{max-width:100%;overflow-x:auto} .seg button{flex:none}
-  .th-app table.th-stack td.best{padding-top:2px !important}
-}
-
-/* ══ TOSHKENT SHISHASI (2026-12-06). Fon nuri ustida suzuvchi shisha qatlamlar; HALQA — moslik va bugungi ish.
-   Radiuslar ichma-ich: qatlam 28 -> blok 24 -> qator/tugma 16 -> kapsula. Mantiq va tugmalar joyi o'zgarmagan ══ */
-:root{ --paper:transparent; --line:rgba(20,33,61,.09); --acc:#0A6CFF; --ink:#14213D; --ink2:#3B4660; --mute:#7A8399;
-  --ok:#0E8F6E; --okb:rgba(18,168,163,.14); --warn:#B86E00; --warnb:rgba(240,160,32,.16); --bad:#D93036; --badb:rgba(229,72,77,.12);
-  --con:#1E1E22; --con2:rgba(255,255,255,.07); --conl:rgba(255,255,255,.12); --cont:#F2F2F7; --conm:#9A9AA3;
-  --glass:rgba(255,255,255,.62); --glass-hi:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.6);
-  --lift:0 1px 2px rgba(20,33,61,.04), 0 12px 32px rgba(20,33,61,.08); }
-body{ background:transparent; }
-
-/* Asboblar paneli — suzuvchi shisha kapsula */
-.top{ margin:12px 12px 0; padding:12px 14px 12px 22px; border:0; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .top,.box,.flt,table,tr.grp td{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); }
-}
-.top h1{ font-size:26px; font-weight:800; letter-spacing:-.8px; color:var(--ink); }
-.mode,.seg{ background:rgba(118,118,128,.13); border:0; border-radius:14px; padding:3px; }
-.mode button,.seg button{ border-radius:11px; color:var(--ink); font-weight:500; padding:7px 14px; }
-.mode button.on,.seg button.on{ background:#fff; color:var(--ink); font-weight:650; box-shadow:0 3px 10px rgba(20,33,61,.12), 0 1px 1px rgba(20,33,61,.05); }
-
-/* Bugungi ish — uchta halqa */
-.today{ gap:18px; }
-.today .dr{ display:flex; align-items:center; gap:10px; padding:0; background:none; border-radius:0; white-space:nowrap; --c:#8E8E93; }
-.today .dr i{ width:34px; height:34px; border-radius:50%; flex:none;
-  background:conic-gradient(var(--c) calc(var(--p) * 1%), rgba(118,118,128,.2) 0);
-  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
-          mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); }
-.today .dr > span{ display:flex !important; flex-direction:column; padding:0; background:none; font-size:12px; line-height:1.2; color:var(--mute); white-space:nowrap; }
-.today .dr b{ font-size:18px; font-weight:800; letter-spacing:-.4px; color:var(--ink); margin:0; }
-.dr.f{ --c:#12A8A3; } .dr.c{ --c:#0A6CFF; } .dr.z{ --c:#F0A020; }
-.prog{ display:none; }
-
-/* HALQA avatar atrofida */
-.rav{ --rc:transparent; position:relative; display:inline-grid; place-items:center; flex:none; border-radius:50%; padding:3px;
-  background:conic-gradient(var(--rc) calc(var(--p) * 1%), rgba(118,118,128,.16) 0); }
-.rav.hi{ --rc:#12A8A3; } .rav.md{ --rc:#0A6CFF; } .rav.lo{ --rc:#A6ACB8; }
-.rav .ph{ width:42px; height:42px; border-radius:50%; border:2.5px solid #fff; background:linear-gradient(160deg,#E9EEF7,#DCE3EF); color:#3A4C6E; font-size:14px; }
-.rav.big{ padding:5px; }
-.rav.big .ph{ width:104px; height:104px; border-width:4px; font-size:32px; }
-.rav em{ position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); font-style:normal; font-size:13px; font-weight:800; color:#fff;
-  padding:3px 10px; border-radius:999px; background:var(--rc); box-shadow:0 0 0 3px #fff, 0 6px 14px rgba(20,33,61,.18); white-space:nowrap; }
-.rav.lo em{ background:#8A91A0; }
-
-/* Qo'ng'iroq rejimi */
-.focus{ min-height:0; }
-.dos{ padding:28px 34px 40px; }
-.who{ gap:22px; }
-.who h2{ font-size:30px; font-weight:800; letter-spacing:-.9px; color:var(--ink); }
-.who p{ font-size:15.5px; color:var(--ink2); }
-.fl{ border:0; background:rgba(255,255,255,.7); color:var(--ink2); padding:5px 11px; box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
-.fl.ok{ background:var(--okb); color:var(--ok); box-shadow:none; }
-.fl.hot{ background:rgba(10,108,255,.12); color:var(--acc); box-shadow:none; }
-.fl.warn{ background:var(--warnb); color:var(--warn); box-shadow:none; }
-.fl.bad{ background:var(--badb); color:var(--bad); box-shadow:none; }
-.box{ margin-top:18px; border:0; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-.box h3{ font-size:15px; font-weight:700; color:var(--ink); padding:16px 20px 11px; }
-.ask dl div,.jr,.past{ border-top:.5px solid var(--line); }
-.ask dl div{ padding:12px 20px; }
-.ask dl div:nth-child(odd){ border-right:.5px solid var(--line); }
-.ask dd{ color:var(--ink); }
-.jr{ padding:13px 20px; }
-.jr:hover{ background:rgba(255,255,255,.55); } .jr.sel{ background:rgba(10,108,255,.08); }
-.cb{ border-radius:50%; border:1.5px solid #C2C8D3; background:rgba(255,255,255,.8); }
-.sc{ font-size:19px; font-weight:800; letter-spacing:-.3px; color:var(--ink); }
-.tag{ background:rgba(118,118,128,.12); border-radius:9px; }
-.kind{ color:var(--ok); } .kind.p{ color:var(--warn); }
-
-/* Pult — suzuvchi to'q shisha (iOS to'q material), ichma-ich radius */
-.con{ margin:12px 12px 12px 0; border-radius:28px; overflow:hidden; border:0;
-  background:linear-gradient(180deg, rgba(46,46,52,.94), rgba(24,24,28,.96));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.06), 0 24px 60px rgba(20,33,61,.28); }
-.num{ font-size:31px; font-weight:800; letter-spacing:-.2px; }
-.wait b{ color:#FFC65C; }
-.cbtn{ border-radius:16px; }
-a.cbtn:not(.g){ background:linear-gradient(180deg,#3FA0FF,#0A6CFF); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 10px 28px rgba(10,108,255,.42); }
-.cbtn.g{ background:var(--con2); border:0; box-shadow:inset 0 0 0 .5px var(--conl); }
-.cl{ color:var(--conm); }
-.rb{ border:0; background:var(--con2); border-radius:18px; box-shadow:inset 0 0 0 .5px var(--conl); }
-.rb:hover{ background:rgba(255,255,255,.1); }
-.rb.on{ background:rgba(10,132,255,.22); box-shadow:inset 0 0 0 1.5px #0A84FF; }
-.rb.no.on{ background:rgba(255,69,58,.18); box-shadow:inset 0 0 0 1.5px #FF453A; }
-.rb kbd{ background:rgba(255,255,255,.14); color:#E5E5EA; border-radius:8px; }
-.dec{ border:0; border-radius:20px; background:var(--con2); box-shadow:inset 0 0 0 .5px var(--conl); }
-.dline + .dline{ border-top:.5px solid var(--conl); }
-.go{ border-radius:12px; }
-.go.send{ background:linear-gradient(180deg,#3FA0FF,#0A6CFF); }
-.go.send.mute{ background:rgba(255,255,255,.1); }
-.go.close{ border-color:rgba(255,105,97,.35); color:#FF7A72; }
-.go.close.full{ background:#FF3B30; border-color:#FF3B30; color:#fff; }
-.why button{ border-color:rgba(255,255,255,.18); }
-.why button.on{ background:#FF7A72; border-color:#FF7A72; color:#2B0B08; }
-.bub{ background:rgba(255,255,255,.94); color:#14213D; border-radius:6px 18px 18px 18px; }
-.nav{ border-top:.5px solid var(--conl); }
-.nav button{ border:0; background:var(--con2); border-radius:14px; box-shadow:inset 0 0 0 .5px var(--conl); }
-
-/* Ro'yxat */
-.list{ padding:16px 12px 40px 24px; }
-.bar input,.bar select,.flt select{ border:0; background:rgba(255,255,255,.72); border-radius:14px; padding:9px 13px; font-size:14px; color:var(--ink);
-  box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
-.flt{ display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin:0 0 12px; padding:9px; border-radius:22px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-.flt-l{ font-size:13px; font-weight:600; color:var(--mute); padding:0 6px 0 8px; }
-.flt select{ max-width:280px; font-weight:600; background:rgba(118,118,128,.1); box-shadow:none; }
-.flt select.on{ background:rgba(10,108,255,.12); color:var(--acc); }
-.flt button{ border:0; background:rgba(118,118,128,.1); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
-.flt button span{ color:var(--mute); font-weight:500; margin-left:5px; }
-.flt button.on{ background:var(--ink); color:#fff; } .flt button.on span{ color:rgba(255,255,255,.7); }
-.flt button:disabled{ opacity:.38; cursor:default; }
-.flt button.clr{ background:none; color:var(--acc); }
-.chips button{ border:0; background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 .5px rgba(20,33,61,.08); }
-.chips button.on{ background:var(--ink); color:#fff; box-shadow:none; }
-table{ border:0; border-radius:24px; overflow:clip; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-th{ background:transparent; border-bottom:.5px solid var(--line); font-weight:500; color:var(--mute); }
-td{ border-bottom:.5px solid var(--line); color:var(--ink); }
-tbody tr:hover td{ background:rgba(255,255,255,.6); }
-.nm{ gap:13px; }
-.r b{ font-size:16px; font-weight:800; }
-/* Kun sarlavhasi — yopishqoq shisha: aylantirganda qaysi kunda ekaningiz ko'rinib turadi */
-tr.grp td{ position:sticky; top:0; z-index:2; background:rgba(244,247,252,.82); padding:10px 16px 8px; font-size:14px; font-weight:750;
-  color:var(--ink); letter-spacing:-.2px; cursor:default; }
-tr.grp td span{ font-weight:500; color:var(--mute); margin-left:8px; }
-tbody tr.grp:hover td{ background:rgba(244,247,252,.82); }
-@media(max-width:900px){
-  .top{ margin:8px 8px 0; padding:10px 14px; } .today .dr > span{ display:flex !important; }
-  /* Telefonda halqa yozuvlari qatorga o'raladi (bir qatorga majburlansa sahifa ekrandan o'ngga chiqib ketadi) */
-  .today{ gap:10px 14px; } .today .dr{ flex:1 1 140px; min-width:0; white-space:normal; } .today .dr > span{ white-space:normal; min-width:0; }
-  .who{ align-items:flex-start; gap:16px; } .who > div{ flex:1; min-width:0; } .who h2{ font-size:23px; letter-spacing:-.5px; overflow-wrap:anywhere; }
-  .rav.big .ph{ width:76px; height:76px; font-size:22px; } .rav em{ font-size:11.5px; padding:2px 8px; }
-  .box h3 small{ display:block; margin:3px 0 0; }
-  .con{ margin:0 8px 12px; } .rav.big .ph{ width:84px; height:84px; font-size:26px; }
-  .list{ padding:12px 8px 32px; }
-  .flt select{ max-width:100%; flex:1 1 100%; }
-  .th-app table.th-stack tr.grp{ background:none; box-shadow:none; padding:14px 4px 2px; margin:0; }
-  .th-app table.th-stack tr.grp td{ position:static; background:none; padding:0 !important; }
-}
-@media (prefers-reduced-transparency: reduce){ .top,.box,.flt,table{ background:rgba(255,255,255,.96); } }
-
-/* Har restoran talablari (2026-12-06) */
-.rq{ display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,.12); color:var(--ink2); }
-.rq.y{ background:var(--okb); color:var(--ok); } .rq.n{ background:var(--badb); color:var(--bad); } .rq.u{ background:rgba(118,118,128,.12); color:var(--ink2); }
-.rq.t{ background:rgba(255,255,255,.75); color:var(--ink); font-weight:500; box-shadow:inset 0 0 0 .5px rgba(20,33,61,.12); }
-.jq{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
-.vcard{ margin:0 0 12px; padding:18px 20px; border-radius:24px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){ .vcard{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); } }
-.vc-h{ display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
-.vc-h b{ display:block; font-size:21px; font-weight:800; letter-spacing:-.5px; color:var(--ink); }
-.vc-h span{ font-size:14px; color:var(--mute); }
-.vc-n{ text-align:right; font-size:13px; color:var(--mute); white-space:nowrap; }
-.vc-n b{ display:inline; font-size:22px; font-weight:800; color:var(--ink); margin-right:5px; letter-spacing:-.4px; }
-.vc-n em{ display:block; font-style:normal; color:var(--ok); font-weight:600; margin-top:2px; }
-.vc-f{ display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:14px; font-size:14.5px; font-weight:600; color:var(--ink); }
-.vc-f small,.vc-r small{ display:block; font-size:12px; font-weight:500; color:var(--mute); margin-bottom:2px; }
-.vc-r{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:14px; padding-top:12px; border-top:.5px solid var(--line); }
-.vc-r small{ flex:1 1 100%; }
-table.vt td.rc{ white-space:nowrap; }
-table.vt td.rc small{ display:block; font-size:12px; color:var(--mute); margin-top:1px; }
-.ck{ display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:13px; font-weight:800; }
-.ck.y{ background:var(--okb); color:var(--ok); } .ck.n{ background:var(--badb); color:var(--bad); } .ck.u{ background:rgba(118,118,128,.12); color:var(--mute); }
-table.vt td.r b.all{ color:var(--ok); }
-@media(max-width:900px){ .vc-h{ flex-direction:column; } .vc-n{ text-align:left; } }
-
-/* Qo'ng'iroq rejimi: Nomzod kartasi va Ishlar solishtiruvi (2026-12-06) */
-.ask .q{ color:#B86E00; font-weight:600; }
-.wh{ border-top:.5px solid var(--line); padding:12px 20px 14px; }
-.wh h4{ font-size:13px; font-weight:600; color:var(--mute); margin-bottom:6px; }
-.wh h4 span{ margin-left:8px; color:var(--ink2); font-weight:500; }
-.wj{ display:flex; gap:10px; align-items:baseline; padding:5px 0; font-size:14.5px; flex-wrap:wrap; }
-.wj b{ font-weight:650; color:var(--ink); }
-.wj span{ color:var(--ink2); }
-.wj em{ font-style:normal; color:var(--mute); margin-left:auto; font-size:13.5px; }
-.cmpw{ overflow-x:auto; border-top:.5px solid var(--line); }
-table.cmp{ width:100%; min-width:520px; border-collapse:separate; border-spacing:0; background:transparent; border:0; border-radius:0; box-shadow:none; overflow:visible;
-  -webkit-backdrop-filter:none; backdrop-filter:none; table-layout:fixed; }
-table.cmp th, table.cmp td{ padding:11px 14px; border-bottom:.5px solid var(--line); vertical-align:top; font-size:14px; text-align:left; background:transparent; white-space:normal; }
-table.cmp tr:last-child td, table.cmp tr:last-child th{ border-bottom:0; }
-table.cmp th.rl{ width:104px; font-size:12.5px; font-weight:500; color:var(--mute); }
-table.cmp td + td, table.cmp th + th{ border-left:.5px solid var(--line); }
-table.cmp th.jh{ cursor:pointer; position:relative; padding-left:44px; }
-table.cmp th.jh .cb{ position:absolute; left:14px; top:13px; }
-table.cmp th.jh b{ display:block; font-size:15px; font-weight:700; color:var(--ink); line-height:1.25; }
-table.cmp th.jh small{ display:block; font-size:12.5px; font-weight:500; color:var(--ink2); margin-top:2px; }
-table.cmp th.jh:hover{ background:rgba(255,255,255,.55); }
-table.cmp .sel{ background:rgba(10,108,255,.07); }
-table.cmp th.jh.sel .cb{ background:var(--acc); border-color:var(--acc); }
-table.cmp th.jh.sel .cb:after{ content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
-table.cmp em{ font-style:normal; font-weight:800; } table.cmp em.y{ color:var(--ok); } table.cmp em.n{ color:var(--bad); }
-table.cmp .q{ color:var(--mute); }
-table.cmp .msc{ font-size:20px; font-weight:800; letter-spacing:-.3px; } table.cmp .msc.lo{ color:var(--mute); }
-table.cmp .jq{ margin-top:0; }
-@media(max-width:760px){ .th-app table.cmp.th-stack tr{ background:transparent; box-shadow:none; } }
-.wh h4 em{ font-style:normal; font-weight:600; } .wh h4 em.n{ color:var(--bad); } .wh h4 em.y{ color:var(--ok); }
-
-/* Tipografika va shaffoflik (2026-12-06) */
-.top h1{ font-weight:750; letter-spacing:-.025em; }
-.who h2{ font-weight:750; letter-spacing:-.028em; }
-.vc-h b{ font-weight:750; letter-spacing:-.02em; }
-.box h3{ font-weight:650; letter-spacing:-.015em; }
-.num{ font-weight:700; letter-spacing:-.01em; }
-#list table:not(.cmp) thead th{ position:sticky; top:0; z-index:3; background:rgba(250,251,253,.78); }
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  #list table:not(.cmp) thead th{ -webkit-backdrop-filter:blur(24px) saturate(190%); backdrop-filter:blur(24px) saturate(190%); }
-}
-#list tr.grp td{ top:41px; }
-td b, .nm b{ font-weight:600; }
-.fl, .rq, .flt button, .chips button{ letter-spacing:-.005em; }
-
-/* ══ SHISHA ko'rinadigan (2026-12-06, 2-qadam) ══ */
-:root{ --glass:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.4)); --glass-hi:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.55); }
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .top,.box,.flt,table,.vcard{ -webkit-backdrop-filter:blur(30px) saturate(200%); backdrop-filter:blur(30px) saturate(200%); }
-}
-/* Kompyuterda yuqori panel kontent USTIDA suzadi — ro'yxat va nomzod sahifasi uning ostidan xira o'tadi */
-@media (min-width: 901px){
-  .th-page{ position:relative; }
-  .top{ position:absolute; top:0; left:0; right:0; z-index:30; }
-  .list{ padding-top:104px; }
-  .dos{ padding-top:116px; }
-  .con{ margin-top:104px; }
-  #list table:not(.cmp) thead th{ top:-24px; }   /* sticky ofset ichki chekinishdan (104px) hisoblanadi: panel ostida = 80px */
-  #list tr.grp td{ top:17px; }
-}
-#list table:not(.cmp) thead th{ background:rgba(246,248,251,.94); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-/* Tezlik (2026-12-06 o'lchandi, 456 qator): sarlavha katakchalarida blur bilan 37 kadr/s, blur faqat yuqori panelda — 56. Shisha — yuqori panelda */
-/* Jadvalning o'zida blur yo'q — aks holda ichidagi yopishqoq sarlavha ostidagi qatorlarni xiralashtira olmaydi (backdrop ildizi) */
-#list table:not(.cmp){ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.58)); }
-#list tr.grp td{ background:rgba(244,247,252,.94); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-
-/* Yuborish paneli va keng solishtirish ustunlari, vakansiya ko'rinishida belgilash (2026-12-06) */
-.sendbar{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px 14px 20px; border-top:.5px solid var(--line); font-size:14px; color:var(--mute); }
-.sendbar.on{ background:rgba(10,108,255,.07); color:var(--ink); }
-.sendbar b{ font-weight:650; }
-.sb-go, .vb-go{ border:0; border-radius:12px; padding:10px 16px; font:inherit; font-size:14px; font-weight:650; color:#fff; white-space:nowrap; cursor:pointer;
-  background:linear-gradient(180deg,#3FA0FF,#0A6CFF); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(10,108,255,.3); }
-.sb-go:disabled, .vb-go:disabled{ opacity:.42; cursor:default; box-shadow:none; }
-table.cmp{ table-layout:auto; width:auto; min-width:100%; }
-table.cmp th.jh, table.cmp td{ min-width:212px; width:212px; }
-table.cmp th.rl{ position:sticky; left:0; z-index:2; min-width:96px; width:96px; background:rgba(248,250,252,.97); }
-table.cmp th.jh b{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-table.cmp th.jh small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-table.cmp th.jh .kind{ display:block; margin:3px 0 0; font-size:12px; font-weight:600; }
-.cmpw{ scroll-snap-type:x proximity; } table.cmp th.jh{ scroll-snap-align:start; scroll-margin-left:96px; }
-.vbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; padding:10px 10px 10px 18px; border-radius:20px; background:var(--glass); box-shadow:var(--glass-hi), var(--lift); }
-.vbar > span{ flex:1; min-width:200px; font-size:14px; color:var(--ink2); } .vbar > span b{ color:var(--ink); font-weight:650; }
-.vbar .lnk{ border:0; background:rgba(118,118,128,.12); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
-table.vt th.pk, table.vt td.pk{ width:46px; padding-right:0; cursor:pointer; }
-table.vt tr.vsel td{ background:rgba(10,108,255,.06); }
-.cb.on{ background:var(--acc); border-color:var(--acc); }
-.cb.on:after{ content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
 </style>
 </head>
 <body>
-<div class="top">
-  <h1>Arizalar</h1>
-  <div class="mode" id="mode"><button data-m="focus">Qo'ng'iroq rejimi</button><button data-m="list">Ro'yxat</button></div>
-  <div class="today" id="today"></div>
+<div class="topbar"><div><div class="tb-title">Saralash</div><div class="tb-sub" id="sub">Yuklanmoqda…</div></div><span style="flex:1"></span><a class="view-sw" id="muq" href="/muqova.html" style="text-decoration:none">Muqovada ko'rish</a></div>
+<div class="sf" id="sf" data-s="1">
+  <section class="col c1" aria-label="Vakansiyalar"><div class="scroll" id="vacs"><div class="empty">Yuklanmoqda…</div></div></section>
+  <section class="col c2" aria-label="Nomzodlar" id="mid"></section>
+  <section class="col c3" aria-label="Nomzod" id="det"></section>
 </div>
-
-<div class="focus" id="focus">
-  <section class="dos" id="dosW"><div class="dos-in" id="dos"><div class="empty">Yuklanmoqda…</div></div></section>
-  <aside class="con">
-    <div class="con-in" id="con"></div>
-    <div class="nav"><button id="prev">‹ Oldingi</button><span id="pos"></span><button id="next">Keyingi ›</button></div>
-    <div class="keys">Klaviatura: 1 — javob bermadi, 2 — gaplashdik, 3 — mos emas, J / K — keyingi / oldingi</div>
-  </aside>
-</div>
-
-<div class="list" id="list"></div>
-<div class="toast" id="toast"></div>
-
+<div class="shw" id="shw" role="dialog" aria-modal="true"><div class="sh" id="sh"></div></div>
+<div id="toast-container"></div>
 <script src="/js/utils.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const toastMsg = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3400); };
-const ROLES = { ofitsiant:'Ofitsiant', barmen:'Barmen', xostess:'Xostess', oshpaz:'Oshpaz', kassir:'Kassir', menejer:'Menejer', administrator:'Administrator', operator:'Call-markaz operatori', sotuvchi:'Sotuvchi, savdo vakili', boshqa:'Boshqa' };
-const SHIFT = { kunduzgi:'Kunduzgi', kechki:'Kechki', ikkalasi:'Farqi yo\'q', weekend:'Dam olish kunlari', tungi:'Tungi' };
-const SRC = { hh:'hh.uz', anketa:'Anketa orqali', manual:'Qo\'lda kiritilgan', telegram:'Telegram', referral:'Tavsiya', other:'Boshqa' };
-const TABS = [['due', 'Qo\'ng\'iroq'], ['later', 'Ertaga'], ['work', 'Jarayonda'], ['done', 'Yakunlangan']];
-// Rad sababi -> nomzodga matn (server: applications.REJECT_WHY + appLife.notifyRejected — BIR XIL kalitlar)
-const WHY = [['unfit', 'Talabga mos emas'], ['exp', 'Tajriba yetmaydi'], ['declined', 'O\'zi rozi emas'], ['filled', 'O\'rin to\'lgan']];
-const WHY_KEY = { unfit: 'al.rUnfit', exp: 'al.rExp', declined: 'al.rDeclined', filled: 'al.rFilled' };
-const H = 36e5, DAY = 24 * H;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const enc = encodeURIComponent;
+const CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const GR = [['fit', 'Mos'], ['ask', 'Aniqlash'], ['no', 'Mos emas'], ['sent', 'Yuborilgan']];
+const MAXN = 50;                                  // server bir so'rovda 50 tagacha oladi
+let OV = null, B = null, G = 'fit', WHY = '', SEL = new Set(), CUR = '', BUSY = false, REQ = 0;
 
-let P = [], STATS = {}, MODE = 'focus', TAB = 'due', ROLE = '', KIM = '', SORT = 'new', QS = '';
-// Saralash tugmalari: bir nechtasini birga yoqish mumkin (VA). Qo'ng'iroq rejimi ham shu ro'yxat bo'yicha yuradi
-const FT = {
-  voice:  { l: 'Ovozli javob', f: p => !!((p.c.voiceIntro && p.c.voiceIntro.dur) || p.apps.some(a => a.voice)) },
-  video:  { l: 'Video', f: p => !!(p.c.videoIntro && ['ok', 'pending'].includes(p.c.videoIntro.status)) },
-  tel:    { l: 'Telefon tasdiqlangan', f: p => !!p.c.phoneVerifiedAt },
-  fit:    { l: 'Moslik 70+', f: p => ((p.best && p.best.score) || 0) >= 70 },
-  anketa: { l: 'Arizasiz anketa', f: p => !p.apps.length }
-};
-let F = new Set(), FVAC = '', VACS = {}, VSEL = new Set(), FCL = new URLSearchParams(location.search).get('cl') || '';   // ?cl= — Mijozlar sahifasidan
-// Vakansiya ko'rinishida tanlanganlarni ish beruvchiga yuborish — /applications/bulk (20 tadan); nomzodga bot xabari (appLife)
-async function vacSend(){
-  const ids = [...VSEL], v = VACS[FVAC] || {};
-  if (!ids.length) return;
-  if (!confirm(`${ids.length} ta nomzod «${v.title || ''}» — ${v.client || 'ish beruvchi'}ga yuboriladi. Har bir nomzodga botda xabar boradi. Yuborilsinmi?`)) return;
-  try {
-    for (let i = 0; i < ids.length; i += 20) await api('/api/vacancies/applications/bulk', { method: 'POST', body: JSON.stringify({ action: 'shortlist', appIds: ids.slice(i, i + 20) }) });
-    toastMsg(`${ids.length} ta nomzod ish beruvchiga yuborildi`);
-    VSEL = new Set(); await load(); window.thShell && thShell.refreshCounts && thShell.refreshCounts();
-  } catch (e) { toastMsg(e.message); }
-}
-// Har talab: l — talab, ok — true/false/null (ma'lum emas), have — nomzodda nima. Yosh va til — restoran vakansiyada yozgan
-// talab (agentlik ichki tekshiruvi; mijozga ko'rinadigan moslik balliga kirmaydi — services/matchScore)
-const LNG = s => { const t = String(s || '').toLowerCase(); return /^(ru|rus|рус)/.test(t) ? 'ru' : /^(en|ing|анг)/.test(t) ? 'en' : /^(uz|o.?z|узб)/.test(t) ? 'uz' : /^(kk|qoz|каз)/.test(t) ? 'kk' : t; };
-const LNG_L = { ru: 'Rus tili', en: 'Ingliz tili', kk: 'Qozoq tili' };
-function reqs(c, v, a){
-  if (!v) return [];
-  const out = [], why = k => ((a && a.scoreWhy) || []).find(w => w.includes(k)), okOf = w => !w ? null : w[0] === '✓' ? true : w[0] === '✗' ? false : null;
-  if (v.minAge || v.maxAge) out.push({ k: 'age', l: v.minAge && v.maxAge ? v.minAge + '–' + v.maxAge + ' yosh' : v.minAge ? v.minAge + '+ yosh' : v.maxAge + ' yoshgacha',
-    ok: c.age ? (!v.minAge || c.age >= v.minAge) && (!v.maxAge || c.age <= v.maxAge) : null, have: c.age ? c.age + ' yosh' : 'noma\'lum' });
-  if (v.minExp) { const y = (c.experienceYears || 0) || (c.experienceMonths || 0) / 12; out.push({ k: 'exp', l: v.minExp + '+ yil tajriba', ok: y >= v.minExp, have: expTx(c) || 'tajribasiz' }); }
-  const cl = new Set((c.languages || []).map(LNG));
-  [...new Set((v.languages || []).map(LNG))].filter(x => x !== 'uz').forEach(x => out.push({ k: 'lang', l: LNG_L[x] || x, ok: cl.has(x), have: cl.has(x) ? 'biladi' : 'ko\'rsatmagan' }));
-  if (v.shift && v.shift !== 'ikkalasi') out.push({ k: 'shift', l: (SHIFT[v.shift] || v.shift) + ' smena', ok: c.shift ? (c.shift === v.shift || c.shift === 'ikkalasi') : null, have: SHIFT[c.shift] || 'aytmagan' });
-  const sw = why('Maosh'); if (sw) out.push({ k: 'sal', l: 'Maosh ' + salTx(v), ok: okOf(sw), have: c.salaryExpectation || '—' });
-  const pw = why('Yo\'l') || why('tumandan'); if (pw) out.push({ k: 'loc', l: v.location || 'Yo\'l', ok: okOf(pw), have: String(c.location || '').replace(/^Toshkent,?\s*/i, '') || '—' });
-  return out;
-}
-const mln = n => n >= 1e6 ? (Math.round(n / 1e5) / 10 + ' mln').replace('.', ',') : n >= 1e3 ? Math.round(n / 1e3) + ' ming' : String(n);
-const salTx = v => v.salaryNego && !v.salaryFrom && !v.salaryTo ? 'kelishiladi' : (v.salaryFrom >= 1e6 && v.salaryTo >= 1e6 ? mln(v.salaryFrom).replace(' mln', '') + '–' + mln(v.salaryTo) : [v.salaryFrom, v.salaryTo].filter(Boolean).map(mln).join('–')) + (v.salaryFrom || v.salaryTo ? (v.salaryPeriod === 'day' ? ' / kun' : v.salaryPeriod === 'shift' ? ' / smena' : '') : '');
-const okN = rs => rs.filter(x => x.ok === true).length;
-const chk = x => `<span class="rq ${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}">${x.ok === true ? '✓' : x.ok === false ? '✗' : '?'} ${esc(x.l)}</span>`;
-// Talablar kartasi (vakansiya tanlanganda ro'yxat tepasida)
-function vacCard(v, list){
-  const rs = reqs({}, v, { scoreWhy: [] }).map(x => x.l);
-  const full = list.filter(p => { const a = p.apps.find(x => x.vacancyId === v.id); const r = reqs(p.c, v, a); return r.length && r.every(x => x.ok === true); }).length;
-  return `<section class="vcard"><div class="vc-h"><div><b>${esc(v.title)}</b><span>${esc(v.client || '')}${v.clientStatus === 'pending' ? ' · potensial mijoz' : ''}</span></div>
-    <div class="vc-n"><b>${list.length}</b>nomzod<em>${full} tasi hamma talabga mos</em></div></div>
-    <div class="vc-f">${[salTx(v) ? ['Maosh', salTx(v)] : null, v.schedule ? ['Grafik', v.schedule] : null, v.headcount > 1 ? ['Kerak', v.headcount + ' kishi'] : null, v.location ? ['Joy', v.location] : null]
-      .filter(Boolean).map(([k, x]) => `<span><small>${k}</small>${esc(x)}</span>`).join('')}</div>
-    ${rs.length || (v.requirements || []).length ? `<div class="vc-r"><small>Talablar</small>${rs.map(x => `<span class="rq u">${esc(x)}</span>`).join('')}${(v.requirements || []).map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>`
-      : '<div class="vc-r"><small>Talablar</small><span class="sub">Vakansiyada talab yozilmagan — Vakansiyalar bo\'limida qo\'shing</span></div>'}</section>`;
-}
-// Vakansiya jadvali: har talab — alohida ustun
-function vacTable(v, list, grp){
-  const heads = reqs({}, v, { scoreWhy: [v.salaryFrom || v.salaryTo ? '• Maosh' : '', '• Yo\'l'].filter(Boolean) }).map(x => x.l);
-  // Belgilash: faqat qaror qilinmagan ariza (yuborilgan/rad etilgani qayta yuborilmaydi)
-  const openA = p => { const a = p.apps.find(x => x.vacancyId === v.id); return a && isOpenApp(a) ? a : null; };
-  const pickable = list.map(openA).filter(Boolean);
-  const fullOk = list.filter(p => { const a = openA(p); const r = a ? reqs(p.c, v, a) : []; return r.length && r.every(x => x.ok === true); }).map(openA);
-  VSEL = new Set([...VSEL].filter(id => pickable.some(a => a.id === id)));
-  const allOn = pickable.length && pickable.every(a => VSEL.has(a.id));
-  return `<div class="vbar"><span>${VSEL.size ? `<b>${VSEL.size} ta tanlandi</b> — «${esc(v.title)}», ${esc(v.client || 'ish beruvchi')}` : 'Nomzodlarni belgilang va bittada ish beruvchiga yuboring'}</span>
-    ${fullOk.length ? `<button class="lnk" data-vfull="1">Hamma talabga moslar · ${fullOk.length}</button>` : ''}${VSEL.size ? '<button class="lnk" data-vclr="1">Tozalash</button>' : ''}
-    <button class="vb-go" data-vsend="1" ${VSEL.size ? '' : 'disabled'}>Ish beruvchiga yuborish${VSEL.size ? ' · ' + VSEL.size : ''}</button></div>
-  <table class="vt"><thead><tr><th class="pk">${pickable.length ? `<span class="cb ${allOn ? 'on' : ''}" data-vall="1" title="Hammasini belgilash"></span>` : ''}</th><th>Nomzod</th>${heads.map(h => `<th>${esc(h)}</th>`).join('')}<th class="r">Mos</th><th>Ariza sanasi</th></tr></thead><tbody>
-    ${list.map(p => { const c = p.c, a = p.apps.find(x => x.vacancyId === v.id), rs = reqs(c, v, a), q = p.q || {};
-      const by = Object.fromEntries(rs.map(x => [x.l, x])), m = okN(rs);
-      const oa = openA(p);
-      return `${grp(p, heads.length + 4)}<tr data-p="${esc(p.id)}" class="${oa && VSEL.has(oa.id) ? 'vsel' : ''}">
-        <td class="pk" data-label="" ${oa ? `data-vp="${esc(oa.id)}"` : ''}>${oa ? `<span class="cb ${VSEL.has(oa.id) ? 'on' : ''}"></span>` : ''}</td>
-        <td data-label=""><div class="nm">${ringAv(c, a && a.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc(a ? a.stageLabel : '')}</small></div></div></td>
-        ${heads.map(h => { const x = by[h]; return `<td class="rc">${x ? `<span class="ck ${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}">${x.ok === true ? '✓' : x.ok === false ? '✗' : '?'}</span><small>${esc(x.have)}</small>` : '<span class="sub">—</span>'}</td>`; }).join('')}
-        <td class="r"><b class="${rs.length && m === rs.length ? 'all' : ''}">${rs.length ? m + '/' + rs.length : '—'}</b></td>
-        <td class="dt">${a ? `<b>${esc(whenTx(a.createdAt))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : ''}</td></tr>`; }).join('')}
-  </tbody></table>`;
-}
-const passF = (p, extra) => (!FCL || p.apps.some(a => a.client && a.client.id === FCL)) && (!FVAC || p.apps.some(a => a.vacancyId === FVAC)) && [...F, extra].filter(Boolean).every(k => FT[k].f(p));
-// Kun sarlavhasi (Toshkent vaqti): Bugun, Kecha, "3-dekabr, chorshanba"
-function dayLabel(t){
-  if (!t) return 'Sanasiz';
-  const x = new Date(t + 5 * H), n = new Date(Date.now() + 5 * H);
-  const d = Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())) / DAY);
-  if (d === 0) return 'Bugun';
-  if (d === 1) return 'Kecha';
-  const M = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
-  const W = ['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'];
-  return x.getUTCDate() + '-' + M[x.getUTCMonth()] + (d < 7 ? ', ' + W[x.getUTCDay()] : '');
-}
-let CUR = '', ORDER = [], SEL = new Set(), RES = '', WHYV = 'unfit', BUSY = false;   // WHYV — oxirgi sabab saqlanadi (keyingi odamga ham)
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const photo = p => p.photo ? `<img loading="lazy" src="/api/recruitment/${enc(p.candId)}/photo?v=${enc(p.v || '')}" alt="">` : esc(initials(p.name));
+const agoT = d => { const h = Math.floor((Date.now() - new Date(d)) / 36e5); return h < 1 ? 'hozirgina' : h < 24 ? h + ' soat oldin' : Math.floor(h / 24) + ' kun oldin'; };
+const mln = n => String(Math.round(n / 1e5) / 10).replace('.', ',');
+const salTx = s => s ? (s.usd ? `${s.lo}–${s.hi} $` : s.lo && s.lo !== s.hi ? `${mln(s.lo)}–${mln(s.hi)} mln` : `${mln(s.hi)} mln`) : '';
+const tel = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d; return d; };
+const fmtTel = p => { const d = tel(p); return d.length === 12 ? `+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}` : String(p || ''); };
+const tgHref = p => p.tgUser ? 'https://t.me/' + enc(String(p.tgUser).replace(/^@/, '')) : tel(p.phone).length >= 11 ? 'https://t.me/+' + tel(p.phone) : '';
+const step = n => { $('sf').dataset.s = n; };
+const WL = { exp: 'Tajriba', lang: 'Til', place: 'Manzil', time: 'Ish vaqti', days: 'Grafik', role: 'Lavozim', old: 'Eski ariza', bot: 'Botni bloklagan', phone: 'Telefon yo\'q',
+  busy: 'Hozir band', fit: 'Shartlarga rozi emas', looking: 'Ish qidirmayapti', age: 'Yosh', skill: 'Dastur' };
 
-const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
-const waitTx = ms => { const h = Math.floor(ms / H); return h < 1 ? 'hozirgina' : h < 24 ? h + ' soat' : Math.floor(h / 24) + ' kun'; };
-const dayStart = () => Math.floor((Date.now() + 5 * H) / DAY) * DAY - 5 * H;            // Toshkent kuni boshi
-const isToday = d => d && new Date(d).getTime() >= dayStart();
-function fmtPhone(p){
-  let d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d;
-  return d.length === 12 ? `+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}` : String(p || '');
+// ── 1. Vakansiyalar ──
+function drawVacs(){
+  const row = v => `<button class="v ${B && B.vacancy.id === v.id ? 'on' : ''}" data-v="${esc(v.id)}">
+    <span class="t"><b>${esc(v.title)}</b><small>${esc([v.client.name, v.location].filter(Boolean).join(' · '))}</small></span>
+    <span class="n ${v.n.fit ? '' : 'z'}" title="Mos nomzodlar">${v.n.fit}</span></button>`;
+  const mine = OV.items.filter(v => !v.client.managed), ext = OV.items.filter(v => v.client.managed);
+  $('vacs').innerHTML = !OV.items.length ? '<div class="empty">Ochiq vakansiya yo\'q.</div>'
+    : (mine.length ? `<div class="vg">Mijozlar</div>${mine.map(row).join('')}` : '') + (ext.length ? `<div class="vg">Tashqi ish beruvchilar</div>${ext.map(row).join('')}` : '');
+  const t = OV.totals;
+  $('sub').textContent = `${t.fit} ta ariza mos, ${t.ask} tasida aniqlash kerak, ${t.no} tasi to'g'ri kelmaydi`;
 }
-function whenTx(d){
-  const x = new Date(new Date(d).getTime() + 5 * H), n = new Date(Date.now() + 5 * H);
-  const hm = String(x.getUTCHours()).padStart(2, '0') + ':' + String(x.getUTCMinutes()).padStart(2, '0');
-  const days = Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())) / DAY);
-  if (days === 0) return 'bugun ' + hm;
-  if (days === 1) return 'kecha ' + hm;
-  const M = ['yan','fev','mar','apr','may','iyun','iyul','avg','sen','okt','noy','dek'];
-  return x.getUTCDate() + '-' + M[x.getUTCMonth()] + ' ' + hm;
-}
-const expTx = c => (c.experienceYears ? c.experienceYears + ' yil' : c.experienceMonths ? c.experienceMonths + ' oy' : '');
-const isOpenApp = a => !a.closed && !['shortlisted', 'rejected'].includes(a.state);
-const isPrim = a => a.client && a.client.status && a.client.status !== 'pending';
-const bot = c => !!(c.tgState && !['blocked', 'stopped'].includes(c.tgState));
-const avatar = c => c.hasPhoto ? `<img src="/api/recruitment/${encodeURIComponent(c.id)}/photo?v=${encodeURIComponent(c.updatedAt || '')}" alt="">` : esc(initials(c.fullName));
-// HALQA (2026-12-06): avatar atrofida moslik bali — 80+ firuza, 60–79 kobalt, undan past kulrang; bal yo'q — faqat iz
-const ringTone = v => v == null ? 'na' : v >= 80 ? 'hi' : v >= 60 ? 'md' : 'lo';
-const ringAv = (c, v, cls) => `<span class="rav ${cls || ''} ${ringTone(v)}" style="--p:${v == null ? 0 : Math.max(0, Math.min(100, v))}" ${v != null ? `title="Moslik ${v}%"` : ''}><span class="ph">${avatar(c)}</span>${cls === 'big' && v != null ? `<em>${v}% mos</em>` : ''}</span>`;
-// Tepadagi bugungi halqalar: ulush (0–100), rang, son, yozuv
-const dayRing = (pct, tone, n, l) => `<span class="dr ${tone}" style="--p:${Math.round(Math.max(0, Math.min(100, pct)))}"><i></i><span><b>${n}</b>${l}</span></span>`;
-const roleKey = c => (ROLES[c.role] && c.role !== 'boshqa' ? c.role : 'boshqa');
-const bestApp = p => (p.open[0] || p.apps[0] || null);
-
-// ── Ma'lumot: navbat (callQueue) + arizalar (inbox) -> bitta odam = bitta yozuv ──
-async function load(quiet){
-  let calls, inbox;
-  try { [calls, inbox] = await Promise.all([api('/api/agency/calls'), api('/api/vacancies/applications/inbox')]); }
-  catch(e){ if (!quiet) $('dos').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  const by = {};
-  const get = (id, c) => by[id] || (by[id] = { id, c: c || {}, apps: [], bucket: '', q: null, qIdx: 1e9 });
-  for (const a of inbox.items || []) { if (a.candidate) get(a.candidate.id, a.candidate).apps.push(a); }
-  let qn = 0;
-  const put = (rows, bucket) => (rows || []).forEach(r => {
-    const p = get(r.cand.id, null);
-    p.c = Object.assign({}, r.cand, p.c); p.bucket = bucket; p.q = r; p.qIdx = qn++;
-  });
-  put(calls.due, 'due'); put(calls.later, 'later'); put(calls.unreachable, 'later');
-  P = Object.values(by).map(p => {
-    if (!p.bucket) p.bucket = p.apps.some(a => a.tab === 'work') ? 'work' : 'done';
-    // Tartib: hal qilinmaganlar -> mijoz (Tarnov) -> moslik
-    p.apps.sort((x, y) => (isOpenApp(y) - isOpenApp(x)) || (isPrim(y) - isPrim(x)) || ((y.score || 0) - (x.score || 0)));
-    p.open = p.apps.filter(isOpenApp);
-    p.last = Math.max(0, ...p.apps.map(a => new Date(a.createdAt).getTime()));
-    // Eng oxirgi harakat sanasi: oxirgi ariza yoki (arizasiz anketa) anketa yuborilgan vaqt — "Eng yangi" tartibi shu bilan
-    p.newest = Math.max(p.last, p.q && p.q.anketa && p.c.createdAt ? new Date(p.c.createdAt).getTime() : 0);
-    p.best = bestApp(p);
-    // Bot anketadan keyin bir necha ishga o'zi yuboradi (survey.finalize offerIds) — bir daqiqa ichida
-    const t = p.open.map(a => new Date(a.createdAt).getTime()).sort();
-    p.auto = t.length >= 2 && t[t.length - 1] - t[0] < 90e3;
-    return p;
-  });
-  const items = inbox.items || [];
-  VACS = inbox.vacancies || {};
-  STATS = { due: (calls.counts || {}).due || 0, late: (calls.counts || {}).late || 0,
-    talked: new Set(items.filter(a => isToday(a.contactedAt)).map(a => a.candidate && a.candidate.id)).size,
-    sent: items.filter(a => a.state === 'shortlisted' && isToday(a.decidedAt)).length };
-  draw();
+async function loadOv(){
+  OV = await api('/api/sift'); drawVacs();
 }
 
-// Vakansiya tanlansa: odamning "eng yangi" sanasi — shu vakansiyaga arizasi
-const newestOf = p => { const a = FVAC && p.apps.find(x => x.vacancyId === FVAC); return a ? new Date(a.createdAt).getTime() : p.newest; };
-function rows(){
-  const s = QS.trim().toLowerCase(), sd = s.replace(/\D/g, '');
-  let r = P.filter(p => p.bucket === TAB);
-  if (KIM) r = r.filter(p => p.apps.some(a => KIM === 'prim' ? isPrim(a) : (a.client && a.client.status === 'pending')));
-  if (s) r = r.filter(p => (p.c.fullName || '').toLowerCase().includes(s) || (sd.length >= 3 && String(p.c.phone || '').replace(/\D/g, '').includes(sd)));
-  const pre = r;
-  r = r.filter(p => passF(p));
-  const base = r;
-  if (ROLE) r = r.filter(p => roleKey(p.c) === ROLE);
-  // Eng yangi tepada (Anas, 2026-12-06); faqat shoshilinchlar (suhbat javobi yo'q, "gaplasha olaman") undan ham oldin
-  // Eng yangi tepada — toza sana (2026-12-06: shoshilinchlar tepani egallab, eng yangi ariza pastda qolib ketardi)
-  if (SORT === 'new') r.sort((a, b) => newestOf(b) - newestOf(a));
-  else if (SORT === 'fit' && FVAC && VACS[FVAC]) { const v = VACS[FVAC], k = p => { const a = p.apps.find(x => x.vacancyId === FVAC); return okN(reqs(p.c, v, a)) * 1000 + ((a && a.score) || 0); }; r.sort((a, b) => k(b) - k(a)); }
-  else if (SORT === 'fit') r.sort((a, b) => ((b.best && b.best.score) || 0) - ((a.best && a.best.score) || 0));
-  else if (SORT === 'wait') r.sort((a, b) => ((b.q && b.q.waitingMs) || 0) - ((a.q && a.q.waitingMs) || 0));
-  else if (TAB === 'due' || TAB === 'later') r.sort((a, b) => a.qIdx - b.qIdx);   // navbat — serverdagidek (callQueue)
-  else r.sort((a, b) => b.last - a.last);
-  return { list: r, base, pre };
+// ── 2. Nomzodlar ──
+const list = () => B.people.filter(p => p.g === G && (!WHY || p.why.some(w => w.k === WHY)));
+const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const lineOf = p => [p.job ? [cap(p.job.role || p.job.place), p.job.dur].filter(Boolean).join(', ') : 'Tajribasiz', p.place].filter(Boolean).join(' · ');
+function whyOf(p){
+  if (p.g === 'sent') return `<div class="w ok">${p.state === 'shortlisted' ? 'Mijoz tanlagan' : 'Tavsiya qilingan, ' + agoT(p.sentAt)}</div>`;
+  if (p.g === 'fit') return p.job && p.job.same ? '<div class="w ok">Shu lavozimda ishlagan</div>' : '<div class="w ok">Hamma talabga mos</div>';
+  return `<div class="w ${p.g === 'no' ? 'no' : ''}">${esc(p.why.map(w => w.t).join('. '))}</div>`;
+}
+function drawMid(){
+  if (!B) { $('mid').innerHTML = '<div class="empty">Chapdan vakansiyani tanlang.</div>'; return; }
+  const v = B.vacancy, L = list(), cl = B.client;
+  const whys = {};
+  B.people.filter(p => p.g === G).forEach(p => new Set(p.why.map(w => w.k)).forEach(k => { whys[k] = (whys[k] || 0) + 1; }));
+  const wk = G === 'ask' || G === 'no' ? Object.entries(whys).sort((a, b) => b[1] - a[1]) : [];
+  const n = SEL.size;
+  const EMPTY = { fit: 'Hozircha to\'liq mos nomzod yo\'q. «Aniqlash» bo\'limida bitta savol bilan mos chiqadiganlar bor.', ask: 'Aniqlanadigan nomzod yo\'q.',
+    no: 'To\'g\'ri kelmaydigan ariza yo\'q.', sent: 'Bu vakansiyaga hali hech kim tavsiya qilinmagan.' };
+  const act = G === 'no' ? 'Arizani yopish' : G === 'sent' ? 'Tavsiyadan olish' : 'Mijozga tavsiya qilish';
+  const top = $('people') ? $('people').scrollTop : 0;
+  $('mid').innerHTML = `<div class="mh"><button class="bk" data-back="1">‹ Vakansiyalar</button>
+      <div class="r1"><div><h2>${esc(v.title)}</h2><p>${esc([cl.name, salTx(v.salary), v.schedule, v.headcount > 1 ? v.headcount + ' ta joy' : ''].filter(Boolean).join(' · '))}</p></div>
+        ${cl.managed && B.n.sent ? `<a class="lk" href="/tanlov.html?c=${enc(cl.id)}">Taklif matni ›</a>` : ''}</div>
+      <div class="th-seg seg">${GR.map(([k, l]) => `<button class="${G === k ? 'on' : ''}" data-g="${k}">${l}<span>${B.n[k]}</span></button>`).join('')}</div></div>
+    ${L.length || WHY ? `<div class="tl"><button data-all>${n && n === Math.min(L.length, MAXN) ? 'Belgini olish' : L.length > MAXN ? 'Birinchi ' + MAXN + ' tasini belgilash' : 'Hammasini belgilash'}</button>
+      ${L.length > 10 && G !== 'no' ? '<button data-ten>Birinchi 10</button>' : ''}
+      ${wk.length > 1 ? `<select id="why" aria-label="Sabab bo'yicha"><option value="">Hamma sabab</option>${wk.map(([k, c]) => `<option value="${k}" ${WHY === k ? 'selected' : ''}>${WL[k] || 'Boshqa'} (${c})</option>`).join('')}</select>` : ''}</div>` : ''}
+    <div class="scroll" id="people">${L.length ? L.map(p => `<div class="p ${CUR === p.appId ? 'on' : ''}" data-p="${esc(p.appId)}">
+        <button class="ck ${SEL.has(p.appId) ? 'on' : ''}" data-ck="${esc(p.appId)}" aria-label="Belgilash" aria-pressed="${SEL.has(p.appId)}"><i>${CHK}</i></button>
+        <span class="ph">${photo(p)}</span>
+        <div style="min-width:0"><div class="a"><b>${esc(p.name)}${p.age ? ', ' + p.age : ''}</b><small>${agoT(p.at)}</small></div>
+          <div class="l">${esc(lineOf(p))}</div>${whyOf(p)}</div></div>`).join('') : `<div class="empty">${EMPTY[G]}</div>`}</div>
+    ${n ? `<div class="ft"><button class="th-btn ${G === 'no' ? 'th-btn-danger' : G === 'sent' ? '' : 'th-btn-p'}" data-bulk>${act} (${n})</button></div>` : ''}`;
+  $('people').scrollTop = top;
 }
 
-function draw(){
-  const done = STATS.talked, left = STATS.due;
-  // Halqalar: gaplashildi — bugungi ishning ulushi; yuborildi — gaplashilganlardan; navbat — kechikmaganlar ulushi
-  $('today').innerHTML = dayRing(done + left ? done * 100 / (done + left) : 0, 'f', done, 'bugun gaplashildi')
-    + dayRing(done ? STATS.sent * 100 / done : 0, 'c', STATS.sent, 'ish beruvchiga yuborildi')
-    + dayRing(left ? (left - STATS.late) * 100 / left : 100, 'z', left, `qo'ng'iroq kutmoqda${STATS.late ? `, ${STATS.late} tasi 1 kundan ortiq` : ''}`);
-  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === MODE));
-  $('focus').style.display = MODE === 'focus' ? '' : 'none';
-  $('list').style.display = MODE === 'list' ? 'block' : 'none';
-  MODE === 'focus' ? drawFocus() : drawList();
-}
-
-// ── Ro'yxat (jadval) ──
-function drawList(){
-  const { list, base, pre } = rows();
-  // Vakansiyalar ro'yxati — shu bo'limdagi odamlarning arizalaridan (ko'pidan kamiga)
-  const vc = {}; pre.forEach(p => new Set(p.apps.map(a => a.vacancyId)).forEach(id => { const a = p.apps.find(x => x.vacancyId === id);
-    vc[id] = vc[id] || { n: 0, t: a.vacancy.title + (a.client.name ? ' — ' + a.client.name : '') }; vc[id].n++; }));
-  const vopts = Object.entries(vc).sort((a, b) => b[1].n - a[1].n);
-  let lastDay = '';
-  const grp = (p, cols) => { if (SORT !== 'new') return ''; const l = dayLabel(newestOf(p));
-    if (l === lastDay) return ''; lastDay = l; const n = list.filter(x => dayLabel(newestOf(x)) === l).length;
-    return `<tr class="grp"><td colspan="${cols || 7}" data-label="">${esc(l)}<span>${n}</span></td></tr>`; };
-  const FV = FVAC && VACS[FVAC];
-  const rc = {}; base.forEach(p => { const k = roleKey(p.c); rc[k] = (rc[k] || 0) + 1; });
-  $('list').innerHTML = `
-    <div class="bar">
-      <div class="seg">${TABS.map(([k, l]) => `<button data-t="${k}" class="${TAB === k ? 'on' : ''}">${l}<span>${P.filter(p => p.bucket === k).length}</span></button>`).join('')}</div>
-      <input id="qs" placeholder="Ism yoki telefon" value="${esc(QS)}" autocomplete="off">
-      <span class="sp"></span>
-      <select id="kim"><option value="">Kimga: hammasi</option><option value="prim" ${KIM === 'prim' ? 'selected' : ''}>Mijozlarga (Tarnov)</option><option value="pend" ${KIM === 'pend' ? 'selected' : ''}>Potensial mijozlarga</option></select>
-      <select id="srt"><option value="new">Eng yangi ariza</option><option value="queue" ${SORT === 'queue' ? 'selected' : ''}>Qo'ng'iroq navbati</option><option value="fit" ${SORT === 'fit' ? 'selected' : ''}>Eng mos birinchi</option><option value="wait" ${SORT === 'wait' ? 'selected' : ''}>Eng uzoq kutgan</option></select>
+// ── 3. Bitta nomzod ──
+const MK = { ok: '✓', warn: '?', bad: '✕' };
+function drawDet(){
+  const p = B && B.people.find(x => x.appId === CUR);
+  if (!p) { $('det').innerHTML = `<div class="empty">${B && B.people.length ? 'Nomzodni tanlang.' : ''}</div>`; return; }
+  const cmp = p.rows.filter(r => r.k !== 'reqs' && r.k !== 'duties').map(r => ({ st: r.st, k: r.label, c: [r.cand, r.note].filter(Boolean).join(' · '), v: r.vac }))
+    .concat(((p.rows.find(r => r.k === 'reqs') || {}).sub || []).map(s => ({ st: s.st, k: 'Talab', c: s.cand, v: s.req })));
+  const box = p.g === 'sent' ? `<div class="box ok"><b>${p.state === 'shortlisted' ? 'Mijoz bu nomzodni tanlagan' : 'Mijozga tavsiya qilingan'}</b></div>`
+    : p.g === 'fit' ? `<div class="box ok"><b>${p.job && p.job.same ? 'Mos: shu lavozimda ishlagan' : 'Hamma talabga mos'}</b></div>`
+    : `<div class="box ${p.g === 'no' ? 'no' : ''}"><b>${p.g === 'no' ? 'Nega to\'g\'ri kelmaydi' : 'Nimani aniqlash kerak'}</b><ul>${p.why.map(w => `<li>${esc(w.t)}</li>`).join('')}</ul></div>`;
+  const rel = p.rel && p.rel.total ? `Suhbatlarga kelishi: ${p.rel.came}/${p.rel.total}` : '';
+  const callTx = p.call ? ({ noanswer: 'Javob bermagan', unreachable: 'Uch marta javob bermagan', talked: 'Gaplashilgan', unfit: 'Mos emas deyilgan' }[p.call.last] || '') + (p.call.at ? ', ' + agoT(p.call.at) : '') : '';
+  $('det').innerHTML = `<button class="bk" data-back="2">‹ Nomzodlar</button><div class="scroll" id="dsc">
+    <div class="dh"><span class="ph">${photo(p)}</span><div style="min-width:0"><h3>${esc(p.name)}${p.age ? ', ' + p.age : ''}</h3>
+      <p>${esc([p.place, p.salary && 'kutgan maoshi ' + p.salary, rel].filter(Boolean).join(' · '))}</p>${callTx ? `<p>${esc(callTx)}</p>` : ''}</div></div>
+    <div class="cts">${p.phone ? `<a class="th-btn" href="tel:+${esc(tel(p.phone))}">${esc(fmtTel(p.phone))}</a>` : ''}
+      ${tgHref(p) ? `<a class="th-btn" href="${esc(tgHref(p))}" target="_blank" rel="noopener">Telegram</a>` : ''}
+      <button class="th-btn" data-resume="${esc(p.candId)}">Rezyume</button>
+      ${p.phone && p.g !== 'sent' ? '<button class="th-btn" data-call="noanswer">Javob bermadi</button>' : ''}</div>
+    ${box}
+    <div class="sec">Vakansiya bilan solishtirish</div>
+    <div class="cmp">${cmp.map(r => `<div><span class="mk ${r.st || ''}">${MK[r.st] || '·'}</span><span class="k">${esc(r.k)}</span><span>${esc(cap(r.c || '—'))}<span class="vv">Kerak: ${esc(Array.isArray(r.v) ? r.v.join(', ') : r.v || '—')}</span></span></div>`).join('')}</div>
+    ${p.jobs.length ? `<div class="sec">Ish tajribasi</div><div class="jobs">${p.jobs.map(j => `<div>${esc(cap([j.role, j.place].filter(Boolean).join(', ')))}<small>${esc([j.dur, j.desc].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>` : ''}
+    ${p.others.length ? `<div class="sec">Boshqa arizalari</div><div class="oth">${p.others.map(o => `<button data-go="${esc(o.vacancyId)}" data-cand="${esc(p.candId)}">${esc([o.title, o.client].filter(Boolean).join(', '))}${o.sent ? ' (tavsiya qilingan)' : ''}</button>`).join('')}</div>` : ''}
     </div>
-    <div class="flt"><span class="flt-l">Saralash</span>
-      <select id="fvac" class="${FVAC ? 'on' : ''}"><option value="">Vakansiya: hammasi</option>${vopts.map(([id, v]) => `<option value="${esc(id)}" ${FVAC === id ? 'selected' : ''}>${esc(v.t)} · ${v.n}</option>`).join('')}</select>
-      ${Object.entries(FT).map(([k, x]) => { const n = pre.filter(p => passF(p, k)).length; return `<button data-f="${k}" class="${F.has(k) ? 'on' : ''}" ${!n && !F.has(k) ? 'disabled' : ''}>${x.l}<span>${n}</span></button>`; }).join('')}
-      ${FCL ? `<button class="on" data-fcl="1" title="Mijoz filtrini olib tashlash">${esc((((P.find(p => p.apps.some(a => a.client && a.client.id === FCL)) || {}).apps || []).find(a => a.client && a.client.id === FCL) || { client: { name: 'Mijoz' } }).client.name)} ✕</button>` : ''}
-      ${F.size || FVAC ? '<button class="clr" data-fclr="1">Tozalash</button>' : ''}</div>
-    <div class="chips"><button data-r="" class="${ROLE ? '' : 'on'}">Hammasi<span>${base.length}</span></button>${Object.entries(rc).sort((a, b) => b[1] - a[1]).map(([r, n]) =>
-      `<button data-r="${r}" class="${ROLE === r ? 'on' : ''}">${esc(ROLES[r])}<span>${n}</span></button>`).join('')}</div>
-    ${FV ? vacCard(FV, list) : ''}
-    ${list.length ? FV ? vacTable(FV, list, grp) : `<table><thead><tr><th>Nomzod</th><th class="hide-m">Lavozim</th><th class="hide-m">Kutgan maoshi</th><th>Eng mos ish</th><th class="r">Moslik</th><th class="r hide-m">Arizalar</th><th>Ariza sanasi</th></tr></thead><tbody>
-    ${list.map(p => { const c = p.c, b = (FVAC && p.apps.find(a => a.vacancyId === FVAC)) || p.best, q = p.q || {}; return `${grp(p)}<tr data-p="${esc(p.id)}">
-      <td data-label=""><div class="nm">${ringAv(c, b && b.score)}<div><b>${esc(c.fullName || 'Nomsiz')}</b><small>${esc([c.age ? c.age + ' yosh' : '', String(c.location || '').replace(/^Toshkent,?\s*/i, '')].filter(Boolean).join(', '))}</small></div></div></td>
-      <td class="hide-m">${esc(ROLES[c.role] || c.desiredPosition || '—')}<span class="sub">${esc(expTx(c) || 'tajribasiz')}</span></td>
-      <td class="hide-m">${esc(c.salaryExpectation || '—')}</td>
-      <td class="best" data-label="">${b ? `<b>${esc(b.vacancy.title)}</b><small>${esc(b.client.name || '')}</small>` : '<span class="sub">Arizasiz anketa</span>'}</td>
-      <td class="r"><b>${b && b.score != null ? b.score : '—'}</b></td>
-      <td class="r hide-m">${p.open.length || p.apps.length || '—'}</td>
-      <td class="dt">${p.newest ? `<b>${esc(whenTx(p.newest))}</b>` : '—'}${q.ivAsk ? '<span class="hot">Suhbat javobi yo\'q</span>' : q.callMe ? '<span class="hot">Gaplasha oladi</span>' : TAB === 'due' || TAB === 'later' ? `<span class="sub ${q.late ? 'late' : ''}">${waitTx(q.waitingMs || 0)} kutmoqda</span>` : ''}</td></tr>`; }).join('')}
-    </tbody></table>` : `<div class="empty">${F.size || FVAC ? 'Tanlangan saralash bo\'yicha hech kim yo\'q.' : TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`}`;
-  const L = $('list');
-  L.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; ROLE = ''; drawList(); });
-  L.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ROLE = b.dataset.r; drawList(); });
-  $('qs').oninput = e => { QS = e.target.value; const pos = e.target.selectionStart; drawList(); const i = $('qs'); i.focus(); i.setSelectionRange(pos, pos); };
-  $('kim').onchange = e => { KIM = e.target.value; drawList(); };
-  $('srt').onchange = e => { SORT = e.target.value; drawList(); };
-  L.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f; F.has(k) ? F.delete(k) : F.add(k); drawList(); });
-  L.querySelectorAll('[data-fclr]').forEach(b => b.onclick = () => { F = new Set(); FVAC = ''; drawList(); });
-  L.querySelectorAll('[data-fcl]').forEach(b => b.onclick = () => { FCL = ''; history.replaceState(null, '', location.pathname + '#list'); drawList(); });
-  $('fvac').onchange = e => { FVAC = e.target.value; VSEL = new Set(); drawList(); };
-  L.querySelectorAll('tbody tr[data-p]').forEach(tr => tr.onclick = () => { openPerson(tr.dataset.p); });
-  // Vakansiya ko'rinishi: belgilash (qatorni bosish — nomzodni ochadi, katakchani bosish — belgilaydi)
-  L.querySelectorAll('td.pk').forEach(td => td.onclick = e => { e.stopPropagation(); const k = td.dataset.vp; if (!k) return; VSEL.has(k) ? VSEL.delete(k) : VSEL.add(k); drawList(); });
-  L.querySelectorAll('[data-vall]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = VACS[FVAC]; const ids = rows().list.map(p => p.apps.find(x => x.vacancyId === FVAC)).filter(a => a && isOpenApp(a)).map(a => a.id);
-    const all = ids.every(id => VSEL.has(id)); VSEL = all ? new Set() : new Set(ids); drawList(); });
-  L.querySelectorAll('[data-vfull]').forEach(b => b.onclick = () => { const v = VACS[FVAC]; VSEL = new Set(rows().list.map(p => { const a = p.apps.find(x => x.vacancyId === FVAC); const r = a && isOpenApp(a) ? reqs(p.c, v, a) : []; return r.length && r.every(x => x.ok === true) ? a.id : null; }).filter(Boolean)); drawList(); });
-  L.querySelectorAll('[data-vclr]').forEach(b => b.onclick = () => { VSEL = new Set(); drawList(); });
-  L.querySelectorAll('[data-vsend]').forEach(b => b.onclick = vacSend);
+    <div class="ft">${p.g === 'sent' ? (p.state === 'shortlisted' ? `<a class="th-btn" href="/mijozlar.html">Mijoz tanlovini ochish</a>` : '<button class="th-btn" data-one="unsend">Tavsiyadan olish</button>')
+      : p.g === 'no' ? '<button class="th-btn" data-one="send">Baribir tavsiya qilish</button><button class="th-btn th-btn-danger" data-one="close">Arizani yopish</button>'
+      : '<button class="th-btn th-btn-danger" data-one="close">Arizani yopish</button><button class="th-btn th-btn-p" data-one="send">Mijozga tavsiya qilish</button>'}</div>`;
 }
 
-// ── Qo'ng'iroq rejimi ──
-function openPerson(id){
-  if (CUR !== id) { SEL = new Set(); RES = ''; }
-  CUR = id; MODE = 'focus';
-  ORDER = rows().list.map(p => p.id);
-  draw();
+// ── Tasdiq oynasi: kimga qanday xabar borishi oldindan ko'rinadi ──
+const tx = (k, p) => window.THI18N.t('uz', k, p);
+const CLOSE_WHY = [['', 'Har biriga o\'z sababi (tavsiya)'], ['unfit', 'Talabga mos emas'], ['exp', 'Tajriba yetmaydi'], ['declined', 'Nomzodning o\'zi rozi bo\'lmadi'], ['filled', 'O\'rin to\'lgan']];
+const MSGK = { unfit: 'al.rUnfit', cond: 'al.rUnfit', exp: 'al.rExp', declined: 'al.rDeclined', filled: 'al.rFilled' };
+let SH = null;
+function closeSheet(){ $('shw').classList.remove('on'); SH = null; }
+function sheet(kind, ids){
+  const P = ids.map(id => B.people.find(p => p.appId === id)).filter(Boolean);
+  if (!P.length) return;
+  SH = { kind, P, why: P.length === 1 && P[0].g !== 'no' ? 'unfit' : '' };
+  drawSheet(); $('shw').classList.add('on');
 }
-const GENDER = { female: 'Ayol', male: 'Erkak' };
-const START = { now: 'Darhol', w1: '1 hafta ichida', w2: '2 hafta ichida', m1: '1 oydan keyin' };
-// Ishlar — yonma-yon: har ish bitta ustun. Sarlavhani bosish — belgilash (o'ngdagi "Ish beruvchiga yuborish" o'sha)
-function cmpBox(c, apps0){
-  const apps = apps0.slice().sort((x, y) => ((y.score == null ? -1 : y.score) - (x.score == null ? -1 : x.score)));   // eng mos — birinchi ustun
-  const V = a => VACS[a.vacancyId] || {};
-  const col = a => SEL.has(a.id) ? 'sel' : '';
-  const row = (label, fn) => `<tr><th class="rl">${label}</th>${apps.map(a => `<td class="${col(a)}">${fn(a, V(a))}</td>`).join('')}</tr>`;
-  const tick = (a, k) => { const w = (a.scoreWhy || []).find(x => x.includes(k)); return !w ? '' : w[0] === '✓' ? ' <em class="y">✓</em>' : w[0] === '✗' ? ' <em class="n">✗</em>' : ''; };
-  const picked = apps.filter(a => SEL.has(a.id));
-  return `<div class="box"><h3>Ishlar<small>${apps.length} ta — solishtiring, mosini belgilang va ish beruvchiga yuboring</small></h3>
-    <div class="cmpw"><table class="cmp"><thead><tr><th class="rl"></th>${apps.map(a => `<th class="jh ${col(a)}" data-a="${esc(a.id)}">
-      <span class="cb"></span><b title="${esc(a.vacancy.title)}">${esc(a.vacancy.title)}</b><small title="${esc(a.client.name || '')}">${esc(a.client.name || '—')}</small><span class="kind ${isPrim(a) ? '' : 'p'}">${isPrim(a) ? 'mijoz' : 'potensial mijoz'}</span></th>`).join('')}</tr></thead><tbody>
-      ${row('Maosh', (a, v) => (salTx(v) ? esc(salTx(v)) : '<span class="q">—</span>') + tick(a, 'Maosh'))}
-      ${row('Ish vaqti', (a, v) => v.schedule ? esc(v.schedule) : '<span class="q">yozilmagan</span>')}
-      ${row('Smena', (a, v) => (v.shift ? esc(v.shift === 'ikkalasi' ? 'Farqi yo\'q' : (SHIFT[v.shift] || v.shift)) : '<span class="q">—</span>') + tick(a, 'Smena'))}
-      ${row('Joy', (a, v) => (v.location ? esc(v.location) : '<span class="q">—</span>') + tick(a, "Yo'l") + tick(a, 'tumandan'))}
-      ${row('Talablar', (a, v) => { const rs = reqs(c, v, a).filter(x => x.k !== 'sal' && x.k !== 'loc' && x.k !== 'shift'), tx = v.requirements || [];
-        return rs.length || tx.length ? `<div class="jq">${rs.map(chk).join('')}${tx.map(x => `<span class="rq t">${esc(x)}</span>`).join('')}</div>` : '<span class="q">yozilmagan</span>'; })}
-      ${row('Moslik', a => `<b class="msc ${a.score != null && a.score < 60 ? 'lo' : ''}">${a.score != null ? a.score : '—'}</b>`)}
-      ${row('Ariza', a => esc(whenTx(a.createdAt)) + (a.message ? `<div class="jw">«${esc(a.message)}»</div>` : ''))}
-    </tbody></table></div>
-    <div class="sendbar ${picked.length ? 'on' : ''}">${picked.length
-      ? `<span><b>${picked.length} ta tanlandi</b> — ${esc(picked.map(a => a.client.name || a.vacancy.title).join(', '))}</span><button class="sb-go" data-send2="1" ${BUSY ? 'disabled' : ''}>Ish beruvchiga yuborish</button>`
-      : '<span>Mos ishning sarlavhasini bosib belgilang — shu yerda «Ish beruvchiga yuborish» tugmasi chiqadi</span>'}</div></div>`;
-}
-function drawFocus(){
-  if (!ORDER.length || !CUR) { ORDER = rows().list.map(p => p.id); if (!CUR) CUR = ORDER[0] || ''; }
-  const p = P.find(x => x.id === CUR);
-  if (!p) { $('dos').innerHTML = `<div class="empty">${TAB === 'due' ? 'Qo\'ng\'iroq kutayotgan nomzod yo\'q.' : 'Bu bo\'lim bo\'sh.'}</div>`; $('con').innerHTML = ''; $('pos').textContent = ''; return; }
-  markSeen(p);
-  const c = p.c, q = p.q || {};
-  const whys = p.apps.flatMap(a => a.scoreWhy || []);
-  const find = k => whys.find(w => w.includes(k));
-  const mark = (k, bad) => { const w = whys.filter(x => x.includes(k)); if (!w.length) return '';
-    return w.some(x => x[0] === '✗') ? `<em class="n">${bad}</em>` : w.some(x => x[0] === '✓') ? '<em class="y">mos</em>' : ''; };
-  const startW = find('chiqa oladi'), roadW = find('Yo\'l');
-  const flags = [
-    q.ivAsk ? `<span class="fl hot">Suhbat taklifiga javob bermadi${q.ivAsk.client ? ' — ' + esc(q.ivAsk.client) : ''} · ${q.ivAsk.fail ? 'xabar yetmagan' : q.ivAsk.seen ? 'ko\'rgan' : 'ochmagan'}</span>` : '',
-    q.callMe ? '<span class="fl hot">Botda «Hozir gaplasha olaman» bosdi</span>' : '',
-    c.phoneVerifiedAt ? '<span class="fl ok">Telefon tasdiqlangan</span>' : '',
-    bot(c) ? '<span class="fl ok">Botda</span>' : '<span class="fl bad">Botda yo\'q — xabar bormaydi</span>',
-    c.age && c.age < 18 ? '<span class="fl warn">18 yoshga to\'lmagan</span>' : '',
-    p.auto ? `<span class="fl">Bot ${p.open.length} ta ishga o'zi yubordi</span>` : '',
-    SRC[c.source] ? `<span class="fl">${esc(SRC[c.source])}</span>` : ''
-  ].join('');
-  const past = p.apps.filter(a => !isOpenApp(a));
-  $('dos').innerHTML = `
-    <div class="who">${ringAv(c, p.best && p.best.score, "big")}<div style="min-width:0">
-      <h2 data-resume="${esc(c.id)}" title="Rezyumeni ochish">${esc(c.fullName || 'Nomsiz')}${c.age ? `, ${c.age} yosh` : ''}</h2>
-      <p>${esc([ROLES[c.role] || c.desiredPosition || 'Nomzod', expTx(c) ? expTx(c) + ' tajriba' : 'tajribasiz', c.location].filter(Boolean).join(', '))}</p>
-      <div class="flags">${flags}</div></div></div>
-    <div class="box ask"><h3>Nomzod<small>bo'sh joylarni qo'ng'iroqda so'rang</small></h3><dl>
-      ${[['Yosh', c.age ? c.age + ' yosh' : ''], ['Jinsi', GENDER[c.gender] || ''], ['Tuman', String(c.location || '').replace(/^Toshkent,?\s*/i, '')],
-         ["Ta'lim", c.education || ''], ['Tillar', ["O'zbek"].concat((c.languages || []).filter(x => !/^o.?zbek/i.test(x))).join(', ')],
-         ['Kutgan maoshi', c.salaryExpectation ? esc(c.salaryExpectation) + mark('Maosh', 'ba\'zi ishdan yuqori') : '', 1],
-         ['Smena', c.shift ? esc(SHIFT[c.shift] || c.shift) + mark('Smena', 'ba\'zi ishga mos emas') : '', 1],
-         ['Ishga chiqishi', START[c.startWhen] || (startW ? startW.slice(2) : '')], ["Yo'l", roadW ? roadW.slice(2) : ''],
-         [p.q ? 'Kutmoqda' : 'Oxirgi ariza', p.q ? (q.late ? '<span style="color:var(--warn)">' + waitTx(q.waitingMs) + '</span>' : waitTx(q.waitingMs || 0)) : esc(p.last ? whenTx(p.last) : ''), 1]]
-        .map(([k, x, raw]) => `<div><dt>${k}</dt><dd>${x ? (raw ? x : esc(x)) : '<span class="q">So\'rang</span>'}</dd></div>`).join('')}
-    </dl>
-    <div class="wh"><h4>Ish tajribasi<span>${esc(expTx(c) ? 'jami ' + expTx(c) : '')}${mark('ajriba', 'ba\'zi ishga kam')}</span></h4>
-      ${(c.workHistory || []).filter(w => w && (w.position || w.company)).length
-        ? (c.workHistory || []).filter(w => w && (w.position || w.company)).map(w => `<div class="wj"><b>${esc(w.position || 'Lavozim yozilmagan')}</b>${w.company ? `<span>${esc(w.company)}</span>` : ''}<em>${esc(w.period || '')}</em></div>`).join('')
-        : c.workNone ? '<div class="wj"><b>Tajribasi yo\'q</b><span>anketada o\'zi belgilagan</span></div>' : '<div class="wj"><span class="q">Ish joylari yozilmagan — qayerda, qancha ishlaganini so\'rang</span></div>'}</div></div>
-    ${p.open.length ? cmpBox(c, p.open) : ''}
-    ${!p.apps.length ? `<div class="box"><h3>Arizasi yo'q</h3><div class="note">Anketani o'zi to'ldirgan, hali hech qayerga ariza bermagan. Gaplashib, mos ishni ayting — nomzod kabinetidagi «Ish o'rinlari»dan ariza beradi va u shu yerda chiqadi.</div></div>` : ''}
-    ${past.length ? `<div class="box"><h3>Qaror qilingan<small>${past.length} ta</small></h3>${past.map(a =>
-      `<div class="past"><span><b style="font-weight:600">${esc(a.vacancy.title)}</b>, ${esc(a.client.name || '')}</span><span class="tag ${a.tone === 'no' ? 'no' : a.tone === 'ok' ? 'ok' : ''}">${esc(a.stageLabel)}</span></div>`).join('')}</div>` : ''}`;
-  drawConsole(p);
-  const i = ORDER.indexOf(CUR);
-  const tl = (TABS.find(t => t[0] === TAB) || [])[1] || '';
-  $('pos').innerHTML = (i >= 0 ? `<b>${i + 1}</b> / ${ORDER.length}` : `${ORDER.length} ta`) + ` <span style="opacity:.75">${esc(tl.toLowerCase())}</span>`;
-  $('dos').querySelectorAll('[data-a]').forEach(el => el.onclick = () => { const k = el.dataset.a; SEL.has(k) ? SEL.delete(k) : SEL.add(k); drawFocus(); });
-  $('dos').querySelectorAll('[data-send2]').forEach(b => b.onclick = () => sendSel(p));
-}
-
-function msgText(apps, why){
-  const count = new Map();
-  apps.forEach(a => { const t = a.vacancy.title; count.set(t, (count.get(t) || 0) + 1); });
-  const list = [...count.entries()].map(([t, n]) => `«${t}»` + (n > 1 ? ` (${n} ta o'rin)` : ''));
-  const v = list.slice(0, 4).join(', ') + (list.length > 4 ? ' …' : '');
-  const T = (key, x) => (window.THI18N ? THI18N.t('uz', key, x) : key);
-  const k = WHY_KEY[why], kN = k + 'N';
-  return T(apps.length > 1 && T(kN) !== kN ? kN : k, { v });
-}
-function reasonBox(apps){
-  return `<div class="why">${WHY.map(([k, l]) => `<button data-w="${k}" class="${WHYV === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="bub"><small>${bot(P.find(x => x.id === CUR).c) ? 'Nomzodga boradi — bitta xabar, nomzod tilida' : 'Nomzod botda yo\'q — xabar bormaydi'}</small>${esc(msgText(apps, WHYV))}</div>`;
-}
-
-function drawConsole(p){
-  const c = p.c, q = p.q || {};
-  const tel = String(c.phone || '').replace(/[^\d+]/g, '');
-  let tgd = tel.replace(/\D/g, ''); if (tgd.length === 9) tgd = '998' + tgd;
-  const tgUrl = c.tgUsername ? 'https://t.me/' + String(c.tgUsername).replace(/^@/, '') : (tgd.length >= 11 ? 'https://t.me/+' + tgd : '');
-  const queued = p.bucket === 'due' || p.bucket === 'later';
-  const tries = (q.cand && q.cand.callTries) || c.callTries || 0;
-  const talkedView = RES === 'talked' || (!queued && p.open.length) || SEL.size > 0;   // belgilansa — yuborish darhol ko'rinadi
-  const rest = p.open.filter(a => !SEL.has(a.id));
-  let waitLine = '';
-  if (queued) waitLine = q.callMe ? '<b>Gaplashishga tayyorligini aytdi</b>' : q.late ? `<b>${waitTx(q.waitingMs)}dan beri kutmoqda</b>` : (isToday(p.q && p.q.since) ? 'Bugun kelgan' : 'Kecha kelgan');
-  if (tries) waitLine += (waitLine ? ', ' : '') + `${tries} marta javob bermagan`;
-  $('con').innerHTML = `
-    <div class="num">${tel ? esc(fmtPhone(c.phone)) : 'Telefon yo\'q'}</div>
-    ${waitLine ? `<div class="wait">${waitLine}</div>` : ''}
-    <div class="callrow">
-      ${tel ? `<a class="cbtn" href="tel:${esc(tel)}">Qo'ng'iroq qilish</a>` : '<span></span>'}
-      ${tgUrl ? `<a class="cbtn g" href="${esc(tgUrl)}" target="_blank" rel="noopener">Telegram</a>` : '<span></span>'}
-      <button class="cbtn g" data-resume="${esc(c.id)}">Rezyume</button>
-    </div>
-    ${q.ivAsk && q.ivAsk.id ? `<div class="cl">Suhbat${q.ivAsk.at ? ' · ' + esc(whenTx(q.ivAsk.at)) : ''}${q.ivAsk.client ? ' · ' + esc(q.ivAsk.client) : ''} — nomzod nima dedi?</div><div class="res">
-      ${q.ivAsk.at ? `<button class="rb" data-iva="1" ${BUSY ? 'disabled' : ''}><kbd>✓</kbd><span><b>Boradi</b><small>Tasdiqlanadi: mijozga xabar, nomzodga manzil</small></span></button>` : ''}
-      <button class="rb no" data-iva="0" ${BUSY ? 'disabled' : ''}><kbd>✕</kbd><span><b>Bormaydi</b><small>Suhbat yopiladi, mijozga xabar, kontakt qaytadi</small></span></button>
-    </div>` : ''}
-    ${queued ? `<div class="cl">Qo'ng'iroq natijasi</div><div class="res">
-      <button class="rb" data-res="noanswer" ${BUSY ? 'disabled' : ''}><kbd>1</kbd><span><b>Javob bermadi</b><small>Ertaga 10:00 da qayta${bot(c) ? '. Nomzodga «ulana olmadik» xabari va «Hozir gaplasha olaman» tugmasi boradi' : ''}</small></span></button>
-      <button class="rb ${RES === 'talked' ? 'on' : ''}" data-res="talked" ${BUSY ? 'disabled' : ''}><kbd>2</kbd><span><b>Gaplashdik</b><small>${p.open.length ? 'Pastda ishlar bo\'yicha qaror' : 'Navbatdan chiqadi, bazada qoladi'}</small></span></button>
-      <button class="rb no ${RES === 'unfit' ? 'on' : ''}" data-res="unfit" ${BUSY ? 'disabled' : ''}><kbd>3</kbd><span><b>Mos emas</b><small>${p.open.length ? 'Barcha ishlari yopiladi, nomzodga bitta xabar' : 'Mijozlar qidiruvida ko\'rinmaydi'}</small></span></button>
-    </div>` : ''}
-    ${RES === 'unfit' ? `<div class="cl">Mos emas</div><div class="dec">
-      ${p.open.length ? reasonBox(p.open) : '<div class="cnote" style="margin-top:0">Arizasi yo\'q — nomzodga xabar bormaydi.</div>'}
-      <button class="go close full" data-unfit="1" ${BUSY ? 'disabled' : ''}>${p.open.length ? `${p.open.length} ta arizani yopish` : 'Mos emas deb belgilash'}</button>
-    </div>` : ''}
-    ${talkedView && p.open.length ? `<div class="cl">Ishlar bo'yicha</div><div class="dec">
-      <div class="dline"><p><b>${SEL.size} ta</b> belgilangan</p><button class="go send ${SEL.size ? '' : 'mute'}" data-send="1" ${BUSY ? 'disabled' : ''}>Ish beruvchiga yuborish</button></div>
-      ${rest.length ? `<div class="dline"><p><b>${rest.length} ta</b> ${SEL.size ? 'qoldi' : 'hammasi'}</p><button class="go close" data-close="1" ${BUSY ? 'disabled' : ''}>Yopish</button></div>${reasonBox(rest)}` : ''}
-    </div>` : ''}
-    ${!queued && !p.open.length ? `<div class="cnote" style="margin-top:22px">${p.apps.length ? 'Barcha arizalari bo\'yicha qaror qilingan.' : 'Navbatda emas.'}</div>` : ''}`;
-  wireConsole(p);
-}
-
-function wireConsole(p){
-  const C = $('con');
-  C.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { WHYV = b.dataset.w; drawFocus(); });
-  C.querySelectorAll('[data-res]').forEach(b => b.onclick = () => result(p, b.dataset.res));
-  // Suhbat javobi (HR so'radi): javob yoziladi va qo'ng'iroq "gaplashdik" bo'ladi
-  C.querySelectorAll('[data-iva]').forEach(b => b.onclick = () => act(async () => {
-    const q = p.q || {}, went = b.dataset.iva === '1';
-    await api('/api/agency/interviews/' + encodeURIComponent(q.ivAsk.id) + '/answer', { method: 'POST', body: JSON.stringify({ went }) });
-    try { await api('/api/agency/calls/' + encodeURIComponent(p.id), { method: 'POST', body: JSON.stringify({ result: 'talked' }) }); } catch (_) {}
-    toastMsg(went ? 'Tasdiqlandi — mijoz va nomzodga xabar ketdi' : 'Yopildi — mijozga xabar ketdi');
-    await reloadAndNext(p.id, true);
-  }));
-  const s = C.querySelector('[data-send]'); if (s) s.onclick = () => sendSel(p);
-  const cl = C.querySelector('[data-close]'); if (cl) cl.onclick = () => closeRest(p);
-  const u = C.querySelector('[data-unfit]'); if (u) u.onclick = () => unfit(p);
-}
-
-async function act(fn){
-  if (BUSY) return; BUSY = true; drawFocus();
-  try { await fn(); } catch(e){ toastMsg(e.message); }
-  BUSY = false; drawFocus();
-}
-async function result(p, r){
-  if (r === 'unfit') { RES = RES === 'unfit' ? '' : 'unfit'; drawFocus(); return; }
-  if (r === 'talked' && RES === 'talked') return;
-  await act(async () => {
-    const out = await api('/api/agency/calls/' + encodeURIComponent(p.id), { method: 'POST', body: JSON.stringify({ result: r }) });
-    if (r === 'noanswer') {
-      toastMsg((out.result === 'unreachable' ? '3-urinish — «ulanmadi» bo\'limiga o\'tdi' : 'Ertaga 10:00 da qayta chiqadi') + (out.told ? '. Nomzodga xabar ketdi' : ''));
-      await reloadAndNext(p.id, true);
-    } else {
-      RES = 'talked';
-      toastMsg(p.open.length ? 'Yozildi. Endi ishlar bo\'yicha qaror bering' : 'Yozildi');
-      await reloadAndNext(p.id, !p.open.length);
-    }
-  });
-}
-async function sendSel(p){
-  if (!SEL.size) { toastMsg('Avval mos ishlarni belgilang'); return; }
-  await act(async () => {
-    const ids = [...SEL];
-    await api('/api/vacancies/applications/bulk', { method: 'POST', body: JSON.stringify({ action: 'shortlist', appIds: ids }) });
-    toastMsg(`${ids.length} ta ish beruvchiga yuborildi. Nomzodga bitta xabar ketdi`);
-    SEL = new Set();
-    await reloadAndNext(p.id, p.open.length === ids.length);
-  });
-}
-async function closeRest(p){
-  const ids = p.open.filter(a => !SEL.has(a.id)).map(a => a.id);
-  if (!ids.length) return;
-  await act(async () => {
-    await api('/api/vacancies/applications/bulk', { method: 'POST', body: JSON.stringify({ action: 'reject', appIds: ids, why: WHYV }) });
-    toastMsg(`${ids.length} ta ariza yopildi. Nomzodga bitta xabar ketdi`);
-    await reloadAndNext(p.id, !SEL.size);
-  });
-}
-async function unfit(p){
-  await act(async () => {
-    await api('/api/agency/calls/' + encodeURIComponent(p.id), { method: 'POST', body: JSON.stringify({ result: 'unfit', why: WHYV }) });
-    toastMsg(p.open.length ? `${p.open.length} ta ariza yopildi. Nomzodga bitta xabar ketdi` : 'Belgilandi');
-    await reloadAndNext(p.id, true);
-  });
-}
-// Amaldan keyin: ma'lumot yangilanadi; "next" bo'lsa — navbatdagi keyingi odam (ORDER bo'yicha)
-async function reloadAndNext(id, next){
-  const i = ORDER.indexOf(id);
-  await load();
-  window.thShell && thShell.refreshCounts && thShell.refreshCounts();
-  if (next) {
-    const fresh = rows().list.map(x => x.id);
-    const after = ORDER.slice(i + 1).find(x => fresh.includes(x)) || fresh.find(x => x !== id) || '';
-    ORDER = fresh; CUR = after; SEL = new Set(); RES = '';
-    draw(); $('dosW').scrollTop = 0; $('con').scrollTop = 0;
+function drawSheet(){
+  const { kind, P } = SH, cl = B.client, n = P.length, who = n === 1 ? P[0].name : n + ' ta nomzod';
+  let h = '';
+  if (kind === 'send') {
+    const warn = P.filter(p => p.g === 'no').length, unk = P.filter(p => p.g === 'ask').length, noCall = P.filter(p => !p.phone).length;
+    h = `<h3>${esc(who)} ${esc(cl.name)}ga tavsiya qilinsinmi?</h3>
+      ${unk ? `<p>${n === 1 ? 'Bu nomzodda' : unk + ' tasida'} hali aniqlanmagan narsa bor. Avval qo'ng'iroq qilib so'rash ma'qul.</p>` : ''}
+      ${warn ? `<p>${n === 1 ? 'Bu nomzod' : warn + ' tasi'} vakansiya talabiga to'g'ri kelmaydi.</p>` : ''}${noCall ? `<p>${n === 1 ? 'Telefon raqami yo\'q' : noCall + ' tasida telefon raqami yo\'q'}.</p>` : ''}
+      ${cl.linked ? `<p>Mijozga botda bitta xabar boradi. Nomzodga xabar bormaydi.</p><div class="msg"><small>Mijozga</small>${esc(tx('inv.recNew', { v: B.vacancy.title, n }))}</div>`
+        : `<p>Hech kimga xabar bormaydi: ish beruvchi botga hali ulanmagan. Tavsiya qilganlaringiz unga yuboriladigan taklifga qo'shiladi.</p>`}`;
+  } else if (kind === 'unsend') h = `<h3>${esc(who)} tavsiyadan olinsinmi?</h3><p>${cl.managed ? 'Ish beruvchi bu nomzodni ko\'rmay qoladi.' : 'Nomzod mijozga oddiy arizachi bo\'lib ko\'rinadi.'} Hech kimga xabar bormaydi.</p>`;
+  else {
+    const by = {}; P.forEach(p => { const w = SH.why || p.close || 'unfit'; (by[w] = by[w] || []).push(p); });
+    const quiet = (by.quiet || []).length + Object.entries(by).filter(([k]) => k !== 'quiet').reduce((s, [, L]) => s + L.filter(p => !p.bot).length, 0);
+    const keys = [...new Set(Object.keys(by).filter(k => k !== 'quiet' && by[k].some(p => p.bot)).map(k => MSGK[k] || MSGK.unfit))];
+    h = `<h3>${esc(who)}: «${esc(B.vacancy.title)}» arizasi yopilsinmi?</h3><p>Nomzod bazada qoladi va boshqa ishlarga ariza bera oladi. Yopilgan arizani qaytarib bo'lmaydi.</p>
+      <select id="cw" aria-label="Sabab">${CLOSE_WHY.filter(([k]) => k || P.some(p => p.close)).map(([k, l]) => `<option value="${k}" ${SH.why === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      ${keys.length ? '<p>Xabar ostida nomzodga mos ochiq ishlar ham chiqadi (bo\'lsa).</p>' : ''}${keys.map(k => `<div class="msg"><small>Nomzodga${keys.length > 1 ? ' (sababiga qarab)' : ''}</small>${esc(tx(k, { v: '«' + B.vacancy.title + '»' }))}</div>`).join('')}
+      ${quiet ? `<p>${quiet} tasiga xabar bormaydi: botda emas yoki ish qidirmayapti.</p>` : ''}`;
   }
+  const yes = { send: 'Tavsiya qilish', unsend: 'Tavsiyadan olish', close: 'Yopish' }[kind];
+  $('sh').innerHTML = h + `<div class="bt"><button class="th-btn" data-no>Bekor qilish</button><button class="th-btn ${kind === 'close' ? 'th-btn-danger' : 'th-btn-p'}" data-yes ${BUSY ? 'disabled' : ''}>${BUSY ? 'Bajarilmoqda…' : yes}</button></div>`;
 }
-function step(d){
-  ORDER = ORDER.length ? ORDER : rows().list.map(p => p.id);
-  if (!ORDER.length) return;
-  let i = ORDER.indexOf(CUR);
-  i = i < 0 ? 0 : (i + d + ORDER.length) % ORDER.length;
-  CUR = ORDER[i]; SEL = new Set(); RES = '';
-  drawFocus(); $('dosW').scrollTop = 0; $('con').scrollTop = 0;
-}
-// Ko'rildi — kartani ochganda (aloqa EMAS); bir marta
-function markSeen(p){
-  p.apps.filter(a => a.unseen).forEach(a => { a.unseen = false;
-    api(`/api/vacancies/applications/${a.id}/seen`, { method: 'POST' }).catch(() => {}); });
+async function doIt(){
+  if (BUSY || !SH) return;
+  const { kind, P, why } = SH, vid = B.vacancy.id, cl = B.client;
+  BUSY = true; drawSheet();
+  try {
+    let m;
+    if (kind === 'close') {
+      const r = await api(`/api/sift/${enc(vid)}/close`, { method: 'POST', body: JSON.stringify({ items: P.map(p => ({ appId: p.appId, why: why || p.close || 'unfit' })) }) });
+      m = `${r.done} ta ariza yopildi`;
+    } else {
+      const r = await api(`/api/sift/${enc(vid)}/send`, { method: 'POST', body: JSON.stringify({ appIds: P.map(p => p.appId), on: kind === 'send' }) });
+      m = kind === 'send' ? `${r.changed} ta nomzod tavsiya qilindi${r.clientNotified ? ', mijozga xabar ketdi' : cl.managed && !cl.linked ? '. «Taklif matni»da tayyor' : ''}` : `${r.changed} ta nomzod tavsiyadan olindi`;
+    }
+    // Keyingi odam o'zi ochiladi (bittalab ko'rishda qo'l to'xtamaydi)
+    const L = list(), ids = new Set(P.map(p => p.appId)), i = L.findIndex(p => p.appId === CUR);
+    const next = ids.has(CUR) ? (L.slice(i + 1).find(p => !ids.has(p.appId)) || L.find(p => !ids.has(p.appId)) || {}).appId || '' : CUR;
+    BUSY = false; closeSheet(); toast(m, 'success');
+    SEL.clear(); await open(vid, { keep: true, cur: next });
+    loadOv().catch(() => {}); if (window.thShell) thShell.refreshCounts();
+  } catch (e) { BUSY = false; if (SH) drawSheet(); toast(e.message, 'error'); }
 }
 
-document.querySelectorAll('#mode button').forEach(b => b.onclick = () => {
-  MODE = b.dataset.m;
-  if (MODE === 'focus') { ORDER = rows().list.map(p => p.id); if (!ORDER.includes(CUR)) { CUR = ORDER[0] || ''; SEL = new Set(); RES = ''; } }
-  draw();
+async function open(vid, { keep = false, cur = '', cand = '' } = {}){
+  const my = ++REQ;
+  if (!keep) { $('mid').innerHTML = '<div class="empty">Yuklanmoqda…</div>'; $('det').innerHTML = ''; }
+  let d; try { d = await api('/api/sift/' + enc(vid)); }
+  catch (e) { if (my === REQ) $('mid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (my !== REQ) return;                          // tez-tez bosilsa — faqat oxirgi tanlangan vakansiya chiziladi
+  B = d; if (!keep) { SEL.clear(); WHY = ''; }
+  const hit = cand && d.people.find(p => p.candId === cand);
+  if (hit) { G = hit.g; cur = hit.appId; }
+  else if (!keep) G = ['fit', 'ask', 'sent', 'no'].find(k => d.n[k]) || 'fit';
+  const L = list();
+  CUR = L.some(p => p.appId === cur) ? cur : (L[0] || {}).appId || '';
+  if (!hit && keep && !CUR) step(2);
+  history.replaceState(null, '', '/arizalar.html?v=' + enc(vid));
+  $('muq').href = '/muqova.html?v=' + enc(vid);
+  if (OV) drawVacs(); drawMid(); drawDet();
+}
+function pick(id, go){ CUR = id; drawMid(); drawDet(); if (go) step(3); const el = document.querySelector('.p.on'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+
+document.addEventListener('click', async e => {
+  const q = s => e.target.closest(s); let x;
+  if (e.target === $('shw') || q('[data-no]')) { if (!BUSY) closeSheet(); return; }
+  if (q('[data-yes]')) return doIt();
+  if ((x = q('[data-back]'))) return step(x.dataset.back);
+  if ((x = q('[data-v]'))) { step(2); return open(x.dataset.v); }
+  if ((x = q('[data-g]'))) { G = x.dataset.g; WHY = ''; SEL.clear(); CUR = (list()[0] || {}).appId || ''; drawMid(); $('people').scrollTop = 0; return drawDet(); }
+  if ((x = q('[data-ck]'))) {
+    const id = x.dataset.ck;
+    if (SEL.has(id)) SEL.delete(id); else if (SEL.size < MAXN) SEL.add(id); else toast(`Bir martada ${MAXN} tagacha`, 'info');
+    return drawMid();
+  }
+  if (q('[data-all]')) { const L = list().slice(0, MAXN); SEL = SEL.size === L.length ? new Set() : new Set(L.map(p => p.appId)); return drawMid(); }
+  if (q('[data-ten]')) { SEL = new Set(list().slice(0, 10).map(p => p.appId)); return drawMid(); }
+  if (q('[data-bulk]')) return sheet(G === 'no' ? 'close' : G === 'sent' ? 'unsend' : 'send', [...SEL]);
+  if ((x = q('[data-one]'))) return sheet(x.dataset.one, [CUR]);
+  if ((x = q('[data-go]'))) return open(x.dataset.go, { cand: x.dataset.cand });
+  if ((x = q('[data-call]'))) {
+    const p = B.people.find(y => y.appId === CUR); if (!p || x.disabled) return;
+    x.disabled = true;
+    try { const r = await api('/api/agency/calls/' + enc(p.candId), { method: 'POST', body: JSON.stringify({ result: 'noanswer' }) });
+      toast(r.told ? 'Yozildi. Nomzodga «ulana olmadik» xabari ketdi' : 'Yozildi', 'success'); p.call = { last: r.result, at: new Date(), n: r.tries }; drawDet(); }
+    catch (err) { x.disabled = false; toast(err.message, 'error'); }
+    return;
+  }
+  if ((x = q('[data-p]'))) pick(x.dataset.p, true);
 });
-$('prev').onclick = () => step(-1);
-$('next').onclick = () => step(1);
+document.addEventListener('change', e => {
+  if (e.target.id === 'why') { WHY = e.target.value; SEL.clear(); CUR = (list()[0] || {}).appId || ''; drawMid(); drawDet(); }
+  if (e.target.id === 'cw') { SH.why = e.target.value; drawSheet(); }
+});
+// Klaviatura: ↑ ↓ — keyingi nomzod, bo'sh joy — belgilash, Enter — tavsiya (tasdiq oynasi), Esc — oynani yopish
 document.addEventListener('keydown', e => {
-  if (MODE !== 'focus' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
-  const p = P.find(x => x.id === CUR); if (!p) return;
-  const queued = p.bucket === 'due' || p.bucket === 'later';
-  if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-  else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-  else if (queued && e.key === '1') result(p, 'noanswer');
-  else if (queued && e.key === '2') result(p, 'talked');
-  else if (queued && e.key === '3') result(p, 'unfit');
+  if (e.key === 'Escape' && SH && !BUSY) return closeSheet();
+  if (SH || !B || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA|BUTTON|A/.test((document.activeElement || {}).tagName || '') && !/^Arrow/.test(e.key)) return;
+  if (/SELECT|INPUT/.test((document.activeElement || {}).tagName || '') || document.querySelector('.thr.on')) return;
+  const L = list(), i = L.findIndex(p => p.appId === CUR);
+  if (e.key === 'ArrowDown' && L[i + 1]) { e.preventDefault(); pick(L[i + 1].appId); }
+  else if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); pick(L[i - 1].appId); }
+  else if (e.key === ' ' && CUR) { e.preventDefault(); if (SEL.has(CUR)) SEL.delete(CUR); else if (SEL.size < MAXN) SEL.add(CUR); drawMid(); }
+  else if (e.key === 'Enter' && CUR && (G === 'fit' || G === 'ask')) { e.preventDefault(); sheet('send', [CUR]); }
 });
+
 (async function(){
   await requireRole('restaurant');
-  await load();
-  // ?c=<nomzod id> — boshqa sahifadan to'g'ridan-to'g'ri; #list — ro'yxat rejimi
-  const want = new URLSearchParams(location.search).get('c');
-  const p = want && P.find(x => x.id === want);
-  if (p) { TAB = p.bucket; openPerson(p.id); }
-  else { MODE = location.hash === '#list' ? 'list' : 'focus'; ORDER = rows().list.map(x => x.id); CUR = ORDER[0] || ''; draw(); }
-  if (FCL) { MODE = 'list'; TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.client && a.client.id === FCL))) || TAB; draw(); }
-  const wv = new URLSearchParams(location.search).get('v');
-  if (wv && VACS[wv]) { FVAC = wv; MODE = 'list';
-    TAB = ['due', 'later', 'work', 'done'].find(t => P.some(x => x.bucket === t && x.apps.some(a => a.vacancyId === wv))) || TAB; draw(); }
-  // Yangi arizalar o'zi chiqsin: ro'yxat rejimida har daqiqa va sahifaga qaytganda.
-  // Fokus rejimida (bitta nomzod bilan ishlash) tegilmaydi — ish o'rtasida karta almashmasin.
-  // Qidiruvga yozayotgan yoki ro'yxatdan tanlayotgan bo'lsa — kutamiz (qayta chizish fokusni oladi)
-  const quietLoad = () => {
-    if (document.hidden || MODE !== 'list' || BUSY) return;
-    const ae = document.activeElement;
-    if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
-    load(true).catch(() => {});
-  };
-  setInterval(quietLoad, 60000);
-  document.addEventListener('visibilitychange', quietLoad);
+  const u = new URLSearchParams(location.search);
+  drawMid();
+  try { await loadOv(); } catch (e) { $('vacs').innerHTML = `<div class="empty">${esc(e.message)}</div>`; $('sub').textContent = ''; return; }
+  let vid = u.get('v') || '', cand = u.get('c') || '';
+  if (cand && !vid) { const w = await api('/api/sift/where?c=' + enc(cand)).catch(() => ({})); if (w.vacancyId) vid = w.vacancyId; else { toast('Bu nomzodning ochiq arizasi yo\'q', 'info'); cand = ''; } }
+  if (!vid && u.get('cl')) vid = (OV.items.find(v => v.client.id === u.get('cl')) || {}).id || '';
+  if (vid) { step(cand ? 3 : 2); return open(vid, { cand }); }
+  const first = OV.items.find(v => v.n.fit) || OV.items[0];
+  if (first) open(first.id);
 })();
 </script>
 </body>

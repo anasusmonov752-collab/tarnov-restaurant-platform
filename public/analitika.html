@@ -348,7 +348,7 @@ async function load(){
   try { d = await api('/api/agency/analytics?days=' + DAYS); }
   catch (e) {
     $('fun').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
-    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/';
+    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/kirish.html?next=' + encodeURIComponent(location.pathname + location.search);
     return;
   }
   drawFunnel(d.funnel);

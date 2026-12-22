@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TalentHub — Suhbatlar</title>
+<title>TalentHub — Xabarlar</title>
 <!-- TalentHub dizayn tizimi va umumiy menyu (th-shell) -->
 <link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
 <script src="/js/uz-date.js"></script>
@@ -124,7 +124,7 @@ button,input{font-family:inherit}
 
 <div class="topbar">
   <a class="back" href="/restaurant-admin.html">&#10094; Panel</a>
-  <div><div class="tb-title">Suhbatlar</div><div class="tb-sub">Nazorat</div></div>
+  <div><div class="tb-title">Xabarlar</div><div class="tb-sub">Mijoz va nomzodlar yozishmasi</div></div>
 </div>
 
 <div class="chips">
@@ -202,7 +202,7 @@ async function openThread(t){
   $('main').classList.add('open');
   const cc = t.kind === 'cc', nb = t.kind === 'nb';
   // Telefonda ro'yxatga qaytish (ilgari .open olib tashlanmasdi — qaytib bo'lmasdi)
-  $('ph').innerHTML = '<button class="back-m" id="backM" aria-label="Suhbatlar ro\x27yxati">&#10094; Suhbatlar</button>'
+  $('ph').innerHTML = '<button class="back-m" id="backM" aria-label="Xabarlar ro\x27yxati">&#10094; Xabarlar</button>'
     + '<b>' + esc(nb ? t.candidateName : cc ? (t.clientName + ' ↔ ' + t.candidateName) : t.clientName) + '</b>'
     + (cc && t.candidateCode ? ' <span class="kd cc">' + esc(t.candidateCode) + '</span>' : '')
     + (nb ? ' <span class="kd nb">Nomzod ↔ Siz</span><button class="ph-a" data-resume="' + esc(t.candidateId) + '">Rezyume</button>' : '')

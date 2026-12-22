@@ -231,3 +231,9 @@ body.th-app{ font-size:15px; letter-spacing:-.011em; -webkit-font-smoothing:anti
 
 /* Bo'lim nomlari (.th-section) — katta harf emas, iOS guruh sarlavhasi kabi (2026-12-06) */
 .th-app .th-section{ text-transform:none !important; letter-spacing:-.005em !important; font-size:14px !important; font-weight:600 !important; color:var(--th-ink-2, #3A3A3C) !important; }
+
+/* Bildirishnoma joyi (2026-12-22): utils.js toast() #toast-container ga yozadi, joylashuvi faqat eski style.css'da edi */
+.th-app #toast-container{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:9900; display:flex; flex-direction:column; gap:8px; align-items:center;
+  width:max-content; max-width:calc(100vw - 32px); pointer-events:none; }
+.th-app #toast-container .toast{ display:flex; align-items:center; gap:8px; padding:12px 18px; font-size:15px; background:var(--th-surface) !important; pointer-events:auto; }
+.th-app #toast-container .toast-success .toast-icon{ color:var(--th-ok); } .th-app #toast-container .toast-error .toast-icon{ color:var(--th-danger); } .th-app #toast-container .toast-icon{ display:flex; flex:none; }

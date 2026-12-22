@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TalentHub — Suhbatga chaqirilganlar</title>
+<title>TalentHub — Suhbatlar</title>
 <!-- Suhbatga chaqirilganlar (2026-12-09, Anas: "Telegramdan tasdiqlamaganlarga o'zim telefon qilaman — tasdiqlagan va
      tasdiqlamaganlar ko'rinsin"). Ish ro'yxati, hisobot emas (hisobot — Analitika "Suhbat takliflari").
      Ma'lumot: GET /api/agency/interviews (services/interviews yozuvlari). Qo'ng'iroq natijasi:
      POST /api/agency/interviews/:id/answer {went} (interviews.agencyAnswer — mijozga va nomzodga xabar; "bormaydi" — kontakt
      qaytadi), qayta eslatish — /remind (interviews.remindNow). Yon menyu sanog'i ivPending (/api/agency/today) — xuddi
-     shu "Tasdiqlamagan" ta'rifi: offered/scheduled, confirmedAt yo'q, suhbat vaqti oldinda yoki hali tanlanmagan. -->
+     shu "Tasdiqlamagan" ta'rifi: offered/scheduled, confirmedAt yo'q, suhbat vaqti oldinda yoki hali tanlanmagan.
+     "Natija kerak" (2026-12-22): vaqti 2+ soat oldin o'tgan, mijoz javob bermagan yoki ikki tomon ikki xil aytgan (services/todo
+     needResultQ bilan bir ta'rif) — POST /interviews/:id/result {came}. Havola: #wait #res #yes #no. -->
 <link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
 <script src="/js/th-i18n.js"></script>
 <link rel="stylesheet" href="/css/th.css?v=2">
@@ -47,7 +49,8 @@ button{font-family:inherit}
 .who b:hover{color:var(--blue)}
 .who .s,.st .s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.4}
 .lang{font-size:11px;font-weight:650;color:var(--blue);background:var(--blueb);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-.ph{display:flex;align-items:center;gap:6px}
+.ph{display:flex;align-items:center;gap:2px 6px;flex-wrap:wrap}
+.ph a.cl{font-size:13px;font-weight:500;color:var(--mute);flex-basis:100%}
 .ph a{font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ph a:hover{color:var(--blue)}
 .ph .cp{border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;border-radius:6px;display:flex}
@@ -72,7 +75,8 @@ button{font-family:inherit}
   .row{grid-template-columns:52px 1fr;grid-template-areas:"tm who" "tm ph" "tm st" "tm act"}
   .row>.ph{justify-self:start} .act{justify-content:flex-start}
 }
-@media (max-width:700px){ .top,.tabs,.body{padding-left:16px;padding-right:16px} }
+.top{padding-bottom:4px}
+@media (max-width:700px){ .top,.tabs,.body{padding-left:16px;padding-right:16px} .tabs{overflow-x:auto;scrollbar-width:none} .tab{flex:none;white-space:nowrap;padding-left:10px;padding-right:10px} }
 .th-app .top, .th-app #tabs.tabs{ background:rgba(255,255,255,.5) !important; border-color:rgba(20,33,61,.07) !important; }
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   .th-app .top, .th-app #tabs.tabs{ -webkit-backdrop-filter:blur(28px) saturate(190%); backdrop-filter:blur(28px) saturate(190%); }
@@ -82,9 +86,8 @@ button{font-family:inherit}
 <body>
 <div class="app">
   <div class="top">
-    <h1>Suhbatga chaqirilganlar</h1>
-    <p>Botda «Boraman» demaganlarga qo'ng'iroq qiling va javobini belgilang. «Boradi» — mijozga va nomzodga tasdiq boradi.
-       «Bormaydi» — suhbat yopiladi, mijozga xabar ketadi va kontakt krediti qaytadi.</p>
+    <h1>Suhbatlar</h1>
+    <p id="hint"></p>
   </div>
   <div class="tabs" id="tabs"></div>
   <div class="body"><div class="wrap" id="box"><div class="empty">Yuklanmoqda…</div></div></div>
@@ -115,11 +118,14 @@ function ago(d){
 const CP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
 // Bo'limlar — yon menyu sanog'i (ivPending) bilan bir xil ta'rif
-const TABS = [['wait', 'Tasdiqlamagan'], ['yes', 'Tasdiqlagan'], ['no', 'Bora olmayman']];
-let TAB = 'wait', ROWS = [];
+const TABS = [['wait', 'Tasdiqlamagan'], ['res', 'Natija kerak'], ['yes', 'Tasdiqlagan'], ['no', 'Bormaydi']];
+const HINT = { wait: 'Nomzodga qo\'ng\'iroq qiling va javobini belgilang. «Bormaydi» bosilsa suhbat yopiladi va mijozga xabar boradi.',
+  res: 'Suhbat vaqti o\'tgan, natijasi noma\'lum. Ish beruvchidan so\'rang: nomzod keldimi?', yes: 'Suhbatga kelishini aytganlar.', no: 'Suhbatga bormasligini aytganlar.' };
+let TAB = '', ROWS = [];
 function groupOf(r, now){
   const at = r.at ? new Date(r.at) : null;
   if (['offered', 'scheduled'].includes(r.status) && !r.confirmedAt && (!at || at > now)) return 'wait';
+  if (r.status === 'conflict' || (['scheduled', 'confirmed'].includes(r.status) && !r.clientSaid && at && at < now - 2 * 36e5)) return 'res';
   if (r.status === 'confirmed' && at && at >= day0(now)) return 'yes';
   if (r.status === 'declined' && (at ? at >= day0(now) : r.declinedAt && new Date(r.declinedAt) > now - 2 * 864e5)) return 'no';
   return '';
@@ -138,7 +144,7 @@ async function load(){
   try { const d = await api('/api/agency/interviews?days=30'); ROWS = (d.rows || []); }
   catch (e) {
     $('box').innerHTML = `<div class="empty">Yuklanmadi: ${esc(e.message)}</div>`;
-    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/';
+    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/kirish.html?next=' + encodeURIComponent(location.pathname + location.search);
     return;
   }
   draw();
@@ -147,12 +153,14 @@ function draw(){
   const now = new Date();
   ROWS.forEach(r => { r._g = groupOf(r, now); });
   const n = k => ROWS.filter(r => r._g === k).length;
-  $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab${TAB === k ? ' on' : ''}${k === 'wait' && n(k) ? ' hot' : ''}" data-t="${k}">${l} <b>${n(k)}</b></button>`).join('');
+  if (!TAB) { const h = location.hash.slice(1); TAB = TABS.some(t => t[0] === h) ? h : (TABS.find(t => n(t[0])) || TABS[0])[0]; }
+  $('hint').textContent = HINT[TAB];
+  $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab${TAB === k ? ' on' : ''}${(k === 'wait' || k === 'res') && n(k) ? ' hot' : ''}" data-t="${k}">${l} <b>${n(k)}</b></button>`).join('');
   const show = ROWS.filter(r => r._g === TAB)
-    .sort((a, b) => (a.at ? new Date(a.at) : 8.64e15) - (b.at ? new Date(b.at) : 8.64e15));
+    .sort((a, b) => ((a.at ? new Date(a.at) : 8.64e15) - (b.at ? new Date(b.at) : 8.64e15)) * (TAB === 'res' ? -1 : 1));
   if (!show.length) {
     $('box').innerHTML = `<div class="empty">${TAB === 'wait' ? 'Hamma chaqirilganlar suhbatni tasdiqlagan. Qo\'ng\'iroq kerak emas.'
-      : TAB === 'yes' ? 'Bugun va keyingi kunlarga tasdiqlangan suhbat yo\'q.' : 'Bora olmasligini aytgan nomzod yo\'q.'}</div>`;
+      : TAB === 'res' ? 'Hamma suhbat natijasi yozilgan.' : TAB === 'yes' ? 'Bugun va keyingi kunlarga tasdiqlangan suhbat yo\'q.' : 'Bora olmasligini aytgan nomzod yo\'q.'}</div>`;
     return;
   }
   // Kun bo'yicha guruh; vaqti tanlanmaganlar — oxirida
@@ -173,10 +181,12 @@ function rowHtml(r){
   let st;
   if (r._g === 'wait') st = `<span class="pill wait">Tasdiqlamagan</span><span class="s">${esc(why(r))}</span>`
     + `<span class="s">Chaqirildi: ${esc(ago(r.offeredAt))}${r.nudgeAt ? ' · eslatma: ' + esc(ago(r.nudgeAt)) : ''}</span>`;
-  else if (r._g === 'yes') st = `<span class="pill ok">${r.onWayAt ? 'Yo\'lda' : 'Tasdiqladi'}</span><span class="s">${r.agencyAnswer === 'yes'
+  else if (r._g === 'res') st = `<span class="pill ${r.status === 'conflict' ? 'no' : 'wait'}">${r.status === 'conflict' ? 'Ikki xil javob' : 'Natija yo\'q'}</span><span class="s">${r.status === 'conflict'
+    ? 'Mijoz: kelmadi. Nomzod: bordim' : r.candSaid === 'went' ? 'Nomzod: bordim. Mijoz javob bermagan' : r.arrivedAt ? 'Nomzod botda «Yetib keldim» bosgan' : r.confirmedAt ? 'Nomzod borishini tasdiqlagan edi' : 'Nomzod ham tasdiqlamagan edi'}</span>${r.refunded ? '<span class="s">Kredit mijozga qaytgan</span>' : ''}`;
+  else if (r._g === 'yes') st = `<span class="pill ok">${r.arrivedAt ? 'Yetib keldi' : r.onWayAt ? 'Yo\'lda' : 'Tasdiqladi'}</span><span class="s">${r.agencyAnswer === 'yes'
     ? 'HR telefonda tasdiqladi' : r.bot ? 'Botda «Boraman» dedi' : 'Telefonda kelishilgan'}${r.confirmedAt ? ' · ' + esc(ago(r.confirmedAt)) : ''}</span>`;
   else st = `<span class="pill no">Bormaydi</span><span class="s">${r.agencyAnswer === 'no' ? 'HR telefonda so\'radi' : 'O\'zi botda aytdi'}${r.declinedAt ? ' · ' + esc(ago(r.declinedAt)) : ''}</span>`;
-  const acts = r._g !== 'wait' ? '' : [
+  const acts = r._g === 'res' ? `<button class="btn btn-ok" data-a="came">Keldi</button><button class="btn btn-no" data-a="noshow">Kelmadi</button>` : r._g !== 'wait' ? '' : [
     r.status === 'scheduled' && r.at ? `<button class="btn btn-ok" data-a="yes">Boradi</button>` : '',
     `<button class="btn btn-no" data-a="no">Bormaydi</button>`,
     r.bot && !r.deliverFail ? `<button class="btn" data-a="remind">${r.nudgeAt ? 'Yana eslatish' : 'Botda eslatish'}</button>` : ''
@@ -186,7 +196,7 @@ function rowHtml(r){
     <div class="who"><b ${r.candidateId ? `data-resume="${esc(r.candidateId)}" title="Rezyumeni ochish"` : ''}>${esc(r.candidate || 'Ismsiz')}</b>${r.lang === 'ru' ? '<span class="lang">rus</span>' : ''}
       <span class="s">${esc([r.vacancy, r.client].filter(Boolean).join(' · ') || '—')}</span></div>
     <div class="ph">${tel ? `<a href="tel:+${esc(tel)}">${esc(fmtPhone(r.phone))}</a><button class="cp" data-cp="+${esc(tel)}" title="Raqamni nusxalash" aria-label="Raqamni nusxalash">${CP}</button>`
-      : '<span class="s">telefon yo\'q</span>'}</div>
+      : '<span class="s">telefon yo\'q</span>'}${r._g === 'res' && digits(r.clientPhone) ? `<a class="cl" href="tel:+${esc(digits(r.clientPhone))}">Mijoz: ${esc(fmtPhone(r.clientPhone))}</a>` : ''}</div>
     <div class="st">${st}</div>
     <div class="act">${acts}</div>
   </div>`;
@@ -194,16 +204,22 @@ function rowHtml(r){
 
 document.addEventListener('click', async e => {
   const tb = e.target.closest('[data-t]');
-  if (tb) { TAB = tb.dataset.t; draw(); return; }
+  if (tb) { TAB = tb.dataset.t; history.replaceState(null, '', '#' + TAB); draw(); return; }
   const cp = e.target.closest('[data-cp]');
   if (cp) { try { await navigator.clipboard.writeText(cp.dataset.cp); toastMsg('Raqam nusxalandi: ' + cp.dataset.cp); } catch (_) { toastMsg(cp.dataset.cp); } return; }
   const b = e.target.closest('[data-a]'); if (!b) return;
   const row = b.closest('.row'), id = row.dataset.id, r = ROWS.find(x => x.id === id) || {};
   const a = b.dataset.a;
   if (a === 'no' && !confirm(`${r.candidate || 'Nomzod'} suhbatga bormaydimi?\nSuhbat yopiladi, ${r.client || 'mijoz'}ga xabar ketadi va kontakt krediti qaytadi.`)) return;
+  if (a === 'noshow' && !confirm(`${r.candidate || 'Nomzod'} suhbatga kelmadimi?\n${r.refunded ? 'Kredit allaqachon qaytgan.' : 'Kredit yechilgan bo\'lsa, mijozga qaytadi.'}`)) return;
+  if (a === 'came' && r.status === 'conflict' && !confirm(`${r.candidate || 'Nomzod'} suhbatga kelganmi?\n${r.refunded ? 'Kredit mijozga qaytib bo\'lgan — uni Mijozlar sahifasida qo\'lda yechasiz.' : 'Kredit mijozda yechilganicha qoladi.'}`)) return;
   row.querySelectorAll('button').forEach(x => x.disabled = true);
   try {
-    if (a === 'remind') {
+    if (a === 'came' || a === 'noshow') {
+      const res = await api('/api/agency/interviews/' + encodeURIComponent(id) + '/result', { method: 'POST', body: JSON.stringify({ came: a === 'came' }) });
+      toastMsg(a === 'came' ? 'Yozildi: suhbatga keldi' : 'Yozildi: kelmadi');
+      if (window.thShell) thShell.refreshCounts(); void res;
+    } else if (a === 'remind') {
       const res = await api('/api/agency/interviews/' + encodeURIComponent(id) + '/remind', { method: 'POST', body: '{}' });
       toastMsg(res.delivered ? 'Eslatma botda yuborildi' : 'Xabar yetmadi — telefon qiling');
     } else {

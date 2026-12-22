@@ -225,7 +225,7 @@ function fit() {}
 // ── Ma'lumot ──
 async function loadVacs() {
   try { VACS = (await api('/api/muqova/vacancies')).items || []; }
-  catch (e) { if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/'; VACS = []; toastMsg('Yuklanmadi: ' + e.message); }
+  catch (e) { if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/kirish.html?next=' + encodeURIComponent(location.pathname + location.search); VACS = []; toastMsg('Yuklanmadi: ' + e.message); }
   VIEW = 'pick'; draw();
 }
 async function openVac(id) {
@@ -405,7 +405,7 @@ function drawSheet() {
     <div class="chips" style="grid-template-columns:repeat(7,minmax(0,1fr))">${S.days.map((d, k) => `<button data-d="${k}" class="${k === S.day ? 'on' : ''}" style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:600">${d.top}<span style="font-size:10px;opacity:.7;font-weight:500">${d.sub}</span></button>`).join('')}</div>
     <div class="chips" style="grid-template-columns:repeat(6,minmax(0,1fr))">${HRS.map(h => `<button data-h="${h}" class="${h === S.hour ? 'on' : ''}" ${okAt(S.day, h) ? '' : 'disabled'} style="height:42px">${String(h).padStart(2, '0')}:00</button>`).join('')}</div>
     <input id="shAddr" value="${esc(S.address)}" placeholder="Manzil (ixtiyoriy)" aria-label="Suhbat manzili" maxlength="200">
-    <div class="mute" style="font-size:12px;line-height:1.45">${c.tg ? 'Nomzod botda — taklif botga boradi, javob bermasa «Chaqirilganlar»da ko‘rinadi.' : 'Nomzod Telegramda yo‘q — avval telefonda kelishing, suhbat darhol tasdiqlangan bo‘ladi.'}
+    <div class="mute" style="font-size:12px;line-height:1.45">${c.tg ? 'Nomzod botda — taklif botga boradi, javob bermasa «Suhbatlar»da ko‘rinadi.' : 'Nomzod Telegramda yo‘q — avval telefonda kelishing, suhbat darhol tasdiqlangan bo‘ladi.'}
       Kontakt ochiladi: mijoz balansidan 1 nomzod (hozir ${cr}).</div>
     <div class="btns"><button id="shBack" style="background:rgba(120,120,128,.32);color:#fff;font-weight:500">Orqaga</button>
       <button id="shGo" style="background:#fff;color:#000;font-weight:600">Taklif yuborish</button></div></div>`;

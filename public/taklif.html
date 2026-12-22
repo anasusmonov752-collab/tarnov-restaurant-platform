@@ -237,7 +237,7 @@ async function load(reset){
   try { d = await api(`/api/recruitment/outreach?role=${encodeURIComponent(S.role)}&skip=${S.skip}&limit=30`); }
   catch (e) {
     $('list').innerHTML = `<div class="th-card empty">${esc(e.message)}</div>`;
-    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/';
+    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/kirish.html?next=' + encodeURIComponent(location.pathname + location.search);
     return;
   }
   S.link = d.link; S.total = d.total;

@@ -60,6 +60,9 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
   // Yon menyu "Chaqirilganlar" (2026-12-09): oldindagi suhbatga hali "Boraman" demagan nomzodlar — qo'ng'iroq kerak
   const ivPending = await require('../models/Interview').countDocuments({ agencyId, status: { $in: ['offered', 'scheduled'] },
     confirmedAt: null, $or: [{ at: { $gt: now } }, { at: null }] });
+  // Natijasi yozilmagan o'tgan suhbatlar ("Suhbatlar" -> "Natija kerak") va mijozlarga hali tavsiya qilinmagan mos nomzodlar ("Saralash")
+  const ivResult = await require('../services/todo').needResult(agencyId, now);
+  const sift = await require('../services/sift').overview(agencyId, now).catch(e => { console.error('[SIFT]', e.message); return { clientFit: 0 }; });
 
   // Yon menyu "To'lovlar" — tasdiq kutayotgan tarif so'rovlari
   // Tasdiq kutayotgan: qo'lda/hisob-faktura so'rovi yoki "To'ladim" bosilgan kartali o'tkazma
@@ -98,7 +101,7 @@ router.get('/today', guard, asyncHandler(async (req, res) => {
     clientCredits: active.reduce((s, c) => s + (c.credits || 0), 0),
     activeClients: active.length,
     candidates: candTotal, candidatesWeek: candWeek, anketaUnseen, baseWeek, appsUnseen, ordersPending,
-    openJobs, staleJobs, ivPending,
+    openJobs, staleJobs, ivPending, ivResult, ivTodo: ivPending + ivResult, siftFit: sift.clientFit,
     // + nomzodlar agentlikka yozgan o'qilmagan xabarlar (Suhbatlar -> "Nomzod ↔ Agentlik", BotMessage / tgUnread)
     unreadChats: ((unread[0] || {}).n || 0) + ((await Candidate.aggregate([
       { $match: { restaurantId: agencyId, tgUnread: { $gt: 0 } } }, { $group: { _id: null, n: { $sum: '$tgUnread' } } }
@@ -268,7 +271,7 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
   const ivs = await Interview.find({ agencyId, createdAt: { $gte: new Date(Date.now() - days * 864e5) } })
     .sort({ createdAt: -1 }).limit(400).lean();
   const [cls, cds, vcs] = await Promise.all([
-    Client.find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.clientId))] } }, 'id name').lean(),
+    Client.find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.clientId))] } }, 'id name phone').lean(),
     Candidate.find({ restaurantId: agencyId, id: { $in: [...new Set(ivs.map(x => x.candidateId))] } },
       'id fullName phone tgChatId tgState lang').lean(),
     require('../models/Vacancy').find({ agencyId, id: { $in: [...new Set(ivs.map(x => x.vacancyId).filter(Boolean))] } }, 'id title').lean()
@@ -293,6 +296,7 @@ router.get('/interviews', guard, asyncHandler(async (req, res) => {
       scheduledAt: iv.scheduledAt || null, declinedAt: iv.declinedAt || null, seenAt: iv.seenAt || null, deliveredAt: iv.deliveredAt || null,
       deliverFail: !!iv.deliverFail, agencyAnswer: iv.agencyAnswer || '', clientSaid: iv.clientSaid || '', nudgeAt: iv.nudgeAt || null, onWayAt: iv.onWayAt || null,
       escalatedAt: iv.escalatedAt || null, lang: k.lang || '',
+      arrivedAt: iv.arrivedAt || null, refunded: !!iv.refundedAt, clientPhone: (C[iv.clientId] || {}).phone || '',
       status: iv.status, mode: iv.mode, slots: (iv.slots || []).length, at: iv.at, offeredAt: sent,
       remindedAt: iv.offerRemindAt || iv.r24At || null, confirmedAt: iv.confirmedAt || null, candSaid: iv.candSaid || '',
       bot: !!(k.tgChatId && !['blocked', 'stopped'].includes(k.tgState)), tgState: k.tgState || '',
@@ -311,6 +315,17 @@ router.post('/interviews/:id/answer', guard, asyncHandler(async (req, res) => {
       went: !!(req.body || {}).went, appBase: `${req.protocol}://${req.get('host')}` }));
   } catch (e) { res.status(400).json({ error: e.message }); }
 }));
+
+// Suhbat natijasi: mijoz javob bermagan yoki ikki xil javob (interviews.agencyResult): { came: true|false }
+router.post('/interviews/:id/result', guard, asyncHandler(async (req, res) => {
+  try {
+    res.json(await require('../services/interviews').agencyResult({ agencyId: req.user.restaurantId, id: req.params.id,
+      came: (req.body || {}).came === true, appBase: require('../utils/publicBase').publicBase(req) }));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
+// "Bugun" sahifasi: bajariladigan ishlar ro'yxati (services/todo)
+router.get('/tasks', guard, asyncHandler(async (req, res) => { res.json(await require('../services/todo').build(req.user.restaurantId)); }));
 
 // Javobsiz nomzodga qayta eslatish (interviews.remindNow, 2026-12-07) — Analitika "Suhbat takliflari"
 router.post('/interviews/:id/remind', guard, asyncHandler(async (req, res) => {

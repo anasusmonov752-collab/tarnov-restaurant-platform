@@ -4180,7 +4180,7 @@ function candRows(){
 }
 // Videotanishuvi bor arizachi birinchi (nomzodga shunday va'da qilingan: vi2.ask "ro'yxatda birinchi turasiz"), keyin moslik
 // "Eng moslari": avval daraja (⭐, B), keyin video, ball, sana (2026-12-15)
-const byScore = (a, b) => (lvRank(candOf(a)) - lvRank(candOf(b))) || ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
+const byScore = (a, b) => ((!!(b.it && b.it.rec)) - (!!(a.it && a.it.rec))) || (lvRank(candOf(a)) - lvRank(candOf(b))) || ((!!(b.it && b.it.video)) - (!!(a.it && a.it.video))) || ((b.it.score ?? -1) - (a.it.score ?? -1)) || (new Date(b.at) - new Date(a.at));
 // Filtrlar ("Yangi" bo'limi): daraja B va ⭐, tez chiqadi (anketa yoki arizadagi javob), smena
 let CD_F = { lv: false, now: false, sh: '' };
 const cdPass = r => {
@@ -4447,7 +4447,7 @@ function rcHtml(r){
   const j = c.workNone ? null : (c.workHistory || []).find(x => x && (x.position || x.company));
   const job = j ? [j.company || j.position, perTx(j.period)].filter(Boolean).join(' · ') : '';
   const voice = r.k === 'ap' && it.screen && it.screen.voice;
-  const tags = [c.level === 'S' || c.level === 'B' ? t('lv.' + c.level) : '', it && it.video ? t('rc2.video') : '', voice ? t('rc2.voice') : ''].filter(Boolean);
+  const tags = [it && it.rec && r.k === 'ap' ? t('rc2.rec') : '', c.level === 'S' || c.level === 'B' ? t('lv.' + c.level) : '', it && it.video ? t('rc2.video') : '', voice ? t('rc2.voice') : ''].filter(Boolean);
   const sc = it && it.score != null ? `<span class="pc ${it.score >= 75 ? '' : 'lo'}" aria-label="${esc(t('ms.score', { n: it.score }))}">${it.score}%</span>` : '';
   return `<button class="rc rc3" data-cx="${esc(r.key)}">
     <span class="rc3-ph" style="background:${RC_BG[c.role] || '#DFE5EE'}">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>

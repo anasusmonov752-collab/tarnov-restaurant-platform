@@ -80,7 +80,9 @@ async function requireRole(role) {
     if (user.role !== role) window.location.href = '/';
     return user;
   } catch {
-    window.location.href = '/';
+    // TalentHub paneli — o'z kirish sahifasi (kirgach shu yerga qaytadi); RestoOne — bosh sahifa
+    window.location.href = document.querySelector('script[src*="/js/th-shell.js"]')
+      ? '/kirish.html?next=' + encodeURIComponent(location.pathname + location.search) : '/';
   }
 }
 

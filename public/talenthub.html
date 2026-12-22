@@ -4,155 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TalentHub — Bugun</title>
+<!-- BUGUN (2026-12-22): ko'rsatkichlar taxtasi emas, bajariladigan ishlar. Ro'yxat, tartib va raqamlar serverda (services/todo).
+     Har qator: nechta — nima — nega — bitta tugma. Ish yo'q bo'lsa qator chiqmaydi. Oylik raqamlar pastda (batafsili — Analitika). -->
 <link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
 <link rel="stylesheet" href="/css/th.css?v=2">
 <link rel="stylesheet" href="/css/th-app.css?v=3">
-<script src="/js/th-shell.js?v=4" defer></script>
+<script src="/js/th-shell.js?v=11" defer></script>
 <style>
-  /* Bugun — agentlik bosh sahifasi: kirganda "nima meni kutyapti?" */
+  .topbar{ display:flex; align-items:center; }
   .wrap{ flex:1; overflow-y:auto; }
-  .inner{ max-width:1080px; padding:28px 36px 56px; }
-  .hd{ display:flex; align-items:flex-end; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-  .hd .acts{ margin-left:auto; display:flex; gap:8px; }
-  .kpis{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
-  .kpi{ padding:16px 18px; text-decoration:none; color:inherit; display:block; }
-  .kpi:hover{ box-shadow:var(--th-shadow-2); }
-  .kpi .l{ font-size:var(--th-fs-foot); color:var(--th-muted); }
-  .kpi .v{ font:700 var(--th-fs-title1)/1.1 var(--th-font); margin-top:6px; }
-  .kpi .d{ font-size:var(--th-fs-foot); margin-top:4px; color:var(--th-muted); }
-  .sh{ display:flex; align-items:center; margin:28px 0 8px; }
-  .sh .th-section{ padding:0 16px; }
-  .sh a{ margin-left:auto; font-size:var(--th-fs-sub); color:var(--th-link); text-decoration:none; padding:0 4px; }
-  .th-row{ text-decoration:none; color:inherit; cursor:pointer; }
-  .th-row:hover{ background:var(--th-surface-2); }
-  .av{ width:36px; height:36px; border-radius:50%; background:var(--th-brand-soft); color:var(--th-link); display:grid; place-items:center;
-       font-weight:600; font-size:14px; flex:none; }
-  .empty{ padding:28px 16px; text-align:center; color:var(--th-muted); font-size:var(--th-fs-sub); }
-  .quick{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
-  .quick a{ padding:16px; display:flex; gap:12px; align-items:center; text-decoration:none; color:inherit; }
-  .quick .ic{ width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:#fff; flex:none; }
-  .quick .ic svg{ width:20px; height:20px; }
-  .quick b{ font-weight:600; font-size:var(--th-fs-sub); display:block; } .quick small{ color:var(--th-muted); font-size:var(--th-fs-foot); }
-  .err{ padding:16px; color:var(--th-danger); }
-  @media (max-width: 900px){
-    .inner{ padding:16px 16px 40px; }
-    .kpis{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-    .quick{ grid-template-columns:1fr; }
-  }
+  .inner{ max-width:1120px; padding:24px 28px 48px; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:24px; align-items:start; }
+  h2{ font-size:17px; font-weight:600; margin:0 0 10px; padding:0 4px; }
+  .task{ display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px 16px; text-decoration:none; color:inherit; position:relative; }
+  .task + .task::before, .iv + .iv::before{ content:''; position:absolute; top:0; left:16px; right:0; height:1px; background:var(--th-line); transform:scaleY(.5); }
+  .task:hover{ background:var(--th-surface-2); }
+  .task .n{ font-size:24px; font-weight:700; line-height:1; text-align:center; font-variant-numeric:tabular-nums; }
+  .task.hot .n{ color:var(--th-danger); }
+  .task b{ display:block; font-size:16px; font-weight:600; line-height:1.3; }
+  .task small{ display:block; font-size:14px; color:var(--th-muted); margin-top:2px; line-height:1.4; }
+  .task .go{ font-size:15px; font-weight:600; color:var(--th-link); white-space:nowrap; }
+  .task.first .go{ background:var(--th-brand); color:#fff; padding:10px 16px; border-radius:999px; }
+  .iv{ display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:12px; align-items:center; padding:12px 16px; position:relative; }
+  .iv .tm{ font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .iv b{ display:block; font-size:15px; font-weight:600; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .iv small{ display:block; font-size:13px; color:var(--th-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empty{ padding:28px 18px; text-align:center; color:var(--th-muted); font-size:15px; line-height:1.5; }
+  .nums{ margin-top:24px; }
+  .nums div{ display:flex; justify-content:space-between; gap:12px; padding:11px 16px; font-size:15px; }
+  .nums div + div{ border-top:1px solid var(--th-line); }
+  .nums span{ color:var(--th-muted); } .nums b{ font-weight:600; font-variant-numeric:tabular-nums; }
+  .foot{ font-size:13px; color:var(--th-muted); margin:12px 4px 0; line-height:1.5; } .foot a{ color:var(--th-link); text-decoration:none; }
+  @media (max-width:1000px){ .inner{ grid-template-columns:1fr; padding:16px 16px 40px; } }
+  @media (max-width:520px){ .task{ grid-template-columns:44px minmax(0,1fr); gap:12px; } .task .go{ grid-column:2; justify-self:start; } }
 </style>
 </head>
 <body>
-<div class="topbar">
-  <div><div class="tb-title">Bugun</div><div class="tb-sub" id="today">—</div></div>
-</div>
+<div class="topbar"><div><div class="tb-title">Bugun</div><div class="tb-sub" id="today">—</div></div></div>
 <div class="wrap"><div class="inner">
-  <div class="kpis" id="kpis">
-    <a class="th-card kpi" href="/arizalar.html"><div class="l">Qo'ng'iroq kutmoqda</div><div class="v" id="kApps">—</div><div class="d" id="kAppsD">&nbsp;</div></a>
-    <a class="th-card kpi" href="/mijozlar.html"><div class="l">Sizni kutayotgan tanlovlar</div><div class="v" id="kWait">—</div><div class="d" id="kWaitD">&nbsp;</div></a>
-    <a class="th-card kpi" href="/mijozlar.html"><div class="l">Shu oy ochilgan kontakt</div><div class="v" id="kRev">—</div><div class="d" id="kRevD">&nbsp;</div></a>
-    <a class="th-card kpi" href="/mijozlar.html"><div class="l">Mijozlar krediti</div><div class="v" id="kCred" style="color:var(--th-amber)">—</div><div class="d" id="kCredD">&nbsp;</div></a>
-  </div>
-
-  <!-- Nomzod botda va kabinetda AYNAN shuncha ish ko'radi. Nol bo'lsa hech
-       qanday matn uni ushlab turmaydi — avval vakansiyalarni tasdiqlash kerak. -->
-  <a class="th-card" id="jobsWarn" href="/vakansiyalar.html"
-     style="display:none; margin-top:14px; padding:14px 16px; text-decoration:none; color:inherit"></a>
-
-  <!-- hh.uz rasmiy API (services/hh): bir marta ulanadi, keyin rezyume qidiruvi API orqali -->
-  <div class="th-card" id="hhCard" style="display:none; margin-top:14px; padding:14px 16px; align-items:center; gap:12px"></div>
-
-  <div class="sh"><div class="th-section">Sizni kutayotgan tanlovlar</div><a href="/mijozlar.html">Hammasi</a></div>
-  <div class="th-group" id="queue"><div class="empty">Yuklanmoqda…</div></div>
-
-  <div class="sh"><div class="th-section">Tez amallar</div></div>
-  <div class="quick">
-    <a class="th-card" href="/recruitment.html?upload=1"><span class="ic" style="background:#0066E0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span>
-      <span><b>Rezyume yuklash</b><small>PDF — AI o'zi tahlil qiladi</small></span></a>
-    <a class="th-card" href="/vakansiyalar.html"><span class="ic" style="background:#248A3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
-      <span><b>Vakansiya ochish</b><small>Mijoz uchun e'lon va anketa havolasi</small></span></a>
-    <a class="th-card" href="/anketalar.html"><span class="ic" style="background:#FF9500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
-      <span><b>Anketa havolasi</b><small>E'longa qo'yish uchun</small></span></a>
-  </div>
+  <section><h2 id="th">Bajariladigan ishlar</h2><div class="th-group" id="tasks"><div class="empty">Yuklanmoqda…</div></div></section>
+  <section><h2>Bugungi suhbatlar</h2><div class="th-group" id="ivs"><div class="empty">Yuklanmoqda…</div></div>
+    <div class="th-group nums" id="nums" hidden></div><p class="foot" id="foot"></p></section>
 </div></div>
-
 <div id="toast-container"></div>
 <script src="/js/utils.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const ago = d => {
-  const h = Math.floor((Date.now() - new Date(d)) / 36e5);
-  return h < 1 ? 'hozirgina' : h < 24 ? h + ' soat' : Math.floor(h / 24) + ' kun';
-};
-
 // toLocaleDateString('uz-UZ') ko'p brauzerda "M10 22, Thu" beradi — o'zimiz yozamiz
 const KUN = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
 const OY = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 const nowD = new Date();
 $('today').textContent = `${KUN[nowD.getDay()]}, ${nowD.getDate()}-${OY[nowD.getMonth()]}`;
+const hm = d => { const x = new Date(d); return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+const ST = { wait: ['warn', 'Tasdiqlamagan'], confirmed: ['ok', 'Keladi'], onway: ['ok', 'Yo\'lda'], arrived: ['ok', 'Yetib keldi'], passed: ['warn', 'Natija kerak'],
+  came: ['', 'Keldi'], noshow: ['danger', 'Kelmadi'], declined: ['danger', 'Bormaydi'], conflict: ['danger', 'Ikki xil javob'] };
 
-// hh.uz API holati: sozlanmagan -> nima kerak; ulanmagan -> "Ulash"; ulangan -> kim va qachongacha
-(async function(){
-  const qs = new URLSearchParams(location.search).get('hh');
-  if (qs === 'ok') toast('hh.uz ulandi');
-  if (qs === 'denied') toast('hh.uz ruxsat berilmadi', 'error');
-  let s; try { s = await api('/api/hh/status'); } catch(e){ return; }
-  const c = $('hhCard'); c.style.display = 'flex';
-  const ic = '<span style="flex:none;width:38px;height:38px;border-radius:11px;background:#D6001C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px">hh</span>';
-  if (!s.configured) {
-    c.innerHTML = `${ic}<div style="flex:1;min-width:0"><b>hh.uz API sozlanmagan</b><div style="font-size:13px;color:var(--th-muted)">Render'ga HH_CLIENT_ID va HH_CLIENT_SECRET qo'shing. dev.hh.ru'dagi Redirect Uri: <code>${esc(s.redirectUri || '')}</code></div></div>`;
-  } else if (!s.connected) {
-    c.innerHTML = `${ic}<div style="flex:1;min-width:0"><b>hh.uz ulanmagan</b><div style="font-size:13px;color:var(--th-muted)">Ish beruvchi akkaunti bilan bir marta ruxsat bering — rezyume qidiruvi API orqali ishlaydi</div></div><a class="th-btn" href="/api/hh/connect" style="background:var(--th-brand);color:#fff">Ulash</a>`;
-  } else {
-    const till = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('ru-RU') : '';
-    c.innerHTML = `${ic}<div style="flex:1;min-width:0"><b>hh.uz ulangan</b><div style="font-size:13px;color:var(--th-muted)">${esc([s.employer, s.manager].filter(Boolean).join(' · '))}${till ? ' · token ' + till + ' gacha (o\'zi yangilanadi)' : ''}</div></div><a class="th-btn" href="/api/hh/connect">Qayta ulash</a>`;
-  }
-})();
-
-(async function(){
+async function load(){
   let d;
-  try { d = await api('/api/agency/today'); }
-  catch(e){
-    $('queue').innerHTML = `<div class="err">${esc(e.message)}</div>`;
-    if (/Avtorizatsiya|Token/.test(e.message)) location.href = '/';
-    return;
-  }
-  if (d.staleJobs || !d.openJobs) {
-    const w = $('jobsWarn');
-    w.style.borderLeft = '3px solid var(--th-' + (d.openJobs ? 'amber' : 'danger') + ')';
-    w.innerHTML = `<b style="font-size:15px">Nomzod hozir ${d.openJobs} ta ish ko'ryapti</b>`
-      + `<div style="color:var(--th-muted); margin-top:4px; font-size:14px">`
-      + (d.staleJobs ? `${d.staleJobs} ta ochiq vakansiya 2 haftadan beri tasdiqlanmagan — botda ham, nomzod kabinetida ham ko'rinmaydi. Tasdiqlang yoki yoping ›`
-                     : `Ochiq va tasdiqlangan vakansiya yo'q — nomzodga ko'rsatadigan ish yo'q ›`)
-      + `</div>`;
-    w.style.display = 'block';
-  }
-  // Nomzodga "HR 24 soatda qo'ng'iroq qiladi" deganmiz — shu va'da bosh raqam
-  // Qoida serverda (services/callQueue): ariza + anketa, bir odam bir marta; "javob bermadi" —
-  // ertagacha sanalmaydi (pastda alohida yoziladi)
-  const cs = d.calls || {}, callN = cs.due || 0, lateN = cs.late || 0;
-  $('kApps').textContent = callN;
-  $('kAppsD').textContent = (lateN ? `${lateN} tasi 24 soatdan oshgan` : (callN ? 'hammasi 24 soat ichida' : 'hammasiga qo\'ng\'iroq qilingan'))
-    + (cs.later ? ` · ertaga yana ${cs.later}` : '');
-  $('kAppsD').style.color = lateN ? 'var(--th-danger, #C0392B)' : '';
-  if (lateN) $('kApps').style.color = 'var(--th-danger, #C0392B)';
-  $('kWait').textContent = d.waitingShortlists;
-  $('kWaitD').textContent = d.oldestWaitingDays >= 1 ? `eng eskisi ${d.oldestWaitingDays} kundan beri` : (d.waitingShortlists ? 'bugun kelgan' : 'navbat bo\'sh');
-  if (d.oldestWaitingDays >= 2) $('kWaitD').style.color = 'var(--th-warn)';
-  $('kRev').textContent = d.revealedMonth;
-  $('kRevD').textContent = d.hiredMonth ? `${d.hiredMonth} tasi ishga olindi` : 'ishga olingan hali yo\'q';
-  $('kCred').textContent = d.clientCredits;
-  $('kCredD').textContent = `${d.activeClients} ta faol mijoz`;
-
-  $('queue').innerHTML = d.queue.length ? d.queue.map(q => `
-    <a class="th-row" href="/mijozlar.html#sl=${encodeURIComponent(q.id)}">
-      <span class="av">${esc(initials(q.clientName))}</span>
-      <div class="t"><b>${esc(q.clientName)}${q.summary ? ' — ' + esc(q.summary) : ''}</b>
-        <small>${q.waiting} ta nomzod kutyapti${q.contacting ? ` · ${q.contacting} tasi bilan bog'lanilmoqda` : ''} · ${ago(q.since)}</small></div>
-      ${(Date.now() - new Date(q.since)) / 864e5 >= 2 ? '<span class="th-pill warn">Kechikdi</span>' : ''}
-      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
-    </a>`).join('') : '<div class="empty">Hozir sizni kutayotgan tanlov yo\'q.</div>';
+  try { d = await api('/api/agency/tasks'); }
+  catch (e) { $('tasks').innerHTML = `<div class="empty">${esc(e.message)}</div>`; $('ivs').innerHTML = ''; return; }
+  $('tasks').innerHTML = d.tasks.length ? d.tasks.map((t, i) => `<a class="task ${t.hot ? 'hot' : ''} ${i ? '' : 'first'}" href="${esc(t.href)}">
+      <span class="n">${t.n}</span><span><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></span><span class="go">${esc(t.btn)}</span></a>`).join('')
+    : '<div class="empty">Hozircha hamma ish bajarilgan.</div>';
+  $('ivs').innerHTML = d.interviews.length ? d.interviews.map(v => { const [c, l] = ST[v.st] || ['', '']; return `<div class="iv"><span class="tm">${hm(v.at)}</span>
+      <span style="min-width:0"><b data-resume="${esc(v.candId)}">${esc(v.name)}</b><small>${esc([v.vacancy, v.client].filter(Boolean).join(' · '))}</small></span>
+      <span class="th-pill ${c}">${l}</span></div>`; }).join('') : '<div class="empty">Bugunga suhbat belgilanmagan.</div>';
+  // Nomzod botda AYNAN shuncha ish ko'radi — nol bo'lsa reklama ham behuda
+  window._open = d.openJobs; nums();
+}
+function nums(){
+  const m = window._m || {}, rows = [['Nomzodga ko\'rinadigan ochiq ishlar', window._open], ['Shu oy ochilgan kontakt', m.revealedMonth], ['Shu oy ishga olingan', m.hiredMonth], ['Faol mijozlar', m.activeClients]]
+    .filter(r => r[1] != null);
+  $('nums').hidden = !rows.length;
+  $('nums').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+}
+(async function(){
+  const u = await requireRole('restaurant'); if (!u) return;
+  load(); setInterval(() => { if (!document.hidden) load(); }, 90e3);
+  api('/api/agency/today').then(d => { window._m = d; nums(); }).catch(() => {});
+  // hh.uz API: faqat holat bir qatorda; ulanmagan bo'lsa — ulash havolasi
+  const qs = new URLSearchParams(location.search).get('hh');
+  if (qs === 'ok') toast('hh.uz ulandi', 'success');
+  if (qs === 'denied') toast('hh.uz ruxsat berilmadi', 'error');
+  api('/api/hh/status').then(s => {
+    if (!s.configured) return;
+    $('foot').innerHTML = s.connected ? 'hh.uz ulangan. <a href="/api/hh/connect">Qayta ulash</a>' : 'hh.uz ulanmagan, rezyume qidiruvi ishlamaydi. <a href="/api/hh/connect">Ulash</a>';
+  }).catch(() => {});
 })();
 </script>
 </body>

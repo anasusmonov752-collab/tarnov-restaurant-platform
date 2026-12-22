@@ -3324,3 +3324,24 @@ O'lchov (jonli): tugagan 52 suhbatdan 18 tasiga kelgan; tasdiqlagan 26 tadan 15 
 - Matn: bajarilmaydigan "24 soat ichida qo'ng'iroq" va'dalari olindi; nomzodga "restoran" emas, "ish beruvchi".
 - Test: `interviews-deferred.test.js` (+4), `i18nkeys.test.js` (takror kalit, uz = ru). Lokal bazada ikki tomon bosib
   chiqildi (uz/ru, tungi); haqiqiy Telegramda HALI sinalmagan.
+
+## Agentlik paneli qayta qurildi: Saralash, Bugun, Suhbatlar, menyu (2026-12-22)
+Anas: "veb-saytni ham ko'rib chiqishimiz kerak... raqiblardan g'oya olib, saralash jarayonlarini mustaqil ishlab, yakuniy platformani
+yasab ber". Solishtirildi: Fountain (bosqichlar, ommaviy o'tkazish/rad), Greenhouse (bittadan ko'rish, klaviatura), Huntflow
+(baza, vakansiya, suhbat bitta oynada), hh.ru va Avito Работа (avtomatik ajratish, tez javob).
+- **O'lchov (jonli)**: 1385 ochiq ariza, 678 odam, 1100 tasi 7 kundan eski; qo'ng'iroq natijasi atigi 5 kishida yozilgan —
+  "hammaga qo'ng'iroq qiling" navbati (eski Arizalar) amalda ishlatilmagan. Bir kishi bajara olmaydi.
+- **Saralash** (`/arizalar.html`, `services/sift.js`, `/api/sift`): vakansiya -> nomzodlar -> bitta nomzod. Har ariza AI'siz va
+  ballsiz, `matchScore.compare` faktlari bilan: Mos / Aniqlash / Mos emas / Yuborilgan, har biriga sababi yozilgan. Jonli: 258 / 443 /
+  564 / 170, 1,2 soniya. Belgilab birdan 50 tagacha tavsiya qilish yoki yopish; tasdiq oynasida kimga qanday xabar borishi
+  ko'rinadi. Hech narsa o'zi yuborilmaydi va yopilmaydi. Eski qo'ng'iroq rejimi olib tashlandi ("Javob bermadi" qoldi).
+- **Tavsiya endi asosiy mijozga ham** (`leadPitch.recommend`): Mini App'da shu nomzodlar birinchi va "TalentHub tavsiyasi" belgisi bilan;
+  botda bitta xabar. Tashqi ish beruvchida — taklif matniga qo'shiladi (`/tanlov.html`).
+- **Yopish**: sabab har kimga o'ziniki (tajriba / talab); ish qidirmayotganga jim; bir odamga 20 soatda bitta xabar.
+- **Bugun** (`services/todo.js`, `GET /api/agency/tasks`): ko'rsatkichlar o'rniga ishlar ro'yxati, bittadan tugma; bugungi suhbatlar.
+- **Suhbatlar** (`/chaqiruvlar.html`): yangi "Natija kerak" — vaqti o'tgan, javobi yo'q yoki ikki xil javobli suhbatlar;
+  `interviews.agencyResult` (Keldi / Kelmadi — kredit qaytadi).
+- **Menyu** 17 -> 7 + "Yana". Yozishma endi "Xabarlar" (`/suhbatlar.html`). AI saralash menyudan olindi (sahifa turibdi), Muqova —
+  Saralash ichidagi tugma. Eski havolalar (`?c=`, `?v=`, `?cl=`) ishlaydi.
+- **`/kirish.html`** — TalentHub'ning o'z kirish sahifasi; `/` RestoOne'niki bo'lib qoldi.
+- Test: `sift.test.js`. Lokal bazada kompyuter va telefon kengligida bosib chiqildi.

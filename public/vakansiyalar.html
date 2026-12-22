@@ -266,7 +266,7 @@ async function load(){
   if (noReq.length) $('warn').innerHTML += `<div class="card" style="border-left:3px solid var(--warn);margin-bottom:14px"><div style="padding:14px">
         <b style="font-size:15px">${noReq.length} ta ochiq vakansiyada asosiy talablar so'ralmagan</b>
         <div style="font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.6">Yosh, tajriba, til, smena — restorandan so'rab, «Tahrirlash»da belgilang.
-          Shunda Arizalarda har nomzod shu restoran talablari bilan solishtiriladi.</div></div></div>`;
+          Shunda Saralashda har nomzod shu restoran talablari bilan solishtiriladi.</div></div></div>`;
 
   if (!ROWS.length) {
     $('list').innerHTML = '<div class="empty">Vakansiya yo\'q. Mijoz o\'zi ochadi yoki siz kiritasiz.</div>';
@@ -441,7 +441,7 @@ function form(v){
 
     <!-- 4 asosiy talab — majburiy (2026-12-06, Anas). Arizalarda har nomzod shular bilan ✓/✗ solishtiriladi.
          "Farqi yo'q" ham javob: yosh — ageAny, tajriba — 0, til — faqat O'zbek, smena — ikkalasi -->
-    <div class="sec">Asosiy talablar — restorandan so'rang <span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">Arizalarda har nomzod shu bilan solishtiriladi</span></div>
+    <div class="sec">Asosiy talablar — restorandan so'rang <span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">Saralashda har nomzod shu bilan solishtiriladi</span></div>
     <div class="row2">
       <div class="fld" id="qAge"><label>Yosh *</label>
         <div style="display:flex;gap:8px;align-items:center"><input type="number" id="fAg1" min="14" max="80" placeholder="dan" value="${d.minAge ?? ''}" ${d.ageAny ? 'disabled' : ''}>

@@ -34,34 +34,27 @@
   };
   const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
-  // 2026-12-06: kundalik ish — 6 bo'lim; qolganlari "Yana" ichida (ochiladi; joriy sahifa shu yerda bo'lsa ochiq turadi).
-  // "Yana" ichidagi shoshilinch sanoq (to'lov so'rovi, tasdiqlanmagan vakansiya) "Yana" yonida ham ko'rinadi
+  // 2026-12-22: 17 bo'lim -> 7 ta kundalik ish (kun tartibida) + "Yana". Arizalar, Muqova, AI saralash va qo'ng'iroq rejimi — bitta
+  // "Saralash"; "Chaqirilganlar" -> "Suhbatlar" (uchrashuv), eski "Suhbatlar" (yozishma) -> "Xabarlar". Manzillar o'zgarmadi.
+  // "Yana" ichidagi shoshilinch sanoq (to'lov so'rovi) "Yana" yonida ham ko'rinadi
   const NAV = [
     { g: '', items: [
       { href: '/talenthub.html', l: 'Bugun', ic: 'sun' },
-      // Ish stoli: bitta odam — bitta karta (ariza + anketa, navbat services/callQueue). Qo'ng'iroqlar shu yerga birlashdi
-      { href: '/arizalar.html', also: ['/qongiroq.html'], l: 'Arizalar', ic: 'phone', n: 'callsDue', nTitle: 'qo\'ng\'iroq kutayotgan nomzodlar', hot: true },
-      // Muqova (2026-12-09): arizalarni bittadan, katta muqova ko'rinishida — Rad / Tanlash / Suhbatga chaqirish
-      { href: '/muqova.html', l: 'Muqova', ic: 'cover' },
-      // Nomzodlar manba bo'yicha ikki bo'lim (baza bitta — recruitment.html ?src=)
-      // Suhbatga chaqirilganlar (2026-12-09): tasdiqlamagan — qo'ng'iroq, tasdiqlagan, bora olmayman (GET /api/agency/interviews)
-      { href: '/chaqiruvlar.html', l: 'Chaqirilganlar', ic: 'cal', n: 'ivPending', nTitle: 'suhbatni hali tasdiqlamagan nomzodlar', hot: true },
-      { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Nomzodlar', ic: 'inbox',
-        n: 'anketaUnseen', nTitle: 'ko\'rilmagan anketalar', hot: true },
+      { href: '/arizalar.html', also: ['/qongiroq.html', '/saralash.html', '/muqova.html'], l: 'Saralash', ic: 'inbox', n: 'siftFit', nTitle: 'mijozga hali tavsiya qilinmagan mos nomzodlar' },
+      // Uchrashuvlar: tasdiqlamaganlar va natijasi yozilmaganlar (services/todo.needResult)
+      { href: '/chaqiruvlar.html', l: 'Suhbatlar', ic: 'cal', n: 'ivTodo', nTitle: 'tasdiqlanmagan yoki natijasi yozilmagan suhbatlar', hot: true },
+      { href: '/suhbatlar.html', l: 'Xabarlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar', hot: true },
+      { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase', n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
       { href: '/mijozlar.html', l: 'Mijozlar', ic: 'building', n: 'waitingShortlists', nTitle: 'sizni kutayotgan tanlovlar' },
-      { href: '/vakansiyalar.html', l: 'Vakansiyalar', ic: 'briefcase',
-        n: 'staleJobs', nTitle: 'tasdiqlanmagan \u2014 nomzodga ko\'rinmaydi', hot: true },
-      { href: '/suhbatlar.html', l: 'Suhbatlar', ic: 'chat', n: 'unreadChats', nTitle: 'o\'qilmagan xabarlar' }
+      { href: '/recruitment.html?src=anketa', also: ['/recruitment-kanban.html?src=anketa'], l: 'Nomzodlar', ic: 'users' }
     ] },
     { g: 'Yana', more: true, items: [
-      // AI saralash: har ariza o'z vakansiyasi bo'yicha 1–10, qaror va nomzodga bitta javob (services/aiScreen)
-      { href: '/saralash.html', l: 'AI saralash', ic: 'form' },
-      // Videotanishuvlarni tasdiqlash (services/videoIntro) — faqat tasdiqlangani ish beruvchiga ko'rinadi
-      { href: '/video.html', l: 'Videotanishuvlar', ic: 'users' },
-      { href: '/recruitment.html', also: ['/recruitment-kanban.html'], l: 'hh.uz bazasi', ic: 'users', n: 'baseWeek', nTitle: 'shu hafta qo\'shilgan' },
+      { href: '/tashqi.html', also: ['/tanlov.html'], l: 'Tashqi ish beruvchilar', ic: 'globe' },
       { href: '/tolovlar.html', l: 'To\'lovlar', ic: 'card', n: 'ordersPending', nTitle: 'tasdiq kutayotgan tarif so\'rovlari', hot: true },
-      { href: '/tashqi.html', also: ['/tanlov.html'], l: 'Tashqi vakansiyalar', ic: 'globe' },
-      { href: '/taklif.html', l: 'Taklif navbati', ic: 'send' },
+      { href: '/recruitment.html', also: ['/recruitment-kanban.html'], l: 'hh.uz bazasi', ic: 'users', n: 'baseWeek', nTitle: 'shu hafta qo\'shilgan' },
+      { href: '/taklif.html', l: 'SMS taklif navbati', ic: 'send' },
+      // Videotanishuvlarni tasdiqlash (services/videoIntro) — faqat tasdiqlangani ish beruvchiga ko'rinadi
+      { href: '/video.html', l: 'Videotanishuvlar', ic: 'cover' },
       { href: '/analitika.html', l: 'Analitika', ic: 'chart' },
       // Nazorat (2026-12-15): kredit tizimi suiiste'moli — mijozlar va kelmaydigan nomzodlar (services/integrity)
       { href: '/nazorat.html', l: 'Nazorat', ic: 'chart' },
@@ -112,7 +105,7 @@
       const h = (a.getAttribute('href') || '').split('#')[0];
       if (h === '/restaurant-admin.html' || h === '/admin.html') { a.hidden = true; return; }
       const it = ALL.find(x => x.href === h || (x.also || []).includes(h));
-      if (it && !(onRec && h.startsWith('/recruitment'))) a.hidden = true;
+      if (it && a.id !== 'muq' && !(onRec && h.startsWith('/recruitment'))) a.hidden = true;
     });
     page.querySelectorAll('.topbar .tb-mark').forEach(el => { el.hidden = true; });
 
@@ -128,8 +121,7 @@
     scrim.onclick = () => toggle(false);
 
     side.querySelector('#thOut').onclick = () => {
-      if (typeof logout === 'function') return logout();
-      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => { location.href = '/'; });
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => { location.href = '/kirish.html'; });
     };
 
     // Telefonda jadval -> kartalar: har katakka ustun nomi (data-label).

@@ -148,6 +148,7 @@ app.use('/api/agency', require('./src/routes/agency'));          // Bugun sahifa
 app.use('/api/shortlists', require('./src/routes/shortlists'));
 app.use('/api/vacancies', require('./src/routes/vacancies'));
 app.use('/api/ext', require('./src/routes/ext'));              // tashqi vakansiyalar: yig'ish, kutish ro'yxati, qo'shish
+app.use('/api/sift', require('./src/routes/sift'));            // panel "Saralash": arizalar vakansiya bo'yicha, faktlar bilan guruhlangan
 app.use('/api/screen', require('./src/routes/screen'));
 app.use('/api/media', require('./src/routes/media'));          // videotanishuv oqimi (imzolangan havola)        // AI saralash: ariza x vakansiya baho, bitta javob
 app.use('/api/tg', require('./src/routes/telegram'));

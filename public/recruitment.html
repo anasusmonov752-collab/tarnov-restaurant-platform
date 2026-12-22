@@ -217,7 +217,7 @@ details.more > summary::-webkit-details-marker{ display:none; }
 <div class="wrap">
   <aside class="side">
     <div class="sbox">
-      <h3 title="Bazadagi bosqich — arizalar holati alohida (kartada va Arizalar sahifasida)">Baza bosqichi</h3>
+      <h3 title="Bazadagi bosqich — arizalar holati alohida (kartada va Saralash sahifasida)">Baza bosqichi</h3>
       <div id="funnel"></div>
     </div>
     <div class="sbox">
@@ -720,7 +720,7 @@ async function move(ids0, stage){
   // Ariza bergan nomzodning bosqichi arizalaridan o'zi hisoblanadi — qo'lda o'zgartirilmaydi
   const ids = ids0.filter(id => !hasApps(ALL.find(x => x.id === id) || {}));
   const skip = ids0.length - ids.length;
-  if (!ids.length) { toast(skip ? 'Ariza bergan nomzodning bosqichi arizalaridan o\'zi hisoblanadi — Arizalar sahifasida hal qiling' : 'Nomzod tanlanmagan'); return; }
+  if (!ids.length) { toast(skip ? 'Ariza bergan nomzodning bosqichi arizalaridan o\'zi hisoblanadi — Saralash sahifasida hal qiling' : 'Nomzod tanlanmagan'); return; }
   try{
     await Promise.all(ids.map(id=>api('/api/recruitment/'+id,{ method:'PATCH', body: JSON.stringify({ status: stage }) })));
     const now = new Date().toISOString();

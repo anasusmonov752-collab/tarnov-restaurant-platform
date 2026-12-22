@@ -839,6 +839,30 @@ async function markCame({ agencyId, clientId, shortlistId, candidateId, now = ne
   return { ok: true, at };
 }
 
+/**
+ * Agentlik suhbat natijasini yozadi (2026-12-22, panel "Suhbatlar" -> "Natija kerak"): mijoz javob bermagan yoki ikki tomon
+ * ikki xil aytgan (conflict). Keldi — mijoz "keldi" degandek; kelmadi — suhbat yopiladi, kredit qaytadi (qaytmagan bo'lsa).
+ */
+async function agencyResult({ agencyId, id, came, appBase = '', now = new Date() }) {
+  const iv = await Interview.findOne({ agencyId, id }).lean();
+  if (!iv) throw new Error('Suhbat topilmadi');
+  if (!iv.at || new Date(iv.at) > now) throw new Error('Suhbat vaqti hali kelmagan');
+  if (iv.status !== 'conflict' && !(['scheduled', 'confirmed'].includes(iv.status) && !iv.clientSaid)) throw new Error('Bu suhbat natijasi allaqachon yozilgan');
+  if (iv.status === 'conflict' && !came) {
+    const up = await Interview.findOneAndUpdate({ _id: iv._id, status: 'conflict' }, { $set: { status: 'noshow', updatedAt: now } }, { new: true }).lean();
+    if (!up) throw new Error('Bu suhbat natijasi allaqachon yozilgan');
+    if (!iv.refundedAt) await refundNoShow(up, 'agentlik tekshirdi — suhbatga kelmagan');
+    return { ok: true, status: 'noshow', refunded: true };
+  }
+  if (came) {
+    await markCame({ agencyId, clientId: iv.clientId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, now });
+    return { ok: true, status: 'done', refunded: !!iv.refundedAt };
+  }
+  const r = await clientSays(iv, false, { appBase, now });
+  if (!r.ok) throw new Error(r.text);
+  return { ok: true, status: r.status || 'noshow', refunded: r.status === 'noshow' };
+}
+
 /** Ikki tomon javobidan natija. Takror xavfsiz. */
 async function settle(iv, appBase = '') {
   const { client, cand } = await partiesOf(iv);
@@ -1088,6 +1112,6 @@ async function latestFor(agencyId, clientId, pairs) {
   return out;
 }
 
-module.exports = { pin, offer, agencySchedule, agencyAnswer, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   chargeDeferred,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

@@ -1380,10 +1380,10 @@ async function appsSig(client) {
   const q = Object.assign({ agencyId: client.agencyId, clientId: client.id }, visibleApps(client));
   const [a, o] = await Promise.all([
     Application.aggregate([{ $match: q }, { $group: { _id: '$state', n: { $sum: 1 }, c: { $max: '$createdAt' }, d: { $max: '$decidedAt' },
-      r: { $max: '$recommendedAt' }, sl: { $addToSet: '$shortlistId' } } }]),
+      r: { $max: '$recommendedAt' }, rn: { $sum: { $cond: [{ $ifNull: ['$recommendedAt', false] }, 1, 0] } }, sl: { $addToSet: '$shortlistId' } } }]),
     Offer.aggregate([{ $match: { agencyId: client.agencyId, clientId: client.id } }, { $group: { _id: '$state', n: { $sum: 1 } } }])
   ]);
-  const norm = rows => rows.map(x => [x._id, x.n, x.c, x.d, x.r, (x.sl || []).length]).sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+  const norm = rows => rows.map(x => [x._id, x.n, x.c, x.d, x.r, x.rn || 0, (x.sl || []).length]).sort((x, y) => String(x[0]).localeCompare(String(y[0])));
   return JSON.stringify([norm(a), norm(o)]);
 }
 router.get('/applications', clientGuard, asyncHandler(async (req, res) => {
@@ -1506,6 +1506,7 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
       // Mijoz tanlagan rad sababi (appLife.RJ_KEYS) — "Rad etilganlar" ro'yxatida ko'rinadi
       rejReason: a.state === 'rejected' && require('../services/appLife').RJ_KEYS.includes(a.reason) ? a.reason : '',
       rejectedAt: a.state === 'rejected' ? (a.decidedAt || null) : null,
+      rec: !!a.recommendedAt,              // agentlik tavsiya qilgan (panel "Saralash") — ro'yxatda birinchi, belgisi bilan
       isNew: a.state === 'new',            // shu ochilishda birinchi marta ko'rildi
       message: a.message,
       createdAt: a.createdAt,

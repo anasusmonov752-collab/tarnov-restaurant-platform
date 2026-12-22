@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>TalentHub — Kirish</title>
+<!-- Agentlik paneliga kirish (2026-12-22). Ilgari TalentHub jamoasi ham RestoOne'ning kirish sahifasidan (/) kirardi.
+     Bosh manzil (/) RestoOne'niki bo'lib qoladi. ?next= — faqat o'z panel sahifamizga qaytaradi. -->
+<link rel="icon" href="/img/talenthub-mark.svg?v=3" type="image/svg+xml">
+<link rel="stylesheet" href="/css/th.css?v=2">
+<style>
+body{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px 16px; background:var(--th-bg); }
+.card{ width:min(380px,100%); }
+.logo{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:24px; font-weight:var(--th-fw-h); letter-spacing:-.04em; margin-bottom:28px; }
+form{ background:var(--th-surface); border-radius:var(--th-r-lg); padding:24px; }
+h1{ font-size:20px; font-weight:700; margin:0 0 18px; }
+label{ display:block; font-size:14px; color:var(--th-muted); margin:0 0 6px; }
+input{ width:100%; min-height:48px; padding:0 14px; border:1px solid var(--th-line); border-radius:12px; background:var(--th-surface); color:var(--th-ink); font:400 16px/1.3 var(--th-font); margin-bottom:16px; }
+input:focus{ outline:none; border-color:var(--th-brand); box-shadow:var(--th-focus); }
+.th-btn{ width:100%; min-height:48px; }
+.err{ color:var(--th-danger); font-size:14px; margin:0 0 14px; line-height:1.4; }
+.ot{ text-align:center; font-size:14px; line-height:1.5; color:var(--th-muted); margin:18px 8px 0; } .ot a{ color:var(--th-link); text-decoration:none; }
+</style>
+</head>
+<body class="th">
+<main class="card">
+  <div class="logo"><img src="/img/talenthub-mark.svg?v=3" width="36" height="36" alt="">talenthub</div>
+  <form id="f">
+    <h1>Agentlik paneli</h1>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Parol</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="er" role="alert" hidden></p>
+    <button class="th-btn th-btn-p" id="go">Kirish</button>
+  </form>
+  <p class="ot">Ish yoki xodim qidiryapsizmi? <a href="https://t.me/TalentHubUzBot">Telegram botimizga yozing</a></p>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  document.documentElement.dataset.os = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'ios' : 'droid';
+  var next = new URLSearchParams(location.search).get('next') || '';
+  var home = /^\/[a-z-]+\.html([?#].*)?$/.test(next) && next.indexOf('/kirish') !== 0 ? next : '/talenthub.html';
+  var goTo = function(u){ return u.role === 'superadmin' ? '/super-admin.html' : u.role === 'waiter' ? '/waiter.html' : u.kind === 'agency' ? home : '/restaurant-admin.html'; };
+  fetch('/api/auth/me', { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(u){ if (u) location.replace(goTo(u)); }).catch(function(){});
+  $('f').onsubmit = function(e){
+    e.preventDefault();
+    $('er').hidden = true; $('go').disabled = true; $('go').textContent = 'Kirilmoqda…';
+    fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ loginType: 'restaurant', email: $('em').value.trim(), password: $('pw').value }) })
+      .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Kirib bo\'lmadi'); return d; }); })
+      .then(function(d){ location.href = goTo(d); })
+      .catch(function(x){ $('er').textContent = /fetch|JSON|network/i.test(x.message) ? 'Server javob bermadi. Birozdan keyin qayta urining.' : x.message;
+        $('er').hidden = false; $('go').disabled = false; $('go').textContent = 'Kirish'; });
+  };
+})();
+</script>
+</body>
+</html>

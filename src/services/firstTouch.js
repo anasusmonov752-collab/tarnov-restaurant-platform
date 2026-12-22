@@ -175,12 +175,14 @@ async function openByRole(agencyId, lang) {
  * Ish umuman yo'q bo'lsa — eski ro'yxat (anketa kelajakdagi ish uchun).
  */
 const LONG = 15;
-function pickRows(lang, counts, otherLabel) {
+// appBase bo'lsa tugma Mini App'dagi shu lavozim ro'yxatini ochadi (2026-12-22, Anas: "hamma vakansiya ko'rinmayapti,
+// mini-appga ko'chirsak-chi"): maosh va manzil anketasiz ko'rinadi. ft:c: — eski xabarlar va manzilsiz holat uchun
+function pickRows(lang, counts, otherLabel, appBase) {
   const keys = ROLES.filter(r => counts[r]).sort((a, b) => counts[b] - counts[a]);
   if (counts.boshqa) keys.push('boshqa');
   const btns = keys.map(r => ({
     text: `${r === 'boshqa' ? otherLabel : T(lang, 'role.' + r)} · ${counts[r]}`,
-    callback_data: 'ft:c:' + r
+    ...(appBase ? { web_app: { url: `${appBase}/profil.html?go=jobs&role=${r}` } } : { callback_data: 'ft:c:' + r })
   }));
   const rows = [];
   for (let i = 0; i < btns.length; i++) {
@@ -210,6 +212,7 @@ async function otherLabel(agencyId, lang, n) {
  */
 async function candidatePick({ agencyId, lang, name, rid, appBase, closed }) {
   const { n, counts } = await openByRole(agencyId, lang);
+  const app = n && /^https:/.test(appBase || '') ? appBase : '';
   // Lavozimlar taqsimoti matnda YO'Q — u tugmalarni takrorlardi ("oshpaz 5 · ofitsiant 3 ·
   // call-markaz operatori 1 · ..."); son endi tugmaning o'zida
   const text = [
@@ -217,15 +220,17 @@ async function candidatePick({ agencyId, lang, name, rid, appBase, closed }) {
     T(lang, 'ft.cIntro'), '',
     closed ? T(lang, 'ank.hookClosed') : '',
     closed ? '' : null,
-    n ? T(lang, 'ft.cPick', { n }) : T(lang, 'ft.cPick0')
+    n ? T(lang, app ? 'ft.cPickApp' : 'ft.cPick', { n }) : T(lang, 'ft.cPick0')
   ].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n');
 
   const keyboard = n
-    ? pickRows(lang, counts, counts.boshqa ? await otherLabel(agencyId, lang, counts.boshqa) : '')
+    ? pickRows(lang, counts, counts.boshqa ? await otherLabel(agencyId, lang, counts.boshqa) : '', app)
     : roleRows(lang, 'ft:c:', counts);
   // Chiqish yo'li: lavozimi ro'yxatda bo'lmagan odam ham o'tib keta olsin
   // g=1 — UMUMIY anketa: oldin lavozim tanlagan bo'lsa, javobsiz yozuv umumiyga qaytadi (routes/anketa)
-  if (rid && appBase) keyboard.push([{ text: T(lang, 'ft.cOther'), web_app: { url: `${appBase}/anketa.html?r=${rid}&g=1` } }]);
+  // Mini App yo'lida bu tugma yo'q: "Mosi yo'q — anketa qoldiraman"ni tushunishmasdi — taklif ro'yxat oxirida turadi
+  if (app) keyboard.unshift([{ text: T(lang, 'ft.cAll', { n }), web_app: { url: `${app}/profil.html?go=jobs` } }]);
+  else if (rid && appBase) keyboard.push([{ text: T(lang, 'ft.cOther'), web_app: { url: `${appBase}/anketa.html?r=${rid}&g=1` } }]);
   if (rid) keyboard.push([langSwitchBtn(lang, rid)]);
   // Brend rasmi ("Talab bormi? Talant bor!" + "O'zingizga mos ishni toping") — SMS ekrani bilan bitta
   // rasm (Anas, 2026-11-27: "birinchi start bosganda chiqsin"). Izoh — shu matn, tugmalar rasm ostida.

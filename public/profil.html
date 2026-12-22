@@ -6,7 +6,7 @@
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=51"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=52"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-map.js?v=2" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
@@ -560,6 +560,18 @@ body.vp-lock{overflow:hidden}
 /* Suhbatga taklif sahifasi */
 .vp.inv #vpSave,.vp.inv #vpShare{visibility:hidden}
 .vp-f [hidden]{display:none!important}
+/* Mehmon (anketasiz) ko'rinishi: faqat ishlar */
+body.guest .tabs,body.guest #vpSave{display:none!important}
+.lt:has(.gs-l:not([hidden])){display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gs-l{border:0;background:none;color:var(--blue);font-family:inherit;font-size:15px;font-weight:600;padding:8px 2px;cursor:pointer}
+.gs-m{margin:18px 0 8px;padding:16px;border-radius:18px;background:var(--card)}
+.gs-m b{display:block;font-size:17px}
+.gs-m p{margin:4px 0 12px;font-size:14.5px;line-height:1.4;color:var(--muted)}
+.gs-m button{width:100%;padding:13px;border:0;border-radius:12px;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.gs-p{margin:12px 2px 14px;font-size:15px;line-height:1.45;color:var(--muted)}
+.gs-v{display:block;width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:14px;background:none;text-align:center;font-family:inherit;color:var(--blue);cursor:pointer}
+.gs-v b{display:block;font-size:16px;font-weight:600}
+.gs-v small{display:block;margin-top:3px;font-size:13px;color:var(--muted)}
 .vp.inv .vp-hero .vp-sal{font-size:18px!important;margin-top:12px}
 .iv-co b{display:block;font-size:17px;font-weight:700}
 .iv-co span{display:block;font-size:14.5px;color:var(--muted);margin:2px 0 14px}
@@ -1110,7 +1122,7 @@ body.vp-lock{overflow:hidden}
 <div id="app"><div class="msg" data-t="cb.loading">Yuklanmoqda…</div></div>
 
 <div id="vJ" class="hide">
-  <div class="lt"><h1 data-t="cb.tabJ">Ish o'rinlari</h1></div>
+  <div class="lt"><h1 data-t="cb.tabJ">Ish o'rinlari</h1><button type="button" id="gsLang" class="gs-l" hidden></button></div>
   <div class="wrap">
   <div id="jobBar" class="hide">
     <div class="js"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -1253,6 +1265,11 @@ async function api(path, opt){
 }
 
 let P = null;
+// Mehmon — hali anketasi yo'q odam (botdagi "Barcha ishlar" / lavozim tugmasi, 2026-12-22): faqat ishlar ro'yxati va vakansiya
+// sahifasi ochiq; ariza — anketa yoki ovoz orqali (guestApply). GLANG — sahifada O'ZI tanlagan til (taxmin emas).
+let GUEST = null, GLANG = '';
+const GO_JOBS = new URLSearchParams(location.search).get('go') === 'jobs';
+let OPEN_ALL = GO_JOBS;                 // "Barcha ishlar" — lavozim kartalari emas, darhol to'liq ro'yxat
 
 const STATUS = ['active', 'considering', 'not_looking'];          // matn — t('cb.st.<kalit>')
 // Yetishmagan maydon qaysi bo'limda tahrirlanadi
@@ -1989,7 +2006,7 @@ function showJob(v){
     if (!$('vp').classList.contains('on')) return;
   };
   $('vpShare').onclick = () => {
-    const link = `https://t.me/${(P && P.bot) || 'TalentHubUzBot'}?start=v_${v.id}_ref`;
+    const link = `https://t.me/${((P || GUEST) || {}).bot || 'TalentHubUzBot'}?start=v_${v.id}_ref`;
     const text = t('cb.shareTx', { t: `${v.title}${v.salaryText ? ' — ' + v.salaryText : ''}` });
     const u = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text);
     try { TG && TG.openTelegramLink ? TG.openTelegramLink(u) : window.open(u, '_blank'); } catch(e){ location.href = u; }
@@ -2153,7 +2170,7 @@ let HOME_PICK = null;                                             // ochiq hudud
 let OPEN_HOME = new URLSearchParams(location.search).get('home') === '1';   // bot: "yo'l qancha" -> "Xaritada belgilash"
 let OPEN_VAC = (location.hash.match(/^#v=([0-9a-f-]{36})$/) || [])[1] || null;
 // Lavozim ro'yxati: profil.html#r=<lavozim> ("yangi ishlar" xabari — jobPost.digest)
-let OPEN_ROLE = (location.hash.match(/^#r=([a-z]{3,20})$/) || [])[1] || null;
+let OPEN_ROLE = (location.hash.match(/^#r=([a-z]{3,20})$/) || [])[1] || (new URLSearchParams(location.search).get('role') || '').replace(/[^a-z]/g, '') || null;
 
 // ── ARIZA OYNASI ──
 // Ilgari bitta bosish bilan ketardi, xato bo'lsa alert() — Telegram ichida
@@ -2161,7 +2178,48 @@ let OPEN_ROLE = (location.hash.match(/^#r=([a-z]{3,20})$/) || [])[1] || null;
 // hech narsa bo'lmadi"). Endi: nima yuborilayotgani, profil tekshiruvi,
 // xato SHU oynada va tushunarli, muvaffaqiyat — keyingi qadamlar bilan.
 const fail = (msg, btn) => `<div class="ap-er">${esc(msg)}${btn ? `<br><button id="apFix">${esc(btn)}</button>` : ''}</div>`;
+// ── Mehmon: ariza yoki umumiy anketa ── (server: POST /vacancies/:id/start)
+const missHtml = () => GUEST ? `<div class="gs-m"><b>${esc(t('gs.missT'))}</b><p>${esc(t('gs.missS'))}</p><button type="button" id="gsMiss">${esc(t('gs.missB'))}</button></div>` : '';
+function wireMiss(){ if ($('gsMiss')) $('gsMiss').onclick = () => { haptic(); guestSheet('any', t('gs.missB'), t('gs.missS')); }; }
+function guestApply(v){
+  guestSheet(v.id, t('cb.apT'), t('gs.apS'), `<div class="ap-v"><b>${esc(v.title)}</b><span>${esc([v.venue, placeOf(v)].filter(Boolean).join(' · '))}</span>
+    ${v.salaryText ? `<div style="font-weight:600;color:var(--ok);margin-top:4px">${salLine(v)}</div>` : ''}</div>`);
+}
+function guestSheet(id, title, sub, head = ''){
+  showSheet(title, `${head}<p class="gs-p">${esc(sub)}</p><div id="apEr"></div>
+    <button class="btn" id="gsForm">${esc(t('gs.form'))}</button>
+    <button class="gs-v" id="gsVoice"><b>${esc(t('gs.voice'))}</b><small>${esc(t('gs.voiceS'))}</small></button>`);
+  $('gsForm').onclick = () => guestStart(id, 'form');
+  $('gsVoice').onclick = () => guestStart(id, 'voice');
+}
+async function guestStart(id, mode){
+  const bs = [$('gsForm'), $('gsVoice')]; bs.forEach(b => b.disabled = true); $('apEr').innerHTML = '';
+  try {
+    const r = await api(`/api/cand/vacancies/${encodeURIComponent(id)}/start`, { method: 'POST', body: JSON.stringify({ mode, lang: GLANG }) });
+    if (mode === 'form') { location.href = 'anketa.html?r=' + encodeURIComponent(r.rid) + (/tgWebAppData/.test(location.hash) ? location.hash : ''); return; }
+    // Ovoz — botda davom etadi: ilova yopiladi, chatda tayyor xabar turadi
+    showSheet(t('gs.voice'), `<p class="gs-p">${esc(t('gs.voiceOk'))}</p>`);
+    setTimeout(() => { try { TG.close(); } catch(e){} }, 900);
+  } catch(e){
+    bs.forEach(b => b.disabled = false);
+    if (e.code === 'has_profile') { location.reload(); return; }
+    $('apEr').innerHTML = fail(e.status ? e.message : t('cb.err'), e.code === 'closed' ? t('cb.otherJobs') : '');
+    if ($('apFix')) $('apFix').onclick = () => { closeSheet(); closeJob(); loadJobs(); };
+  }
+}
+function guestLang(){
+  const b = $('gsLang'); b.hidden = false; b.textContent = LANG === 'ru' ? "O'zbekcha" : 'Русский';
+  b.onclick = () => { LANG = GLANG = LANG === 'ru' ? 'uz' : 'ru'; applyStatic(); document.title = t('cb.tabJ'); haptic(); JOBS = []; guestLang(); drawJobFilter(); loadJobs(); };
+}
+function startGuest(me){
+  GUEST = me; P = null; document.body.classList.add('guest');
+  document.title = t('cb.tabJ');
+  $('app').classList.add('hide');
+  guestLang(); pickTab('tJ');
+}
+
 function openApply(v){
+  if (GUEST) return guestApply(v);
   const p = P || {};
   const row = (ok, label, val, opt) => `<div class="ck-r"><i class="${ok ? 'y' : opt ? 'o' : 'n'}">${ok ? '✓' : opt ? '–' : '!'}</i>${label}
     <span class="v">${esc(val || t(opt ? 'cb.opt' : 'cb.none'))}</span></div>`;
@@ -2323,7 +2381,8 @@ $('jobQ').oninput = () => { JF.q = $('jobQ').value; drawJobs(); };
 // "Tozalash" — shu qavatdagi filtrlar (lavozim ichida qolinadi); jobsGoHome — 1-qavatga
 function jfReset(){ Object.assign(JF, { q: '', dist: '', shift: '', sort: 'fit' }); $('jobQ').value = ''; drawJobFilter(); drawJobs(); }
 function jobsGoHome(){ Object.assign(JF, { q: '', mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' }); $('jobQ').value = ''; drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
-function jobsOpen(o){ Object.assign(JF, { mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' }, o); drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
+function jobsOpen(o){ if (GUEST && o.role) api('/api/cand/look', { method: 'POST', body: JSON.stringify({ role: o.role }) }).catch(() => {});
+  Object.assign(JF, { mos: false, role: '', all: false, saved: false, dist: '', shift: '', sort: 'fit' }, o); drawJobFilter(); drawJobs(); window.scrollTo(0, 0); }
 
 // ── 1-qavat: lavozim kartalari ──
 const roleKey = v => ROLES_F.includes(v.role) ? v.role : 'boshqa';
@@ -2384,7 +2443,7 @@ function jobsHome(){
     html += `<div class="jsec2"><b>${esc(t(mos.length ? 'cb.fit2' : 'cb.secNew'))}</b>${mos.length > 3 ? `<button id="jMos">${esc(t('cb.seeAllN', { n: mos.length }))}</button>` : ''}</div>`;
     html += top.map(([v, i]) => JOB_CARD([v, i], 1)).join('');
   }
-  $('jobList').innerHTML = html;
+  $('jobList').innerHTML = html + missHtml(); wireMiss();
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
   document.querySelectorAll('#jobList [data-rk]').forEach(el => el.onclick = () => { haptic(); jobsOpen({ role: el.dataset.rk }); });
   if ($('jMos')) $('jMos').onclick = () => jobsOpen({ mos: true });
@@ -2492,12 +2551,12 @@ const jobsInList = () => !!(JF.role || JF.mos || JF.all || JF.saved);
 
 async function loadJobs(){
   try{
-    const rows = await api('/api/cand/vacancies');
+    const rows = await api('/api/cand/vacancies' + (GLANG ? '?lang=' + GLANG : ''));
     JOBS = rows;
     if (OPEN_HOME && P && window.thMap) { OPEN_HOME = false; pickHome(); }
     if (!rows.length) {
       $('jobBar').classList.add('hide');
-      $('jobList').innerHTML = `<div class="msg">${nl2br(t('cb.noJobs'))}</div>`;
+      $('jobList').innerHTML = `<div class="msg">${nl2br(t('cb.noJobs'))}</div>` + missHtml(); wireMiss();
       return;
     }
     $('jobBar').classList.toggle('hide', rows.length < 4);     // 3 ta ish uchun qidiruv ortiqcha
@@ -2505,6 +2564,8 @@ async function loadJobs(){
     drawJobs();
     if (OPEN_VAC) { const j = JOBS.find(x => x.id === OPEN_VAC); OPEN_VAC = null; if (j) showJob(j); }
     else if (OPEN_ROLE) { const r = OPEN_ROLE; OPEN_ROLE = null; if (JOBS.some(v => roleKey(v) === r)) jobsOpen({ role: r }); }
+    else if (OPEN_ALL) jobsOpen({ all: true });
+    OPEN_ALL = false;
   }catch(e){ $('jobList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 }
 
@@ -2590,7 +2651,7 @@ function drawJobs(){
     if (grouped && !v.isNew && prev && prev.isNew) html += `<div class="jsec">${esc(t('cb.secOther'))}</div>`;
     html += JOB_CARD([v, i]);
   });
-  $('jobList').innerHTML = html;
+  $('jobList').innerHTML = html + missHtml(); wireMiss();
   document.querySelectorAll('#jobList [data-vi]').forEach(el => el.onclick = () => showJob(JOBS[+el.dataset.vi]));
 }
 
@@ -3038,7 +3099,7 @@ function badge(d, n){ if (!d) return; d.classList.toggle('on', n > 0); d.classLi
 function appsBadge(){ badge($('dA'), (APPS || []).filter(appNeeds).length); }
 function setDot(n){ badge($('dM'), n); }
 function refreshUnread(){
-  if (!INIT) return;
+  if (!INIT || GUEST) return;
   api('/api/cand/unread').then(d => setDot(d.chats)).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshUnread(); });
@@ -3051,7 +3112,7 @@ $('cvBack').onclick = () => { $('cv').classList.add('hide'); CUR = null; refresh
 // paytda — o'qilmaganlar soni har 30 s. Ilova fonda bo'lsa so'ralmaydi.
 let LIVE_N = 0;
 function liveTick(){
-  if (document.hidden || !INIT) return;
+  if (document.hidden || !INIT || GUEST) return;
   LIVE_N++;
   if (CUR && !$('cv').classList.contains('hide')) { reloadMsgs(true); return; }
   if ($('chatList').offsetParent) { if (LIVE_N % 3 === 0) loadChats(true); return; }
@@ -3063,7 +3124,7 @@ setInterval(liveTick, 4000);
 // Arizalarim ochiq va ustida oyna yo'q — jim yangilanadi; o'zgargan bo'lsa qayta chiziladi (ochilgan kartalar — APP_OPEN — saqlanadi)
 let APPS_BUSY = false;
 async function appsTick(){
-  if (APPS_BUSY || document.hidden || !INIT || $('vA').classList.contains('hide') || $('sheet').classList.contains('on')) return;
+  if (GUEST || APPS_BUSY || document.hidden || !INIT || $('vA').classList.contains('hide') || $('sheet').classList.contains('on')) return;
   if (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
   APPS_BUSY = true;
   try {
@@ -3092,7 +3153,7 @@ function hashTab(){
   if (location.hash === '#chat' || OPEN_CHAT) { if ($('tM')) pickTab('tM'); }
   // Ariza xabaridagi tugmalar: #apps — Arizalarim, #jobs — Ish o'rinlari (services/appLife)
   else if (location.hash === '#apps') { if ($('tA')) pickTab('tA'); }
-  else if (location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) { if ($('tJ')) pickTab('tJ'); }
+  else if (GO_JOBS || location.hash === '#jobs' || /^#[vr]=/.test(location.hash)) { if ($('tJ')) pickTab('tJ'); }
 }
 // ── Tablar ──
 const TABS = [['tP','app'], ['tJ','vJ'], ['tA','vA'], ['tM','vM']];
@@ -3223,6 +3284,7 @@ async function setLang(l){
   try {
     const me = await api('/api/cand/me');
     if (me.lang && me.lang !== LANG) { LANG = me.lang; applyStatic(); }
+    if (me.guest) { startGuest(me); return; }
     render(me); refreshUnread();
     setTimeout(hashTab, 0);
     if (OPEN_IV) { const id = OPEN_IV; OPEN_IV = null; openInvite(id); }

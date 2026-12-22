@@ -1097,7 +1097,35 @@ async function openResponse({ agencyId, tgUserId, chatId = '', surveyId, channel
   return r;
 }
 
-module.exports = { AUTO_APPLY, autoTargets, autoBackfill,
+/**
+ * Mini App'da anketasiz odam (mehmon) vakansiyani tanlab "Ariza berish"ni bosdi: anketa shu ishga bog'lanadi —
+ * tugagach ariza o'zi ketadi (finalize). Bo'sh yozuv yoki shu anketaning yarmi — O'SHA yozuv (kanal, javoblar saqlanadi).
+ */
+async function openForVacancy({ v, tgUserId, isTest = false, lang = '', tgLang = '' }) {
+  const s = await surveyForVacancy(v);
+  const base = { agencyId: v.agencyId, tgUserId: String(tgUserId), status: 'started' };
+  let r = await SurveyResponse.findOne(Object.assign({ vacancyId: v.id }, base)).sort({ updatedAt: -1 });
+  if (!r) {
+    const prev = await SurveyResponse.findOne(base).sort({ updatedAt: -1 });
+    const now = new Date();
+    if (prev && (isShell(prev) || prev.surveyId === s.id)) {
+      r = prev;
+      if (isShell(prev)) Object.assign(r, { startedAt: now, reminders: 0, remindedAt: null });
+      Object.assign(r, { surveyId: s.id, vacancyId: v.id, role: '', offerIds: [], updatedAt: now });
+    } else {
+      r = new SurveyResponse({ id: uuidv4(), agencyId: v.agencyId, surveyId: s.id, vacancyId: v.id, tgUserId: String(tgUserId),
+        chatId: String(tgUserId), status: 'started', channel: (prev && prev.channel) || 'bot', refBy: (prev && prev.refBy) || '',
+        lang: (prev && prev.lang) || '', startedAt: now, updatedAt: now });
+    }
+  }
+  if (isTest) r.isTest = true;
+  if (lang) r.lang = lang;
+  if (tgLang && !r.tgLang) r.tgLang = tgLang;
+  await r.save();
+  return r;
+}
+
+module.exports = { AUTO_APPLY, openForVacancy, autoTargets, autoBackfill,
   isShell, openResponse, presetRoleOf,
   CHANNELS, DISTRICTS, CATALOG, CUSTOM_TYPES, START_DAYS, catalogInfo, cleanQuestions, surveyForVacancy,
   isShown, skipped, shownQuestions, forRole, ruleHides, arrange, EXP_ONLY, ROLE_ONLY, withMeta, rolePreset, upgradeQuestions, PRESET_ROLES,

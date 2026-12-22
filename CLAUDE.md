@@ -97,6 +97,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Anketa: savollar, shart, yozuv | `survey.js` (`shownQuestions`, `toFields`, `openResponse`, `finalize`, `workSet`) |
 | Ovozli rezyume | `voiceIntake.js` · anketa tugashi — `anketaDone.js` |
 | Bot birinchi ekrani, SMS havola ekrani | `firstTouch.js` (`candidatePick`, `candidateInvite`, `jobBlocks`) |
+| Mehmon (anketasi yo'q odam) Mini App'da ishlarni ko'radi va arizani boshlaydi — bot tugmasi `profil.html?go=jobs&role=` | `routes/candidate guestGuard`, `survey.openForVacancy`, `profil.html GUEST` |
 | hh nomzodlariga SMS navbati | `outreach.js` |
 | Suhbat kelishish (agentlik belgilaydi — `agencySchedule`) | `interviews.js` · ariza tekshiruvi — `prescreen.js` · moslik bali — `matchScore.js` |
 | Ishga olingandan keyin, kafolat | `placements.js` · ishonchlilik — `reliability.js` |

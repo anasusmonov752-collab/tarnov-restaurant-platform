@@ -18,6 +18,8 @@ const Vacancy = require('../models/Vacancy');
 const Application = require('../models/Application');
 const Client = require('../models/Client');
 const Restaurant = require('../models/Restaurant');
+const Survey = require('../models/Survey');
+const SurveyResponse = require('../models/SurveyResponse');
 const vac = require('../services/vacancy');
 const initData = require('../services/tgInitData');
 const photoToken = require('../utils/photoToken');
@@ -67,7 +69,8 @@ router.use(rateLimit({
   message: { error: 'Juda ko\'p so\'rov' }
 }));
 
-const guard = asyncHandler(async (req, res, next) => {
+// mehmon — anketasi yo'q odam: faqat ishlarni ko'radi va arizani boshlaydi (guestGuard); qolgan hamma yo'l — guard
+const makeGuard = allowGuest => asyncHandler(async (req, res, next) => {
   const raw = req.get('X-Telegram-Init-Data') || (req.body && req.body.initData) || '';
   const v = initData.verify(raw);
   // expired — Mini App bir kundan ortiq ochiq turgan (initData 24 soat amal
@@ -81,6 +84,20 @@ const guard = asyncHandler(async (req, res, next) => {
 
   res.set('X-Photo-Token', photoToken.sign(v.user.id));   // rasm havolasi uchun (utils/photoToken)
   const cand = await Candidate.findOne({ tgChatId: String(v.user.id) });
+  if (!cand && allowGuest) {
+    const def = await Survey.findOne({ isDefault: true, active: true }, 'agencyId').lean();
+    if (!def) return res.status(403).json({ error: 'Profil topilmadi' });
+    const uid = String(v.user.id);
+    const open = await SurveyResponse.findOne({ agencyId: def.agencyId, tgUserId: uid, status: 'started' }, 'lang channel').sort({ updatedAt: -1 }).lean();
+    // Til: sahifada tanlagani > botda tanlagani > Telegram taxmini
+    const picked = I18N.LANGS.includes(req.query.lang) ? req.query.lang : '';
+    if (picked || (open && I18N.LANGS.includes(open.lang))) req.lang = picked || open.lang;
+    req.tgUser = v.user;
+    req.guest = true;
+    req.cand = { restaurantId: def.agencyId, id: '', tgChatId: uid, savedVac: [], fullName: v.user.first_name || '',
+      channel: (open && open.channel) || 'bot', isTest: (await require('../services/testMode').modeOf(uid)) === 'candidate' };
+    return next();
+  }
   if (!cand) return res.status(403).json({ error: 'Profil topilmadi' });
   if (cand.tgState === 'blocked' || cand.tgState === 'stopped') {
     return res.status(403).json({ error: 'Profil faol emas' });
@@ -95,6 +112,8 @@ const guard = asyncHandler(async (req, res, next) => {
   }
   next();
 });
+
+const guard = makeGuard(false), guestGuard = makeGuard(true);
 
 // Nomzodga qaytariladigan maydonlar. Ichki narsalar (fitScore, rawText,
 // notes, shownToClients) KO'RSATILMAYDI — ular agentlikning ishchi
@@ -171,8 +190,11 @@ function completeness(c) {
   return { percent: Math.round((got / total) * 100), missing };
 }
 
-router.get('/me', guard, asyncHandler(async (req, res) => {
+router.get('/me', guestGuard, asyncHandler(async (req, res) => {
   const c = req.cand;
+  if (req.guest) {
+    return res.json({ guest: true, lang: req.lang, bot: (await require('../services/telegram').platformUsername().catch(() => '')) || 'TalentHubUzBot' });
+  }
   await profileStyle.syncTelegram(c);    // boshlang'ich rang — Telegram profilidan (bir marta)
 
   // Nomzodga ko'rsatiladigan statistika. Faqat HAQIQIY o'lchanadigan
@@ -368,6 +390,7 @@ router.delete('/photo', guard, asyncHandler(async (req, res) => {
 // vakansiyasi — kompaniya NOMI bilan; ochilmagan — faqat hudud
 // ("Chilonzorda restoran"). Ro'yxatlar shundan o'tadi.
 async function openClientIds(c) {
+  if (!c.id) return new Set();                 // mehmon
   const pairs = await contactView.openPairs({ agencyId: c.restaurantId, candidateId: c.id });
   return new Set(pairs.map(p => p.clientId));
 }
@@ -381,7 +404,7 @@ function vacFor(v, cl, openSet, lang) {
 }
 
 // Vakansiya sahifasi ochildi — analitika uchun (services/track; 30 daqiqada bir marta)
-router.post('/vacancies/:id/view', guard, asyncHandler(async (req, res) => {
+router.post('/vacancies/:id/view', guestGuard, asyncHandler(async (req, res) => {
   const c = req.cand;
   const v = await Vacancy.exists({ agencyId: c.restaurantId, id: String(req.params.id) });
   if (v) require('../services/track').track('view', { agencyId: c.restaurantId, tgUserId: c.tgChatId,
@@ -390,8 +413,40 @@ router.post('/vacancies/:id/view', guard, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.get('/vacancies', guard, asyncHandler(async (req, res) => {
+// Mehmon lavozim bo'limini ochdi — "qaysi ishni qidirishyapti" (bot tugmasi bosilgandagi bilan bitta hodisa)
+router.post('/look', guestGuard, asyncHandler(async (req, res) => {
+  const role = String((req.body || {}).role || '');
+  if (req.guest && isValidRole(role)) require('../services/track').track('role', { agencyId: req.cand.restaurantId, tgUserId: req.cand.tgChatId,
+    ref: role, channel: req.cand.channel, name: req.cand.fullName, username: req.tgUser.username, isTest: req.cand.isTest });
+  res.json({ ok: true });
+}));
+
+// Mehmon: tanlagan ishiga ariza (id) yoki ishsiz umumiy anketa ('any'). mode: 'form' — anketa.html, 'voice' — botda ovozli xabar
+router.post('/vacancies/:id/start', guestGuard, asyncHandler(async (req, res) => {
+  if (!req.guest) return res.status(409).json({ error: 'Profilingiz bor — ilovani qayta oching', code: 'has_profile' });
+  const c = req.cand, b = req.body || {}, any = req.params.id === 'any';
+  const lang = I18N.LANGS.includes(b.lang) ? b.lang : '';
+  const who = { tgUserId: c.tgChatId, isTest: c.isTest, lang, tgLang: req.tgCode };
+  let r;
+  if (any) {
+    const def = await survey.ensureDefault(c.restaurantId);
+    r = await survey.openResponse(Object.assign({ agencyId: c.restaurantId, surveyId: def.id, resume: true }, who));
+  } else {
+    const v = await Vacancy.findOne({ agencyId: c.restaurantId, id: String(req.params.id), status: 'open', listed: { $ne: false },
+      ...(c.isTest ? {} : { isTest: { $ne: true } }) }).lean();
+    if (!v) return res.status(404).json({ error: 'Bu vakansiya yopilgan yoki o\'chirilgan', code: 'closed' });
+    r = await survey.openForVacancy(Object.assign({ v }, who));
+  }
+  if (b.mode === 'voice') {
+    await require('../services/voiceIntake').handleCallback({ data: 'vi:go:' + r.id, chatId: c.tgChatId, from: req.tgUser, appBase: publicBase(req) });
+  } else if (r.mode === 'voice') { r.mode = ''; r.vstep = ''; await r.save(); }
+  res.json({ ok: true, rid: r.id });
+}));
+
+router.get('/vacancies', guestGuard, asyncHandler(async (req, res) => {
   const c = req.cand;
+  if (req.guest) require('../services/track').track('look', { agencyId: c.restaurantId, tgUserId: c.tgChatId, channel: c.channel,
+    name: c.fullName, username: req.tgUser.username, isTest: c.isTest });
 
   // Eskirganlarini ko'rsatmaymiz: tasdiqlanmagan vakansiya katta
   // ehtimol allaqachon to'lgan. Soxta e'lon muammosi shunday yopiladi.

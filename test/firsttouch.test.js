@@ -150,9 +150,9 @@ test('"Orqaga" /start ekranini AYNAN qaytaradi (til tugmasi va zaxira yo\'l yo\'
   const r = await ft.handleCallback({ data: 'ft:cb', chatId: '80', appBase: 'https://x', from: { id: 80, first_name: 'Dilshod' } });
   assert.match(r.edit, /Assalomu alaykum, Dilshod!/);
   assert.match(r.edit, /ta ochiq ish/);
-  const keys = r.keyboard.flat().map(b => b.callback_data || (b.web_app ? 'app' : ''));
-  assert.ok(keys.includes('ft:c:ofitsiant'));
-  assert.ok(keys.includes('app'), 'zaxira yo\'l (anketa) qolishi kerak');
+  const keys = r.keyboard.flat().map(b => b.callback_data || (b.web_app ? b.web_app.url : ''));
+  assert.ok(keys.includes('https://x/profil.html?go=jobs&role=ofitsiant'));
+  assert.ok(keys.includes('https://x/profil.html?go=jobs'), 'hamma ishlar (anketa taklifi — ro\'yxat oxirida)');
   assert.ok(keys.includes('ft:lang:ru:66666666-6666-4666-8666-666666666666'), 'til tugmasi qolishi kerak');
 });
 

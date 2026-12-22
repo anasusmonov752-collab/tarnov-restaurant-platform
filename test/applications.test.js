@@ -157,9 +157,9 @@ test('/start birinchi ekrani: nomzod matni (agentlik tavsifisiz), haqiqiy ishlar
   assert.ok(!/\n{3,}/.test(uz.text));
   // Nomzodga agentlik tavsifi YOZILMAYDI (docs/auditoriya.md)
   assert.ok(!/xodim tanlash|tavsiya qilamiz|Restoranlar bizga/.test(uz.text), uz.text);
-  const keys = uz.rows.flat().map(b => b.callback_data || (b.web_app ? 'app' : ''));
-  assert.ok(keys.includes('ft:c:ofitsiant'));                          // lavozim tugmalari
-  assert.ok(keys.includes('app'));                                     // zaxira yo'l (anketa)
+  const keys = uz.rows.flat().map(b => b.callback_data || (b.web_app ? b.web_app.url : ''));
+  assert.ok(keys.includes('https://x/profil.html?go=jobs&role=ofitsiant'));   // lavozim tugmalari -> Mini App ro'yxati
+  assert.ok(keys.includes('https://x/profil.html?go=jobs'));                  // hamma ishlar
   assert.ok(keys.includes('ft:lang:ru:r1'));                           // til almashtirish
 
   // Vakansiya havolasi: e'lonning O'ZI va "ariza darhol yuboriladi"

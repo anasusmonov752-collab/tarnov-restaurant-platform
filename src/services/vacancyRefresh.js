@@ -8,6 +8,7 @@
 
 const Vacancy = require('../models/Vacancy');
 const Client = require('../models/Client');
+const Restaurant = require('../models/Restaurant');
 const tg = require('./telegram');
 const I18N = require('../../public/js/th-i18n');
 const vac = require('./vacancy');
@@ -17,6 +18,8 @@ const WARN_DAYS = 2;                       // yashirinishdan necha kun oldin so'
 const T = (lang, k, v) => I18N.t(lang, k, v);
 const langOf = c => I18N.resolve(c && c.lang, c && c.tgLang);
 const daytime = now => { const h = (now.getUTCHours() + 5) % 24; return h >= 10 && h < 19; };
+
+const adminOf = async agencyId => { const a = await Restaurant.findOne({ id: agencyId }, 'telegram').lean(); return String((a && a.telegram && a.telegram.adminChatId) || ''); };
 
 /** Kunduzi: muddati yaqinlashgan / o'tgan, shu tasdiqdan keyin hali so'ralmagan vakansiyalar — mijozga bitta xabar */
 async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = {}) {
@@ -30,12 +33,15 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     const c = await Client.findOne({ agencyId: v.agencyId, id: v.clientId }, 'id name tgChatId lang tgLang managed isTest status').lean();
     // Belgini avval qo'yamiz (atomik) — mijoz ulanmagan bo'lsa ham qayta-qayta tekshirilmasin
     const won = await Vacancy.findOneAndUpdate({ _id: v._id, staleAskAt: v.staleAskAt || null }, { $set: { staleAskAt: now } });
-    if (!won || !c || !c.tgChatId || c.isTest || c.managed || c.status !== 'active') continue;
+    if (!won || !c || c.isTest || c.managed || c.status !== 'active') continue;
+    // Mijoz botga ulanmagan (2026-12-22: Tarnov — savol hech kimga bormay, vakansiyalar jim yashirinardi) — agentlik adminidan so'raladi
+    const to = c.tgChatId || await adminOf(v.agencyId);
+    if (!to) continue;
     const L = langOf(c);
     const hidden = now.getTime() - new Date(v.confirmedAt).getTime() > vac.STALE_DAYS * DAY;
     const left = Math.max(1, Math.ceil((new Date(v.confirmedAt).getTime() + vac.STALE_DAYS * DAY - now.getTime()) / DAY));
-    const text = T(L, hidden ? 'vk.hidden' : 'vk.soon', { v: vac.titleFor(v, L), d: left });
-    const r = await tg.sendMessage(tg.platformToken(), c.tgChatId, text, { reply_markup: { inline_keyboard: [[
+    const text = (c.tgChatId ? '' : `${c.name}\n`) + T(L, hidden ? 'vk.hidden' : 'vk.soon', { v: vac.titleFor(v, L), d: left });
+    const r = await tg.sendMessage(tg.platformToken(), to, text, { reply_markup: { inline_keyboard: [[
       { text: T(L, 'vk.yes'), callback_data: 'vk:y:' + v.id }, { text: T(L, 'vk.no'), callback_data: 'vk:n:' + v.id }]] } })
       .catch(e => { console.error('[VK] xabar ketmadi:', e.message); return null; });
     if (r) out.asked++;
@@ -51,7 +57,8 @@ async function handleCallback({ data, chatId, appBase = '' }) {
   const [, op, id] = m;
   const v = await Vacancy.findOne({ id }).lean();
   const c = v && await Client.findOne({ agencyId: v.agencyId, id: v.clientId }).lean();
-  if (!v || !c || !Client.chatsOf(c).includes(String(chatId))) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
+  const mine = v && c && (Client.chatsOf(c).includes(String(chatId)) || String(chatId) === await adminOf(v.agencyId));
+  if (!mine) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
   const L = langOf(c), title = vac.titleFor(v, L);
   const now = new Date();
   if (v.status === 'closed') return { ok: true, text: '✓', edit: T(L, 'vk.closedOk', { v: title }) };

@@ -15,6 +15,7 @@ const KINDS = {
   start: 'Botga kirdi',
   lang:  'Tilni almashtirdi',
   role:  'Lavozim tanladi',
+  look:  'Ishlar ro\'yxatini ochdi',       // Mini App, anketasiz (mehmon) — routes/candidate
   open:  'Anketani ochdi',
   begin: 'Anketani boshladi',         // kirish ekranida "Boshlash" (routes/anketa /begin)
   voice: 'Ovoz bilan boshladi',
@@ -22,7 +23,7 @@ const KINDS = {
   view:  'Vakansiyani ko\'rdi',
   apply: 'Ariza berdi'
 };
-const QUIET = { view: 30, open: 30, begin: 30 };   // daqiqa — shu oraliqda takror yozilmaydi
+const QUIET = { view: 30, open: 30, begin: 30, look: 30 };   // daqiqa — shu oraliqda takror yozilmaydi
 
 async function record(kind, o = {}) {
   if (!KINDS[kind] || !o.agencyId || !o.tgUserId) return;

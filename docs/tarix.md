@@ -3442,3 +3442,20 @@ Anas: botga qisqa, jalb qiluvchi xabar borsin, nomzodni Mini App'ga olib kirsin,
 - Agentlik o'zi belgilagan suhbat (`agencySchedule`, telefonda kelishilgan) — eskicha to'liq xabar.
 - O'lchash kerak: 1–2 haftadan keyin `viaApp` takliflarda `seenAt` va javob ulushi, avvalgisi bilan. Tushsa — to'liq xabarga qaytish.
 - Telegramda HALI SINALMAGAN. Test: `test/ivinvite.test.js`, `test/workplace.test.js`.
+
+## 2026-12-22 — Botning birinchi ekrani: ishlar Mini App'da, anketasiz
+
+Anas: "hamma vakansiya ko'rinmayapti; «Mosi yo'q — anketa qoldiraman»ni tushunmayapti; mini-appga ko'chirsak-chi?"
+O'lchov (14 kun, botga kirgan 588 kishi): lavozim tugmasi 545, anketani ochgan 474, tugatgan 408, ariza 361 (61%).
+Tugmalar ishlayapti — shuning uchun OLIB TASHLANMADI, faqat Mini App'ni ochadigan bo'ldi.
+- Bot (`firstTouch.candidatePick`): [Barcha ishlar · N] -> `profil.html?go=jobs`, lavozimlar -> `&role=`. "Mosi yo'q" tugmasi yo'q.
+  APP_URL https bo'lmasa — eski `ft:c:` tugmalar (eski xabarlarda ham ishlaydi).
+- MEHMON rejimi (`routes/candidate guestGuard`, `profil.html GUEST`): anketasi yo'q odam /me, /vacancies, /view, /look, /start ga kira oladi,
+  qolgani 403. Oldin u kabinetda "Profil topilmadi" ko'rardi, bot esa "maoshi va manzilini ko'rsataman" derdi.
+- Ariza: `POST /api/cand/vacancies/:id/start` (`form` | `voice`; `any` — ishsiz umumiy anketa) -> `survey.openForVacancy`: botda ochilgan
+  bo'sh yozuvning o'zi shu ishga bog'lanadi (kanal saqlanadi), anketa tugagach ariza o'zi ketadi.
+- Ro'yxat oxirida "Mos ish topilmadimi?" -> anketa. Til tugmasi sarlavhada (mehmon uchun).
+- `vacancyRefresh`: mijoz botga ulanmagan bo'lsa (Tarnov!) "hali ochiqmi?" savoli agentlik adminiga boradi — ilgari hech kimga bormay,
+  vakansiya 14 kundan keyin jim yashirinardi (Zal menejeri shunday yo'qolgan).
+- O'lchash kerak (1 haftadan keyin): kirganlardan ariza berganlar ulushi, asos 61%; yangi hodisa `look`. Tushsa — `ft:c:` ga qaytish (`candidatePick`da `app`).
+- Telegramda HALI SINALMAGAN. Test: `test/guestjobs.test.js`.

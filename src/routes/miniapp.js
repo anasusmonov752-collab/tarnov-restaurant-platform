@@ -227,7 +227,7 @@ async function sessionCards(agencyId, client, ordered, lang) {
 }
 
 // Masofa mijozga: km (butun son) va qaysi filialdan; kmNeed — nomzod hududini belgilagan, ish joyi esa xaritada yo'q
-const wayView = c => ({ km: c.way ? c.way.km : null, kmFrom: c.way ? c.way.name : '', kmNeed: !!(!c.way && c.homeSet) });
+const wayView = (c, v, client) => ({ kmPlace: !c.way && c.homeSet && v ? distance.missingOf(v, client) : '', km: c.way ? c.way.km : null, kmFrom: c.way ? c.way.name : '', kmNeed: !!(!c.way && c.homeSet) });
 async function searchPoints(client, vacancyId) {
   const v = vacancyId ? await Vacancy.findOne({ agencyId: client.agencyId, clientId: client.id, id: vacancyId }, 'geo location').lean() : null;
   return distance.pointsOf(v, client);
@@ -924,7 +924,7 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         rel: relBy[it.candidateId] || null,
         level: lvBy[it.candidateId] || 'A',
         startWhen: c.startWhen || '',
-        ...wayView({ way: distance.nearest(c, distance.pointsOf(vById[r.vacancyId], clPl)), homeSet: distance.has(c.home) }),
+        ...wayView({ way: distance.nearest(c, distance.pointsOf(vById[r.vacancyId], clPl)), homeSet: distance.has(c.home) }, vById[r.vacancyId], clPl),
         asks: askBy[it.candidateId] || [], askBot: ask.reachable(c),
         // Bot orqali avtomatik kelishish mumkinmi (chat id'ning o'zi chiqmaydi)
         tg: (open || pend) && interviews.reachable(c),
@@ -1547,7 +1547,7 @@ async function appsView(agencyId, clientId, apps, lang = 'uz', tm = null) {
     if (ac) {
       Object.assign(ac, ids[c.id], { rel: relBy[c.id] || null, level: lvBy[c.id] || 'A' });
       ac.location = placeLabel(ac.location, lang); ac.languages = langsLabel(ac.languages, lang); ac.roleLabel = ac.roleText;
-      Object.assign(ac, wayView({ way, homeSet: distance.has(c.home) }), { asks: askBy[c.id] || [] });
+      Object.assign(ac, wayView({ way, homeSet: distance.has(c.home) }, vacBy[a.vacancyId], clPl), { asks: askBy[c.id] || [] });
     }
     return {
       id: a.id,

@@ -10,9 +10,17 @@ const A = 'agAD', VID = '77777777-7777-4777-8777-777777777777';
 
 test('masofa: vakansiya nuqtasi ustun, keyin nomi mos filial, keyin eng yaqini; O\'zbekistondan tashqari nuqta olinmaydi', () => {
   const cand = { home: HOME }, client = { places: [{ name: 'Sergeli', ...FAR }, { name: 'Mirobod', ...WORK }, { name: 'Nuqtasiz' }] };
-  assert.deepEqual(D.nearest(cand, D.pointsOf({ location: 'Toshkent, Sergeli' }, client)), { km: Math.round(D.kmBetween(HOME, FAR)), name: '' });
+  assert.deepEqual(D.nearest(cand, D.pointsOf({ location: 'Toshkent, Sergeli' }, client)), { km: Math.round(D.kmBetween(HOME, FAR)), name: 'Sergeli' });
   assert.deepEqual(D.nearest(cand, D.pointsOf({ location: 'Toshkent' }, client)), { km: 1, name: 'Mirobod' });
   assert.equal(D.nearest(cand, D.pointsOf({ location: 'Sergeli', geo: WORK }, client)).km, 1);
+  // Yozilgan filial xaritada yo'q — boshqa filialdan o'lchangan yolg'on km chiqmaydi (Tarnov, 2026-12-22)
+  const one = { places: [{ name: 'Sebzor', ...WORK }] };
+  assert.deepEqual(D.pointsOf({ location: 'Chorsu' }, one), []);
+  assert.deepEqual(D.pointsOf({ location: 'Sebzor, Drujba, Chorsu' }, one), []);
+  assert.equal(D.missingOf({ location: 'Sebzor, Drujba, Chorsu' }, one), 'Drujba');
+  assert.equal(D.pointsOf({ location: 'Sebzor' }, one).length, 1);
+  assert.equal(D.pointsOf({ location: 'Mirobod tumani' }, client).length, 1);
+  assert.equal(D.missingOf({ location: 'Toshkent' }, one), '');
   assert.equal(D.nearest({}, D.pointsOf({}, client)), null);
   assert.equal(D.nearest(cand, D.pointsOf({}, {})), null);
   for (const b of [null, {}, { lat: '', lng: '' }, { lat: 'x', lng: 1 }, { lat: 55.75, lng: 37.61 }]) assert.equal(D.cleanHome(b), null);

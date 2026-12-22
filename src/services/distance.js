@@ -25,21 +25,37 @@ function kmBetween(a, b) {
 
 const norm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-/** Ish joyi nuqtalari: vakansiyaning o'z nuqtasi; bo'lmasa vakansiya joyi yozilgan filial; bo'lmasa hamma filial */
+// "Toshkent" — shahar nomi, filial emas
+const CITY = /^(toshkent|tashkent|ташкент|тошкент)( (shahri|sh|city|шаҳри|город))?$/;
+/** Vakansiya joyida yozilgan filiallar: "Sebzor, Drujba" -> ['Sebzor', 'Drujba'] ("Toshkent" — hech qaysi) */
+const placesIn = v => String((v && v.location) || '').split(/[,;/]/).map(s => s.trim()).filter(s => norm(s) && !CITY.test(norm(s)));
+const same = (place, part) => { const a = norm(place.name), b = norm(part); return !!a && (a.includes(b) || b.includes(a)); };
+
+/**
+ * Ish joyi nuqtalari: vakansiyaning o'z nuqtasi; bo'lmasa joyida yozilgan filial(lar); joy yozilmagan bo'lsa — hamma filial.
+ * Yozilgan filiallardan BITTASI ham xaritada bo'lmasa — bo'sh: "Chorsu" dagi ishga Sebzordan o'lchangan km YOLG'ON raqam
+ * bo'lardi (Tarnov: 5 filial, xaritada 1 tasi, 2026-12-22). Qaysi biri yetishmasligini missingOf aytadi.
+ */
 function pointsOf(v, client) {
   if (v && has(v.geo)) return [{ lat: v.geo.lat, lng: v.geo.lng, name: '' }];
   const all = ((client && client.places) || []).filter(has).map(p => ({ lat: p.lat, lng: p.lng, name: p.name || '' }));
-  const loc = norm(v && v.location);
-  const named = loc ? all.filter(p => norm(p.name) && loc.includes(norm(p.name))) : [];
-  return named.length ? named : all;
+  const parts = placesIn(v);
+  if (!parts.length) return all;
+  if (!parts.every(x => all.some(p => same(p, x)))) return [];
+  return all.filter(p => parts.some(x => same(p, x)));
+}
+/** Xaritada yo'q birinchi filial nomi ("Ish joyini belgilang" oynasi shu nom bilan ochiladi) */
+function missingOf(v, client) {
+  const all = ((client && client.places) || []).filter(has);
+  return placesIn(v).find(x => !all.some(p => same(p, x))) || '';
 }
 
-/** Eng yaqin nuqtagacha: { km, name } | null. km — butun son, kamida 1. name — bir nechta filialdan qaysi biri */
+/** Eng yaqin nuqtagacha: { km, name } | null. km — butun son, kamida 1. name — qaysi filialdan o'lchangani (vakansiya nuqtasi bo'lsa — bo'sh) */
 function nearest(cand, points) {
   if (!cand || !has(cand.home) || !points || !points.length) return null;
   let best = null;
   for (const p of points) { const d = kmBetween(cand.home, p); if (!best || d < best.d) best = { d, name: p.name }; }
-  return { km: Math.max(1, Math.round(best.d)), name: points.length > 1 ? best.name : '' };
+  return { km: Math.max(1, Math.round(best.d)), name: best.name || '' };
 }
 
-module.exports = { NEAR_KM, FAR_KM, has, cleanHome, kmBetween, pointsOf, nearest };
+module.exports = { NEAR_KM, FAR_KM, has, cleanHome, kmBetween, pointsOf, missingOf, nearest };

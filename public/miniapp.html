@@ -2959,13 +2959,13 @@ async function showPlaces(){
     catch(e){ showMsg(e.message); }
   });
 }
-function placeForm(onDone){
+function placeForm(onDone, name0){
   onDone = typeof onDone === 'function' ? onDone : null;
-  sheetEnter('plcN', () => placeForm(onDone));
+  sheetEnter('plcN', () => placeForm(onDone, name0));
   let geo = null;
   openSheet(t('plc.add').replace(/^\+\s*/, ''), `
     <div class="ivq">${esc(t('plc.name'))}</div>
-    <input class="plc-in" id="plName" maxlength="60" placeholder="${esc(t('plc.namePh'))}">
+    <input class="plc-in" id="plName" maxlength="60" value="${esc(name0 || '')}" placeholder="${esc(t('plc.namePh'))}">
     <div class="ivq">${esc(t('plc.where'))}</div>
     <button type="button" class="plc-here" id="plMap" style="margin-bottom:8px">${PIN_SVG}<span><b>${esc(t('plc.map2'))}</b><small id="plMapS">${esc(t('plc.map2Sub'))}</small></span></button>
     <button type="button" class="plc-here" id="plHere">${PIN_SVG}<span><b>${esc(t('plc.here'))}</b><small id="plHereS">${esc(t('plc.hereSub'))}</small></span></button>
@@ -5095,7 +5095,7 @@ function drawAsks(r){
   const list = candOf(r).asks || [];
   const row = canAsk(r) ? `<button class="cx-mvrow" data-aq><span class="i">${IC.chat}</span><span class="m"><b>${esc(t(list.length ? 'aq.more' : 'aq.t'))}</b><small>${esc(t(viaBot(r) ? 'aq.sub' : 'aq.subHr'))}</small></span><span class="ch">›</span></button>` : '';
   const c = candOf(r), need = c.kmNeed && !MANAGED && window.thMap
-    ? `<button class="cx-mvrow" data-need><span class="i">${PIN_SVG}</span><span class="m"><b>${esc(t('mp.need'))}</b><small>${esc(t('mp.needSub'))}</small></span><span class="ch">›</span></button>` : '';
+    ? `<button class="cx-mvrow" data-need><span class="i">${PIN_SVG}</span><span class="m"><b>${esc(t('mp.need'))}</b><small>${esc(c.kmPlace ? t('mp.needAt', { p: c.kmPlace }) : t('mp.needSub'))}</small></span><span class="ch">›</span></button>` : '';
   box.innerHTML = need + (list.length ? cxSec(t('aq.sec'), list.map(a => `<div class="aq-i"><b>${esc(a.q)}</b>${a.st === 'answered' ? `<p>${esc(a.a)}</p>`
     : `<small>${esc(t(a.st === 'hr' ? 'aq.wtHr' : 'aq.wt'))}</small>`}</div>`).join('')) : '') + row;
   box.querySelectorAll('[data-aq]').forEach(b => b.onclick = () => { haptic(); askSheet(r); });
@@ -5103,7 +5103,7 @@ function drawAsks(r){
     // Masofa serverda hisoblanadi — ro'yxat yangilanib, shu nomzod qayta chiziladi
     if (r.k !== 'sx') { await loadPeople(); renderCab(); candRows(); }
     else { const d = await api('/api/ma/session/' + encodeURIComponent(SX.key), { method: 'POST', body: '{}' }); const n = (d.candidates || []).find(x => x.id === r.cid); if (n) Object.assign(r.it, { km: n.km, kmFrom: n.kmFrom, kmNeed: n.kmNeed }); }
-    if (CX_KEY === r.key && ROW_BY[r.key]) showCand(r.key); }); });
+    if (CX_KEY === r.key && ROW_BY[r.key]) showCand(r.key); }, c.kmPlace); });
 }
 function askSheet(r){
   const c = candOf(r), asked = new Set((c.asks || []).map(a => a.key).filter(Boolean));

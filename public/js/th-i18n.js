@@ -1501,6 +1501,7 @@
       'mp.ask': 'Ish uyingizdan necha km?', 'mp.askSub': 'Hududingizni bir marta belgilang — har ishda masofa ko\'rinadi', 'mp.saved': 'Saqlandi',
       'mp.wpQ': 'Ish joyi qayerda?', 'mp.wpSub': 'Xaritani suring: belgi ish joyining ustida tursin.', 'mp.wpOk': 'Shu yer', 'plc.map2': 'Xaritadan tanlash', 'plc.map2Sub': 'Xaritani surib, joyni belgilang',
       'mp.kmC': '{n} km', 'mp.kmFrom': 'Uyidan ish joyigacha {n} km ({p})', 'mp.kmLine': 'Uyidan ish joyigacha {n} km', 'mp.kmHow': 'To\'g\'ri chiziq bo\'yicha, taxminan',
+      'mp.needAt': '«{p}» ni xaritada belgilang — masofa chiqadi',
       'mp.need': 'Uyi necha km uzoqda?', 'mp.needSub': 'Ish joyingizni xaritada belgilang — masofa chiqadi',
       'rk.kmNear': 'Uyidan {n} km', 'rk.kmFar': 'Uzoq: uyidan {n} km', 'rk.kmMid': 'Uyidan {n} km',
 
@@ -3153,6 +3154,7 @@
       'mp.ask': 'Сколько км от дома до работы?', 'mp.askSub': 'Отметьте свой район один раз — расстояние появится у каждой вакансии', 'mp.saved': 'Сохранено',
       'mp.wpQ': 'Где находится работа?', 'mp.wpSub': 'Двигайте карту, чтобы метка стояла на месте работы.', 'mp.wpOk': 'Здесь', 'plc.map2': 'Выбрать на карте', 'plc.map2Sub': 'Двигайте карту и отметьте место',
       'mp.kmC': '{n} км', 'mp.kmFrom': 'От дома до работы {n} км ({p})', 'mp.kmLine': 'От дома до работы {n} км', 'mp.kmHow': 'По прямой, примерно',
+      'mp.needAt': 'Отметьте «{p}» на карте — появится расстояние',
       'mp.need': 'Сколько км от дома?', 'mp.needSub': 'Отметьте место работы на карте — появится расстояние',
       'rk.kmNear': '{n} км от дома', 'rk.kmFar': 'Далеко: {n} км от дома', 'rk.kmMid': '{n} км от дома',
 

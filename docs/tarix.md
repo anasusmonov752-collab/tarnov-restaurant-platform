@@ -3400,7 +3400,8 @@ unda nima qiladi?". Ilgari nomzoddan faqat tuman va "yo'l qancha vaqt oladi" (ta
 - Doira (~700 m) ekran o'rtasida turadi, xarita suriladi. Anketada tuman savolidan keyin (ixtiyoriy, "Keyinroq" bor; xarita yuklanmasa anketa davom etadi),
   kabinetda profil qatori va ish o'rinlaridagi taklif, botda "yo'l qancha" savolida "Xaritada belgilash" (saqlangach savol o'zi yopiladi — `prescreen.homeSaved`).
 - `Candidate.home` ~100 m aniqlikda. Mijozga faqat butun km chiqadi, nuqta emas. Masofa to'g'ri chiziqda, ekranda shunday yozilgan.
-- Ish joyi: vakansiya nuqtasi -> nomi mos filial -> eng yaqin filial. Nuqta yo'q, nomzod esa belgilagan bo'lsa — kartada "Ish joyingizni xaritada belgilang".
+- Ish joyi: vakansiya nuqtasi -> joyida yozilgan filial(lar) -> (joy "Toshkent" yoki bo'sh bo'lsa) eng yaqin filial. Yozilgan filiallardan bittasi ham
+  xaritada bo'lmasa km CHIQMAYDI (Tarnov 5 filial, xaritada 1 tasi — boshqa filialdan o'lchangan raqam yolg'on bo'lardi). Nuqta yo'q, nomzod esa belgilagan bo'lsa — kartada "Ish joyingizni xaritada belgilang".
 - Tartibda (`rank`): 7 km gacha ✓, 15 km dan uzoq ✕, orasi faqat raqam. Aniq km "yo'lim 1 soat" javobidan ustun. Ikkala nuqta bo'lsa botda yo'l so'ralmaydi (`screen.geoPre`).
 
 **Savol berish** (`services/ask.js`, `models/Ask`).

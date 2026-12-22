@@ -98,7 +98,8 @@ async function brief(cand, now = new Date()) {
   });
   const iv = await require('./interviews').currentOf(cand.restaurantId, cand.id, now);
   return { hasInterview: !!iv, hasApps: !!apps.length,
-    text: 'ARIZALARI:\n' + (lines.join('\n') || 'yo\'q') + '\nSUHBATI: ' + (!iv ? 'yo\'q' : iv.at ? fmt(iv.at) + (iv.address ? ', ' + iv.address : '') : 'taklif yuborilgan, vaqt tanlanmagan') };
+    text: 'ARIZALARI:\n' + (lines.join('\n') || 'yo\'q') + '\nSUHBATI: ' + (!iv ? 'yo\'q' : iv.at ? fmt(iv.at) + (iv.address ? ', suhbat joyi: ' + iv.address : '') : 'taklif yuborilgan, vaqt tanlanmagan') +
+      (iv && iv.workName ? iv.workKind === 'same' ? ' (ish joyi ham shu yerda)' : ', ISH JOYI: ' + iv.workName + (iv.workKind === 'many' ? ' (qaysi biri — suhbatda kelishiladi)' : '') : '') };
 }
 
 // ── Nomzodga xabar ──

@@ -172,7 +172,7 @@ router.post('/leads/:clientId/schedule', guard, asyncHandler(async (req, res) =>
   if (!sl) return res.status(404).json({ error: 'Tanlov topilmadi' });
   try {
     const iv = await interviews.agencySchedule({ agencyId, shortlistId: sl.id, candidateId: String(b.candidateId || ''),
-      at: b.at, address: String(b.address || ''), appBase: publicBase(req) });
+      at: b.at, address: String(b.address || ''), work: b.work, appBase: publicBase(req) });
     res.json({ ok: true, interview: iv });
   } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));

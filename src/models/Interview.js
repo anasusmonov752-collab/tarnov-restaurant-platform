@@ -34,6 +34,10 @@ const InterviewSchema = new mongoose.Schema({
   at:      { type: Date, default: null },            // belgilangan vaqt
   address: { type: String, default: '' },
   placeName: { type: String, default: '' },
+  // Ish joyi suhbat joyidan alohida (2026-12-22) — qoida services/workPlace.js
+  workName: { type: String, default: '' },
+  viaApp: { type: Boolean, default: false },            // birinchi xabar qisqa, to'liq taklif Mini App'da (inviteView)
+  workKind: { type: String, default: '' },            // other | same | many | area | ''
   // Yetkazildi / ko'rdi (2026-12-04): Telegram "o'qildi" bermaydi — birinchi xabar qisqa, "Ko'rish" bosilganda
   // to'liq taklif ochiladi va seenAt yoziladi. deliverFail — xabar yetmadi (botni bloklagan). escalatedAt — 3 soatda
   // javob bo'lmadi, jamoaga xabar va qo'ng'iroq navbati (callQueue)

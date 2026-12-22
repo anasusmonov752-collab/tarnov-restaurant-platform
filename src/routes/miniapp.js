@@ -561,7 +561,7 @@ router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(a
   try {
     iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
-      address: String(b.address || ''), place: String(b.place || ''), slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
+      address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {
     if (created) await Shortlist.deleteOne({ agencyId, id: sl.id, 'items.1': { $exists: false } });
     else if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId, state: 'selected' } } });
@@ -1118,6 +1118,21 @@ router.get('/interview-prefs', clientGuard, asyncHandler(async (req, res) => {
     { busy: ivs.map(x => ({ at: x.at, candidateId: x.candidateId, who: nm[x.candidateId] || '' })) }));
 }));
 
+// "Qayerda ishlaydi?" tanlovi (services/workPlace): vakansiya joylari + filiallar, nomzodning tumani
+router.get('/interview-work', clientGuard, asyncHandler(async (req, res) => {
+  const agencyId = req.client.agencyId, clientId = req.client.id, q = req.query, s = x => String(x || '');
+  let vacId = '', candId = '';
+  if (q.app) { const a = await Application.findOne({ agencyId, clientId, id: s(q.app) }, 'vacancyId candidateId').lean(); if (a) { vacId = a.vacancyId; candId = a.candidateId; } }
+  else if (q.sx) { const x = await SearchSession.findOne({ key: s(q.sx), clientId }, 'vacancyId candidateIds').lean();
+    if (x) { vacId = x.vacancyId || s(q.vac); candId = x.candidateIds.includes(s(q.cand)) ? s(q.cand) : ''; } }
+  else if (q.sl) { const l = await Shortlist.findOne({ agencyId, clientId, id: s(q.sl) }, 'vacancyId items.candidateId').lean();
+    if (l) { vacId = l.vacancyId || ''; candId = l.items.some(i => i.candidateId === s(q.cand)) ? s(q.cand) : ''; } }
+  const [v, c] = await Promise.all([
+    vacId ? Vacancy.findOne({ agencyId, clientId, id: vacId }, 'location').lean() : null,
+    candId ? Candidate.findOne({ restaurantId: agencyId, id: candId }, 'location').lean() : null]);
+  res.json(Object.assign(require('../services/workPlace').options(v, req.client), { lives: (c && c.location) || '' }));
+}));
+
 router.post('/shortlists/:id/items/:candidateId/interview', clientGuard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   try {
@@ -1125,7 +1140,7 @@ router.post('/shortlists/:id/items/:candidateId/interview', clientGuard, asyncHa
       agencyId: req.client.agencyId, clientId: req.client.id,
       shortlistId: req.params.id, candidateId: req.params.candidateId,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null,
-      prefs: b.prefs || null, address: String(b.address || ''), place: String(b.place || ''),
+      prefs: b.prefs || null, address: String(b.address || ''), place: String(b.place || ''), work: b.work,
       slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null
     });
     res.json({ ok: true, iv });
@@ -1669,7 +1684,7 @@ router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req,
   try {
     iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
-      address: String(b.address || ''), place: String(b.place || ''), slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
+      address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {
     await Application.updateOne({ _id: a._id }, { $set: { state: prevAppState, shortlistId: '', decidedAt: null } });
     if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId: a.candidateId, state: 'selected' } } });

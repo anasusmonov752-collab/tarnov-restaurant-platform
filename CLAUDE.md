@@ -103,6 +103,8 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Tarif, to'lov | `data/plans.js`, `billing.activate` (yagona yoqish), `cardPay.js`, payme/click/uzum |
 | **Kim tepada turadi**: arizalar va umumiy baza tartibi, kartadagi ✓/✕ (AI'siz, foizsiz) — mijoz Mini App, bot, HR yordamchi bir xil | `services/rank.js` (`forVacancy`, `forBase`) |
 | **Uyidan ish joyigacha km** (`Candidate.home` — xaritadagi doira; nuqta mijozga HECH QACHON chiqmaydi, faqat km; to'g'ri chiziq) | `services/distance.js` (`pointsOf`, `nearest`) · xarita oynasi — `th-map.js pick` |
+| Suhbat taklifi: botga qisqa xabar -> to'liq sahifa `profil.html?iv=` (2 soatda javob yo'q — tugmali to'liq xabar) | `interviews.inviteView`, `GET /api/cand/interviews/:id` |
+| **Ish joyi ≠ suhbat joyi** — nomzodga ikkalasi alohida qatorda (`Interview.workName/workKind`) | `services/workPlace.js` (`resolve`, `options`, `lines`) |
 | Mijozning nomzodga savoli (kontakt ochilmasdan, bepul; botda bo'lmasa — HR'ga) va nomzodning qaysi gapi javob hisoblanishi | `services/ask.js` (`create`, `takeAnswer`, `aq:`) |
 | Test rejimi | `testMode.js` (sinov yozuvlari `isTest` — qidiruv, sanoq, reveal himoyalangan) |
 | Analitika hodisalari | `track.js` (`Event`, xato yutiladi) |

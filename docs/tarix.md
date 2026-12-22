@@ -3414,3 +3414,31 @@ unda nima qiladi?". Ilgari nomzoddan faqat tuman va "yo'l qancha vaqt oladi" (ta
 **Tekshirishda topilgan xatolar:** `/applications` keshi yangi javobni 5 daqiqa ko'rsatmasdi; ruscha "На собеседование" ekrandan chiqib ketardi; anketada tuman
 almashtirilganda eski nuqta qolardi (ikki so'rov bir vaqtda yozardi).
 **Holat:** testlar (`test/askdistance.test.js`) va lokal sinov o'tgan. Haqiqiy Telegramda SINALMAGAN. 2026-12-22 da 35 ochiq vakansiyadan 6 tasida nuqta bor.
+
+## 2026-12-22 — Ish joyi va suhbat joyi alohida
+
+Anas: nomzodlar suhbatga ofisga (Sebzor) chaqiriladi, xabarda faqat shu manzil bo'lgani uchun "ish ham shu yerda" deb o'ylab,
+uzoq ekan deb kelmaydi — HR esa uni Sergeli filialiga olmoqchi edi. Bazada: Tarnovning hamma taklifida faqat "Tarnov Sebzor",
+37 kelmagan / 17 kelgan (sababi FAQAT shu ekani isbotlanmagan).
+- Qoida yagona: `services/workPlace.js` (`resolve`, `options`, `lines`); `Interview.workName/workKind`.
+- Mijoz oynasi: birinchi savol "Qayerda ishlaydi?" (vakansiya joylari + filiallar + "Boshqa filial" + "Suhbatda kelishamiz"), yonida nomzod
+  tumani. Tanlaydigan narsa bo'lmasa savol chiqmaydi; "Suhbatda kelishamiz" faqat vakansiya bir nechta filialga bo'lsa. "Qaysi filialda?" -> "Suhbat qayerda bo'ladi?" (ikki ma'noli edi).
+- Nomzodga hamma xabarda (taklif, tasdiq, eslatma) va kabinetda: "Ish joyi: ..." va "Suhbat joyi: ... — bu yerga faqat suhbatga kelasiz";
+  xarita pini nomi — "suhbat joyi". HR xabari va bot yordamchisi ham biladi.
+- Tanlanmasa vakansiyadan: bitta filial — o'sha; bir nechta — ro'yxat, "qaysi biri ekanini suhbatda kelishasiz". Tuman nomidan "boshqa joy" deb
+  xulosa qilinmaydi (suhbat manzili o'sha tumanda bo'lishi mumkin). Eski suhbatlar matni o'zgarmaydi.
+- Panel (tashqi, muqova, tanlov) suhbat belgilaganda ish joyi vakansiyadan olinadi — alohida tanlov u yerda yo'q.
+
+## 2026-12-22 — Suhbat taklifi: botda qisqa xabar, to'liq taklif Mini App'da
+
+Anas: botga qisqa, jalb qiluvchi xabar borsin, nomzodni Mini App'ga olib kirsin, tushuntirish o'sha yerda bo'lsin.
+4–6-dekabrdagi "teaser" javob ulushini 55% -> 27% ga tushirgan edi (vaqt ko'rinmasdi) — shuning uchun:
+- Xabar (`interviews.inviteView`): kim, qachon (birinchi qatorda), lavozim · maosh, ish joyi; bitta tugma [Taklifni ochish] ->
+  `profil.html?iv=<id>`. `Interview.viaApp`. APP_URL https bo'lmasa — eskicha to'liq xabar.
+- Zaxira: 2 soatda javob yo'q (kunduzi) — "Boraman / Bora olmayman" (yoki vaqt tugmalari) bilan to'liq xabar botning o'zida.
+- Sahifa (`profil.html openInvite`, `GET /api/cand/interviews/:id` — ochilganda `seenAt`): vaqt yoki vaqt tanlash, ish joyi, suhbat joyi + xarita,
+  shartlar (`vacDetails` — vakansiya sahifasi bilan bitta), savol yozish. Rad: "Boshqa vaqt kerak" / "Umuman bormayman". Eskirgan taklif — "Ochiq ishlar".
+- Qabul qilinganda vaqt, manzil va xarita pini botga ham boradi (`accepted`), bir marta.
+- Agentlik o'zi belgilagan suhbat (`agencySchedule`, telefonda kelishilgan) — eskicha to'liq xabar.
+- O'lchash kerak: 1–2 haftadan keyin `viaApp` takliflarda `seenAt` va javob ulushi, avvalgisi bilan. Tushsa — to'liq xabarga qaytish.
+- Telegramda HALI SINALMAGAN. Test: `test/ivinvite.test.js`, `test/workplace.test.js`.

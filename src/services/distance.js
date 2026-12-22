@@ -29,7 +29,9 @@ const norm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')
 const CITY = /^(toshkent|tashkent|ташкент|тошкент)( (shahri|sh|city|шаҳри|город))?$/;
 /** Vakansiya joyida yozilgan filiallar: "Sebzor, Drujba" -> ['Sebzor', 'Drujba'] ("Toshkent" — hech qaysi) */
 const placesIn = v => String((v && v.location) || '').split(/[,;/]/).map(s => s.trim()).filter(s => norm(s) && !CITY.test(norm(s)));
-const same = (place, part) => { const a = norm(place.name), b = norm(part); return !!a && (a.includes(b) || b.includes(a)); };
+/** Ikki yozuv bitta joymi: "Tarnov (Sebzor)" va "Sebzor" */
+const samePlace = (x, y) => { const a = norm(x), b = norm(y); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+const same = (place, part) => samePlace(place.name, part);
 
 /**
  * Ish joyi nuqtalari: vakansiyaning o'z nuqtasi; bo'lmasa joyida yozilgan filial(lar); joy yozilmagan bo'lsa — hamma filial.
@@ -58,4 +60,4 @@ function nearest(cand, points) {
   return { km: Math.max(1, Math.round(best.d)), name: best.name || '' };
 }
 
-module.exports = { NEAR_KM, FAR_KM, has, cleanHome, kmBetween, pointsOf, missingOf, nearest };
+module.exports = { NEAR_KM, FAR_KM, has, cleanHome, kmBetween, pointsOf, missingOf, nearest, placesIn, samePlace };

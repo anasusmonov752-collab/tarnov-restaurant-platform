@@ -333,7 +333,10 @@ test('taklifda uchinchi variant: [💬 Ish beruvchiga yozish] — kabinet chat\'
   try {
     const at = new Date(MON8.getTime() + 28 * H);
     await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: MON8 });
-    const m = sent.find(x => x.chat === 'k200');
+    // Birinchi xabar qisqa (test/ivinvite.test.js); uchinchi tugma to'liq xabarda — eslatma va tasdiqda
+    const d = await M.Interview.findOne({ candidateId: 'k1', status: 'scheduled' }).lean();
+    const full = await iv.handleCallback({ data: `iv:v:${d.id}`, chatId: 'k200', now: MON8 });
+    const m = { extra: { reply_markup: { inline_keyboard: full.keyboard } } };
     const ask = btns(m).find(b => b.web_app);
     assert.ok(ask, 'ish beruvchiga yozish tugmasi');
     assert.equal(ask.web_app.url, 'https://th.example/profil.html#chat=cl1');

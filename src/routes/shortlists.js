@@ -224,7 +224,7 @@ router.post('/:id/schedule/:candidateId', guard, asyncHandler(async (req, res) =
   try {
     const b = req.body || {};
     res.json(await require('../services/interviews').agencySchedule({ agencyId: req.user.restaurantId, shortlistId: req.params.id,
-      candidateId: req.params.candidateId, at: b.at, address: b.address || '', appBase: publicBase(req) }));
+      candidateId: req.params.candidateId, at: b.at, address: b.address || '', work: b.work, appBase: publicBase(req) }));
   } catch (e) { res.status(400).json({ error: e.message }); }
 }));
 

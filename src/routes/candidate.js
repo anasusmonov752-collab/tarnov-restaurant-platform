@@ -560,6 +560,8 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
         id: iv.id, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt, onWay: !!iv.onWayAt, arrived: iv.candSaid === 'went',
         slots: iv.status === 'offered' ? (iv.slots || []).map((d, i) => ({ i, at: d })).filter(s => new Date(s.at).getTime() > Date.now() + 30 * 6e4) : [],
         place: ivClName[iv.clientId] || '', address: iv.address || '',
+        // Ish joyi alohida qatorda (services/workPlace) — botdagi matn bilan bir xil
+        lines: iv.workKind ? require('../services/workPlace').lines(iv, req.lang, I18N.t, I18N.place) : [],
         map: iv.address ? interviews.mapUrl(iv.address) : ''
       } : null,
       message: a.message,
@@ -612,6 +614,30 @@ router.post('/applications/:id/withdraw', guard, asyncHandler(async (req, res) =
   res.json({ ok: true });
 }));
 
+// ── To'liq taklif sahifasi (2026-12-22): bot qisqa xabar yuboradi, hammasi shu yerda tushuntiriladi (interviews.inviteView)
+router.get('/interviews/:id', guard, asyncHandler(async (req, res) => {
+  const c = req.cand;
+  const iv = await Interview.findOne({ agencyId: c.restaurantId, candidateId: c.id, id: String(req.params.id) }).lean();
+  if (!iv) return res.status(404).json({ error: I18N.t(req.lang, 'iv.gone'), code: 'gone' });
+  const [v, cl] = await Promise.all([
+    iv.vacancyId ? Vacancy.findOne({ agencyId: c.restaurantId, id: iv.vacancyId }).lean() : null,
+    Client.findOne({ agencyId: c.restaurantId, id: iv.clientId }).lean()]);
+  if (!iv.seenAt) await Interview.updateOne({ _id: iv._id, seenAt: null }, { $set: { seenAt: new Date() } });
+  const live = interviews.ACTIVE.includes(iv.status) && !iv.candSaid && (!iv.at || new Date(iv.at).getTime() > Date.now() - 36e5);
+  const near = v ? distance.nearest(c, distance.pointsOf(v, cl)) : null;
+  // Ish joyi tanlangan bo'lsa km faqat O'SHA joydan (boshqa filialdan o'lchangan raqam chalg'itadi)
+  const km = near && (!iv.workName || iv.workKind === 'area' || distance.samePlace(near.name, iv.workName)) ? near.km : null;
+  res.json({
+    id: iv.id, live, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt, dur: interviews.prefsOf(cl).dur,
+    slots: live && iv.status === 'offered' ? (iv.slots || []).map((d, i) => ({ i, at: d })).filter(s => new Date(s.at).getTime() > Date.now() + 30 * 6e4) : [],
+    client: (cl && cl.name) || '', clientId: iv.clientId, phone: (cl && cl.ivPhone) || '',
+    work: { kind: iv.workKind || '', name: I18N.place(iv.workName || '', req.lang) }, km,
+    address: iv.address || '', geo: iv.geo && iv.geo.lat != null ? { lat: iv.geo.lat, lng: iv.geo.lng } : null,
+    map: iv.address ? interviews.mapUrl(iv.address) : '',
+    vacancy: v ? vac.forCandidate(v, cl, req.lang) : null
+  });
+}));
+
 // ── Suhbatga javob (botdagi tugmalar bilan BIR XIL yo'l — services/interviews) ──
 //   y — boraman · r — boshqa vaqt · x — umuman bormayman · p — vaqt tanlash ({slot}) · w — yo'ldaman · ar — yetib keldim
 router.post('/interviews/:id/:op', guard, asyncHandler(async (req, res) => {
@@ -621,7 +647,7 @@ router.post('/interviews/:id/:op', guard, asyncHandler(async (req, res) => {
   if (op === 'p' && !(slot >= 0 && slot < 50)) return res.status(400).json({ error: 'bad slot', code: 'bad' });
   const r = await interviews.handleCallback({
     data: `iv:${op}:${String(req.params.id)}${op === 'p' ? ':' + slot : ''}`,
-    chatId: req.cand.tgChatId, appBase: publicBase(req)
+    chatId: req.cand.tgChatId, appBase: publicBase(req), fromApp: true
   });
   if (r.ok === false) return res.status(409).json({ error: r.text || I18N.t(req.lang, 'cb.ivStale'), code: 'stale' });
   res.json({ ok: true, text: r.text || '' });

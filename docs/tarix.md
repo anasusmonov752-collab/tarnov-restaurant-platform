@@ -3308,3 +3308,19 @@ Uzilgan joy: nomzodni har mijozga bittalab tanlash kerak edi, tanlanmaguncha tak
 - **Avtomatik joylash** (`extAuto`, hozir O'CHIQ): yoqilganda faqat 7 kungacha bo'lgan e'lon chiqadi (`AUTO_FRESH_DAYS`) — kutish
   ro'yxatidagi 447 ta eski qoralama birdan chiqib ketmasin.
 - Jonli bazada (faqat o'qish) sinaldi: 19 ish beruvchining hammasida mos nomzod bor, ~1 soniya. Test `leadpitch.test.js`.
+
+## Ko'rinish va boshqaruv qayta ko'rildi: mijoz Mini App va nomzod kabineti (2026-12-22)
+Anas: "har bir qadam ishlashga qulaymi, iOS uslubimizdami... o'zing qaror qilib o'zgartir". Solishtirildi: Instawork (tasdiq ->
+"yo'ldaman" -> "yetib keldim"), hh.ru (ixcham ro'yxat, bir bosishda chaqirish), Job Today, Apple HIG (44 pt, bitta asosiy tugma).
+O'lchov (jonli): tugagan 52 suhbatdan 18 tasiga kelgan; tasdiqlagan 26 tadan 15 tasi, tasdiqlamagan 26 tadan 3 tasi kelgan.
+- **Mijoz**: nomzod sahifasi va kartada asosiy tugma — "Suhbatga chaqirish" (telefonni ochish — ikkinchi darajali qator);
+  suhbat vaqti o'tgach shu joyda Keldi/Kelmadi, keyin "Ishga oldim". Chaqirish oynasi: Ertalab/Kunduzi/Kechqurun, tugma doim
+  pastda. Nomzodlar: bitta ixcham qator (vakansiya, Filtr, Kartalar). Bugun: takror bloklar olindi. Vakansiya: "N ta yangi
+  arizani ko'rish". Til va "Botga qaytish" — Aloqa'dan Hisob'ga.
+- **Nomzod**: vaqtlar kun bo'yicha katta tugmalar; **"Yo'ldaman"** (3 soat qolganda) va **"Yetib keldim"** (`ar`, 45 daqiqa
+  qolganda) -> mijozga xabar [Keldi]; javob kerak bo'lsa kabinet Arizalarim'da ochiladi, tabda belgi.
+- **Teshik yopildi**: kredit yechilmaguncha bot xabarlarida mijozga nomzod ismi/telefoni ko'rinmaydi (`clientNm`, `locked`).
+- **Qoida**: "Yetib keldim"dan keyin mijoz "Kelmadi" desa — kredit avtomat qaytmaydi, ziddiyatni agentlik tekshiradi.
+- Matn: bajarilmaydigan "24 soat ichida qo'ng'iroq" va'dalari olindi; nomzodga "restoran" emas, "ish beruvchi".
+- Test: `interviews-deferred.test.js` (+4), `i18nkeys.test.js` (takror kalit, uz = ru). Lokal bazada ikki tomon bosib
+  chiqildi (uz/ru, tungi); haqiqiy Telegramda HALI sinalmagan.

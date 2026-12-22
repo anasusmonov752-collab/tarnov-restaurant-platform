@@ -63,13 +63,13 @@ test('nomzod vakansiya kartasi nomzod tilida (forCandidate lang)', () => {
   const v = { id: 'v1', role: 'ofitsiant', shift: 'kechki', title: 'Ofitsiant, kechki smena', location: 'Chilonzor',
     salaryFrom: 200000, salaryPeriod: 'day', payout: 'daily', perks: ['ovqat'], createdAt: new Date(), confirmedAt: new Date() };
   const uz = vac.forCandidate(v, null);
-  assert.equal(uz.place, 'Chilonzorda restoran');
+  assert.equal(uz.place, 'Ish beruvchi · Chilonzor');
   const ru = vac.forCandidate(v, null, 'ru');
   assert.equal(ru.title, 'Официант, вечерняя смена');
   assert.equal(ru.salaryText, 'от 200 000 сум / день');
   assert.deepEqual(ru.perkLabels, ['Питание']);
   assert.equal(ru.payoutText, 'Выплата каждый день');
-  assert.equal(vac.forCandidate(Object.assign({}, v, { location: '' }), null, 'ru').place, 'Ресторан в Ташкенте');
+  assert.equal(vac.forCandidate(Object.assign({}, v, { location: '' }), null, 'ru').place, 'Работодатель в Ташкенте');
 });
 
 test('ariza: aniq xato kodlari, muvaffaqiyat, takror', async () => {

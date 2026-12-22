@@ -227,3 +227,73 @@ test('"Oldim" — ishga chiqish kuni so\'raladi; "Ertaga" — kafolat ertangi 09
   assert.equal(new Date(p.hiredAt).getTime(), Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate() + 1, 4, 0));
   await Placement.deleteMany({});
 });
+
+// ── 2026-12-22: ekranlar auditi ──
+test('kontakt yopiq (yechilmagan): mijozga ogohlantirishda ism ham, telefon ham yo\'q; jamoaga — bor', async () => {
+  await M.Restaurant.collection.insertOne({ id: A, name: 'TalentHub', telegram: { adminChatId: 'adm' } });
+  const at = new Date(MON8.getTime() + 8 * H);                       // Du 16:00
+  await offer('k1', { mode: 'fixed', at });
+  sent = [];
+  const r = await iv.tick(new Date(MON8.getTime() + 3 * H));         // 11:00
+  assert.equal(r.warn, 1);
+  const c = sent.filter(x => x.chat === 'c100');
+  assert.equal(c.length, 1);
+  assert.match(c[0].text, /A-1/);
+  assert.doesNotMatch(c[0].text, /Aziza|998901112233/);
+  assert.ok(sent.some(x => x.chat === 'adm' && /998901112233/.test(x.text)), 'jamoaga telefon');
+  // Suhbatdan keyingi savol va muddati o'tgan taklifda ham ism chiqmaydi
+  sent = [];
+  await iv.tick(new Date(at.getTime() + H + 60e3));
+  assert.ok(sent.some(x => x.chat === 'c100'));
+  assert.ok(!sent.some(x => x.chat === 'c100' && /Aziza|998901112233/.test(x.text)));
+});
+
+test('"Yetib keldim": erta bosilsa rad; joyida — kredit yechiladi, mijozga [Keldi]; keyin "kelmadi" — ziddiyat, kredit qaytmaydi', async () => {
+  const at = new Date(MON8.getTime() + 6 * H);
+  const v = await offer('k1', { mode: 'fixed', at });
+  const early = await iv.handleCallback({ data: `iv:ar:${v.id}`, chatId: 'k200', now: new Date(at.getTime() - 2 * H) });
+  assert.equal(early.ok, false);
+  assert.equal((await ivDoc(v.id)).candSaid, '');
+  sent = [];
+  const t10 = new Date(at.getTime() - 20 * 60e3);                    // 20 daqiqa oldin keldi
+  const r = await iv.handleCallback({ data: `iv:ar:${v.id}`, chatId: 'k200', now: t10 });
+  assert.equal(r.ok, true);
+  const d = await ivDoc(v.id);
+  assert.equal(d.candSaid, 'went'); assert.ok(d.arrivedAt); assert.equal(d.status, 'confirmed');
+  assert.equal(await bal(), 0, 'kelgan = qabul qilgan');
+  const m = sent.filter(x => x.chat === 'c100' && /yetib keldi/.test(x.text));      // (balans tugadi xabari alohida)
+  assert.equal(m.length, 1);
+  assert.match(m[0].text, /Aziza/); assert.match(m[0].text, /998901112233/);
+  assert.match(JSON.stringify(m[0].extra), new RegExp('iv:cc:' + v.id));
+  // Eski xabardagi "Bora olmayman" endi suhbatni bekor qilmaydi
+  assert.equal((await iv.handleCallback({ data: `iv:x:${v.id}`, chatId: 'k200', now: t10 })).ok, false);
+  // Kelgan nomzoddan "bordingizmi?" qayta so'ralmaydi, mijozdan so'raladi
+  sent = [];
+  await iv.tick(new Date(at.getTime() + H + 60e3));
+  assert.equal(sent.filter(x => x.chat === 'k200').length, 0);
+  assert.equal(sent.filter(x => x.chat === 'c100').length, 1);
+  await iv.clientSays(await ivDoc(v.id), false, { now: new Date(at.getTime() + 2 * H) });
+  assert.equal((await ivDoc(v.id)).status, 'conflict');
+  assert.equal(await bal(), 0);
+});
+
+test('"Yetib keldim"dan keyin mijoz suhbat vaqtidan oldin ham "Keldi" bosa oladi, "Kelmadi" — yo\'q', async () => {
+  const at = new Date(MON8.getTime() + 6 * H);
+  const v = await offer('k1', { mode: 'fixed', at });
+  const t = new Date(at.getTime() - 40 * 60e3);
+  assert.equal((await iv.clientSays(await ivDoc(v.id), true, { now: t })).ok, false, 'hali kelmagan');
+  await iv.handleCallback({ data: `iv:ar:${v.id}`, chatId: 'k200', now: t });
+  assert.equal((await iv.clientSays(await ivDoc(v.id), false, { now: t })).ok, false, 'vaqti kelmasdan "kelmadi" bo\'lmaydi');
+  assert.equal((await iv.clientSays(await ivDoc(v.id), true, { now: t })).ok, true);
+  assert.equal((await ivDoc(v.id)).status, 'done');
+});
+
+test('bitta tick\'da ikkita bir xil savol ketmaydi (kunduzgi eslatma + bir kun oldingi)', async () => {
+  const at = new Date(MON8.getTime() + 28 * H);                      // ertaga 12:00, taklif 28 soat oldin
+  const v = await offer('k1', { mode: 'fixed', at });
+  sent = [];
+  await iv.tick(new Date(MON8.getTime() + 5 * H));                   // 13:00 — ikkalasining ham vaqti
+  assert.equal(sent.filter(x => x.chat === 'k200').length, 1);
+  const d = await ivDoc(v.id);
+  assert.ok(d.nudgeAt && d.r24At);
+});

@@ -1055,6 +1055,14 @@ body.vp-lock{overflow:hidden}
 :root[data-theme="dark"] .apg2 i{ background:#3A3A3C; box-shadow:0 0 0 3px var(--card); }
 :root[data-theme="dark"] .apg2 .cur i{ background:var(--card); }
 :root:not([data-theme="dark"]) #jobList .jc2.top .tpb{ background:linear-gradient(180deg,#FFE69A,#F7BE45); color:#5A3B00; border:0; }
+/* 2026-12-22: suhbat vaqtini tanlash — kun sarlavhasi, 48px tugma */
+.sl-d{margin:14px 2px 0;font-size:14px;font-weight:600;color:var(--muted)}
+.sl-d::first-letter{text-transform:uppercase}
+#appList .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:7px}
+#appList .slots button{min-height:48px;padding:0;border-radius:14px;font-size:16.5px;font-variant-numeric:tabular-nums}
+#appList .jb.ac:has(.as.iv) .sl-d{color:rgba(235,235,245,.7)}
+#appList .jb.ac:has(.as.iv) .slots button{background:#fff;color:#000}
+#appList .jb.ac:has(.as.iv) .sl-no button{background:none;min-height:44px}
 </style>
 </head>
 <body>
@@ -1091,7 +1099,7 @@ body.vp-lock{overflow:hidden}
   <span class="lens" id="lens" aria-hidden="true"></span>
   <button class="tb on" id="tP"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg></span><span data-t="cb.tabP">Profilim</span></button>
   <button class="tb"    id="tJ"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></span><span data-t="cb.tabJ">Ish o'rinlari</span></button>
-  <button class="tb"    id="tA"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span data-t="cb.tabA">Arizalarim</span></button>
+  <button class="tb"    id="tA"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><i class="dot" id="dA"></i></span><span data-t="cb.tabA">Arizalarim</span></button>
   <button class="tb"    id="tM"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><i class="dot" id="dM"></i></span><span data-t="cb.tabM">Xabarlar</span></button>
 </nav>
 
@@ -1236,10 +1244,12 @@ const SHIFTS = ['kunduzgi', 'kechki', 'ikkalasi', 'weekend'];
 const shiftLbl = k => SHIFTS.includes(k) ? t('cb.sh.' + k) : (k || '');
 // Tajriba: yil bo'lsa yil; anketada yil oraliqning pastki chegarasidan ("1+ yil");
 // 0 yil, lekin ish joyi bor ("6 oy – 1 yil") — o'sha muddat; "Tajribam yo'q" — Tajribasiz
+// "0 yil 5 oy" -> "5 oy"
+const perTx = s => String(s || '').replace(/^0\s*(yil|год[а]?|лет)\s+(?=\d)|\s+0\s*(oy|мес\S*)$/gi, '');
 function expText(p){
   const wh = p.workHistory || [], ank = p.source === 'anketa';
   if (p.experienceYears) return t(ank ? 'cb.yrsPlus' : 'cb.yrs', { n: p.experienceYears });
-  if (wh.length) return wh.length === 1 && wh[0].period ? wh[0].period : t('cb.lt1y');
+  if (wh.length) return wh.length === 1 && wh[0].period ? perTx(wh[0].period) : t('cb.lt1y');
   if (p.experienceMonths) return t('cb.lt1y');
   if (ank && /^(Tajribasiz|Tajribam yo'q)$/.test(p.experienceSummary || '')) return t('cb.noExp');
   return '';
@@ -1290,7 +1300,7 @@ function render(p){
 
   const work = (p.workHistory||[]).filter(w=>w.company||w.position).map(w=>`
     <div class="w"><b>${esc(w.position||t('cb.fPos'))}</b>
-      <span>${[esc(w.company||''), esc(w.period||'')].filter(Boolean).join(' · ')}</span></div>`).join('');
+      <span>${[esc(w.company||''), esc(perTx(w.period))].filter(Boolean).join(' · ')}</span></div>`).join('');
 
 
   const PILL = { active:'look', considering:'think', not_looking:'off' };
@@ -1900,7 +1910,7 @@ function vacPageHtml(v){
     ${(v.requirements || []).length ? `<div class="vp-sec"><h3>${esc(t('cb.reqs'))}</h3>${list(v.requirements)}</div>` : ''}
     ${pk.chips.length ? `<div class="vp-sec"><h3>${esc(t('cb.perks'))}</h3><div class="vp-chips">${pk.chips.map(p => `<span>${esc(p)}</span>`).join('')}</div></div>` : ''}
     ${pk.text ? `<div class="vp-sec"><h3>${esc(t('cb.extra'))}</h3><p class="vp-tx">${esc(pk.text)}</p></div>` : ''}
-    <div class="vp-note">${esc(t('cb.vpNote'))}</div>`;
+    <div class="vp-note">${esc(t(v.employer || v.companyOpen ? 'cb.vpNoteOpen' : 'cb.vpNote'))}</div>`;
 }
 
 // Qisqa bildirish (2 soniya) — alert emas, ish to'xtamaydi
@@ -2465,19 +2475,37 @@ function askOk(m, cb){
   if (window.confirm(m)) cb();
 }
 
+// Vaqtlar kun bo'yicha guruhlanadi — tugmada faqat soat (2026-12-22: "ertaga, 11:00" x6 bir xil ko'rinardi)
+function ivDays(slots){
+  const g = [];
+  slots.forEach(s => { const d = ivWhen(s.at).replace(/, [^,]*$/, ''); const x = g.find(y => y[0] === d); if (x) x[1].push(s); else g.push([d, [s]]); });
+  return g;
+}
+// Suhbat kunidagi asosiy tugma: 3 soat qolganda "Yo'ldaman", 45 daqiqa qolganda "Yetib keldim" (server: interviews 'w', 'ar')
+function ivDayBtn(iv){
+  if (iv.arrived) return '';
+  const left = new Date(iv.at).getTime() - Date.now();
+  if (left < -4 * 36e5) return '';
+  if (left <= 45 * 6e4) return `<button class="okb" data-ivid="${esc(iv.id)}" data-op="ar">${esc(t('cb.aArrived'))}</button>`;
+  if (iv.confirmed && !iv.onWay && left <= 3 * 36e5) return `<button class="okb" data-ivid="${esc(iv.id)}" data-op="w">${esc(t('cb.aOnWay'))}</button>`;
+  return '';
+}
+// Yaqin suhbati bor karta doim ochiq: vaqt, manzil va tugma bosmasdan ko'rinsin
+const ivUp = a => { const iv = a.interview; return !a.final && !!(iv && iv.at && iv.status !== 'offered' && new Date(iv.at).getTime() > Date.now() - 4 * 36e5); };
 function appStatus(a){
   const iv = a.interview;
   const place = iv && (iv.place || iv.address)
     ? `<div class="aa">${esc([iv.place, iv.address].filter(Boolean).join(' · '))}${iv.map ? ` · <a data-map="${esc(iv.map)}">${esc(t('cb.aIvMap'))}</a>` : ''}</div>` : '';
   if (iv && iv.status === 'offered' && iv.slots.length) {
     return `<div class="as iv"><i>${IC_CAL}</i><div><b>${esc(t('cb.aIvPick'))}</b>${place}</div></div>
-      <div class="slots">${iv.slots.map(s => `<button data-ivid="${esc(iv.id)}" data-slot="${s.i}">${esc(ivWhen(s.at))}</button>`).join('')}</div>`;
+      ${ivDays(iv.slots).map(([d, L]) => `<div class="sl-d">${esc(d)}</div><div class="slots">${L.map(s => `<button data-ivid="${esc(iv.id)}" data-slot="${s.i}">${esc(hm(s.at))}</button>`).join('')}</div>`).join('')}
+      <div class="apb sl-no" data-ivrow="${esc(iv.id)}"><button class="nob" data-ivno="${esc(iv.id)}">${esc(t('cb.aIvNo'))}</button></div>`;
   }
   if (iv && iv.at && iv.status !== 'offered') {
     return `<div class="as iv"><i>${IC_CAL}</i><div><b>${esc(t('cb.aIvAt', { w: ivWhen(iv.at) }))}</b>
-        <p>${iv.confirmed ? esc(t('cb.aIvOk')) + '. ' : ''}${esc(t('cb.aIvLate'))}</p>${place}</div></div>
-      <div class="apb" data-ivrow="${esc(iv.id)}">${iv.confirmed ? '' : `<button class="okb" data-ivid="${esc(iv.id)}" data-op="y">${esc(t('cb.aIvCome'))}</button>`}
-        <button class="nob" data-ivno="${esc(iv.id)}">${esc(t('cb.aIvNo'))}</button></div>`;
+        <p>${iv.arrived ? esc(t('cb.aArrivedSt')) : iv.onWay ? esc(t('cb.aOnWaySt')) : (iv.confirmed ? esc(t('cb.aIvOk')) + '. ' : '') + esc(t('cb.aIvLate'))}</p>${place}</div></div>
+      ${iv.arrived ? '' : `<div class="apb" data-ivrow="${esc(iv.id)}">${ivDayBtn(iv) || (iv.confirmed ? '' : `<button class="okb" data-ivid="${esc(iv.id)}" data-op="y">${esc(t('cb.aIvCome'))}</button>`)}
+        <button class="nob" data-ivno="${esc(iv.id)}">${esc(t('cb.aIvNo'))}</button></div>`}`;
   }
   const tone = a.stage === 'contactOpen' ? 'ok' : ({ ok: 'ok', no: 'no', go: 'go', wait: 'wait' }[a.tone] || 'wait');
   const ic = tone === 'no' ? IC_NO : tone === 'wait' ? IC_WAIT : IC_OK;
@@ -2525,7 +2553,7 @@ function appCard(a, i){
     ? `<div class="aq" data-bot="${esc(a.id)}"><span>${esc(a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }))}</span><b>${esc(t('cb.aAnswer'))}</b></div>` : '';
   const hist = (a.steps || []).length > 1
     ? `<div class="ah" hidden>${a.steps.map(s => `<span>${esc(t('cb.h.' + s.key))}${s.at ? ' ' + esc(hAt(s.at)) : ''}</span>`).join('')}</div>` : '';
-  const open = appNeeds(a) || APP_OPEN.has(a.id);
+  const open = appNeeds(a) || ivUp(a) || APP_OPEN.has(a.id);
   const [tone, line] = appLine(a);
   return `<div class="jb ac ${open ? 'open' : ''}" data-ai="${i}">
     <div class="ach" data-tog="${esc(a.id)}"><span class="a-ic">${VP_IC.job}</span><div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
@@ -2544,7 +2572,7 @@ function appCard(a, i){
 async function loadApps(){
   try{
     const rows = await api('/api/cand/applications');
-    APPS = rows;
+    APPS = rows; appsBadge();
     drawApps();
   }catch(e){ $('appList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 }
@@ -2859,6 +2887,8 @@ async function sendMsg(){
 // Kirganda, suhbatdan chiqqanda va ilovaga qaytganda yangilanadi.
 // Pastki menyuda o'qilmaganlar SONI (nuqta emas)
 function badge(d, n){ if (!d) return; d.classList.toggle('on', n > 0); d.classList.toggle('n', n > 0); d.textContent = n > 0 ? (n > 99 ? '99+' : String(n)) : ''; }
+// Arizalarim ustidagi son — javob kutayotganlar (suhbat vaqti, "Boraman", savollar)
+function appsBadge(){ badge($('dA'), (APPS || []).filter(appNeeds).length); }
 function setDot(n){ badge($('dM'), n); }
 function refreshUnread(){
   if (!INIT) return;
@@ -2891,7 +2921,7 @@ async function appsTick(){
   APPS_BUSY = true;
   try {
     const rows = await api('/api/cand/applications');
-    if (JSON.stringify(rows) !== JSON.stringify(APPS)) { APPS = rows; drawApps(); }
+    if (JSON.stringify(rows) !== JSON.stringify(APPS)) { APPS = rows; appsBadge(); drawApps(); }
   } catch(e){ /* tarmoq — keyingi safar */ }
   APPS_BUSY = false;
 }
@@ -3032,7 +3062,7 @@ moveLens();
 async function setLang(l){
   if (l === LANG) return;
   const prev = LANG;
-  LANG = l; applyStatic(); haptic();
+  LANG = l; applyStatic(); haptic(); JOBS = [];      // "O'xshash ishlar" ham yangi tilda qayta o'qiladi
   try {
     await api('/api/cand/me', { method:'PATCH', body: JSON.stringify({ lang: l }) });
     render(await api('/api/cand/me'));
@@ -3048,6 +3078,14 @@ async function setLang(l){
     if (me.lang && me.lang !== LANG) { LANG = me.lang; applyStatic(); }
     render(me); refreshUnread();
     setTimeout(hashTab, 0);
+    // Javob kutilayotgan taklif yoki yaqin suhbat bo'lsa — kabinet shu yerda ochiladi (2026-12-22: Profil ochilardi va taklif
+    // borligi hech qayerda ko'rinmasdi). Havolada aniq bo'lim bo'lsa yoki odam boshqa tabga o'tib bo'lgan bo'lsa — tegilmaydi
+    api('/api/cand/applications').then(rows => {
+      APPS = rows; appsBadge();
+      const today = a => ivUp(a) && new Date(a.interview.at).getTime() < Date.now() + 864e5;
+      if (!/^#(chat|apps|jobs|[vr]=)/.test(location.hash) && $('tP').classList.contains('on') && !$('sheet').classList.contains('on')
+        && rows.some(a => appNeeds(a) || today(a))) pickTab('tA');
+    }).catch(() => {});
   }
   catch(e){ $('app').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 })();

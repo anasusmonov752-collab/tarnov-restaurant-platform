@@ -542,7 +542,7 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
       // Botdagi tekshiruv savollari (services/prescreen) javob kutyaptimi
       screen: screenPending(a.screen),
       interview: iv ? {
-        id: iv.id, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt,
+        id: iv.id, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt, onWay: !!iv.onWayAt, arrived: iv.candSaid === 'went',
         slots: iv.status === 'offered' ? (iv.slots || []).map((d, i) => ({ i, at: d })).filter(s => new Date(s.at).getTime() > Date.now() + 30 * 6e4) : [],
         place: ivClName[iv.clientId] || '', address: iv.address || '',
         map: iv.address ? interviews.mapUrl(iv.address) : ''
@@ -598,10 +598,10 @@ router.post('/applications/:id/withdraw', guard, asyncHandler(async (req, res) =
 }));
 
 // ── Suhbatga javob (botdagi tugmalar bilan BIR XIL yo'l — services/interviews) ──
-//   y — boraman · r — boshqa vaqt · x — umuman bormayman · p — vaqt tanlash ({slot})
+//   y — boraman · r — boshqa vaqt · x — umuman bormayman · p — vaqt tanlash ({slot}) · w — yo'ldaman · ar — yetib keldim
 router.post('/interviews/:id/:op', guard, asyncHandler(async (req, res) => {
   const op = String(req.params.op);
-  if (!['y', 'r', 'x', 'p'].includes(op)) return res.status(400).json({ error: 'bad op', code: 'bad' });
+  if (!['y', 'r', 'x', 'p', 'w', 'ar'].includes(op)) return res.status(400).json({ error: 'bad op', code: 'bad' });
   const slot = parseInt((req.body || {}).slot, 10);
   if (op === 'p' && !(slot >= 0 && slot < 50)) return res.status(400).json({ error: 'bad slot', code: 'bad' });
   const r = await interviews.handleCallback({

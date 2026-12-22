@@ -51,6 +51,7 @@ const InterviewSchema = new mongoose.Schema({
   scheduledAt: { type: Date, default: null },
   confirmedAt: { type: Date, default: null },
   onWayAt:     { type: Date, default: null },
+  arrivedAt:   { type: Date, default: null },        // nomzod joyida "Yetib keldim" bosdi (2026-12-22)
   declinedAt:  { type: Date, default: null },
   r24At:       { type: Date, default: null },        // bir kun oldingi eslatma ketdi
   r2At:        { type: Date, default: null },        // 2 soat oldingi eslatma ketdi

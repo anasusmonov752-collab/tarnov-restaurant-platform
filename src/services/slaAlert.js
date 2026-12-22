@@ -69,7 +69,7 @@ function messageFor(kind, list) {
     `${i + 1}. ${esc(x.cand.fullName || 'Nomsiz')} — ${esc(x.vac ? x.vac.title : 'vakansiya')} · ${x.hours} soat` +
     (x.cand.phone ? `\n    ${esc(x.cand.phone)}` : ''));
   const more = list.length > MAX_LINES ? `\n…va yana ${list.length - MAX_LINES} ta` : '';
-  return `${head}\nNomzodga «HR 24 soat ichida qo'ng'iroq qiladi» deganmiz.\n\n${lines.join('\n')}${more}\n\n` +
+  return `${head}\nIchki me'yor — 24 soat: kutgan nomzod boshqa ish topib ketadi.\n\n${lines.join('\n')}${more}\n\n` +
     `Qo'ng'iroq qilgach panel «Qo'ng'iroqlar» bo'limida «Gaplashdik» bosing — ro'yxatdan chiqadi.`;
 }
 

@@ -10,7 +10,7 @@
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
 <script src="/js/th-i18n.js?v=49"></script>
-<script src="/js/th-stories.js?v=1"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
+<script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
 /* Ranglar — TalentHub dizayn tizimidan (css/th.css, iOS uslubi).
    Telegram'ning --tg-theme-* RANGLARI olinmaydi (avval shunday edi va
@@ -4742,12 +4742,15 @@ function renderBase(all){
 const CS_KEY = 'th_cs_seen';
 const csSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(CS_KEY) || '[]')); } catch(e) { return new Set(); } };
 const csMark = id => { try { const s = csSeen(); s.add(id); localStorage.setItem(CS_KEY, JSON.stringify([...s].slice(-300))); } catch(e){} };
+const csWho = r => r.it.video.url.split('?')[0];          // havolada nomzod id bor, token — '?' dan keyin
 function drawCandStories(list){
   const el = $('cdStories');
   if (!el || !window.thStories) return;
   const seen = csSeen();
   const rows = list.filter(r => r.k === 'ap' && r.it && r.it.video)
-    .map((r, i) => [r, i]).sort((a, b) => (seen.has(a[0].key) - seen.has(b[0].key)) || (a[1] - b[1])).map(x => x[0]);
+    .map((r, i) => [r, i]).sort((a, b) => (seen.has(a[0].key) - seen.has(b[0].key)) || (a[1] - b[1])).map(x => x[0])
+    // Bir odam — bitta halqa: uch vakansiyaga ariza bergan odam uch marta chiqardi (2026-12-22)
+    .filter((r, i, l) => l.findIndex(x => csWho(x) === csWho(r)) === i);
   if (!rows.length) { el.innerHTML = ''; return; }
   const groups = rows.map(r => {
     const c = candOf(r) || {}, w = whoOf(c), ph = photoOf(r), it = r.it;

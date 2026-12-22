@@ -72,3 +72,11 @@ for (const f of pages) {
     }
   });
 }
+
+// th-viewer.js sahifadagi har /photo rasmini capture bilan ushlaydi: story halqasi va sarlavhasidagi rasm data-nozoom'siz
+// bo'lsa video o'rniga rasm ochiladi (2026-12-22, jonli buzilgan)
+test('story halqasidagi rasm kattalashtirgichdan himoyalangan', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/js/th-stories.js'), 'utf8');
+  assert.match(src, /class="sr-r" data-nozoom/);
+  assert.match(src, /class="av" data-nozoom/);
+});

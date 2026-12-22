@@ -91,11 +91,13 @@
   }
 
   // ── Halqalar qatori ──
+  // data-nozoom SHART: aks holda th-viewer.js (rasmni kattalashtirish, capture) bosishni ushlab oladi va video o'rniga
+  // rasm ochiladi (2026-12-22, jonli buzilgan)
   function ring(el, groups, { seen = new Set(), onOpen } = {}) {
     mount();
     if (!groups.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="sr" role="list">${groups.map((g, i) => `<button class="sr-i${g.top ? ' top' : ''}${seen.has(g.id) ? ' seen' : ''}" role="listitem" data-sri="${i}" aria-label="${esc(g.title)}">
-      <div class="sr-r"><div class="sr-a"${g.tint ? ` style="background:${g.tint[0]};color:${g.tint[1]}"` : ''}>${g.avatar || esc(String(g.title || '?').slice(0, 1))}</div></div>
+      <div class="sr-r" data-nozoom><div class="sr-a"${g.tint ? ` style="background:${g.tint[0]};color:${g.tint[1]}"` : ''}>${g.avatar || esc(String(g.title || '?').slice(0, 1))}</div></div>
       <div class="sr-l">${esc(g.ringLabel || g.title)}</div></button>`).join('')}</div>`;
     el.querySelectorAll('[data-sri]').forEach(b => b.onclick = () => onOpen && onOpen(+b.dataset.sri));
   }
@@ -124,7 +126,7 @@
   function showGroup() {
     const g = cur();
     if (st.opts.onSeen) st.opts.onSeen(g.id);
-    head.innerHTML = `<div class="av"${g.tint ? ` style="background:${g.tint[1]};color:#fff"` : ''}>${g.avatar || esc(String(g.title || '?').slice(0, 1))}</div>
+    head.innerHTML = `<div class="av" data-nozoom${g.tint ? ` style="background:${g.tint[1]};color:#fff"` : ''}>${g.avatar || esc(String(g.title || '?').slice(0, 1))}</div>
       <div class="tx"><b>${esc(g.title)}</b>${g.sub ? `<span>${esc(g.sub)}</span>` : ''}</div>
       <button class="sv-ib hide-m" data-mute aria-label="Ovoz" style="display:none">${IC.off}</button>
       <button class="sv-ib" data-x aria-label="Yopish">${IC.x}</button>`;

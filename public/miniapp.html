@@ -4458,6 +4458,8 @@ function ivState(iv, past){
     : iv && iv.status === 'scheduled' ? ['b', 'ivs.scheduled'] : iv && iv.status === 'offered' ? ['b', 'ivs.offered']
     // Bot taklifi yo'q (Interview yozuvi yo'q: nomzod botda emas yoki vaqt qo'lda kiritilgan) — avtomatik tasdiq/eslatma bormaydi;
     // yashil "hammasi joyida" emas, neytral (2026-12-07)
+    // "Keldi" bosilgan, qaror hali yo'q — "Natijani belgilang" emas (mijoz natijani allaqachon belgilagan)
+    : iv && iv.status === 'done' && past ? ['g', 'ivs.came']
     : past ? ['w', 'ivs.past'] : ['b', 'ivs.set'];
 }
 function ivCard(r){

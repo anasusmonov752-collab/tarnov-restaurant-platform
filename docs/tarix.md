@@ -3467,3 +3467,4 @@ xabari hali ESKI modelni va'da qilardi ("48 soatda 3 ta tekshirilgan nomzod", "3
 Amalda 2026-12-15 dan: 1 ta bepul nomzod (7 kun), kelmasa qaytadi, 3 kun kafolat (shef-povar, menejer — 2 hafta).
 Matnlar uz/ru moslandi (`ft.ePoints`, `ft.eTrial`, `ft.eTrialOk`, `pl.trialOk`, `mp.ctaP`, `bot.empHello`), lug'at v=53.
 Muddat va'dasi ("48 soatda") ATAYLAB yo'q: ofitsiantda 5-ariza mediana 26 soat, lekin oshpaz/menejerda bunday emas.
+Shu bilan: "Suhbatlar" kartasida "Keldi" bosilgandan keyin ham "Natijani belgilang" turardi — endi "Suhbatga keldi" (`ivs.came`).

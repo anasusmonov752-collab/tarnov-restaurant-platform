@@ -142,6 +142,8 @@ Panel umumiy qismi: `js/th-shell.js` (menyu, sanoqlar), `css/th.css` + `css/th-a
 - **Bot rasmini URL bilan bermang** (Telegram serverimizdan yuklay olmaydi) — `tg.sendLocalPhoto`/`editLocalPhoto`.
   Rasmli xabarda `editMessageText` ishlamaydi. Tahrir qilingan xabarda `parse_mode` ni unutmang (`html: true`).
 - Mini App pastki oyna ZANJIR: har oyna `sheetEnter(kalit, chizish)`, "‹" va BackButton bir qadam orqaga.
+- «Sahna» dizayni (2026-12-23): `th-sahna.css` (nomzod) va `th-sahna-m.css` (restoran) sahifa ichidagi uslubni USTIDAN yozadi
+  (`:root` uch marta) — rang/o'lcham o'zgarmasa, shu faylni qarang, `?v=` ni oshiring. «Kartalar» (`openMq`) o'zi ochilmaydi, faqat tugma bilan.
 - Chat jonli yangilanishi (`liveTick`, `MSG_SIG`) miniapp.html va profil.html'da BIR XIL — ikkalasini o'zgartiring.
 - Sarlavha shrifti: `font-weight:var(--th-fw-h)`, `letter-spacing:calc(-.4px * var(--th-lsk))` (Android faux bold).
   `--th-bg-2` tokeni YO'Q. profil.html'da `.ab` klassi band.

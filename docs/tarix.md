@@ -3523,7 +3523,7 @@ o'tadi va xotirasi kam Android uni yopadi. Qaytganda kirish ekrani chiqardi — 
 - Xarita doirasi rangi `--thp-ring` (th-map.js); berilmasa eski ko'k.
 **O'zgarmagan:** server, matnlar, tartib, tugmalar vazifasi. miniapp.html — keyingi bosqich.
 **Tekshirildi (lokal):** uz/ru, kunduzgi/tungi, 320–393 px, Android belgisi, mehmon rejimi, anketaning hamma savoli; to'liq test 527/527.
-**Telegramda va haqiqiy telefonda HALI SINALMAGAN. Jonli serverga chiqmagan.**
+**Jonli: b758839, 2026-12-23 21:00** (fayllar repo bilan bir xil, Mini App API kirishsiz 401). Telegramda va haqiqiy telefonda HALI SINALMAGAN.
 
 ## «Sahna» dizayni — restoran ilovasi (2026-12-23)
 
@@ -3540,4 +3540,4 @@ bizning uslubimiz emas; bo'limga kirganda o'zi ochilib ketmasin, mijoz tanlasagi
 **O'zgarmagan:** server, tugmalar vazifasi, tartib qoidalari.
 **Tekshirildi (lokal):** uz/ru, kunduzgi/tungi, 320–393 px, Android belgisi; kartalarda surish, rad etish, chaqirish, to'liq rezyume, orqaga.
 To'liq test 527/527.
-**Telegramda va haqiqiy telefonda HALI SINALMAGAN. Jonli serverga chiqmagan.**
+**Jonli: b758839, 2026-12-23 21:00** (fayllar repo bilan bir xil, Mini App API kirishsiz 401). Telegramda va haqiqiy telefonda HALI SINALMAGAN.

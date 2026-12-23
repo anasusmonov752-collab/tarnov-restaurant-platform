@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Mening profilim</title>
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
+<link rel="stylesheet" href="/css/th-sahna.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) — sahifadagi eski uslub ustidan -->
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=55"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=56"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
-<script src="/js/th-map.js?v=2" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
+<script src="/js/th-map.js?v=3" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
+<script src="/js/th-roles.js?v=1"></script>  <!-- lavozim ikonkasi va neon rangi -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- vakansiya story'lari (Instagram kabi) -->
 <style>
 /* Ranglar — dizayn tizimidan (css/th.css); kunduz/tun Telegram'dan (applyTheme).
@@ -81,7 +83,6 @@ body{font-family:var(--th-font);
 .kv .k{color:var(--muted);flex:none;min-width:116px}
 .kv .v{flex:1;text-align:right;word-break:break-word}
 .kv .v.em{color:var(--muted)}
-
 
 .w{padding:12px 14px;border-bottom:1px solid var(--line)}
 .w:last-child{border-bottom:none}
@@ -626,12 +627,7 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 .jh-ch span.ok{background:rgba(52,199,89,.22);color:#7CE495}
 .jh-ch svg{width:13px;height:13px}
 .jh-go{margin-top:14px;font-size:14px;font-weight:700;color:#6FAEFF}
-.jc2{display:flex;align-items:flex-start;gap:12px;background:var(--card);border-radius:20px;padding:15px 14px 15px 15px;margin-bottom:10px}
-.jc2-ic{flex:none;width:42px;height:42px;border-radius:13px;background:var(--th-brand-soft);color:var(--blue);display:flex;align-items:center;justify-content:center}
-.jc2-ic svg{width:21px;height:21px}
-.jc2-b{flex:1;min-width:0}
-.jc2-ti{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:16.5px;font-weight:var(--th-fw-h);letter-spacing:calc(-.2px * var(--th-lsk));line-height:1.25}
-.jc2-ti .g{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#FFC53D;color:#1A1300;letter-spacing:0}
+
 /* TOP status (vacancy.topIds) — bosiq oltinrang chegara va belgi; reklama ekani ochiq ko'rinadi */
 .vp-sv.on{color:#E5484D}
 .vp-sv.on svg{fill:currentColor}
@@ -643,23 +639,12 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 .svb{color:#E5484D;font-size:13px;margin-left:5px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:86vw;padding:10px 16px;border-radius:12px;background:rgba(20,20,24,.92);color:#fff;font:500 14px var(--th-font);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-.jc2.top{box-shadow:inset 0 0 0 1.5px #E3B341;background:var(--card);background:color-mix(in srgb, #F5C443 8%, var(--card))}
-.jc2.top .jc2-ic{background:linear-gradient(145deg,#FFD86B,#E3A21A);color:#fff}
-.jc2.top .jc2-ic svg{width:20px;height:20px}
+
 .tpb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #DDA932;color:#946500;background:#FFF6DC;letter-spacing:.5px}
 /* Yangi (oxirgi 7 kunda qo'shilgan, vacancy.forCandidate isNew) — ko'k chegara, yengil fon, "Yangi" belgisi */
-.jc2.nw{box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.45);background:var(--card);background:color-mix(in srgb, var(--blue) 6%, var(--card))}
+
 .nwb{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--blue);color:#fff;letter-spacing:.3px}
-.jc2-wh{margin-top:3px;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jc2-sl{margin-top:8px;font-size:19px;font-weight:var(--th-fw-h);letter-spacing:calc(-.3px * var(--th-lsk));font-variant-numeric:tabular-nums}
-.jc2-sl small{font-size:13px;font-weight:600;color:var(--muted)}
-.jc2-sl.no{font-size:14px;font-weight:600;color:var(--muted)}
-.jc2-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.jc2-ch span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--th-fill);color:var(--ink-2)}
-.jc2-ch span.ok{background:var(--th-ok-soft);color:var(--ok)}
-.jc2-ch svg{width:12px;height:12px}
-.jc2-ar{flex:none;align-self:center;color:var(--th-tertiary);transform:rotate(180deg)}
-.jc2-ar svg{width:18px;height:18px}
+
 /* ══ VAKANSIYA TEPASI — STORY USLUBI (2026-11-16, sinov: yoqmasa shu blokni olib tashlang) ══
    Nomzod "boraymi" qarorini shu yerda qiladi: maosh katta, oltin urg'u. O'z foni bor —
    Telegram kunduz/tun mavzusidan qat'i nazar bir xil ko'rinadi. Pastki qism o'zgarmagan. */
@@ -796,14 +781,6 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 .jh-ch{margin-top:9px}
 .jh-ch span{font-size:12px;padding:4px 9px}
 .jh-go{margin-top:10px;font-size:13.5px}
-.jc2{gap:11px;border-radius:14px;padding:12px 12px 12px 13px;margin-bottom:8px}
-.jc2-ic{width:36px;height:36px;border-radius:11px}
-.jc2-ic svg{width:18px;height:18px}
-.jc2-ti{font-size:15.5px}
-.jc2-wh{font-size:13px;margin-top:2px}
-.jc2-sl{font-size:16.5px;margin-top:4px}
-.jc2-sl.no{font-size:13.5px}
-.jc2-ch{margin-top:6px}
 
 /* ══ ISH FILTRLARI (2026-11-29, Anas: "vakansiyalar chalkash — tartiblab, filtrlash oson bo'lsin") ══
    Lavozim tugmalari ostida uchta tugma: Tuman, Smena, Saralash — har biri pastki oynada ro'yxat (soni bilan).
@@ -818,15 +795,9 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 .jf2 button.on svg{color:#fff}
 .jcnt{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;font-size:13px;color:var(--muted)}
 .jcnt button{border:0;background:none;color:var(--blue);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
-.jc2-tm{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
-.jc2-tm svg{width:13px;height:13px;flex:none}
-.jc2-tm span{overflow:hidden;text-overflow:ellipsis}
+
 .opt .n{color:var(--muted);font-size:14px;margin-right:8px}
-.jh .jc2-tm{color:rgba(255,255,255,.72)}
-.jc2-why{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--ok,#1E9E57);white-space:nowrap;overflow:hidden}
-.jc2-why svg{width:13px;height:13px;flex:none}
-.jc2-why span{overflow:hidden;text-overflow:ellipsis}
-.jh .jc2-why{color:#7CE3A6}
+
 .jsec{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase;margin:14px 4px 8px}
 .jsec:first-child{margin-top:2px}
 
@@ -924,24 +895,11 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 .btn{box-shadow:none;border-radius:14px;font-weight:600;letter-spacing:-.2px}
 
 /* Nomzod kabineti: ish kartalari ko'tarilgan; "Yangi" — faqat belgi (ramka va fon yo'q) */
-#jobList .jc2,#jobList .rc,#appList .jb{border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
-#jobList .jc2.nw{background:var(--card)}
+#jobList .rc, #appList .jb{border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+
 #jobList .nwb{background:rgba(10,132,255,.12);color:var(--blue);border-radius:7px}
 /* TOP — "titan" karta (Apple Card kabi): to'q fon, burchakdan yumshoq oltin nur, oltin yulduz. O'lcham bir xil */
-#jobList .jc2.top{position:relative;overflow:hidden;background:#1C1C1E;color:#fff;
-  box-shadow:0 1px 2px rgba(0,0,0,.1),0 10px 28px rgba(0,0,0,.22),inset 0 .5px 0 rgba(255,255,255,.14)}
-#jobList .jc2.top::before{content:'';position:absolute;right:-70px;top:-90px;width:240px;height:240px;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(255,200,60,.30),rgba(255,200,60,.08) 60%,rgba(255,200,60,0))}
-#jobList .jc2.top>*{position:relative}
-#jobList .jc2.top .jc2-ic{background:rgba(255,214,10,.16);color:#FFD60A}
-#jobList .jc2.top .jc2-ti{color:#fff}
-#jobList .jc2.top .tpb{background:rgba(255,214,10,.16);border:0;color:#FFD60A}
-#jobList .jc2.top .jc2-wh,#jobList .jc2.top .jc2-tm,#jobList .jc2.top .jc2-sl small{color:rgba(235,235,245,.62)}
-#jobList .jc2.top .jc2-sl{color:#fff}
-#jobList .jc2.top .jc2-why{color:#30D158}
-#jobList .jc2.top .jc2-ch span{background:rgba(255,255,255,.12);color:#fff}
-#jobList .jc2.top .jc2-ch span.ok{background:rgba(48,209,88,.18);color:#30D158}
-#jobList .jc2.top .jc2-ar{color:rgba(255,255,255,.35)}
+
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   .vp-f{background:rgba(255,255,255,.78);background:color-mix(in srgb,var(--card) 78%,transparent);
     -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
@@ -980,7 +938,7 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 }
 :root:not([data-theme="dark"]) body{ background:var(--aurora), #E9EEF7; background-attachment:fixed; }
 :root:not([data-theme="dark"]) .vp{ background:var(--aurora), #E9EEF7; }
-:root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .stat, :root:not([data-theme="dark"]) .jb, :root:not([data-theme="dark"]) .js, :root:not([data-theme="dark"]) #chatList, :root:not([data-theme="dark"]) .vp-hero, :root:not([data-theme="dark"]) .vp-facts div, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .jc2:not(.top), :root:not([data-theme="dark"]) .jsav, :root:not([data-theme="dark"]) .asim, :root:not([data-theme="dark"]) .rc, :root:not([data-theme="dark"]) #appList .jb{
+:root:not([data-theme="dark"]) .card, :root:not([data-theme="dark"]) .stat, :root:not([data-theme="dark"]) .jb, :root:not([data-theme="dark"]) .js, :root:not([data-theme="dark"]) #chatList, :root:not([data-theme="dark"]) .vp-hero, :root:not([data-theme="dark"]) .vp-facts div, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .jsav, :root:not([data-theme="dark"]) .asim, :root:not([data-theme="dark"]) .rc, :root:not([data-theme="dark"]) #appList .jb{
   background:var(--gcard) !important; box-shadow:var(--gedge), var(--glift) !important; border-color:transparent !important; }
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   :root:not([data-theme="dark"]) .vp-hero, :root:not([data-theme="dark"]) .vp-sec, :root:not([data-theme="dark"]) .stat, :root:not([data-theme="dark"]) #chatList{ -webkit-backdrop-filter:blur(22px) saturate(190%); backdrop-filter:blur(22px) saturate(190%); }
@@ -1025,32 +983,9 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 /* Sarlavha: aylantirganda ostidagi karta matni bilan aralashmasin */
 :root:not([data-theme="dark"]) .lt{ background:rgba(233,238,247,.82) !important; box-shadow:0 .5px 0 rgba(20,33,61,.08); }
 /* Ish kartasi */
-.jc2.v2{ align-items:center; }
-.jc2.v2 .jc2-ic{ width:48px; height:48px; border-radius:15px; align-self:flex-start; }
-.jc2-bd{ display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; }
-.jc2-bd > span{ display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; letter-spacing:.1px; border:0; }
-.jc2-bd .jok{ background:rgba(30,158,87,.13); color:#138A4B; }
-.jc2-bd .jok svg{ width:12px; height:12px; }
-.jc2.v2 .jc2-ch span{ max-width:100%; }
-.jc2.v2 .jc2-ch em{ font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.jc2.v2 .jc2-sl{ margin-top:6px; }
-:root:not([data-theme="dark"]) .jc2.v2 .jc2-ic{ background:linear-gradient(145deg,#5BB8FF,#0A6CFF); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px rgba(10,108,255,.25); }
-:root:not([data-theme="dark"]) .jc2.v2 .jc2-ti{ color:#0B0B0F; }
-:root:not([data-theme="dark"]) .jc2.v2 .jc2-sl{ color:#0B0B0F; }
-:root:not([data-theme="dark"]) .jc2.v2 .jc2-ch span{ background:rgba(118,118,128,.12); color:#3A3A3C; }
-:root:not([data-theme="dark"]) .jc2.v2 .jc2-ch span.ok{ background:rgba(30,158,87,.12); color:#138A4B; }
-:root:not([data-theme="dark"]) .jc2-bd .nwb{ background:rgba(10,108,255,.12); color:#0A6CFF; }
-:root:not([data-theme="dark"]) .jc2-bd .tpb{ background:linear-gradient(180deg,#FFE69A,#F7BE45); color:#5A3B00; box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
+
 /* TOP — qora emas: yorug' shisha, oltin halqa, oltin plitka */
-:root:not([data-theme="dark"]) #jobList .jc2.top{ background:linear-gradient(160deg, rgba(255,250,235,.78), rgba(255,255,255,.5)) !important; color:inherit;
-  box-shadow:var(--gedge), inset 0 0 0 1.5px rgba(232,180,60,.75), 0 14px 34px rgba(150,105,10,.14) !important; }
-:root:not([data-theme="dark"]) #jobList .jc2.top::before{ background:radial-gradient(closest-side, rgba(255,205,80,.28), rgba(255,205,80,0)); }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-ic{ background:linear-gradient(145deg,#FFD86B,#E8A21A); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 6px 14px rgba(200,140,20,.3); }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-ti, :root:not([data-theme="dark"]) #jobList .jc2.top .jc2-sl{ color:#0B0B0F; }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-wh, :root:not([data-theme="dark"]) #jobList .jc2.top .jc2-sl small{ color:var(--muted); }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-ch span{ background:rgba(118,118,128,.12); color:#3A3A3C; }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-ch span.ok{ background:rgba(30,158,87,.12); color:#138A4B; }
-:root:not([data-theme="dark"]) #jobList .jc2.top .jc2-ar{ color:var(--th-tertiary); }
+
 /* Vakansiya sahifasi boshi */
 .vph-top{ display:flex; align-items:center; gap:14px; }
 .vph-top .vp-badge{ margin:0; flex:none; }
@@ -1106,7 +1041,7 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 #appList .jb.ac:has(.as.iv) .apg2 .done span{ color:rgba(235,235,245,.8); }
 :root[data-theme="dark"] .apg2 i{ background:#3A3A3C; box-shadow:0 0 0 3px var(--card); }
 :root[data-theme="dark"] .apg2 .cur i{ background:var(--card); }
-:root:not([data-theme="dark"]) #jobList .jc2.top .tpb{ background:linear-gradient(180deg,#FFE69A,#F7BE45); color:#5A3B00; border:0; }
+
 /* 2026-12-22: suhbat vaqtini tanlash — kun sarlavhasi, 48px tugma */
 .sl-d{margin:14px 2px 0;font-size:14px;font-weight:600;color:var(--muted)}
 .sl-d::first-letter{text-transform:uppercase}
@@ -1117,7 +1052,7 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
 #appList .jb.ac:has(.as.iv) .sl-no button{background:none;min-height:44px}
 </style>
 </head>
-<body>
+<body class="sh-pg" data-pg="tP">
 
 <div id="app"><div class="msg" data-t="cb.loading">Yuklanmoqda…</div></div>
 
@@ -1216,9 +1151,9 @@ applyOs();
 function applyTheme(){
   const dark = !!(TG && TG.colorScheme === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? '#000000' : '#F2F2F7';
+  const bg = dark ? '#0E0929' : '#F1EEFA';     // th-sahna.css: --gr
   try {
-    if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9')) { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); }
+    if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9')) { TG.setHeaderColor('#1A0E52'); TG.setBackgroundColor(bg); }
     if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('7.10') && TG.setBottomBarColor) TG.setBottomBarColor(bg);
   } catch(e){}
 }
@@ -1367,13 +1302,13 @@ function render(p){
   $('app').innerHTML = `
   <div class="lt"><h1>${esc(t('cb.tabP'))}</h1></div>
   <div class="wrap">
-    <div class="hero c-${esc(styleOf(p).color)}">
+    <div class="hero c-${p.style && p.style.chosen ? esc(styleOf(p).color) : 'def'}">
+      <button class="hb-t ${pcls}" data-e="status">${plbl}</button>
       <button class="hb" id="bStyle" aria-label="${esc(t('cb.styleT'))}">${PAL_IC}</button>
       <button class="hb cam" id="bPhoto" aria-label="${esc(t('cb.photoT'))}">${CAM_IC}</button>
       <div class="av">${p.hasPhoto ? `<img src="${photoUrl(p)}" alt="">` : esc(ini)}</div>
       <div class="nm">${esc(p.fullName) || esc(t('cb.noName'))}${p.phoneVerified ? VB_IC() : ''}</div>
       <div class="sb">${esc(sub) || esc(t('cb.fill'))}</div>
-      <button class="pill ${pcls}" data-e="status">${plbl}</button>
     </div>
 
     ${cm.percent < 100 ? `<div class="card"><div class="pad">
@@ -1556,21 +1491,22 @@ const PAL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const VB_IC = () => '<svg class="vb" viewBox="0 0 20 20" aria-label="' + esc(t('cb.verified')) + '"><circle cx="10" cy="10" r="9" fill="#fff"/><path d="M6.2 10.2l2.5 2.5 5.1-5.2" fill="none" stroke="#16357A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function openStyle(){
-  let cur = styleOf(P).color;
+  let cur = P.style && P.style.chosen ? styleOf(P).color : '';     // tanlanmagan — umumiy (to'q sariq) ko'rinish
   const ini = (P.fullName || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   $('shT').textContent = t('cb.styleT');
   const nameOf = k => t('cb.col.' + (CARD_COLORS.includes(k) ? k : 'blue'));
   const draw = () => {
     $('shB').innerHTML = `
-      <div class="hero mini c-${cur}">
+      <div class="hero mini c-${cur || 'def'}">
+        <div class="hb-t"></div>
         <div class="av">${P.hasPhoto ? `<img src="${photoUrl(P)}" alt="" data-nozoom>` : esc(ini)}</div>
         <div class="nm">${esc(P.fullName || t('cb.yourName'))}${P.phoneVerified ? VB_IC() : ''}</div>
       </div>
       <div class="sty-grid">${CARD_COLORS.map(k =>
         `<button class="sty-c c-${k} ${cur === k ? 'on' : ''}" data-c="${k}" aria-label="${esc(nameOf(k))}"></button>`).join('')}</div>
-      <div class="sty-nm">${esc(nameOf(cur))}</div>
+      <div class="sty-nm">${cur ? esc(nameOf(cur)) : '&nbsp;'}</div>
       <div class="hint" style="padding:4px 2px 14px;text-align:center">${esc(t('cb.styleHint'))}</div>
-      <button class="btn" id="styOk">${esc(t('common.save'))}</button>
+      <button class="btn" id="styOk" ${cur ? '' : 'disabled'}>${esc(t('common.save'))}</button>
       ${P.style && P.style.chosen ? `<button class="sty-reset" id="styReset">${esc(t('cb.styleReset'))}</button>` : ''}`;
     $('shB').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cur = b.dataset.c; haptic(); draw(); });
     const go = async body => {
@@ -1593,8 +1529,6 @@ function openStyle(){
 // qadamlar bitta pastki oynada almashadi, oyna ustiga oyna chiqmaydi.
 // Server qoidasi: services/survey.js cleanWork -> workSet (tajriba yillari
 // va oylari ro'yxatdan qayta hisoblanadi).
-const ROLE_EMOJI = { ofitsiant:'🍽', xostess:'💁', oshpaz:'👨‍🍳', barmen:'🍸',
-  kassir:'🧾', menejer:'📋', administrator:'🛎', operator:'📞', sotuvchi:'🛍', boshqa:'✏️' };
 const newJob = () => ({ place:'', role:'', other:'', dur:'' });
 const jobRole = w => w.role === 'boshqa' ? ((w.other || '').trim() || t('ank.w.otherRow')) : t('role.' + w.role);
 // Aniq muddat (mo, oyda — 2026-11-30) yoki eski oraliq
@@ -1717,12 +1651,12 @@ function drawWorkStep(i){
         <div class="dsum" id="wSum"></div>
         <button class="btn" id="wOk">${esc(t('ank.w.durOk'))}</button>`;
     } else {
-      const opts = I18N.WORK_ROLES.map(r => [r, (ROLE_EMOJI[r] || '') + ' ' + (r === 'boshqa' ? t('ank.w.otherRow') : t('role.' + r))]);
+      const opts = I18N.WORK_ROLES.map(r => [r, r === 'boshqa' ? t('ank.w.otherRow') : t('role.' + r)]);
       const cur = w.role;
       body = `<div class="wst-q">${esc(t('ank.w.qRole'))}</div>
         <div class="wst-h">${esc(w.place || '')}</div>
         ${opts.map(([k, l]) => `<button class="opt ${k === cur ? 'on' : ''}" data-k="${esc(k)}">
-          <span>${esc(l)}</span>${k === cur ? '<b>&#10003;</b>' : ''}</button>`).join('')}`;
+          ${thRoles.neon(k)}<span>${esc(l)}</span>${k === cur ? '<b>&#10003;</b>' : ''}</button>`).join('')}`;
     }
     $('shB').innerHTML = head + body;
     $('wBk').onclick = back;
@@ -1945,12 +1879,13 @@ function vacPageHtml(v){
   const trust = trustTag(v);
   // "Tajribasiz ham" — oltin belgi tepada (story bilan bir xil urg'u)
   const noExp = (v.perkLabels || []).includes(t('perk.tajribasiz'));
+  const [main, note] = jobName(v), ven = [venueOf(v), note].filter(Boolean).join(' · ');
   return `
     <div class="vp-hero">
-      <div class="vph-top"><div class="vp-badge">${VP_IC.job}</div><div class="vph-t"><h1>${esc(v.title)}</h1>
-      ${venueOf(v) ? `<div class="vp-ven">${esc(venueOf(v))}</div>` : ''}</div></div>
+      <div class="vph-top">${thRoles.neon(v.role)}<div class="vph-t"><h1>${esc(main)}</h1>
+      ${ven ? `<div class="vp-ven">${esc(ven)}</div>` : ''}</div></div>
+      ${salHtml(salBig(v), 'vp-sal')}
       ${placeOf(v) ? `<div class="vp-pl">${VP_IC.pin}<span>${esc(placeOf(v))}</span></div>` : ''}
-      <div class="vp-sal ${v.salaryText ? '' : 'no'}">${salLine(v) || esc(t('cb.noSal'))}</div>
       ${trust || v.match || noExp ? `<div class="vp-tags">${noExp ? `<span class="tg2 gold">${esc(t('perk.tajribasiz'))}</span>` : ''}${v.match ? matchTag() : ''}${trust}</div>` : ''}
     </div>
     ${homeAsk(v)}
@@ -2105,7 +2040,7 @@ function inviteHtml(d){
   return `
     <div class="vp-hero iv-hero">
       <div class="iv-co"><b>${esc(d.client)}</b><span>${esc(t('iv.sub'))}</span></div>
-      ${v ? `<h1>${esc(v.title)}</h1><div class="vp-sal ${v.salaryText ? '' : 'no'}">${salLine(v) || esc(t('cb.noSal'))}</div>` : ''}
+      ${v ? `<div class="iv-j">${thRoles.neon(v.role)}<h1>${esc(v.title)}</h1></div>${salHtml(salBig(v), 'vp-sal')}` : ''}
     </div>
     ${d.confirmed ? `<div class="iv-ok">${VP_IC.check}<div><b>${esc(t('iv.ok'))}</b><span>${esc(t('iv.okSub'))}</span></div></div>` : ''}
     <div class="vp-sec"><h3>${esc(t(pick ? 'iv.whenPick' : 'iv.whenT'))}</h3>
@@ -2183,7 +2118,7 @@ const missHtml = () => GUEST ? `<div class="gs-m"><b>${esc(t('gs.missT'))}</b><p
 function wireMiss(){ if ($('gsMiss')) $('gsMiss').onclick = () => { haptic(); guestSheet('any', t('gs.missB'), t('gs.missS')); }; }
 function guestApply(v){
   guestSheet(v.id, t('cb.apT'), t('gs.apS'), `<div class="ap-v"><b>${esc(v.title)}</b><span>${esc([v.venue, placeOf(v)].filter(Boolean).join(' · '))}</span>
-    ${v.salaryText ? `<div style="font-weight:600;color:var(--ok);margin-top:4px">${salLine(v)}</div>` : ''}</div>`);
+    ${v.salaryText ? `<div style="font-weight:700;color:var(--blue);margin-top:4px">${salLine(v)}</div>` : ''}</div>`);
 }
 function guestSheet(id, title, sub, head = ''){
   showSheet(title, `${head}<p class="gs-p">${esc(sub)}</p><div id="apEr"></div>
@@ -2227,7 +2162,7 @@ function openApply(v){
   const ready = hasName && hasPhone;
   showSheet(t('cb.apT'), `
     <div class="ap-v"><b>${esc(v.title)}</b><span>${esc([v.venue, placeOf(v)].filter(Boolean).join(' · '))}</span>
-      ${v.salaryText ? `<div style="font-weight:600;color:var(--ok);margin-top:4px">${salLine(v)}</div>` : ''}</div>
+      ${v.salaryText ? `<div style="font-weight:700;color:var(--blue);margin-top:4px">${salLine(v)}</div>` : ''}</div>
     <div class="vd-sec">${esc(t('cb.apSees'))}</div>
     <div class="ck-l">
       ${row(hasName, esc(t('cb.apName')), p.fullName)}
@@ -2386,21 +2321,6 @@ function jobsOpen(o){ if (GUEST && o.role) api('/api/cand/look', { method: 'POST
 
 // ── 1-qavat: lavozim kartalari ──
 const roleKey = v => ROLES_F.includes(v.role) ? v.role : 'boshqa';
-const RC_IC = {
-  ofitsiant: '<path d="M3 20a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1Z"/><path d="M20 16a8 8 0 1 0-16 0"/><path d="M12 4v4"/><path d="M10 4h4"/>',
-  oshpaz: '<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.46.32-.84.73-1.04a4 4 0 0 0-2.14-7.59 5 5 0 0 0-9.18 0 4 4 0 0 0-2.14 7.59c.41.2.73.58.73 1.04V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
-  xostess: '<path d="M2 21a8 8 0 0 1 13.29-6"/><circle cx="10" cy="8" r="5"/><path d="m16 19 2 2 4-4"/>',
-  barmen: '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>',
-  kassir: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
-  menejer: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
-  operator: '<path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/>',
-  administrator: '<path d="M16 2v2M8 2v2"/><path d="M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/><circle cx="12" cy="11" r="3"/><rect x="3" y="4" width="18" height="18" rx="2"/>',
-  sotuvchi: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
-  boshqa: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'
-};
-const RC_TINT = { ofitsiant: ['#E8F0FE', '#2563EB'], oshpaz: ['#FDF0E6', '#C2620E'], xostess: ['#F3EAFD', '#7C3AED'], barmen: ['#FCE8EF', '#BE185D'],
-  kassir: ['#E7F6EE', '#15803D'], menejer: ['#EAF1F8', '#33557A'], administrator: ['#EEF0FB', '#4F46E5'], operator: ['#E6F6F8', '#0E7490'],
-  sotuvchi: ['#FFF4E0', '#B45309'], boshqa: ['#EFF1F4', '#4B5563'] };
 // Lavozim kartasidagi maosh oralig'i: oylik ishlardan "4–10 mln so'm"; oylik yo'q bo'lsa kunlik "200–600 ming / kun"
 function roleSal(list){
   const pick = per => list.filter(v => (v.salaryPeriod || 'month') === per && v.salaryCurrency !== 'usd' && (v.salaryFrom || v.salaryTo));
@@ -2428,11 +2348,11 @@ function jobsHome(){
   if (nSaved) html += `<button class="jsav" id="jSaved"><i><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></i><span>${esc(t('cb.savedT'))}</span><b>${nSaved}</b></button>`;
   const nNew = k => groups[k].filter(v => v.isNew).length;
   html += `<div class="jsec2"><b>${esc(t('cb.roles'))}</b></div><div class="rg">` + keys.map(k => {
-    const list = groups[k], nm = list.filter(v => v.match).length, [bg, fg] = RC_TINT[k] || RC_TINT.boshqa;
+    const list = groups[k], nm = list.filter(v => v.match).length;
     const sal = roleSal(list);
-    return `<button class="rc ${k === myRole ? 'me' : ''}" data-rk="${k}">
+    return `<button class="rc ${k === myRole ? 'me' : ''}" data-rk="${k}" data-r="${thRoles.key(k)}">
       ${nm ? `<span class="rc-b">${esc(t('cb.fitShort', { n: nm }))}</span>` : ''}
-      <span class="rc-ic" style="background:${bg};color:${fg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></span>
+      <span class="rc-ic">${thRoles.svg(k)}</span>
       <span class="rc-t">${esc(k === 'boshqa' ? t('cb.otherRoles') : t('role.' + k))}</span>
       <span class="rc-n">${esc(t('cb.nJobs', { n: list.length }))}${nNew(k) ? ` <span class="rc-nw">${esc(t('cb.nNew', { n: nNew(k) }))}</span>` : ''}</span>
       ${sal ? `<span class="rc-s">${esc(sal)}</span>` : ''}
@@ -2458,8 +2378,6 @@ function jobsHome(){
 // Halqalar: TOP birinchi (server tartibi: top > asosiy mijoz > mos), ko'rilmagani oldinda, 15 tagacha.
 // Har vakansiya — 2 slayd: (1) lavozim, joy, maosh, vaqt; (2) vazifalar, talablar, qulayliklar. Pastda BITTA asosiy
 // harakat — "Ariza berish" (oddiy ariza oynasini ochadi, boshqa joydagidek) va "Batafsil".
-const VS_DARK = { ofitsiant: '#14306A', oshpaz: '#5E2E0E', xostess: '#3A2170', barmen: '#5E1733', kassir: '#114A2C',
-  menejer: '#20354B', administrator: '#2B2873', operator: '#0D4553', sotuvchi: '#5A3A0A', boshqa: '#243040' };
 const SV_KEY = 'th_sv_seen';
 const svSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SV_KEY) || '[]')); } catch(e) { return new Set(); } };
 const svMark = id => { try { const s = svSeen(); s.add(id); localStorage.setItem(SV_KEY, JSON.stringify([...s].slice(-300))); } catch(e){} };
@@ -2468,9 +2386,9 @@ const svMark = id => { try { const s = svSeen(); s.add(id); localStorage.setItem
 // bazadagi haqiqat (ariza bergan odamlar soni, tekshirilgan, ishchilar tasdiqlagan). Ma'lumot bo'lmasa slayd chiqmaydi.
 // Har slaydda bitta harakat: matn qatorlari ketma-ket chiqadi (.vs-in), ortiqcha effekt yo'q.
 function vsCards(v){
-  const k = roleKey(v), [main, note] = splitT(v.title), bg = VS_DARK[k] || VS_DARK.boshqa;
-  const ic = `<div class="vs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg></div>`;
-  const wrap = (cls, inner) => `<div class="vs ${cls}" style="--vs:${bg}">${ic}<div class="vs-in">${inner}</div></div>`;
+  const k = roleKey(v), [main, note] = splitT(v.title);
+  const ic = `<div class="vs-ic">${thRoles.svg(k)}</div>`;
+  const wrap = (cls, inner) => `<div class="vs ${cls}" data-r="${thRoles.key(k)}">${ic}<div class="vs-in">${inner}</div></div>`;
   const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
   const out = [];
   // 1 — ilgak
@@ -2519,8 +2437,8 @@ function storyGroups(){
     const k = roleKey(v), [main] = splitT(v.title);
     return { id: v.id, top: !!v.top, title: main, ringLabel: main,
       sub: [v.employer, placeOf(v)].filter(Boolean).join(' · '),
-      tint: RC_TINT[k] || RC_TINT.boshqa,
-      avatar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RC_IC[k] || RC_IC.boshqa}</svg>`,
+      tint: ['#180D49', thRoles.color(k)],
+      avatar: thRoles.svg(k),
       slides: vsCards(v).map(html => ({ html })),
       actions: [
         { label: t('cb.more'), onClick: ({ close }) => { close(); showJob(v); } },
@@ -2581,6 +2499,21 @@ const salShort = v => {
   // salLine HTML-xavfsiz: apostrof "&#39;" bo'lib keladi
   return big ? out.replace(/ – /, '–').replace(/(\d)( (?:so'm|so&#39;m|сум))/, `$1 ${t('mk.mln')}$2`) : out;
 };
+// Katta maosh yozuvi: [raqam, birlik] — "7–12 mln" + "so'm oyiga". Yaxlitlansa aniqlik yo'qoladigan summa to'liq yoziladi.
+function salBig(v){
+  const a = +v.salaryFrom || 0, b = +v.salaryTo || 0;
+  if (!a && !b) return [v.salaryText || t('cb.noSal'), '', true];
+  const xs = [a, b].filter(Boolean), usd = v.salaryCurrency === 'usd', per = ['day', 'shift'].includes(v.salaryPeriod) ? v.salaryPeriod : 'month';
+  let f = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), u = usd ? ' $' : '';
+  if (!usd && xs.every(n => n >= 1e6 && n % 1e4 === 0)) { f = n => String(n / 1e6).replace('.', ','); u = ' ' + t('mk.mln'); }
+  else if (!usd && xs.every(n => n < 1e6 && n % 1e3 === 0)) { f = n => String(n / 1e3); u = ' ' + t('cb.thou'); }
+  const s = a && b ? (a === b ? f(a) : `${f(a)}–${f(b)}`) + u : t(a ? 'cb.salFrom' : 'cb.salTo', { a: f(a || b) + u });
+  return [s, t((usd ? 'cb.perU.' : 'cb.per.') + per), false];
+}
+const nb = s => String(s).replace(/ /g, '\u00a0');     // sig'masa birlik pastga tushadi, raqam bo'linmaydi
+const salHtml = ([s, u, no], cls) => `<div class="${cls}${no ? ' no' : s.length > 13 ? ' m' : ''}">${esc(no ? s : nb(s))}${u ? ` <small>${esc(nb(u))}</small>` : ''}</div>`;
+// "Ofitsiant, kechki smena" -> ["Ofitsiant", "kechki smena"]; "Oshpaz (milliy)" -> ["Oshpaz", "milliy"]
+const jobName = v => { const [m, n] = splitT(v.title), c = m.indexOf(','); return c > 0 ? [m.slice(0, c).trim(), [m.slice(c + 1).trim(), n].filter(Boolean).join(' · ')] : [m, n]; };
 // Kartadagi vaqt qatori: grafik ("6/1, 09:00–18:00"), bo'lmasa smena
 const jobTime = v => String(v.schedule || '').trim() || (v.shift ? vShift(v.shift) + ' ' + t('cb.sm') : '');
 const branchesOf = v => { const n = String(v.where || v.place || '').split(/\s*[,;·]\s*/).filter(Boolean).length; return n > 1 ? t('cb.branches', { n }) : ''; };
@@ -2590,32 +2523,22 @@ const branchesOf = v => { const n = String(v.where || v.place || '').split(/\s*[
 // Ariza tugmasi ro'yxatda YO'Q — vakansiya sahifasida pastda turadi.
 // 2026-12-04 (Anas: "tepadagi katta ko'k karta hamma e'tiborni oladi, pastdagilarga qaramay qo'yadi"): hamma karta BIR
 // O'LCHAMDA. Ajratish — belgi bilan (Telegram Premium kabi): TOP — oltin yulduz ikonka, oltin ramka va yengil fon.
-const JC_STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.9 1.05-6.13L3.1 9.3l6.15-.9z"/></svg>';
+// 2026-12-23 «Sahna» (Anas: "lavozim ham ko'rinsin, videodagidek"): neon lavozim belgisi + lavozim nomi, BITTA katta raqam
+// (maosh), joy va vaqt. Belgilar karta ustida: Ariza berilgan, TOP, Sizga mos; "Yangi" — boshqa belgi bo'lmasa.
 function JOB_CARD([v, i]){
-  const [main, note] = splitT(v.title);
-  const where = [v.employer, branchesOf(v) || placeOf(v)].filter(Boolean).join(' · ');
-  const pk = perksOf(v);
-  const noExp = (v.perkLabels || []).includes(t('perk.tajribasiz'));
-  const chips = [v.applied ? '' : v.payoutText, ...pk.chips.filter(p => p !== t('perk.tajribasiz'))].filter(Boolean).slice(0, 2);
-  const tag = [v.top ? t('cb.top') : '', v.isNew ? t('cb.isNew') : '', v.match ? t('cb.fit2') : (v.popular >= 3 ? t('cb.hot') : '')].filter(Boolean).join(' · ');
-  // Nega mos — server sabablari (matchScore.forCandidate): "Tumaningizda · Smenangizga mos"
-  const why = v.match && (v.matchWhy || []).length ? v.matchWhy.map(x => t('cm.' + x)).join(' · ') : '';
-  // v2 (2026-12-06): belgilar sarlavha ustida bitta qatorda; "nega mos" va grafik — chiplar
-  const bd = (v.top ? `<span class="tpb">★ ${esc(t('cb.top'))}</span>` : '') + (v.isNew ? `<span class="nwb">${esc(t('cb.isNew'))}</span>` : '')
-    + (v.applied ? `<span class="jok">${VP_IC.check}${esc(t('cb.applied'))}</span>` : '');
-  const ch2 = (why ? `<span class="ok">${VP_IC.check}<em>${esc(why)}</em></span>` : '')
-    + (jobTime(v) ? `<span>${JF_IC.clock}<em>${esc(jobTime(v))}</em></span>` : '')
-    + (v.applied ? '' : chips.slice(0, why && jobTime(v) ? 1 : 2).map(c => `<span><em>${esc(c)}</em></span>`).join(''));
-  return `<div class="jc2 v2 tap${v.top ? ' top' : ''}${v.isNew && !v.top ? ' nw' : ''}" data-vi="${i}">
-    <div class="jc2-ic">${v.top ? JC_STAR : VP_IC.job}</div>
-    <div class="jc2-b">
-      ${bd ? `<div class="jc2-bd">${bd}</div>` : ''}
-      <div class="jc2-ti">${esc(main)}${v.saved ? '<span class="svb">♥</span>' : ''}${noExp ? `<span class="g">${esc(t('perk.tajribasiz'))}</span>` : ''}</div>
-      <div class="jc2-wh">${esc([where, note].filter(Boolean).join(' · '))}</div>
-      <div class="jc2-sl ${v.salaryText ? '' : 'no'}">${salShort(v) || esc(t('cb.noSal'))}</div>
-      ${ch2 ? `<div class="jc2-ch">${ch2}</div>` : ''}
-    </div>
-    <div class="jc2-ar">${VP_IC.back}</div>
+  const [main, note] = jobName(v), sal = salBig(v);
+  const at = [branchesOf(v) || v.where || placeOnly(v), v.km ? t('mp.kmS', { n: v.km }) : ''].filter(Boolean).join(' · ');
+  const why = v.match ? (v.matchWhy || []).map(x => t('cm.' + x)) : [];
+  if ((v.perkLabels || []).includes(t('perk.tajribasiz'))) why.push(t('perk.tajribasiz'));
+  const bd = [v.applied ? `<span class="b-ap">${VP_IC.check}${esc(t('cb.applied'))}</span>` : '', v.top ? `<span class="b-top">★ ${esc(t('cb.top'))}</span>` : '',
+    v.match && !v.applied ? `<span class="b-fit">${VP_IC.check}${esc(t('cb.fit2'))}</span>` : ''].filter(Boolean);
+  if (!bd.length && v.isNew) bd.push(`<span class="b-new">${esc(t('cb.isNew'))}</span>`);
+  return `<div class="jcard${bd.length ? ' has-bd' : ''}" data-vi="${i}">
+    ${bd.length ? `<div class="j-bd">${bd.join('')}</div>` : ''}
+    <div class="j-h">${thRoles.neon(v.role)}<div><b>${esc(main)}</b>${v.employer || note ? `<small>${esc([v.employer, note].filter(Boolean).join(' · '))}</small>` : ''}</div>${v.saved ? '<i class="svb">♥</i>' : ''}</div>
+    ${salHtml(sal, 'j-s')}
+    ${at || jobTime(v) ? `<div class="j-r">${at ? `<span class="j-at"><em>${esc(at)}</em></span>` : ''}${jobTime(v) ? `<span class="j-tm">${esc(jobTime(v))}</span>` : ''}</div>` : ''}
+    ${why.length ? `<div class="j-w">${esc(why.join(' · '))}</div>` : ''}
   </div>`;
 }
 
@@ -2710,7 +2633,7 @@ function appStatus(a){
       <div class="apb sl-no" data-ivrow="${esc(iv.id)}"><button class="nob" data-ivno="${esc(iv.id)}">${esc(t('cb.aIvNo'))}</button></div>`;
   }
   if (iv && iv.at && iv.status !== 'offered') {
-    return `<div class="as iv"><i>${IC_CAL}</i><div><b>${esc(t('cb.aIvAt', { w: ivWhen(iv.at) }))}</b>
+    return `<div class="as iv"><i>${IC_CAL}</i><div><span class="iv-k">${esc(t('cb.aIvCall'))}</span><b class="iv-b">${esc(ivWhen(iv.at))}</b>
         <p>${iv.arrived ? esc(t('cb.aArrivedSt')) : iv.onWay ? esc(t('cb.aOnWaySt')) : (iv.confirmed ? esc(t('cb.aIvOk')) + '. ' : '') + esc(t('cb.aIvLate'))}</p>${place}</div></div>
       ${iv.arrived ? '' : `<div class="apb" data-ivrow="${esc(iv.id)}">${ivDayBtn(iv) || (iv.confirmed ? '' : `<button class="okb" data-ivid="${esc(iv.id)}" data-op="y">${esc(t('cb.aIvCome'))}</button>`)}
         <button class="nob" data-ivno="${esc(iv.id)}">${esc(t('cb.aIvNo'))}</button></div>`}`;
@@ -2755,7 +2678,7 @@ function appCard(a, i){
   const v = a.vacancy;
   // Ish beruvchi nomi (ochiq bo'lsa); filiallar ro'yxati — vakansiya sahifasida
   const who = v ? (v.employer || (v.companyOpen ? String(v.place || '').split(' · ')[0] : placeOf(v))) : '';
-  const sub = v ? [who ? `<span class="emp">${esc(who)}</span>` : '', v.salaryText ? `<span class="sal">${esc(v.salaryText)}</span>` : '']
+  const sub = v ? [who ? `<span class="emp">${esc(who)}</span>` : '', v.salaryText ? `<span class="sal">${salShort(v)}</span>` : '']
     .filter(Boolean).join(' · ') : '';
   const scr = a.screen && !a.final
     ? `<div class="aq" data-bot="${esc(a.id)}"><span>${esc(a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }))}</span><b>${esc(t('cb.aAnswer'))}</b></div>` : '';
@@ -2764,7 +2687,7 @@ function appCard(a, i){
   const open = appNeeds(a) || ivUp(a) || APP_OPEN.has(a.id);
   const [tone, line] = appLine(a);
   return `<div class="jb ac ${open ? 'open' : ''}" data-ai="${i}">
-    <div class="ach" data-tog="${esc(a.id)}"><span class="a-ic">${VP_IC.job}</span><div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
+    <div class="ach" data-tog="${esc(a.id)}">${thRoles.neon(v && v.role)}<div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
       ${a.canWithdraw ? `<button class="amore" data-more="${i}" aria-label="⋯">${IC_MORE}</button>` : ''}</div>
     ${sub ? `<div class="pl" data-tog="${esc(a.id)}">${sub}</div>` : ''}
     ${open ? `${appProg(a)}
@@ -2820,8 +2743,8 @@ async function drawSimilar(){
   const box = $('appSim');
   if (!box || !pick.length) return;
   box.innerHTML = `<div class="asim-h">${esc(t('cb.aSimilar'))}</div><div class="asim">${pick.map(v =>
-    `<div data-sim="${esc(v.id)}"><span><b>${esc(v.title)}</b><small>${esc(v.employer || placeOf(v))}</small></span>`
-    + `${v.salaryText ? `<em>${esc(v.salaryText)}</em>` : ''}</div>`).join('')}</div>`;
+    `<div data-sim="${esc(v.id)}">${thRoles.neon(v.role)}<span><b>${esc(v.title)}</b><small>${esc(v.employer || placeOf(v))}</small></span>`
+    + `${v.salaryText ? `<em>${esc(salBig(v)[0])}</em>` : ''}</div>`).join('')}</div>`;
   box.querySelectorAll('[data-sim]').forEach(el => el.onclick = () => {
     const v = JOBS.find(x => x.id === el.dataset.sim);
     if (v) { haptic(); showJob(v); }
@@ -3157,11 +3080,27 @@ function hashTab(){
 }
 // ── Tablar ──
 const TABS = [['tP','app'], ['tJ','vJ'], ['tA','vA'], ['tM','vM']];
+// «Sahna» — tepadagi tungi fon (th-sahna.css). Balandligi mazmunga qarab: birinchi to'q yozuvli sarlavha ufqdan pastda
+// qolishi shart, aks holda to'q matn to'q fonga tushadi. Karta va tugmalar ustida tursa bo'laveradi.
+const STAGE = { tP: 236, tJ: 250, tA: 330, tM: 190 };
+function stage(){
+  const pg = document.body.dataset.pg, box = $({ tP: 'app', tJ: 'vJ', tA: 'vA', tM: 'vM' }[pg]);
+  if (!box) return;
+  const top = el => el.getBoundingClientRect().top + window.scrollY;
+  let h = STAGE[pg];
+  if (pg === 'tJ' && jobsInList()) h = top($('jobList')) + 76;
+  const L = [...box.querySelectorAll('.jsec2,.asim-h,.ag-h,.jsec')].filter((el, i) => el.offsetParent && !(i === 0 && /ag-h|jsec$/.test(el.className)));
+  if (L.length) h = Math.min(pg === 'tJ' && !jobsInList() ? 999 : h, top(L[0]) - 30);
+  document.body.style.setProperty('--st', Math.max(90, Math.round(h)) + 'px');
+}
+// Ro'yxatlar keyin yuklanadi (o'xshash ishlar, story'lar) — har o'lcham o'zgarganda qayta hisoblanadi
+try { const ro = new ResizeObserver(stage); ['jobHead', 'jobList', 'appList'].forEach(k => ro.observe($(k))); } catch(e){}
 function pickTab(id){
   TABS.forEach(([tb, v]) => {
     $(tb).classList.toggle('on', tb === id);
     $(v).classList.toggle('hide', tb !== id);
   });
+  document.body.dataset.pg = id; stage();
   haptic();
   window.scrollTo(0, 0);
   if (id === 'tJ') loadJobs();

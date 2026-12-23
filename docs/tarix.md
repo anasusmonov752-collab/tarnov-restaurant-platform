@@ -3508,3 +3508,19 @@ o'tadi va xotirasi kam Android uni yopadi. Qaytganda kirish ekrani chiqardi — 
   bir-birini to'sib, "Internet bilan muammo" chiqarishi mumkin edi.
 **Tekshirildi:** lokal brauzerda (soxta kamera) — kamera, 9000×12000 rasm, ruxsat berilmagan, uzilgan internet; `test/anketaphoto.test.js`.
 **Haqiqiy telefonda SINALMAGAN.** O'lchash: `photoTryAt` bor, `photo` bo'sh, `photoOs` bo'yicha.
+
+## «Sahna» dizayni — nomzod tomoni (2026-12-23)
+
+**Anas:** «Platforma zerikarli bo'lib qolgan, videoda qilgan dizaynlaring zo'r chiqqan… hamma yoqda», kartada lavozim ko'rinsin.
+**Qilindi (profil.html, anketa.html):**
+- `public/css/th-sahna.css` — yangi ko'rinish: tepada tungi binafsha sahna va ufq, ustida oq kartalar. Binafsha — asosiy raqam va
+  tanlov, to'q sariq — FAQAT asosiy harakat va "Sizga mos", kartada bitta katta yozuv. Sahifa ichidagi eski uslubni ustidan yozadi,
+  shuning uchun har selektorda `:root` uch marta; CSS nesting va color-mix yo'q (eski WebView).
+- `public/js/th-roles.js` — `thRoles.neon(k)`: har lavozimning ikonkasi va neon rangi bitta joyda (RC_IC, RC_TINT, VS_DARK, ROLE_EMOJI olib tashlandi).
+- `stage()` — tungi sahna balandligi (`--st`) sahifadagi birinchi to'q sarlavhagacha o'lchanadi: matn binafsha fonga tushib qolmasin.
+- Ish kartasi (`JOB_CARD`, `.jcard`): lavozim, restoran, katta maosh, hudud + km, grafik, nega mos. Eski `.jc2` qoidalari o'chirildi.
+- Maosh qisqa ("3,5–5 mln so'm oyiga") — `salBig`; ariza oynasida to'liq raqam qoldi.
+- Xarita doirasi rangi `--thp-ring` (th-map.js); berilmasa eski ko'k.
+**O'zgarmagan:** server, matnlar, tartib, tugmalar vazifasi. miniapp.html — keyingi bosqich.
+**Tekshirildi (lokal):** uz/ru, kunduzgi/tungi, 320–393 px, Android belgisi, mehmon rejimi, anketaning hamma savoli; to'liq test 527/527.
+**Telegramda va haqiqiy telefonda HALI SINALMAGAN. Jonli serverga chiqmagan.**

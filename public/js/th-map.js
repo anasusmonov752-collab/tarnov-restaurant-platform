@@ -76,7 +76,7 @@
 .thp-map{position:absolute;inset:0;z-index:1;background:#E8EDF3}
 .thp-c{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none}
 .thp-c.pin{transform:translate(-50%,-100%)}
-.thp-c.dot{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#0A5BD8;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.thp-c.dot{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--thp-ring,#0A5BD8);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .thp-g{position:absolute;right:14px;bottom:26px;z-index:3;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:22px;
   background:var(--th-surface,#fff);color:var(--th-brand,#0A5BD8);font:inherit;font-size:15px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.18);cursor:pointer}
 .thp-g svg{width:19px;height:19px}
@@ -106,7 +106,8 @@
     const at = start && start.lat != null ? [start.lat, start.lng] : TASH;
     m = L.map(q('.thp-map'), { zoomControl: false, attributionControl: true, inertiaMaxSpeed: 900 }).setView(at, zoom || (start ? 14 : 11));
     tiles(L).addTo(m);
-    const ring = area ? L.circle(at, { radius: AREA_M, color: '#0A5BD8', weight: 2, fillColor: '#0A5BD8', fillOpacity: .16, interactive: false }).addTo(m) : null;
+    const RC = getComputedStyle(document.documentElement).getPropertyValue('--thp-ring').trim() || '#0A5BD8';
+    const ring = area ? L.circle(at, { radius: AREA_M, color: RC, weight: 2, fillColor: RC, fillOpacity: .16, interactive: false }).addTo(m) : null;
     if (ring) m.on('move', () => ring.setLatLng(m.getCenter()));
     // Butun shahar ko'rinib turganda "shu yer" deb bo'lmaydi: doira ko'rinadigan darajagacha yaqinlashtirish shart
     const minZ = area ? 12 : 14;

@@ -5,10 +5,10 @@ const chat = require('../src/services/chat');
 
 const RAW = 'Kontakt ochildi — «Tarnov» va Q-12 endi bevosita yozisha oladi.';
 
-test('mijozga — "siz kontaktni ochdingiz", nomzodga — "«Restoran» sizga qiziqish bildirdi", agentlikka — xom', () => {
-  assert.match(chat.sysText(RAW, 'client', 'uz'), /^Siz bu nomzodning kontaktini ochdingiz/);
-  assert.match(chat.sysText(RAW, 'candidate', 'uz'), /^«Tarnov» sizga qiziqish bildirdi/);
-  assert.match(chat.sysText(RAW, 'candidate', 'ru'), /^«Tarnov» заинтересовался вами/);
+test('mijozga — "bu yerda yozing", nomzodga — "«Restoran» tanishmoqchi", agentlikka — xom', () => {
+  assert.match(chat.sysText(RAW, 'client', 'uz'), /^Bu yerda nomzodga yozishingiz mumkin/);
+  assert.match(chat.sysText(RAW, 'candidate', 'uz'), /^«Tarnov» siz bilan tanishmoqchi/);
+  assert.match(chat.sysText(RAW, 'candidate', 'ru'), /^«Tarnov» хочет познакомиться/);
   assert.equal(chat.sysText(RAW, 'agency', 'uz'), RAW);
   assert.equal(chat.sysText('Boshqa tizim xabari', 'client', 'uz'), 'Boshqa tizim xabari');
 });

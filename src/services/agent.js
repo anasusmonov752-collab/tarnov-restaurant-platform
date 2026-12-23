@@ -97,8 +97,9 @@ NIMA QILA OLASAN:
    tushun, kim kerakligini o'zing taklif qil va bitta savol bilan aniqlashtir.
 3. Maslahat. E'lon, grafik, maosh qanday belgilash, suhbatda nima so'rash, xodimni qanday ushlab qolish haqida
    qisqa amaliy maslahat ber (intent="chat").
-4. Agentlik qanday ishlashini tushuntirish: nomzodlar bot savollaridan o'tadi; kontakt ochilganda ism va telefon
-   ko'rinadi; suhbatga kelmasa kredit qaytadi.
+4. Agentlik qanday ishlashini tushuntirish: nomzodlar bot savollaridan o'tadi; suhbatga chaqirganda 1 kredit
+   yechiladi va ismi ochiladi, telefoni ishga olganda ochiladi; kelmasa yoki ishga olinmasa kredit qaytadi;
+   ishga chiqib 3 kun ichida ketsa, o'rniga boshqa nomzod.
 5. Vakansiya bilan ishlash: yangi vakansiya ochish, mavjudini o'zgartirish (maosh, smena, grafik, afzallik),
    yopish yoki qayta ochish, vazifa va talablarini yozib berish — intent="vacancy". Tizim qoralama kartasini
    ko'rsatadi, rahbar tasdiqlaydi; sen reply'da qisqa izoh berasan ("Qoralamani tayyorladim, tekshirib ko'ring").
@@ -114,7 +115,8 @@ ${langRule(fixed)}
 
 Mavjud lavozimlar: ${ROLE_HINT}
 
-Senga JORIY MEZONLAR beriladi — yangi gapni ularga QO'SH. Boshqa lavozim aytilsa — eskisini almashtir.
+Senga JORIY MEZONLAR beriladi — yangi gapni ularga QO'SH. Boshqa lavozim aytilsa — bu YANGI so'rov:
+eski lavozim bilan birga eski hudud, smena, tajriba, maosh va tillar ham tashlanadi, faqat yangi gapda aytilgani qoladi.
 
 Maydonlar:
   transcript - ovozli xabarda foydalanuvchi aytgan so'zlar aynan (matnli xabarda bo'sh "")
@@ -283,6 +285,14 @@ async function handleClient({ client, chatId, input, lang = 'uz', persona = '' }
     limit:     null,
     includeTest: !!client.isTest      // sinov mijozi (admin test rejimi) sinov nomzodini ham ko'radi
   };
+
+  // Boshqa lavozimga o'tdi, hudud esa gapda aytilmagan — eski so'rovdan yopishib qolgan (2026-12-22, jonli suhbatda ko'rindi:
+  // xostessdagi "Chilonzor" ofitsiant qidiruviga o'tib, mos nomzodlarni kamaytirgan)
+  const was = conv.criteria || {};
+  if (ma && was.role && criteria.role && was.role !== criteria.role && criteria.location && criteria.location === was.location) {
+    const lat = s => require('./outreach').latin(String(s || '')).toLowerCase().replace(/[^a-z]/g, '');
+    if (!lat(userText).includes(lat(criteria.location).slice(0, 4))) criteria.location = null;
+  }
 
   const reply = String(r.reply || '').trim();
 
@@ -607,4 +617,4 @@ async function askOffer(chatId, shortlistId) {
   );
 }
 
-module.exports = { handleClient, handleCandidate, morePage, askOffer };
+module.exports = { historyText, handleClient, handleCandidate, morePage, askOffer };

@@ -429,15 +429,9 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
     if (d.op === 'none') {
       return res.json({ reply: out.reply || I18N.t(L, 'hr.vacWhat'), transcript: out.transcript || '', lang: L, candidates: [] });
     }
-    const id = relay.makeToken();
-    const prev = d.vacancy ? await Vacancy.findOne({ agencyId: c.agencyId, clientId: c.id, id: d.vacancy.id }).lean() : null;
-    await require('../models/Conversation').updateOne({ chatId: 'ma:' + c.id },
-      { $set: { pending: { id, op: d.op, vacancyId: prev ? prev.id : '', fields: d.fields, at: new Date() } } });
     return res.json({
       reply: d.reply || out.reply || I18N.t(L, d.op === 'create' ? 'hr.draftNew' : 'hr.draftEdit'),
-      transcript: out.transcript || '', lang: L, candidates: [],
-      action: { id, op: d.op, vacancyId: prev ? prev.id : '', title: (prev && prev.title) || d.fields.title || '',
-        rows: hrActions.rows(d.op, d.fields, prev, L), fields: d.fields }
+      transcript: out.transcript || '', lang: L, candidates: [], action: await hrPending(c, d, L)
     });
   }
   // Kartalar: seansning birinchi 5 tasi (to'liq ro'yxat — qidiruv sahifasi, openSx(key))
@@ -455,8 +449,37 @@ router.post('/hr', clientGuard, asyncHandler(async (req, res) => {
     : (out.reply || out.text || '');
   // Ovozli javob BU YERDA tayyorlanmaydi (2026-11-29: ovoz xizmati navbatda 25 s gacha kutadi, matn + ovoz
   // birga kelganda iPhone so'rovni uzib "Load failed" berardi) — matn darhol, ovoz alohida /hr/tts so'rovida
+  // draft — shu lavozimda ochiq vakansiyasi yo'q: ilova nomzodlarni ko'rsatib, keyin /hr/draft dan tayyor vakansiyani oladi
+  const conv = out.searchKey ? await require('../models/Conversation').findOne({ chatId: 'ma:' + c.id }, 'criteria').lean() : null;
+  const role = (conv && conv.criteria && conv.criteria.role) || '';
+  const draft = !!role && !await Vacancy.exists({ agencyId: c.agencyId, clientId: c.id, role, status: 'open' });
   res.json({ reply, transcript: out.transcript || '', lang: L, key: out.searchKey || '', total: out.total || 0,
-    pool: out.pool || 0, candidates: cands });
+    pool: out.pool || 0, candidates: cands, draft });
+}));
+
+// Kutilayotgan amal kartasi: qoralama saqlanmaydi, /hr/action da mijoz tasdiqlaydi
+async function hrPending(c, d, L) {
+  const id = relay.makeToken();
+  const prev = d.vacancy ? await Vacancy.findOne({ agencyId: c.agencyId, clientId: c.id, id: d.vacancy.id }).lean() : null;
+  await require('../models/Conversation').updateOne({ chatId: 'ma:' + c.id },
+    { $set: { pending: { id, op: d.op, vacancyId: prev ? prev.id : '', fields: d.fields, at: new Date() } } });
+  return { id, op: d.op, vacancyId: prev ? prev.id : '', title: (prev && prev.title) || d.fields.title || '',
+    rows: hrActions.rows(d.op, d.fields, prev, L), fields: d.fields };
+}
+
+// "Ofitsiant kerak, kechqurunga" — nomzodlar chiqqach, shu gapdan TAYYOR vakansiya (2026-12-23, Anas: "asosiy narsamiz
+// mijozga vakansiya yozdirish emas"). Alohida so'rov: nomzodlar AI'ning ikkinchi javobini kutmaydi; yiqilsa — jim.
+router.post('/hr/draft', clientGuard, asyncHandler(async (req, res) => {
+  const c = req.client;
+  const conv = await require('../models/Conversation').findOne({ chatId: 'ma:' + c.id }).lean();
+  const turns = (conv && conv.turns) || [], i = turns.map(x => x.r).lastIndexOf('u');
+  if (i < 0) return res.json({ action: null });
+  const L = req.lang;
+  let d = { op: 'none' };
+  try { d = await hrActions.draft({ client: c, text: turns[i].t, history: agent.historyText(turns.slice(0, i)), lang: L, create: true }); }
+  catch (e) { console.error('[HR] vakansiya qoralamasi:', e.message); }
+  if (d.op !== 'create') return res.json({ action: null });
+  res.json({ reply: I18N.t(L, 'hr.draftAlso'), action: await hrPending(c, d, L) });
 }));
 
 // Ovozli javob — matn chiqqandan KEYIN alohida; yiqilsa yoki kechiksa matn baribir turibdi
@@ -568,7 +591,7 @@ router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(a
     return res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
   }
   await Candidate.updateOne({ restaurantId: agencyId, id: candidateId }, { $addToSet: { shownToClients: req.client.id } });
-  res.json({ ok: true, iv, shortlistId: sl.id, candidateId });
+  res.json({ ok: true, iv, shortlistId: sl.id, candidateId, contact: await openedContact(agencyId, candidateId) });
 }));
 
 router.post('/shortlist', clientGuard, asyncHandler(async (req, res) => {
@@ -833,14 +856,14 @@ async function identities(agencyId, clientId, cands, lang) {
     contactView.openPairs({ agencyId, clientId, candidateIds: ids }),
     ChatThread.find({ agencyId, clientId, kind: 'cc', candidateId: { $in: ids } }, 'id candidateId').lean()
   ]);
-  const open = new Set(pairs.map(p => p.candidateId));
+  const open = new Set(pairs.map(p => p.candidateId)), phone = new Set(pairs.filter(p => p.phone).map(p => p.candidateId));
   const tBy = Object.fromEntries(threads.map(t => [t.candidateId, t.id]));
   const out = {};
   for (const c of cands) {
     const o = open.has(c.id);
     out[c.id] = {
       roleText: roleText(c, lang),
-      contact: o ? { fullName: c.fullName, phone: c.phone, email: c.email } : null,
+      contact: o ? contactView.contactOf(c, phone.has(c.id)) : null,
       threadId: o ? (tBy[c.id] || '') : ''
     };
   }
@@ -910,15 +933,17 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         // Ishonch belgilari — arizalar ro'yxatidagi bilan bir xil (anonymize): tanlovga o'tganda yo'qolmasin
         phoneVerified: !!c.phoneVerifiedAt, fromAnketa: c.source === 'anketa',
         state: CLIENT_STATE[stKey],
-        stateLabel: I18N.t(lang, 'cs.' + stKey),
+        stateLabel: I18N.t(lang, contactView.reinvitable(it) && it.reason === 'client_cancel' ? 'cs.cancelled' : 'cs.' + stKey),
         stage: open ? (STAGE[it.state] || 'contact') : null,
         // Suhbatga kelmagan (kredit qaytgan, kontakt ochiq qoladi — contactView): "Qayta chaqirish" mumkin (2026-12-04)
         noShow: it.state === 'refunded' && it.reason === 'no_show',
+        // again — kredit qaytgan, qayta chaqirish mumkin (kelmagan yoki mijoz bekor qilgan); credited — kredit qaytarilgan
+        again: contactView.reinvitable(it), credited: !!it.refundedAt,
         // Lug'atda yo'q eski sabab bo'lsa — pipeline'dagi yozuv
         reason: !it.reason ? ''
           : (I18N.D.uz['reason.' + it.reason] ? I18N.t(lang, 'reason.' + it.reason) : pipeline.reasonLabel(it.reason)),
         interviewAt: it.interviewAt,
-        canAct: ['revealed', 'interview'].includes(it.state) || (it.state === 'refunded' && it.reason === 'no_show'),
+        canAct: ['revealed', 'interview'].includes(it.state) || contactView.reinvitable(it),
         iv: open || pend ? ivRow : null,
         pl: plBy[r.id + ':' + it.candidateId] || null,
         rel: relBy[it.candidateId] || null,
@@ -931,8 +956,8 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
         revealedAt: it.revealedAt,
         since: r.createdAt,                       // "HR bog'lanmoqda · 3 soat"
         threadId: open ? (tBy[it.candidateId] || '') : '',
-        // Kontakt FAQAT ochilganda
-        contact: open && c.id ? { fullName: c.fullName, phone: c.phone, email: c.email } : null
+        // Ism FAQAT chaqirilganda, telefon — ishga olinganda (contactView)
+        contact: open && c.id ? contactView.contactOf(c, contactView.phoneOpen(it)) : null
       };
     })
   }));
@@ -1145,7 +1170,7 @@ router.post('/shortlists/:id/items/:candidateId/interview', clientGuard, asyncHa
     });
     res.json({ ok: true, iv });
   } catch (e) {
-    res.status(400).json({ error: e.message, code: e.code || '' });
+    res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
   }
 }));
 
@@ -1656,6 +1681,9 @@ router.post('/applications/:id/move', clientGuard, asyncHandler(async (req, res)
 // Bitta so'rovda: ariza band qilinadi -> tanlovga qo'shiladi -> taklif yuboriladi; taklif yiqilsa (balans band, nomzod
 // botda emas, vaqt noto'g'ri) — hammasi avvalgi holatiga qaytadi (ariza "qaror qilingan" bo'lib osilib qolmasin).
 // Generic '/applications/:id/:action' dan OLDIN — aks holda "interview" amal deb o'qilardi.
+/** Chaqirilgan nomzodning ismi (telefon yopiq — contactView) */
+const openedContact = async (agencyId, id) => contactView.contactOf(await Candidate.findOne({ restaurantId: agencyId, id }, 'fullName phone email').lean(), false);
+
 router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req, res) => {
   const agencyId = req.client.agencyId;
   if (vac.isManaged(req.client) || offers.isOfferId(req.params.id)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
@@ -1692,7 +1720,7 @@ router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req,
   }
   await Application.updateOne({ _id: a._id }, { $set: { shortlistId: sl.id } });
   await Candidate.updateOne({ restaurantId: agencyId, id: a.candidateId }, { $addToSet: { shownToClients: req.client.id } });
-  res.json({ ok: true, iv, shortlistId: sl.id, candidateId: a.candidateId });
+  res.json({ ok: true, iv, shortlistId: sl.id, candidateId: a.candidateId, contact: await openedContact(agencyId, a.candidateId) });
 }));
 
 // ── Arizachini tanlash yoki rad etish ──
@@ -1700,14 +1728,13 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   const agencyId = req.client.agencyId;
   const act = req.params.action;
   // pick   — tanlash, agentlik tekshiradi (oddiy yo'l)
-  // open   — kontaktni mijoz O'ZI ochadi (yangi ariza, -1 kredit, applyReveal)
+  // open   — 2026-12-23 dan YO'Q: kontakt to'g'ridan-to'g'ri ochilmaydi, suhbatga chaqiriladi (telefon — ishga olinganda).
+  //          Eski ochiq turgan ilova yuborsa — tushunarli javob
   // reject — rad etish
-  if (!['pick', 'open', 'reject'].includes(act)) return res.status(400).json({ error: 'Amal noto\'g\'ri' });
-  // Agentlik boshqaradigan mijoz kontaktni o'zi ochmaydi — "Suhbatga chaqirish" = tanlash (HR kelishadi)
-  if (act === 'open' && vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
+  if (act === 'open') return res.status(400).json({ error: tl(req, vac.isManaged(req.client) ? 'ap.managedOnly' : 'ap.openGone') });
+  if (!['pick', 'reject'].includes(act)) return res.status(400).json({ error: 'Amal noto\'g\'ri' });
   // Qo'shimcha nomzod (agentlik taklifi) — ariza emas: faqat tanlash yoki "Kerak emas"
   if (offers.isOfferId(req.params.id)) {
-    if (act === 'open') return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
     try { return res.json(await offers.decide({ client: req.client, offerId: req.params.id, action: act })); }
     catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
   }
@@ -1717,21 +1744,8 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
   if (a.state === 'shortlisted' || a.state === 'rejected') {
     return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
   }
-  const prevAppState = a.state;
-
-  // Ochishdan oldingi tekshiruv — arizani band qilishdan OLDIN (rad bo'lsa ariza o'zgarmaydi)
-  if (act === 'open') {
-    const cand = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId },
-      'id phone jobStatus jobStatusAt').lean();
-    const el = applyReveal.eligibility(a, cand);
-    if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
-    if ((req.client.credits || 0) < 1 && !(await require('../services/vip').state(req.client)).free) {
-      return res.status(400).json({ error: 'Balansda nomzod qolmadi', noCredits: true });
-    }
-  }
-
-  // Arizani ATOMIK band qilamiz: ikki marta bosish (yoki ikki so'rov) ikkita tanlov yaratib,
-  // kontaktni bepul ochib yuborardi (2026-11-20 tekshiruvi). Ikkinchisi shu yerda to'xtaydi.
+  // Arizani ATOMIK band qilamiz: ikki marta bosish (yoki ikki so'rov) ikkita tanlov yaratardi
+  // (2026-11-20 tekshiruvi). Ikkinchisi shu yerda to'xtaydi.
   const lock = await Application.findOneAndUpdate(
     { _id: a._id, state: { $nin: ['shortlisted', 'rejected'] } },
     { $set: { state: act === 'reject' ? 'rejected' : 'shortlisted', decidedAt: new Date() } },
@@ -1753,10 +1767,6 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
     else await appLife.notify(rc, 'rejected', { vacancy: rv, vacTitle: rv && rv.title, appBase: publicBase(req) });
     return res.json({ ok: true, state: a.state });
   }
-
-  // Arizadan o'zi ochish: shart SERVERDA tekshirildi (yuqorida, band qilishdan oldin) —
-  // tugma ko'rinishiga ishonmaymiz. Kredit oldindan tekshirildi: tushunarli xabar uchun
-  // (reveal() baribir atomik yechadi; yiqilsa ariza pastda avvalgi holatiga qaytadi).
 
   // Shu vakansiya bo'yicha ochiq tanlov bormi — bo'lsa unga qo'shamiz,
   // aks holda yangisini ochamiz. Har arizaga alohida tanlov yaratsak,
@@ -1790,44 +1800,10 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
     { $addToSet: { shownToClients: req.client.id } }
   );
 
-  if (act === 'open') {
-    // Oddiy kontakt ochish oqimi: atomik band qilish, -1 kredit, chat,
-    // mijoz va nomzodga xabar — hammasi reveal() da, bu yerda takrorlamaymiz
-    let r;
-    try {
-      r = await shortlistSvc.reveal({ agencyId, shortlistId: sl.id, candidateId: a.candidateId,
-        appBase: publicBase(req), viaApplication: true });
-    } catch (e) {
-      // Ochilmadi (kredit poygasi, sinov himoyasi, nomzod bosh tortgan) — ariza "qaror qilingan"
-      // bo'lib osilib qolmasin: avvalgi holatiga qaytadi, tanlovga qo'shilgan element olinadi
-      await Application.updateOne({ _id: a._id }, { $set: { state: prevAppState, shortlistId: '', decidedAt: null } });
-      await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId: a.candidateId, state: 'selected' } } });
-      return res.status(400).json({ error: e.message });
-    }
-    // Sizga — nazoratdan chiqmaysiz, lekin tugma kerak emas: kontakt ochilgan.
-    // Javob mijozga AVVAL ketadi, admin xabari keyin (Telegram API 0,3–1 s — mijoz uni kutmasin, 2026-12-10)
-    res.json({ ok: true, state: a.state, shortlistId: sl.id, candidateId: a.candidateId,
-      balance: r.balance, already: !!r.already });
-    try {
-      const agency = await Restaurant.findOne({ id: agencyId });
-      const adminChat = agency && agency.telegram && agency.telegram.adminChatId;
-      const c = r.candidate;
-      if (adminChat && c && !r.already) {
-        await tg.sendMessage(tg.platformToken(), adminChat,
-          `✅ ${req.client.name} arizadan kontaktni o'zi ochdi (-1 kredit)\n` +
-          `Vakansiya: ${(v && v.title) || '—'}\n\n` +
-          `${c.fullName || 'Nomsiz'} (${c.publicCode || '—'})\n📞 ${c.phone || 'telefon yo\'q'}\n` +
-          `Mijoz balansi: ${r.balance} kredit`);
-      }
-    } catch (e) { console.error('[MA] ochish xabari ketmadi:', e.message); }
-    return;
-  }
-
   // Tanlov saqlandi — mijozga darhol javob; nomzod va admin xabarlari undan keyin (Telegram'ni kutmaydi)
   res.json({ ok: true, state: a.state, shortlistId: sl.id });
 
-  // Nomzodga: arizasi ish beruvchiga o'tdi ('open' yo'lida reveal() o'zi
-  // restoran nomi bilan xabar beradi — bu yerda faqat 'pick')
+  // Nomzodga: arizasi ish beruvchiga o'tdi
   try {
     const pc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
     await appLife.notify(pc, 'proposed', { vacancy: v, vacTitle: v && v.title, appBase: publicBase(req) });
@@ -2060,7 +2036,7 @@ router.post('/ask/open', clientGuard, asyncHandler(async (req, res) => {
 // to'plami (POST /candidates/batch) — BITTA qoida
 async function resumeFor(req, id) {
   const agencyId = req.client.agencyId;
-  const open = await contactView.isOpenPair({ agencyId, clientId: req.client.id, candidateId: id });
+  const pairs = await contactView.openPairs({ agencyId, clientId: req.client.id, candidateId: id }), open = pairs.length > 0;
   if (!open && !await clientKnows(agencyId, req.client.id, id)) return null;
   const c = await Candidate.findOne({ restaurantId: agencyId, id },
     '-fileData -rawText -photo -tgInviteToken').lean();
@@ -2071,7 +2047,7 @@ async function resumeFor(req, id) {
                  languages: langsLabel(c.languages, req.lang),
                  // Ovozli rezyume bormi (fayl id'si chiqmaydi — POST .../voice yuboradi)
                  voice: !!(c.voiceIntro && c.voiceIntro.fileId), voiceDur: (c.voiceIntro && c.voiceIntro.dur) || 0 };
-  if (open) return Object.assign(contactView.resumeOf(c), same, { open: true });
+  if (open) return Object.assign(contactView.resumeOf(c, pairs.some(p => p.phone)), same, { open: true });
 
   await assignCodes(agencyId, [c]);
   const a = anonymize.forClient(c);

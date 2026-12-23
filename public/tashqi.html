@@ -222,7 +222,7 @@ function renderLeads(){
   document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decline(b.dataset.cl, b.dataset.dec));
 }
 
-// Mijoz tanlagan nomzod: HR qo'ng'iroq qiladi -> "Suhbat vaqti" (kontakt ochiladi, ikki tomonga xabar) yoki "Rozi emas"
+// Mijoz tanlagan nomzod: HR qo'ng'iroq qiladi -> "Suhbat vaqti" (1 kredit, ikki tomonga xabar) yoki "Rozi emas"
 const PICK_TODO = ['selected', 'contacting', 'candidate_ok'];
 const CAND_NO = { salary: 'Maosh past', far: 'Joy uzoq', found_job: 'Boshqa ish topdi', schedule: 'Smena mos emas',
   no_answer: 'Javob bermadi', not_interested: 'Qiziqmadi', other: 'Boshqa sabab' };
@@ -240,7 +240,7 @@ function pickState(p){
     const s = iv && iv.status === 'confirmed' ? 'tasdiqlandi' : iv && iv.status === 'scheduled' ? 'nomzod tasdig\'i kutilmoqda' : '';
     return `<span class="tag ok">Suhbat: ${esc(whenTx(p.interviewAt))}${s ? ' · ' + s : ''}</span>`;
   }
-  const L = { revealed: ['', 'Kontakt ochilgan · vaqt yo\'q'], hired: ['ok', 'Ishga olindi'], not_fit: ['no', 'Mos kelmadi'],
+  const L = { revealed: ['', 'Chaqirilgan · vaqt yo\'q'], hired: ['ok', 'Ishga olindi'], not_fit: ['no', 'Mos kelmadi'],
     candidate_no: ['no', 'Rozi bo\'lmadi' + (CAND_NO[p.reason] ? ' · ' + CAND_NO[p.reason].toLowerCase() : '')], refunded: ['', 'Qaytarilgan'] }[p.state] || ['', p.state];
   return `<span class="tag ${L[0]}">${esc(L[1])}</span>`;
 }
@@ -269,9 +269,9 @@ function schedule(cl, k){
       <div><label>Manzil (bo'sh bo'lsa — mijoz sozlamasidagi)</label><input id="sAd" maxlength="200" placeholder="Masalan: Yunusobod, 4-kvartal, «${esc(r.name)}»"></div>
     </div>
     <ul>
-      ${opened ? '' : `<li>Kontakt mijozga ochiladi: balansdan 1 nomzod (hozir ${r.credits}).</li>`}
+      ${opened ? '' : `<li>Mijoz balansidan 1 nomzod yechiladi (hozir ${r.credits}); kelmasa yoki olinmasa qaytadi.</li>`}
       <li>${p.bot ? 'Nomzodga botda vaqt va manzil boradi, «Boraman» bilan tasdiqlaydi; oldindan eslatiladi.' : 'Nomzod botda yo\'q — vaqtni telefonda aytganingiz tasdiq hisoblanadi.'}</li>
-      <li>${r.linked ? 'Mijozga Telegramda: ism, telefon, vaqt va manzil.' : '<b>Mijoz botni hali ochmagan</b> — unga xabar bormaydi, vaqtni o\'zingiz ayting.'}</li>
+      <li>${r.linked ? 'Mijozga Telegramda: ism, vaqt va manzil. Telefon — ishga olganda.' : '<b>Mijoz botni hali ochmagan</b> — unga xabar bormaydi, vaqtni o\'zingiz ayting.'}</li>
     </ul>
     <div class="row"><button class="btn btn-q" id="sX">Bekor</button><button class="btn btn-p" id="sOk">Belgilash</button></div>`;
   $('sX').onclick = () => $('dlg').classList.remove('on');

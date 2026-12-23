@@ -3468,3 +3468,24 @@ Amalda 2026-12-15 dan: 1 ta bepul nomzod (7 kun), kelmasa qaytadi, 3 kun kafolat
 Matnlar uz/ru moslandi (`ft.ePoints`, `ft.eTrial`, `ft.eTrialOk`, `pl.trialOk`, `mp.ctaP`, `bot.empHello`), lug'at v=53.
 Muddat va'dasi ("48 soatda") ATAYLAB yo'q: ofitsiantda 5-ariza mediana 26 soat, lekin oshpaz/menejerda bunday emas.
 Shu bilan: "Suhbatlar" kartasida "Keldi" bosilgandan keyin ham "Natijani belgilang" turardi — endi "Suhbatga keldi" (`ivs.came`).
+
+## Pul modeli o'zgardi: kredit chaqirganda, olinmasa qaytadi, telefon ishga olganda (2026-12-23)
+
+Anas (so'zma-so'z): "Mijoz suhbatga chaqiradi, kredit yechiladi, unga ism, familiyasi ko'rsatiladi, faqat raqami ko'rsatilmaydi. Keyin nomzod
+suhbatga keladi. Agar ishga qabul qilinmasa, kredit qaytadi. Agar qabul qilinsa, qaytmaydi. Undan keyin 3 kunlik kafolat, 3 kun ishlagandan keyin bitim yopiladi."
+15-dekabrdagi "kredit nomzod qabul qilganda; mijoz olmasa qaytmaydi" qoidasi BEKOR.
+- `interviews.offer` -> `chargeNow`: kredit yechilmasa taklif o'chiriladi. `chargeDeferred` — faqat deploydan oldin yuborilgan, hali yechilmagan takliflar uchun.
+- Telefon: `items.phoneClosed`; qoida yagona — `contactView.phoneOpen` (chaqirilgan, telefon faqat `hired`da). Eski ochilgan kontaktlarda telefon ochiq qoladi.
+  Bot xabarlari, kabinet, rezyume matni va chat (`chat.post` — `hideContacts`) shunga bo'ysunadi. Suhbatgacha aloqa — ilovadagi chat.
+- Qaytish: `shortlist.giveBack` (atomik, bir marta). Rozi bo'lmadi, kelmadi, mijoz bekor qildi, "Mos kelmadi" (har sabab), 3 kun ichida "xato belgilangan".
+  Qaytgan nomzodni qayta chaqirish yana yechadi (jurnalda `recharge` / `recharge_back`); "kelmadi"dan keyin "Ishga oldim" — kredit yana yechiladi.
+- Suiiste'mol: "olmadim" deyilgan nomzoddan ham 3 kundan keyin "ishga olishdimi?" so'raladi; "ha" — adminga 🚩, pul avtomatik YECHILMAYDI.
+- "Kontaktni ochish" tugmasi va yo'li yopildi (Mini App, panel). Botda yo'q nomzodda ham "Suhbatga chaqirish" — HR qo'ng'iroq qilib kelishadi.
+- Menejer/top xodim bitimi "boshqacharoq bo'ladi" (Anas) — hali aniqlanmagan, hozircha faqat 14 kunlik kafolat bilan farq qiladi.
+- Oferta (loyiha) 23-dekabr tahriri shu qoidaga moslandi.
+
+**HR yordamchi:** "ofitsiant kerak, kechqurunga" — nomzodlar, ketidan shu gapdan TAYYOR vakansiya kartasi (`POST /api/ma/hr/draft`, saqlash faqat "Joylash";
+shu lavozimda ochiq vakansiya bo'lsa taklif qilinmaydi). Boshqa lavozim so'ralganda eski hudud tashlanadi (gapda aytilmagan bo'lsa).
+Lokal bosib chiqishda topilgan xatolar: karta chiqqanda nomzodlar ro'yxati 0 balandlikka siqilib yo'qolardi; javob kutilayotgan nomzodda
+"Vaqtni o'zgartirish" yo'qolardi; mijozga "Sabab: refund.client_cancel" xom kalit borardi (testi bor).
+Telegramda HALI SINALMAGAN. Test: `test/interviews-deferred.test.js`, `test/miniapp-invite.test.js`, `test/hrassistant.test.js`.

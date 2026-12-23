@@ -82,6 +82,27 @@ function bonus(args)    { return move({ ...args, delta: Math.abs(args.amount), r
 function reveal(args)   { return move({ ...args, delta: -1, reason: 'reveal' }); }
 function refund(args)   { return move({ ...args, delta: +1, reason: 'refund' }); }
 
+// ── Tanlov elementi hisobi (2026-12-23) ──
+// Kelmagan nomzod qayta chaqirilsa kredit YANA yechiladi, olinmasa YANA qaytadi. Jurnalda bitta elementga bitta 'reveal'
+// va bitta 'refund' (unikal indeks — xato takrordan himoya), keyingi davrlar 'recharge' / 'recharge_back' bilan yoziladi.
+// Takrorni chaqiruvchi to'xtatadi: tanlov elementi holati atomik almashadi (shortlist.reveal / refund / giveBack).
+async function itemRows({ agencyId, shortlistId, candidateId }) {
+  return CreditLedger.find({ agencyId, shortlistId, candidateId,
+    reason: { $in: ['reveal', 'recharge', 'refund', 'recharge_back'] } }, 'reason delta').lean();
+}
+/** Shu element uchun hozir yechilib turgan kredit bormi */
+async function isPaid(q) {
+  return (await itemRows(q)).reduce((n, r) => n - r.delta, 0) > 0;
+}
+async function chargeItem(args) {
+  const again = (await itemRows(args)).some(r => r.reason === 'reveal');
+  return move({ ...args, delta: -1, reason: again ? 'recharge' : 'reveal' });
+}
+async function returnItem(args) {
+  const again = (await itemRows(args)).some(r => r.reason === 'refund');
+  return move({ ...args, delta: +1, reason: again ? 'recharge_back' : 'refund' });
+}
+
 async function history(agencyId, clientId, limit = 50) {
   return CreditLedger.find({ agencyId, clientId })
     .sort({ createdAt: -1 }).limit(limit).lean();
@@ -92,4 +113,4 @@ async function balance(agencyId, clientId) {
   return c ? c.credits : null;
 }
 
-module.exports = { move, moveIn, withTxn, purchase, bonus, reveal, refund, history, balance };
+module.exports = { move, moveIn, withTxn, purchase, bonus, reveal, refund, isPaid, chargeItem, returnItem, history, balance };

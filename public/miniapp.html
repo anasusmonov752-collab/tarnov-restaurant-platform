@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=53"></script>
+<script src="/js/th-i18n.js?v=54"></script>
 <script src="/js/th-map.js?v=2" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
@@ -227,7 +227,6 @@ html,body{overscroll-behavior-y:none}
 .cd-acts{display:flex;gap:8px;margin-top:12px}
 /* Pullik amal (kontaktni ochish) — alohida keng qatorda, narxi bilan; qolganlari ostida (iOS) */
 .cd-acts.paid{flex-wrap:wrap}
-.cd-acts.paid .cd-btn[data-open]{flex:1 0 100%;order:-1;white-space:nowrap;padding:12px 10px}
 .cd-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;
   border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);
   font-family:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}
@@ -1612,6 +1611,7 @@ body.vp-lock{overflow:hidden}
 /* HR yordamchi (2026-11-29): chat pufaklari, kartalar, pastda matn + mikrofon */
 .hx-entry .ic{background:var(--blue);color:#fff}
 .hx-b{padding:8px 14px 16px;display:flex;flex-direction:column;gap:8px}
+#hxBody > *{flex-shrink:0}  /* ustun siqilsa nomzodlar ro'yxati 0 balandlikka tushib yo'qolardi */
 .hx-m{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-line;word-break:break-word}
 .hx-m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:5px}
 .hx-m.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px}
@@ -2683,7 +2683,7 @@ function stepsHtml(it, { inCx = false } = {}){
   }
   else next = `${when ? `<div class="nx-when">${NX_IC.cal}<span>${esc(when)}</span></div>` : ''}
       ${inCx || (iv && iv.canAnswer) ? '' : `<button class="nx-go ok" ${hrAttr}><span class="nx-ic">${NX_IC.ok}</span>
-      <span class="nx-t"><b>${esc(t('nx.hire'))}</b><small>${esc(t('nx.hireSub'))}</small></span><span class="nx-ar">${NX_IC.go}</span></button>`}
+      <span class="nx-t"><b>${esc(t('nx.hire'))}</b><small>${esc(t(it.contact && it.contact.phoneLocked ? 'nx.hireTel' : 'nx.hireSub'))}</small></span><span class="nx-ar">${NX_IC.go}</span></button>`}
       ${ivLive ? `<button class="nx-alt" ${ivAttr}>${esc(t('nx.ivChange'))}</button>` : ''}`;
   return `<div class="cd-steps">
       <div class="sp done${hired ? ' hiredone' : ''}"><i>&#10003;</i>${esc(t('step.contact'))}</div>
@@ -2848,7 +2848,7 @@ async function ivSheet(it, refresh){
   // Bitta soat — aniq vaqt (mode fixed), bir nechta — nomzod botda tanlaydi (mode pick + slots).
   // "Nomzod tanlasin / Aniq vaqt" tanlovi yo'q: tushuncha emas, soat tanlanadi.
   $('shB').innerHTML = `
-    <div class="hint" style="margin:2px 0 0">${esc(t(it._appId || it._sxKey ? 'ivm.remindDef' : 'ivm.remind'))}</div>
+    <div class="hint" style="margin:2px 0 0">${esc(t(it._appId || it._sxKey || it.again ? 'ivm.remindDef' : 'ivm.remind'))}</div>
     ${wOpts.length ? `<div class="ivq ivq-r"><span>${esc(t('ivm.work'))}</span>${W.lives ? `<span>${esc(t('ivm.workIn', { p: placeShort(W.lives) }))}</span>` : ''}</div>
     <div class="plc-ch wk" id="ivWk">${W.many ? `<button type="button" data-wk="">${esc(t('ivm.workAsk'))}</button>` : ''}${wOpts.map(w => `<button type="button" data-wk="${esc(w)}">${esc(w)}</button>`).join('')}
       <button type="button" data-wko="1">${esc(t('ivm.workOther'))}</button></div>
@@ -2905,7 +2905,7 @@ async function ivSheet(it, refresh){
     const label = $('ivGo').textContent;
     $('ivGo').disabled = true; $('ivGo').textContent = t('common.saving');
     try {
-      // Arizadan (kontakt yopiq) — bitta so'rovda tanlov + taklif; kredit nomzod qabul qilganda (server: chargeDeferred)
+      // Arizadan (kontakt yopiq) — bitta so'rovda tanlov + taklif; kredit shu payt (server: interviews.chargeNow)
       const url = it._appId ? `/api/ma/applications/${encodeURIComponent(it._appId)}/interview`
         : it._sxKey ? `/api/ma/search/${encodeURIComponent(it._sxKey)}/candidates/${encodeURIComponent(it.candidateId)}/interview`
         : `/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/interview`;
@@ -2913,6 +2913,7 @@ async function ivSheet(it, refresh){
       if (work) body.work = work;
       const r = await api(url, { method:'POST', body: JSON.stringify(body) });
       if ((it._appId || it._sxKey) && r && r.shortlistId) it.shortlistId = r.shortlistId;
+      if (r && r.contact) it.contact = r.contact;                    // ismi shu payt ochildi — "Taklif yuborildi" oynasida ko'rinadi
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(_){}
       IVQ = null; markInvited(it, { slots: s, fixed: s.length === 1, tg: true }); ivDoneSheet(it, { slots: s, tg: true }); refresh();
     } catch(e){
@@ -3096,35 +3097,6 @@ function markInvited(it, { slots = [], fixed = false, tg = true } = {}){
   if (tg) it.iv = { id: (it.iv && it.iv.id) || '', status: fixed ? 'scheduled' : 'offered', at: fixed && slots[0] ? new Date(slots[0]).toISOString() : null,
     offeredAt: now, canAnswer: false };
   else { it.stage = 'interview'; it.interviewAt = slots[0] ? new Date(slots[0]).toISOString() : null; it.ivAskedAt = now; }
-}
-
-// ── Kontakt ochildi (2026-12-03, Anas: "kontakt ochilgandan keyin keyingi oynaga kech o'tyapti") ──
-// Oyna DARHOL ochiladi (ma'lumot yuklanishini kutmaydi); asosiy harakat — Suhbatga chaqirish, ikkinchi — Mos kelmadi,
-// qo'ng'iroq — zaxira. Ma'lumot kelguncha tugma "Tayyorlanmoqda…", keyin faol. Ostida nomzod sahifasi ochiladi.
-function openedSheet(cid){
-  closeSheet();
-  openSheet(' ', `<div class="ok3"><div class="ok3-ic">${OK_SVG}</div>
-      <h3>${esc(t('op.title'))}</h3><p id="opName"></p></div>
-    <button class="nx-go" id="opIv" disabled><span class="nx-ic">${NX_IC.cal}</span>
-      <span class="nx-t"><b>${esc(t('nx.iv'))}</b><small id="opIvS">${esc(t('op.loading'))}</small></span><span class="nx-ar">${NX_IC.go}</span></button>
-    <div class="op-2"><button class="nx-alt" id="opNf" disabled>${esc(t('nf.btn'))}</button>
-      <button class="nx-alt op-call hide" id="opCh">${IC.chat}${esc(t('act.write'))}</button>
-      <a class="nx-alt op-call hide" id="opTel" href="#">${IC.phone}${esc(t('act.call'))}</a></div>
-    <div class="ok3-n">${esc(t('op.sub'))}</div>`);
-  return {
-    ready(it){
-      if (!$('opIv')) return;                       // oyna yopilgan
-      if (!it) { closeSheet(); return; }
-      $('opName').textContent = [whoOf(it).title, it.roleText || ''].filter(Boolean).join(' · ');
-      $('opIvS').textContent = t(it.tg ? 'nx.ivSubTg' : 'nx.ivSub');
-      $('opIv').disabled = false; $('opNf').disabled = false;
-      const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
-      if (tel) { $('opTel').href = 'tel:' + tel; $('opTel').classList.remove('hide'); }
-      if (it.threadId) { $('opCh').classList.remove('hide'); $('opCh').onclick = () => { closeSheet(); openChatWith(it.candidateId); }; }
-      $('opIv').onclick = () => { haptic(); ivSheet(it, loadCab); };
-      $('opNf').onclick = () => { closeSheet(); const b = document.querySelector('#cx [data-nf]'); if (b) { b.click(); b.scrollIntoView({ block: 'center' }); } };
-    }
-  };
 }
 
 // Karta -> element (ivSheet uchun to'liq ma'lumot)
@@ -3321,7 +3293,8 @@ function wireCards(root, refresh){
   // Mos kelmadi — sabab bilan, aks holda keyingi qidiruv yaxshilanmaydi
   root.querySelectorAll('[data-nf]').forEach(b => b.onclick = () => {
     const box = boxOf(b), id = b.dataset.nf, sl = b.dataset.sl;
-    box.innerHTML = `<div style="font-size:13px;color:var(--muted)">${esc(t('nf.why'))}</div>
+    const m = ITEM_BY[sl + ':' + id] || (ROW_BY['sl:' + sl + ':' + id] || {}).it, back = m && m.contact && m.contact.phoneLocked && !m.credited;
+    box.innerHTML = `<div style="font-size:13px;color:var(--muted)">${esc(t('nf.why'))}${back ? '<br>' + esc(t('nf.back')) : ''}</div>
       <div class="acts">${NOT_FIT.map(k => `<button class="sbtn" data-r="${k}">${esc(nfLabel(k))}</button>`).join('')}
         <button class="sbtn" data-r="">${esc(t('common.cancel'))}</button></div>`;
     box.querySelectorAll('[data-r]').forEach(x => x.onclick = async () => {
@@ -3334,7 +3307,7 @@ function wireCards(root, refresh){
 }
 
 // Kredit harakati sababi -> t('crr.<sabab>'); notanish sabab o'zicha
-const crReason = r => ['purchase', 'bonus', 'reveal', 'refund', 'adjust', 'expire', 'payrefund'].includes(r) ? t('crr.' + r) : r;
+const crReason = r => ['purchase', 'bonus', 'reveal', 'refund', 'recharge', 'recharge_back', 'adjust', 'expire', 'payrefund'].includes(r) ? t('crr.' + r) : r;
 
 $('bChat').onclick = () => { if (TG) TG.close(); };
 
@@ -4001,44 +3974,6 @@ function showMsg(text){
   alert(text);
 }
 
-async function openFromApp(b, refresh){
-  if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) {
-    showMsg(t('open.noCredit'));
-    showPlans(); return;
-  }
-  const bal = CREDITS != null ? t('open.bal', { a: CREDITS, b: CREDITS - 1 }) : '';
-  const ok = await askConfirm(VIP && VIP.free ? t('open.confirmVip', { u: VIP.used, c: VIP.cap }) : t('open.confirm', { bal }));
-  if (!ok) return;
-  b.disabled = true; const was = b.innerHTML; b.textContent = t('open.opening');
-  try {
-    const r = await api(`/api/ma/applications/${b.dataset.open}/open`, { method:'POST', body:'{}' });
-    if (r.balance != null) CREDITS = r.balance;
-    try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
-    loadMe(); if (VACS.length) loadVacancies();
-    if ($('cx').classList.contains('on')) closeCand();    // nomzod sahifasidan ochilgan bo'lsa
-    // "Kontakt ochildi" oynasi DARHOL (yuklanishni kutmaydi) — keyin ma'lumot keladi va ostida nomzod sahifasi ochiladi
-    const cid = r.candidateId || b.dataset.cand;
-    const op = openedSheet(cid);
-    ivPrefs().catch(() => { IVQ = null; });               // suhbat oynasi uchun oldindan
-    // Oynaga faqat tanlov elementi kerak — og'ir arizalar ro'yxatini (/applications) KUTMAYMIZ, u fonda yangilanadi.
-    // Ilgari: /applications + /shortlists + yana /shortlists tugaguncha "Tayyorlanmoqda…" turardi
-    try { SL_ROWS = await api('/api/ma/shortlists'); } catch(_){}
-    renderShortlists(); renderCab();
-    loadPeople().then(renderCab).catch(() => {});
-    // Nomzod sahifasi oyna OSTIDA (showResume ochiq oynani yopardi — shuning uchun showCand to'g'ridan)
-    { const rows = candRows(); const rr = rows.find(x => x.cid === cid && x.k === 'sl') || rows.find(x => x.cid === cid);
-      if (rr) showCand(rr.key); }
-    let item = null;
-    for (const s of SL_ROWS) for (const x of (s.items || [])) if (x.candidateId === cid && !item) item = x;
-    op.ready(item);
-  } catch(e){
-    showMsg(e.message);
-    b.disabled = false; b.innerHTML = was;
-    if (e.data && e.data.noCredits) { CREDITS = 0; showPlans(); return; }   // kredit tugagan — darhol tariflar
-    refresh();                                            // holat o'zgargan bo'lishi mumkin
-  }
-}
-
 // ── Arizachi kartasi — Arizalar tabi va vakansiya oynasi uchun bitta ──
 // Tanlovlardagi bilan bir xil uslub. Rezyume ANONIM (kontaktgacha):
 // ko'r-ko'rona "Tanlash"/"Rad etish" qilinmasin.
@@ -4080,17 +4015,15 @@ function appCardHtml(it){
     <div class="cd-acts${!done && inst ? ' paid' : ''}">
       <button class="cd-btn" data-rz="${esc(c.id)}">${IC.doc}${esc(t('act.resume'))}</button>
       ${done ? '' : inst && it.tg
-        // Yangi ariza, nomzod botda — kontakt ochmasdan suhbatga chaqiradi: kredit nomzod qabul qilganda (2026-12-15)
+        // Yangi ariza, nomzod botda — suhbatga chaqiradi: kredit shu payt, olinmasa qaytadi (2026-12-23). Botda emas —
+        // tanlaydi, HR qo'ng'iroq qilib vaqtni kelishadi (telefon mijozga ishga olganda ochiladi)
         ? `<button class="cd-btn p" data-inv="${it.id}" data-cand="${esc(c.id)}" data-role="${esc(c.roleText || c.roleLabel || '')}" data-code="${esc(c.publicCode || '')}">${esc(t('ap.invite'))}</button>`
-        : inst
-        // Yangi ariza, nomzod botda emas — kontaktni o'zi ochadi (telefonda kelishadi; tasdiq bilan, balansdan 1)
-        ? `<button class="cd-btn p" data-open="${it.id}" data-cand="${esc(c.id)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
         // Eski ariza, telefon tekshirilmagan yoki agentlik boshqaradi — HR orqali
-        : `<button class="cd-btn p" data-pick="${it.id}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
+        : `<button class="cd-btn p" data-pick="${it.id}"${inst ? ' data-hr="1"' : ''}>${esc(t(MANAGED || inst ? 'ap.invite' : 'ap.pick'))}</button>`}
       ${done ? '' : `<button class="cd-btn" data-rej="${it.id}" style="color:var(--danger)">${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>`}
     </div>
     <div class="cd-foot"><span>${esc(t('ap.date', { d: dShort(it.createdAt) }) + (
-      done ? '' : MANAGED ? t('ap.managedHint') : inst ? t(it.tg ? 'ap.instantIv' : 'ap.instant') : it.why ? ' · ' + it.why : ''))}</span></div>
+      done ? '' : MANAGED ? t('ap.managedHint') : inst ? (it.tg ? t('ap.instantIv') : ' · ' + t('ap.hrCall')) : it.why ? ' · ' + it.why : ''))}</span></div>
   </div>`;
 }
 
@@ -4128,7 +4061,6 @@ function wireApps(root, refresh){
   });
   root.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => showResume(b.dataset.rz));
   root.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => openChatWith(b.dataset.chat));
-  root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openFromApp(b, refresh));
   // Suhbatga chaqirish (kontakt ochilmaydi): balans — oldindan tekshiruv, aniq sanoqni server qiladi (javob kutilayotganlar band)
   root.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
     if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) { showMsg(t('open.noCredit')); showPlans(); return; }
@@ -4142,7 +4074,7 @@ function wireApps(root, refresh){
       haptic(); refresh(); if (VACS.length) loadVacancies(); loadShortlists();
       // Agentlik boshqaradigan mijozga: keyingi qadamni HR qiladi — buni aniq aytamiz
       // Birinchi marta — tushuntirish (har tanlovda oyna chiqsa, keyingi rezyumeni ko'rishga xalaqit beradi)
-      if (MANAGED) { let seen = false; try { seen = !!localStorage.getItem('th_inv_ok'); localStorage.setItem('th_inv_ok', '1'); } catch(e){}
+      if (MANAGED || b.dataset.hr) { let seen = false; try { seen = !!localStorage.getItem('th_inv_ok'); localStorage.setItem('th_inv_ok', '1'); } catch(e){}
         if (!seen) showMsg(t('ap.invitedOk')); } }
     catch(e){ showMsg(e.message); b.disabled = false; }
   });
@@ -4234,6 +4166,7 @@ const rwWhy = it => {
 const slSeg = it => it.stage === 'hired' ? 'hired'
   : it.stage === 'not_fit' ? 'arch'
   : rwWhy(it) ? 'rw'
+  : it.again ? 'work'                       // mijoz suhbatni bekor qilgan — kredit qaytgan, qayta chaqirish mumkin
   : (it.state === 'no' || it.state === 'refunded') ? 'arch'
   : (it.stage === 'interview' || (it.iv && IV_LIVE.includes(it.iv.status))) ? 'iv' : 'work';
 const candOf = r => r.k === 'ap' ? r.it.candidate : r.it;
@@ -4318,7 +4251,8 @@ function rowLine(r, opt = {}){
     return [(opt.noRole ? [pl] : [it.offer ? it.offerVac : r.vac, pl]).filter(Boolean).join(', '), ''];
   }
   if (r.seg === 'hired') return [plLine(it.pl), ''];
-  if (r.seg === 'arch') return [it.reason || it.stateLabel || '', ''];
+  if (r.seg === 'arch') return [[it.reason || it.stateLabel || '', it.credited && it.stage === 'not_fit' ? t('cd.credBack') : ''].filter(Boolean).join(' · '), ''];
+  if (it.again && !it.noShow) return [it.stateLabel || '', ''];
   // Agentlik boshqaradigan mijoz: keyingi qadam — suhbat vaqti (HR nomzod bilan kelishadi)
   // Chaqirilgan (kontakt yopiq) — "HR bog'lanmoqda" emas, vaqti va holati
   if (it.state === 'waiting' && !(it.iv && IV_LIVE.includes(it.iv.status))) return [MANAGED ? t('line.hrM') : t('line.hr', { t: agoTxt(it.since) }), MANAGED ? 'is-b' : ''];
@@ -4344,12 +4278,12 @@ function wkCard(r){
   const tone = cls === 'is-w' ? 'w' : cls === 'is-b' ? 'b' : 'n';
   const ic = it.iv || it.interviewAt ? NX_IC.cal : it.state === 'waiting' ? WK_IC.hr : OK_SVG;
   const tel = String((it.contact && it.contact.phone) || '').replace(/[^\d+]/g, '');
-  const canInvite = r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow);
+  const canInvite = r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow || it.again);
   return `<div class="wk" data-cx="${esc(r.key)}" role="button">
     <div class="wk-h"><span class="wk-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
       <span class="wk-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span>${r.k === 'sl' ? stPill(r) : `<span class="wk-ago">${esc(shortAgo(r.at))}</span>`}</div>
     <div class="wk-s ${tone}">${ic}<span>${esc(line)}</span></div>
-    ${canInvite ? `<div class="wk-a"><button class="wk-go" data-wiv="${esc(r.key)}">${NX_IC.cal}${esc(t(it.noShow ? 'nx.ivAgain' : 'nx.iv'))}</button>
+    ${canInvite ? `<div class="wk-a"><button class="wk-go" data-wiv="${esc(r.key)}">${NX_IC.cal}${esc(t(it.noShow || it.again ? 'nx.ivAgain' : 'nx.iv'))}</button>
       ${it.threadId ? `<button class="wk-tel ch" data-wch="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
       ${tel ? `<a class="wk-tel" href="tel:${esc(tel)}" data-stop aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}</div>` : ''}
   </div>`;
@@ -4430,7 +4364,8 @@ function rwCard(r){
 // Mos kelmadi — sabab bilan (NOT_FIT), kartani ochmasdan
 function nfSheet(it, refresh, undo){
   closeSheet();
-  openSheet(undo ? t('st.undoWhy') : t('nf.why'), `<div class="rj-l">${NOT_FIT.map(k => `<button type="button" class="rj-o" data-nfk="${k}"><i></i><span>${esc(nfLabel(k))}</span></button>`).join('')}</div>`);
+  const back = it.contact && it.contact.phoneLocked && !it.credited;
+  openSheet(undo ? t('st.undoWhy') : t('nf.why'), `${back && !undo ? `<div class="hint" style="margin:0 0 10px">${esc(t('nf.back'))}</div>` : ''}<div class="rj-l">${NOT_FIT.map(k => `<button type="button" class="rj-o" data-nfk="${k}"><i></i><span>${esc(nfLabel(k))}</span></button>`).join('')}</div>`);
   $('shB').querySelectorAll('[data-nfk]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
@@ -5215,7 +5150,7 @@ async function showCand(key){
         <span class="ivk-st ${wst[0]}">${esc(t(wst[1]))}</span></div>`;
     } else if (it.state === 'waiting') html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(t('cx.hr'))} · ${esc(agoTxt(it.since))}</div>`);
     else if (it.stage && it.stage !== 'not_fit') html += cxSec(t('cx.status'), `<div class="cd cx-st">${stepsHtml(it, { inCx: true })}<div class="cd-box"></div></div>`);
-    else html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(it.reason || it.stateLabel || '')}</div>`);
+    else html += cxSec(t('cx.status'), `<div class="cx-tx">${esc([it.reason || it.stateLabel || '', it.credited && it.stage === 'not_fit' ? t('cd.credBack') : ''].filter(Boolean).join(' · '))}</div>`);
   } else if ((undecided && it.fit) || (r.k === 'sx' && (c.checks || []).length)) {
     const why = (undecided ? it.checks : c.checks) || [];
     html += cxSec(t(undecided ? 'cx.match' : 'rk.why'), `<div class="cx-match">
@@ -5248,24 +5183,21 @@ async function showCand(key){
   // Pastki tugmalar: qaror qilinmagan ariza — Rad etish / Ochish; ochiq kontakt — Yozish / Qo'ng'iroq
   const foot = $('cxFoot');
   const aqBtn = canAsk(r) ? `<button class="btn s cx-tel" data-aq aria-label="${esc(t('aq.btn'))}">${IC.chat}</button>` : '';
-  const tel = c.contact && String(c.contact.phone || '').replace(/[^\d+]/g, '');
+  const tel = c.contact && String(c.contact.phone || '').replace(/[^\d+]/g, ''), lk = !!(c.contact && c.contact.phoneLocked);
   if (undecided) {
     // Agentlik boshqaradigan mijoz: "Kerak emas" / "Suhbatga chaqirish" — kontaktni HR kelishadi
     const inst = it.instant && !MANAGED;
-    // Nomzod botda — suhbatga chaqiriladi, kontakt ochilmaydi, kredit u rozi bo'lganda (2026-12-22: shu sahifada eski
-    // "Kontaktni ochish" qolib ketgan edi va darhol yechardi). Telefonini hozir ochish — sahifa ichidagi qator
+    // Nomzod botda — suhbatga chaqiriladi (kredit shu payt, olinmasa qaytadi); botda emas — HR qo'ng'iroq qilib kelishadi
     const inv = inst && it.tg;
     // Haqiqiy ariza (agentlik taklifi emas): rad — sabab bilan; boshqa vakansiyaga o'tkazish (mijozda 2+ ochiq vakansiya)
     const realApp = !it.offer && !MANAGED;
     foot.innerHTML = `<div class="row3"><button class="btn s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>${aqBtn}
         ${inv ? `<button class="btn cx-iv" ${invAttr(it, c, r.cid)}>${NX_IC.cal}${esc(t('ap.inviteS'))}</button>`
-          : inst ? `<button class="btn" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
-          : `<button class="btn" data-pick="${esc(it.id)}">${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}</div>
+          : `<button class="btn" data-pick="${esc(it.id)}"${inst ? ' data-hr="1"' : ''}>${esc(t(MANAGED ? 'ap.invite' : inst ? 'ap.inviteS' : 'ap.pick'))}</button>`}</div>
       ${MANAGED ? `<div class="cx-g">${CX_IC.shield}${esc(t('ap.managedHint').replace(/^ · /, ''))}</div>`
-        : inst ? `<div class="cx-g">${CX_IC.shield}${esc(VIP && VIP.free ? t('cx.vipGuar', { u: VIP.used, c: VIP.cap }) : t(inv ? 'cx.guarDef' : 'cx.guar'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
+        : inst ? `<div class="cx-g">${CX_IC.shield}${esc(!inv ? t('ap.hrCall') : VIP && VIP.free ? t('cx.vipGuar', { u: VIP.used, c: VIP.cap }) : t('cx.guarDef'))}</div>` : it.why ? `<div class="cx-g">${esc(it.why)}</div>` : ''}`;
     foot.classList.remove('hide');
-    if (realApp && $('cxMvHold')) $('cxMvHold').innerHTML = `<button class="cx-mvrow" id="cxMv"><span class="i">${MV_SVG}</span><span class="m"><b>${esc(t('mv.btn'))}</b><small>${esc(t('mv.rowSub'))}</small></span><span class="ch">›</span></button>`
-      + (inv ? `<button class="cx-mvrow" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}"><span class="i">${IC.phone}</span><span class="m"><b>${esc(t('cx.openRow'))}</b><small>${esc(t('cx.openRowSub'))}</small></span><span class="ch">›</span></button>` : '');
+    if (realApp && $('cxMvHold')) $('cxMvHold').innerHTML = `<button class="cx-mvrow" id="cxMv"><span class="i">${MV_SVG}</span><span class="m"><b>${esc(t('mv.btn'))}</b><small>${esc(t('mv.rowSub'))}</small></span><span class="ch">›</span></button>`;
     if ($('cxMv')) $('cxMv').onclick = () => { haptic(); mvSheet(it, r.vac || '', () => { closeCand(); loadCab(); }); };
   } else if (r.k === 'sx' && !c.picked) {
     // Qidiruv natijasi: belgilash (tanlov ro'yxatda "Tanlash" bilan yuboriladi)
@@ -5298,25 +5230,29 @@ async function showCand(key){
     foot.innerHTML = `<div class="cx-ask">${esc(t('ivc.ask'))}</div><div class="row3"><button class="btn s no" data-ivo="${esc(it.iv.id)}" data-came="">${esc(t('ivm.noShowBtn'))}</button>
         <button class="btn ok" data-ivo="${esc(it.iv.id)}" data-came="1">${OK_SVG}${esc(t('ivm.came'))}</button></div>`;
     foot.classList.remove('hide');
-  } else if (r.k === 'sl' && (r.seg === 'iv' || r.seg === 'rw') && it.iv && !w.open) {
-    // Chaqirilgan, nomzod hali rozi bo'lmagan: kontakt yopiq — vaqtni o'zgartirish yoki bekor qilish
+  } else if (r.k === 'sl' && (r.seg === 'iv' || r.seg === 'rw') && it.iv && (!w.open || (lk && (r.seg === 'rw' || IV_LIVE.includes(it.iv.status))))) {
+    // Chaqirilgan, suhbat oldinda: telefon yopiq (2026-12-23) — yozish, vaqtni o'zgartirish yoki bekor qilish
     // Javobsiz qolgan / muddati o'tgan (Qayta ishlash) — qayta chaqirish asosiy tugma
     const live = IV_LIVE.includes(it.iv.status);
-    foot.innerHTML = `<button class="btn ${live && r.seg === 'iv' ? 's' : ''}" id="cxIvCh" style="width:100%">${NX_IC.cal}${esc(t(live && r.seg === 'iv' ? 'ivc.change' : 'nx.ivAgain'))}</button>
-      <div class="cx-g">${CX_IC.shield}${esc(t(live ? 'cx.waitCand' : 'cx.guarDef'))}</div>`;
+    // Oldindagi suhbat: asosiysi — yozish (vaqtni o'zgartirish yuqoridagi "Keyingi qadam"da bor, takrorlanmaydi)
+    const chat = w.open && c.threadId, wait = live && r.seg === 'iv';
+    foot.innerHTML = (wait && chat ? `<button class="btn" data-chat="${esc(r.cid)}" style="width:100%">${IC.chat}${esc(t('act.write'))}</button>`
+      : `<div class="row3">${chat ? `<button class="btn s cx-tel" data-chat="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
+        <button class="btn cx-iv" id="cxIvCh">${NX_IC.cal}${esc(t(wait ? 'ivc.change' : 'nx.ivAgain'))}</button></div>`) + `
+      <div class="cx-g">${CX_IC.shield}${esc(t(!live ? 'cx.guarDef' : it.iv.confirmed ? 'rz.phLock' : 'cx.waitCand'))}</div>`;
     foot.classList.remove('hide');
-    $('cxIvCh').onclick = () => { haptic(); ivSheet(it, () => { closeCand(); loadCab(); }); };
+    if ($('cxIvCh')) $('cxIvCh').onclick = () => { haptic(); ivSheet(it, () => { closeCand(); loadCab(); }); };
   } else if (r.k === 'sl' && r.seg === 'iv' && it.stage === 'interview' && stNow(it) === 2) {
     // Suhbat bo'ldi — qaror: ishga oldim (asosiy); yozish va qo'ng'iroq — kichik. "Mos kelmadi" — Holat kartasida
     foot.innerHTML = `<div class="row3">${tel ? `<a class="btn s cx-tel" href="tel:${esc(tel)}" aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}${c.threadId ? `<button class="btn s cx-tel" data-chat="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
         <button class="btn ok" data-hire="${esc(it.candidateId)}" data-sl="${esc(it.shortlistId)}">${NX_IC.ok}${esc(t('nx.hire'))}</button></div>`;
     foot.classList.remove('hide');
-  } else if (r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow) && r.seg !== 'arch') {
+  } else if (r.k === 'sl' && ((it.stage === 'contact' && !it.iv) || it.noShow || it.again) && r.seg !== 'arch') {
     // Kontakt ochilgan, suhbat hali yo'q (2026-12-03, Anas): asosiy urg'u — Suhbatga chaqirish (TalentHub kelishadi);
     // qo'ng'iroq — zaxira, kichik tugma
     foot.innerHTML = `<div class="row3">${tel ? `<a class="btn s cx-tel" href="tel:${esc(tel)}" aria-label="${esc(t('act.call'))}">${IC.phone}</a>` : ''}${c.threadId ? `<button class="btn s cx-tel" data-chat="${esc(r.cid)}" aria-label="${esc(t('act.write'))}">${IC.chat}</button>` : ''}
-        <button class="btn cx-iv" id="cxIv">${NX_IC.cal}${esc(t(it.noShow ? 'nx.ivAgain' : 'nx.iv'))}</button></div>
-      <div class="cx-g">${esc(t('nx.footHint'))}</div>`;
+        <button class="btn cx-iv" id="cxIv">${NX_IC.cal}${esc(t(it.noShow || it.again ? 'nx.ivAgain' : 'nx.iv'))}</button></div>
+      <div class="cx-g">${esc(t(it.again ? 'cx.guarDef' : 'nx.footHint'))}</div>`;
     foot.classList.remove('hide');
     $('cxIv').onclick = () => { haptic(); ivSheet(it, () => { closeCand(); loadCab(); }); };
   } else if (w.open && (tel || c.threadId) && r.seg !== 'arch') {
@@ -5387,14 +5323,14 @@ async function showCand(key){
     <div class="bx">${work ? `<div class="tl">${work}</div>` : `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
   const about = rz.experienceSummary || rz.summary || '';
   $('cxRz').innerHTML = (about ? cxSec(t(rz.experienceSummary ? 'rz.about' : 'rz.summary'), `<div class="cx-tx">${esc(about)}</div>`) : '')
-    + (!w.open ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t('rz.locked'))}</div>` : '');
+    + (!w.open || (c.contact && c.contact.phoneLocked) ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t(w.open ? 'rz.phLock' : 'rz.locked'))}</div>` : '');
 }
 
 // ══════════════════════════════════════════════════════════
 //  MUQOVA (2026-12-09) — "Yangi" arizalarni bittadan, katta ko'rinishda
 // ══════════════════════════════════════════════════════════
 // Panel /muqova.html bilan bir uslub. Amallar YANGI EMAS — nomzod sahifasidagi tugmalarning o'zi (data-rej / data-pick /
-// data-open -> wireApps): rad sababi oynasi, "Suhbatga chaqirish", kontakt ochish, agentlik boshqaradigan mijoz qoidasi.
+// wireApps): rad sababi oynasi, "Suhbatga chaqirish", kontakt ochish, agentlik boshqaradigan mijoz qoidasi.
 // Kontaktgacha anonim: sarlavhada ism emas lavozim (whoOf), rezyume /api/ma/candidates/:id (anonymize.forClient).
 // Rasm: fonsiz (/api/ma/candidates/:id/cutout) bo'lmasa — oddiy rasm ramkada, umuman yo'q — lavozim belgisi.
 // Surish faqat oldingi/keyingi; qaror — faqat tugma. MQ holati skript boshida e'lon qilingan (syncBack/closeCand undan oldin chaqiriladi)
@@ -5600,8 +5536,7 @@ function mqDraw(){
     <div class="mq-dock">
       <button class="s mq-g" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
       ${inst && it.tg ? `<button class="p" ${invAttr(it, c, r.cid)}>${MQ_IC.cal}${esc(t('ap.inviteS'))}</button>`
-        : inst ? `<button class="p" data-open="${esc(it.id)}" data-cand="${esc(r.cid)}">${IC.phone}${esc(t('ap.openContact'))}</button>`
-        : `<button class="p" data-pick="${esc(it.id)}">${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : 'ap.pick'))}</button>`}
+        : `<button class="p" data-pick="${esc(it.id)}"${inst ? ' data-hr="1"' : ''}>${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : inst ? 'ap.inviteS' : 'ap.pick'))}</button>`}
     </div></div>`;
   $('mqX').onclick = closeMq;
   $('mqList').onclick = () => { haptic('sel'); mqView('list'); closeMq(); };
@@ -5695,6 +5630,7 @@ function drawHr(){
       + (m.cands && m.cands.length ? `<div class="bx hx-c">${m.cands.map(c => hrCandHtml(c, m.key)).join('')}</div>
           ${m.pool > m.cands.length || m.total > m.cands.length ? `<button class="sx-more hx-all" data-hk="${esc(m.key)}">${esc(t('hr.all', { n: Math.max(m.pool || 0, m.total || 0) }))}</button>` : ''}` : '');
   }).join('');
+  if (H.drafting && !H.busy) html += `<div class="hx-m ai" style="color:var(--muted)">${esc(t('hr.drafting'))}</div>`;
   if (H.busy) html += `<div class="hx-m ai hx-dots"><i></i><i></i><i></i></div>`;
   // Birinchi ekranda — misollar (bosilsa yuboriladi)
   if (H.msgs.length <= 1 && !H.busy && (H.hints || []).length) html += `<div class="hx-h">${H.hints.map((x, i) => `<button data-hint="${i}">${esc(x)}</button>`).join('')}</div>`;
@@ -5745,12 +5681,32 @@ async function hrSend(body){
     HR.msgs.push({ who: 'ai', text: d.reply, cands: d.candidates || [], key: d.key, total: d.total, pool: d.pool, action: d.action || null });
     HR.busy = false; drawHr();
     if (HR.voice && hrVoiceOn() && d.reply) hrSpeak(d.reply, d.lang);
+    if (d.draft) hrDraft();
     return;
   } catch(e){
     // Tarmoq uzilishi ("Load failed", "Failed to fetch") — xom matn emas, tushunarli gap
     HR.msgs.push({ who: 'ai', text: e.status ? (e.message || t('hr.fail')) : t('hr.net') });
   }
   HR.busy = false; drawHr();
+}
+// "Ofitsiant kerak" — nomzodlar chiqdi, endi shu gapdan tayyor vakansiya kartasi (server: /hr/draft). Mijoz bu orada yana
+// yozsa yoki qoralama chiqmasa — jim: nomzodlar baribir turibdi
+async function hrDraft(){
+  const H = HR, n = H.msgs.length;
+  H.drafting = true; drawHr();
+  let d = null;
+  try { d = await api('/api/ma/hr/draft', { method: 'POST', body: '{}' }); } catch(e){}
+  H.drafting = false;
+  if (HR !== H) return;
+  if (d && d.action && H.msgs.length === n && !H.busy) {
+    H.msgs.push({ who: 'ai', text: d.reply, action: d.action });
+    drawHr();
+    // Nomzodlar ekrandan chiqib ketmasin: karta pastdan boshlanib ko'rinadi, oxirigacha surilmaydi
+    const b = $('hxBody'), m = [...b.querySelectorAll('.hx-m.ai')].pop();
+    if (m) b.scrollTop += m.getBoundingClientRect().top - b.getBoundingClientRect().top - b.clientHeight * .5;
+    return;
+  }
+  drawHr();
 }
 // ── Amal kartasi (services/hrActions qoralamasi): nima yoziladi, eski qiymat (o'zgarishda), tasdiq tugmalari.
 // AI o'zi hech narsani saqlamaydi — faqat shu tugma bilan (POST /api/ma/hr/action, forma bilan bitta yo'l).
@@ -6879,7 +6835,7 @@ async function showResumeSheet(id){
     + '<div class="rs-mt">' + esc(meta) + '</div></div></div>'
     + (open
       ? '<div class="rs-ct">'
-        + (r.phone ? '<a href="tel:' + esc(r.phone) + '">&#128222; ' + esc(r.phone) + '</a>' : '<span>' + esc(t('rz.noPhone')) + '</span>')
+        + (r.phone ? '<a href="tel:' + esc(r.phone) + '">&#128222; ' + esc(r.phone) + '</a>' : '<span>' + (r.phoneLocked ? '&#128274; ' : '') + esc(t(r.phoneLocked ? 'rz.phLock' : 'rz.noPhone')) + '</span>')
         + (r.email ? '<span>&#9993;&#65039; ' + esc(r.email) + '</span>' : '') + '</div>'
       : '<div class="rs-ct" style="color:var(--muted)"><span>&#128274; ' + esc(t('rz.locked')) + '</span></div>')
     + (r.voice ? '<div id="rzVoice"></div>' : '')

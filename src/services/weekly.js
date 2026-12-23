@@ -100,7 +100,7 @@ function messageFor(r) {
   if (marked) {
     L.push(`Qo'ng'iroq natijasi: gaplashildi ${rs.talked || 0}, javob bermadi ${(rs.noanswer || 0) + (rs.unreachable || 0)}, mos emas ${rs.unfit || 0}`);
   }
-  L.push(`Ish beruvchiga taklif: ${r.proposed} · kontakt ochildi: ${r.revealed} · ishga olindi: ${r.hired}`);
+  L.push(`Ish beruvchiga taklif: ${r.proposed} · suhbatga chaqirildi: ${r.revealed} · ishga olindi: ${r.hired}`);
   if (r.look.asked) L.push(`«Hali ish qidiryapsizmi?»: ${r.look.asked} kishiga — ha ${r.look.yes}, yo'q ${r.look.no}, javobsiz ${r.look.asked - r.look.yes - r.look.no}`);
   L.push('');
   L.push(`Faol baza (30 kun): <b>${r.baseTotal}</b>`);

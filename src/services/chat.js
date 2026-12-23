@@ -44,8 +44,14 @@ async function ensureThread({ agencyId, clientId, candidateId = '', shortlistId 
 // `from` kim yozganini bildiradi. O'qilmaganlar hisobi faqat BOSHQA
 // tomonlarga oshadi — o'z xabaringiz sizga o'qilmagan bo'lib ko'rinmaydi.
 async function post({ agencyId, threadId, from, text, kind = 'text', appBase = '' }) {
-  const clean = String(text || '').trim().slice(0, 4000);
+  let clean = String(text || '').trim().slice(0, 4000);
   if (!clean) throw new Error('Xabar bo\'sh');
+  // Telefon ishga olingandagina ochiladi (contactView.phoneOpen) — chat orqali ham o'tib ketmasin (services/ask bilan bir qoida)
+  if (from === 'client' || from === 'candidate') {
+    const t0 = await ChatThread.findOne({ agencyId, id: threadId }, 'kind clientId candidateId').lean();
+    if (t0 && t0.kind === 'cc' && !await require('./contactView').isPhoneOpen({ agencyId, clientId: t0.clientId, candidateId: t0.candidateId }))
+      clean = require('./anonymize').hideContacts(clean);
+  }
 
   const msg = await ChatMessage.create({
     id: uuidv4(), agencyId, threadId, from, kind, text: clean

@@ -74,17 +74,21 @@ odatiy ish, bu o'ylab topish hisoblanmaydi.
 reply — ${lang === 'ru' ? 'rus' : "o'zbek"} tilida bitta jonli jumla: "Mana qoralama — tekshirib, joylang" kabi.`;
 
 /** Gapdan qoralama: { op, vacancy (update'da hozirgisi), fields (tozalangan), reply } */
-async function draft({ client, text, history = '', lang = 'uz' }) {
+// create — mijoz faqat "kim kerak" dedi (2026-12-23, Anas: "mijoz kim kerakligini yozadi, qolgani o'zi chiqadi"): yangi
+// vakansiya qoralamasi buyruqsiz ham tuziladi
+async function draft({ client, text, history = '', lang = 'uz', create = false }) {
   const list = await Vacancy.find({ agencyId: client.agencyId, clientId: client.id },
     'id title role status shift salaryFrom salaryTo salaryPeriod').sort({ updatedAt: -1 }).limit(25).lean();
   const r = await ai.complete({
     system: SYSTEM(lang),
     messages: [{ role: 'user', content:
       `VAKANSIYALAR RO'YXATI: ${JSON.stringify(list.map(v => ({ id: v.id, title: v.title, role: v.role, status: v.status })))}\n\n` +
-      `OLDINGI SUHBAT:\n${history || '(yo\'q)'}\n\nRahbar: ${String(text).slice(0, 600)}` }],
+      `OLDINGI SUHBAT:\n${history || '(yo\'q)'}\n\n` + (create ? 'VAZIFA: rahbarga kim kerakligini aytdi — shu lavozimga YANGI vakansiya qoralamasi, op="create".\n\n' : '') +
+      `Rahbar: ${String(text).slice(0, 600)}` }],
     json: true, schema: DRAFT_SCHEMA, maxTokens: 900, tier: 'fast', restaurantId: client.agencyId
   });
   if (!r || typeof r !== 'object' || !['create', 'update'].includes(r.op)) return { op: 'none', reply: (r && r.reply) || '' };
+  if (create && r.op !== 'create') return { op: 'none', reply: '' };
   const target = r.op === 'update' ? list.find(v => v.id === r.target) : null;
   if (r.op === 'update' && !target) return { op: 'none', reply: '' };
 

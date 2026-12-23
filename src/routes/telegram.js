@@ -767,8 +767,8 @@ async function sendTestMenu(token, chatId, mode) {
   const realBtn = '👔 ' + (realName || 'Haqiqiy mijoz');
   await tg.sendMessage(token, chatId,
     `🧪 Test rejimi\n\nHozir: ${cur ? '👔 ' + cur.name : (TEST_LABEL[mode] || mode)}\n\n` +
-    `${realBtn} — HAQIQIY mijoz kabineti: haqiqiy vakansiyalar va nomzodlar, kontakt ochilsa KREDIT YECHILADI\n` +
-    `🧪 Sinov mijoz — «🧪 Sinov restoran»: faqat sinov nomzodining kontakti ochiladi\n` +
+    `${realBtn} — HAQIQIY mijoz kabineti: haqiqiy vakansiyalar va nomzodlar, suhbatga chaqirilsa KREDIT YECHILADI\n` +
+    `🧪 Sinov mijoz — «🧪 Sinov restoran»: faqat sinov nomzodini chaqirib bo'ladi\n` +
     `👤 Nomzod — sinov nomzodi kabineti (anketadan)\n` +
     `📄 hh nomzod — SMS olgan hh nomzodi kabi: SMS matni va shaxsiy havola (har bosishda noldan)\n` +
     `🔁 Mijoz + nomzod — bir akkauntda ikkalasi: Kabinetdan chaqirasiz, taklif shu chatga nomzod sifatida keladi\n` +
@@ -798,13 +798,13 @@ function testModeText(m, out) {
   const reopen = '\n\nMini App ochiq bo\'lsa — yopib, qayta oching.';
   if (m === 'real') {
     return `👔 «${out.client.name}» — HAQIQIY mijoz sifatida ulandingiz, ${out.client.credits || 0} kredit.\n\n` +
-      `Bu sinov emas: vakansiyalar, arizalar va nomzodlar haqiqiy. Kontakt ochsangiz — haqiqiy kredit yechiladi, ` +
+      `Bu sinov emas: vakansiyalar, arizalar va nomzodlar haqiqiy. Suhbatga chaqirsangiz — haqiqiy kredit yechiladi, ` +
       `nomzodga xabar boradi. Pastdagi Kabinet tugmasi.\n\n🛠 Admin rejimiga qaytsangiz, bu akkaunt «${out.client.name}»dan uziladi.` + reopen;
   }
   if (m === 'client') {
     return `👔 Mijoz rejimi — «${out.client.name}», ${out.client.credits} kredit.\n\n` +
       `Botga yozing (masalan: "kechki smenaga ofitsiant kerak") yoki pastdagi Kabinet tugmasi.` +
-      `\nHaqiqiy nomzodlarni ko'rasiz, lekin kontaktini faqat sinov nomzodiniki ochiladi.` + reopen;
+      `\nHaqiqiy nomzodlarni ko'rasiz, lekin faqat sinov nomzodini chaqirib bo'ladi.` + reopen;
   }
   if (m === 'duo') {
     return `🔁 Mijoz + nomzod — «${out.client.name}» (${out.client.credits} kredit) va sinov nomzodi «${out.candidate.fullName || 'nomsiz'}».\n\n` +
@@ -1607,17 +1607,17 @@ async function handleCallbackInner(cq, appBase, st) {
 
     const r = await shortlistSvc.reveal({ agencyId: agency.id, shortlistId: row.id, candidateId, appBase });
     if (r.already) {
-      await done('Allaqachon ochilgan');
+      await done('Allaqachon chaqirilgan');
       if (msgId) {
-        await tg.editMessageText(token, chatId, msgId, `✅ ${who} — kontakt allaqachon ochilgan`).catch(() => {});
+        await tg.editMessageText(token, chatId, msgId, `✅ ${who} — mijoz allaqachon chaqirgan`).catch(() => {});
       }
       return;
     }
 
-    await done(`Ochildi. Balans: ${r.balance}`);
+    await done(`Mijozga berildi. Balans: ${r.balance}`);
     if (msgId) {
       await tg.editMessageText(token, chatId, msgId,
-        `✅ ${who} — kontakt mijozga yuborildi\n` +
+        `✅ ${who} — mijozga berildi (telefoni ishga olganda ochiladi)\n` +
         `${cand && cand.phone ? cand.phone + '\n' : ''}` +
         `Mijoz balansi: ${r.balance} kredit`).catch(() => {});
     }

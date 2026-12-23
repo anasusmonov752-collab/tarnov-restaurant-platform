@@ -130,3 +130,37 @@ test('HR yordamchi amallari: vakansiya qoralamasi -> tasdiqsiz yozilmaydi -> "Jo
   assert.equal(x.j.action, undefined);
   ai.complete = prev;
 });
+
+// 2026-12-23 (Anas: "mijoz kim kerakligini yozadi, qolgan hamma narsa o'zi chiqadi")
+test('"kim kerak" — nomzodlar, keyin shu gapdan tayyor vakansiya; vakansiyasi bor lavozimda taklif qilinmaydi; boshqa lavozimda eski hudud tashlanadi', async () => {
+  const Vacancy = require('../src/models/Vacancy'), ai = require('../src/services/ai'), prev = ai.complete;
+  await Vacancy.deleteMany({}); await M.Conversation.deleteMany({});
+  const client = await M.Client.findOne({ id: 'c1' });
+  const ma = require('../src/routes/miniapp');
+  const l = ma.stack.find(x => x.route && x.route.path === '/hr/draft'), draft = l.route.stack[l.route.stack.length - 1].handle;
+  let find = null, dr = null, seen = '';
+  ai.complete = async o => { if (!/vakansiya bo'limisan/.test(o.system)) return find; seen = JSON.stringify(o.messages); return dr; };
+  assert.equal((await call(draft, { client })).j.action, null, 'suhbat yo\'q — qoralama yo\'q');
+
+  find = base({ reply: 'Topdim.', intent: 'search', role: 'ofitsiant', location: 'Chilonzor' });
+  const s = await call(R.hr, { client, body: { text: 'Chilonzorga ofitsiant kerak, kechqurunga' } });
+  assert.ok(s.j.candidates.length); assert.equal(s.j.draft, true);
+  dr = Object.assign(base({}), { op: 'create', target: '', role: 'ofitsiant', shift: 'kechki', perks: [], duties: ['Buyurtma olish'], requirements: ['Xushmuomalalik'] });
+  const d = await call(draft, { client });
+  assert.match(seen, /kechqurunga/); assert.match(seen, /YANGI vakansiya/);
+  assert.equal(d.j.action.op, 'create'); assert.equal(d.j.action.fields.role, 'ofitsiant'); assert.ok(d.j.reply);
+  assert.equal(await Vacancy.countDocuments({}), 0, 'tasdiqsiz yozilmaydi');
+
+  await Vacancy.create({ id: 'vv', agencyId: A, clientId: 'c1', title: 'Ofitsiant', role: 'ofitsiant', status: 'open' });
+  assert.equal((await call(R.hr, { client, body: { text: 'yana ofitsiant kerak' } })).j.draft, false);
+
+  // AI eski hududni qaytarib yuborsa ham — gapda yo'q, tashlanadi; gapda bor (kirillcha ham) — qoladi
+  const loc = async () => (await M.Conversation.findOne({ chatId: 'ma:c1' }).lean()).criteria.location;
+  find = base({ reply: 'Xo\'p.', intent: 'search', role: 'xostess', location: 'Chilonzor' });
+  await call(R.hr, { client, body: { text: 'endi xostess kerak' } });
+  assert.equal(await loc(), null);
+  find = base({ reply: 'Xo\'p.', intent: 'search', role: 'ofitsiant', location: 'Chilonzor' });
+  await call(R.hr, { client, body: { text: 'официант на Чиланзаре' } });
+  assert.equal(await loc(), 'Chilonzor');
+  ai.complete = prev;
+});

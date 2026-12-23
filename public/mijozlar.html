@@ -297,7 +297,7 @@ function showEdit(id){
         </div>
         <input type="file" id="eLgF" accept="image/png,image/jpeg,image/webp" hidden>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">Nomzod kontakt ochilgach kompaniya kartasida ko'radi. Kvadrat rasm yaxshi chiqadi.</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Nomzod suhbatga chaqirilgach kompaniya kartasida ko'radi. Kvadrat rasm yaxshi chiqadi.</div>
     </div>
     <div class="fld"><label>Restoran nomi</label><input type="text" id="eNm" value="${esc(c.name)}"></div>
     <div class="row2">
@@ -308,7 +308,7 @@ function showEdit(id){
     <div class="fld"><label>Manzil / mo'ljal</label><input type="text" id="eAd" value="${esc(c.address)}" placeholder="Bunyodkor 12, Mega Planet ro'parasi"></div>
     <div class="fld"><label>Restoran haqida</label><input type="text" id="eAb" value="${esc(c.about)}" placeholder="150 o'rinli, yevropa oshxonasi"></div>
     <div class="fld"><label><input type="checkbox" id="eSn" ${c.showName ? 'checked' : ''}> Restoran nomi nomzodga ochiq ko'rinsin</label>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px">Standart: yopiq — nomzod nomni faqat kontakt ochilgach ko'radi. Tanilgan brend uchun ochsangiz ariza ko'proq keladi.</div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">Standart: yopiq — nomzod nomni faqat suhbatga chaqirilgach ko'radi. Tanilgan brend uchun ochsangiz ariza ko'proq keladi.</div></div>
     <button class="btn btn-p" id="eSave" style="width:100%">Saqlash</button>`);
 
   // Logotip darhol saqlanadi (Saqlash tugmasini kutmaydi)
@@ -516,7 +516,7 @@ async function showCredits(id){
     } catch(e){ toast(e.message, 'error'); $('aGo').disabled = false; }
   };
 
-  const REASON = { purchase:'To\'lov', bonus:'Bonus', reveal:'Kontakt ochildi', refund:'Qaytarildi', adjust:'Tuzatish' };
+  const REASON = { purchase:'To\'lov', bonus:'Bonus', reveal:'Suhbatga chaqirildi', refund:'Qaytarildi', recharge:'Qayta chaqirildi', recharge_back:'Qaytarildi', adjust:'Tuzatish' };
   try {
     const h = await api('/api/clients/' + id + '/credits');
     $('aHist').innerHTML = h.length
@@ -536,7 +536,7 @@ const IST = {
   contacting:   { cls:'p-wait', lbl:'Bog\'lanilmoqda' },
   candidate_ok: { cls:'p-ok',   lbl:'Nomzod rozi' },
   candidate_no: { cls:'p-no',   lbl:'Nomzod rad etdi' },
-  revealed:     { cls:'p-ok',   lbl:'Kontakt ochilgan' },
+  revealed:     { cls:'p-ok',   lbl:'Chaqirilgan' },
   interview:    { cls:'p-ok',   lbl:'Suhbat belgilandi' },
   hired:        { cls:'p-ok',   lbl:'Ishga olindi' },
   not_fit:      { cls:'p-no',   lbl:'Mos kelmadi' },
@@ -606,10 +606,10 @@ async function openShort(id){
   const body = d.items.map(it => {
     const c = it.candidate;
     const st = IST[it.state] || IST.selected;
-    // Siz qo'yadigan amallar faqat kontakt ochilgunicha. Keyingisi
+    // Siz qo'yadigan amallar faqat suhbatga chaqirilgunicha. Keyingisi
     // mijozning qo'lida: suhbat, ishga olish, rad.
     const agencyDone = ['revealed', 'refunded', 'interview', 'hired', 'not_fit'].includes(it.state);
-    // Suhbat taklifi ketgan — kelishuv botda yuradi, kontaktni qo'lda ochish shart emas
+    // Suhbat taklifi ketgan — kelishuv botda yuradi
     const live = it.iv && ['offered', 'scheduled', 'confirmed'].includes(it.iv.status);
     const ivTx = live ? (it.iv.status === 'offered' ? 'Suhbat taklif qilingan, nomzod vaqt tanlashi kutilmoqda'
       : 'Suhbat: ' + new Date(it.iv.at).toLocaleString('uz-UZ', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) + (it.iv.confirmed ? ', nomzod tasdiqlagan' : ', nomzod javobi kutilmoqda')) : '';
@@ -635,8 +635,7 @@ async function openShort(id){
           <button class="btn btn-sm" data-st="contacting"   data-c="${esc(c.id)}">Bog'lanyapman</button>
           <button class="btn btn-sm btn-ok" data-st="candidate_ok" data-c="${esc(c.id)}">Nomzod rozi</button>
           <button class="btn btn-sm btn-no" data-no="${esc(c.id)}">Rad etdi</button>
-          <button class="btn btn-sm btn-p" data-oc="interview" data-pay="1" data-c="${esc(c.id)}">Suhbatga yozish (1 kredit)</button>
-          <button class="btn btn-sm"  data-rv="${esc(c.id)}">Faqat kontaktni ochish (1 kredit)</button>`}
+          <button class="btn btn-sm btn-p" data-oc="interview" data-pay="1" data-c="${esc(c.id)}">Suhbatga yozish (1 kredit)</button>`}
         ${['revealed', 'interview'].includes(it.state) ? `
           ${it.state === 'revealed' && !live ? `<button class="btn btn-sm" data-oc="interview" data-c="${esc(c.id)}">Suhbatga yozish</button>` : ''}
           <button class="btn btn-sm btn-ok" data-oc="hired" data-c="${esc(c.id)}">Ishga olindi</button>
@@ -707,7 +706,7 @@ async function openShort(id){
         <span style="font-size:12.5px;color:var(--muted)">Suhbat qachon?</span>
         <input type="datetime-local" id="ivAt-${esc(cid)}" value="${local}" style="max-width:220px">
         <button class="btn btn-sm btn-p" data-go="1">Suhbatga yozish</button><button class="btn btn-sm" data-cancel="1">Bekor</button>
-        <div style="width:100%;font-size:12.5px;color:var(--muted)">Nomzodga botda taklif, mijozga vaqt va kontakt boradi.${b.dataset.pay ? ' Mijoz balansidan 1 kredit yechiladi.' : ''}</div></div>`;
+        <div style="width:100%;font-size:12.5px;color:var(--muted)">Nomzodga botda taklif, mijozga ism va vaqt boradi (telefon — ishga olganda).${b.dataset.pay ? ' Mijoz balansidan 1 kredit yechiladi, olinmasa qaytadi.' : ''}</div></div>`;
       box.querySelector('[data-go]').onclick = () => {
         const v = box.querySelector('input').value;
         if (!v) return toast('Sanani tanlang', 'error');
@@ -721,7 +720,7 @@ async function openShort(id){
     }
     const m = await meta();
     box.innerHTML = `<div style="width:100%">
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:7px">Nega mos kelmadi? (mijoz aytgan sabab). Bosilganda nomzodga xabar boradi; «nomzod rad etdi» tanlansa mijozga kredit qaytadi.</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:7px">Nega mos kelmadi? (mijoz aytgan sabab). Bosilganda nomzodga xabar boradi, mijozga kredit o'zi qaytadi.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${(m.clientReasons||[]).map(r => `<button class="btn btn-sm" data-cr="${esc(r.key)}">${esc(r.label)}</button>`).join('')}
         <button class="btn btn-sm" data-cancel="1">Bekor</button></div></div>`;
@@ -748,22 +747,13 @@ async function openShort(id){
           body: JSON.stringify({ reason: x.dataset.rr }) });
         toast(r.already ? 'Allaqachon qaytarilgan'
           : r.credited ? 'Qaytarildi. Balans: ' + r.balance
-          : 'Holat yopildi — bu kontakt uchun kredit yechilmagan edi', 'success');
+          : 'Holat yopildi — bu nomzod uchun kredit yechilmagan edi', 'success');
         openShort(id); loadShorts();
       } catch(e){ toast(e.message, 'error'); box.querySelectorAll('button').forEach(y => y.disabled = false); }
     });
     box.querySelector('[data-cancel]').onclick = () => openShort(id);
   });
 
-  $('mdB').querySelectorAll('[data-rv]').forEach(b => b.onclick = async () => {
-    if (!confirm('Kontakt mijozga ochiladi va 1 kredit yechiladi. Davom etamizmi?')) return;
-    b.disabled = true;
-    try {
-      const r = await api(`/api/shortlists/${id}/reveal/${b.dataset.rv}`, { method:'POST' });
-      toast(r.already ? 'Allaqachon ochilgan' : 'Ochildi. Balans: ' + r.balance, 'success');
-      openShort(id); loadShorts();
-    } catch(e){ toast(e.message, 'error'); b.disabled = false; }
-  });
 }
 
 // ══ Tablar ════════════════════════════════════════════════
@@ -792,7 +782,7 @@ function showQuality(a){
     { k:'noRole',  v:q.noRole,  t:'rolsiz ("boshqa")',   why:'lavozim bo\'yicha filtr ishlamaydi' },
     { k:'noExp',   v:q.noExp,   t:'tajribasi ko\'rsatilmagan', why:'"N yil tajriba" so\'rovi ularni topmaydi' },
     { k:'noLoc',   v:q.noLoc,   t:'hududsiz',            why:'tuman bo\'yicha qidiruvdan tushib qoladi' },
-    { k:'noPhone', v:q.noPhone, t:'telefonsiz',          why:'kontakt ochib bo\'lmaydi' }
+    { k:'noPhone', v:q.noPhone, t:'telefonsiz',          why:'bog\'lanib bo\'lmaydi' }
   ].filter(x => x.v > 0).sort((x, y) => y.v - x.v);
 
   if (!bad.length) return;

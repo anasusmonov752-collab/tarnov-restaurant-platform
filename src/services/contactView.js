@@ -9,12 +9,22 @@
 // funksiyadan o'tadi — biri kengroq, biri torroq ochib qo'ymasin.
 
 const Shortlist = require('../models/Shortlist');
+const { hideContacts } = require('./anonymize');
 
 // Istisno (2026-12-04, Anas: "suhbatga kelmagan nomzodning rezyumesi, ism-familiyasi yo'qolib, faqat kod qoldi —
 // u chatda 'qachon borsam bo'ladi' deb yozdi, kimligini bilolmayapman"): suhbatga KELMAGANI uchun qaytarilgan kredit
 // (reason 'no_show') kontaktni yopmaydi — mijoz uni allaqachon ko'rgan, nomzod boshqa kuni kelishi mumkin. Boshqa
 // sabablar (raqam ishlamaydi, ishni olmadi...) — avvalgidek yopiladi.
-const isOpen = it => !!it.revealedAt && (it.state !== 'refunded' || it.reason === 'no_show');
+// 'client_cancel' (2026-12-23) — mijoz suhbatni o'zi bekor qildi: ismini ko'rgan, qayta chaqirishi mumkin.
+const REINVITE = ['no_show', 'client_cancel'];
+// (faqat yangi qoidadagi element: eski bekor qilinganlarda telefon ham ochilib qolmasin)
+const reinvitable = it => it.state === 'refunded' && (it.reason === 'no_show' || (it.reason === 'client_cancel' && !!it.phoneClosed));
+const isOpen = it => !!it.revealedAt && (it.state !== 'refunded' || reinvitable(it));
+
+// Telefon (2026-12-23, Anas: "kredit yechiladi, ism-familiyasi ko'rsatiladi, faqat raqami ko'rsatilmaydi"): suhbatga
+// chaqirilgan nomzodning raqami ishga olingandagina ochiladi. Aks holda mijoz raqamni olib, "olmadim" deb kreditni
+// qaytarib olardi. Suhbatgacha aloqa — ilova chati va TalentHub.
+const phoneOpen = it => isOpen(it) && (!it.phoneClosed || it.state === 'hired');
 
 /**
  * Ochilgan juftliklar: [{ clientId, candidateId, shortlistId, vacancyId }]
@@ -34,7 +44,7 @@ async function openPairs({ agencyId, clientId = '', candidateId = '', candidateI
       if (candidateId && it.candidateId !== candidateId) continue;
       if (Array.isArray(candidateIds) && !candidateIds.includes(it.candidateId)) continue;
       out.push({ clientId: s.clientId, candidateId: it.candidateId,
-                 shortlistId: s.id, vacancyId: s.vacancyId || '' });
+                 shortlistId: s.id, vacancyId: s.vacancyId || '', state: it.state, phone: phoneOpen(it) });
     }
   }
   return out;
@@ -44,15 +54,20 @@ async function isOpenPair({ agencyId, clientId, candidateId }) {
   return (await openPairs({ agencyId, clientId, candidateId })).length > 0;
 }
 
+/** Mijozga beriladigan aloqa: ism doim, telefon va email — faqat ochilgan bo'lsa (phoneLocked — UI izohi uchun) */
+const contactOf = (c, phone) => ({ fullName: c.fullName, phone: phone ? c.phone : '', email: phone ? c.email : '', phoneLocked: !phone });
+
 // ── Mijozga: nomzod rezyumesi ────────────────────────────────
 // Agentlikning ichki ishchi ma'lumoti CHIQMAYDI: fitScore/fitReason
 // (AI bahosi), notes, rating, tags, status, shownToClients, rawText,
 // asl PDF. Rezyume nomzodning o'z profili — u tahrirlasa mijoz
 // yangisini ko'radi.
-function resumeOf(c) {
+function resumeOf(c, phone = true) {
+  // Raqam yopiq bo'lsa, nomzod o'z matniga yozib qo'ygan telefon/@username ham ko'rinmaydi
+  const tx = s => (phone || typeof s !== 'string' ? s : hideContacts(s));
   return {
     id: c.id,
-    fullName: c.fullName, phone: c.phone, email: c.email,
+    ...contactOf(c, phone),
     hasPhoto: !!c.hasPhoto,
     desiredPosition: c.desiredPosition, role: c.role,
     age: c.age, location: c.location, shift: c.shift,
@@ -60,13 +75,13 @@ function resumeOf(c) {
     // 1 yilgacha ishlagan "Tajribasiz" bo'lib, "qachondan" plitkasi yo'qolardi (2026-11-20)
     experienceYears: c.experienceYears, experienceMonths: c.experienceMonths,
     availableFrom: c.availableFrom,
-    experienceSummary: c.experienceSummary,
-    summary: c.summary,
-    education: c.education,
+    experienceSummary: tx(c.experienceSummary),
+    summary: tx(c.summary),
+    education: tx(c.education),
     salaryExpectation: c.salaryExpectation,
     languages: c.languages || [], skills: c.skills || [],
     workHistory: (c.workHistory || []).filter(w => w.company || w.position).map(w => ({
-      company: w.company, position: w.position, period: w.period, description: w.description
+      company: w.company, position: w.position, period: w.period, description: tx(w.description)
     })),
     sanitaryBook: c.sanitaryBook, sanitaryBookUntil: c.sanitaryBookUntil,
     jobStatus: c.jobStatus,
@@ -88,4 +103,9 @@ function companyOf(cl) {
   };
 }
 
-module.exports = { isOpen, openPairs, isOpenPair, resumeOf, companyOf };
+/** Shu mijozga shu nomzodning telefoni ochiqmi (ishga olingan yoki eski tartibda ochilgan) */
+async function isPhoneOpen(q) {
+  return (await openPairs(q)).some(p => p.phone);
+}
+
+module.exports = { isOpen, phoneOpen, isPhoneOpen, reinvitable, REINVITE, openPairs, isOpenPair, contactOf, resumeOf, companyOf };

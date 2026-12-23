@@ -115,7 +115,7 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
   // Suhbatga kelmagan (kredit qaytgan, no_show) — "Qayta ishlash": qayta chaqirish (interview), mos kelmadi, ishga olish
   // mumkin (2026-12-04); kredit qaytgani o'zgarmaydi
   const filter = { agencyId, id: shortlistId,
-    items: { $elemMatch: { candidateId, $or: [{ state: { $in: allowedFrom } }, { state: 'refunded', reason: 'no_show' }] } } };
+    items: { $elemMatch: { candidateId, $or: [{ state: { $in: allowedFrom } }, { state: 'refunded', reason: { $in: contactView.REINVITE } }] } } };
   if (clientId) filter.clientId = clientId;
   const sl = await Shortlist.findOneAndUpdate(
     filter,
@@ -125,8 +125,19 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
 
   if (!sl) throw new Error('Bu nomzod uchun hali kontakt ochilmagan yoki qaror qabul qilingan');
   await syncKanban(agencyId, candidateId, state);
+  // Qaror suhbat natijasidan oldin bosilgan bo'lsa — suhbat ham yakunlanadi: "keldimi?" deb qayta so'ralmaydi, kelgusi
+  // vaqti bekor bo'ladi (nomzod rad xabarini oladi). "Keldi" — 3 kundan keyin nomzoddan "ishga olishdimi?" so'raladi.
+  if (state !== 'interview') {
+    const Iv = require('../models/Interview'), q = { agencyId, shortlistId, candidateId };
+    await Iv.updateMany({ ...q, status: { $in: ['scheduled', 'confirmed'] }, at: { $lte: now } },
+      { $set: reason === 'no_show' ? { status: 'noshow', clientSaid: 'noshow', updatedAt: now } : { status: 'done', clientSaid: 'came', updatedAt: now } });
+    await Iv.updateMany({ ...q, status: { $in: ['offered', 'scheduled', 'confirmed'] } }, { $set: { status: 'cancelled', updatedAt: now } });
+  }
   // Ishga olindi — 1/7/30-kun kuzatuvi va kafolat (services/placements)
-  if (state === 'hired') await require('./placements').create({ agencyId, shortlistId, candidateId, hiredAt: now });
+  if (state === 'hired') {
+    await require('./placements').create({ agencyId, shortlistId, candidateId, hiredAt: now });
+    await chargeHired(sl, candidateId);
+  }
   // Mos kelmadi — nomzodga yumshoq xabar (ariza bosqichidagi rad bilan bir xil matn).
   // Ilgari suhbatdan keyingi rad nomzodga umuman yetmasdi. "Kelmadi" (no_show) —
   // bu yerda emas: o'zi bormagan odamga "boshqa nomzod tanlandi" deyish noto'g'ri.
@@ -141,11 +152,16 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
     if (reason === 'cand_refused') {
       const r = await refund({ agencyId, shortlistId, candidateId, reason: 'cand_refused' }).catch(e => ({ error: e.message }));
       note = r.error ? `kredit qaytmadi: ${r.error}` : 'kredit qaytarildi';
-    } else note = 'TEKSHIRING: nomzod bilan gaplashing; rost bo\'lsa — panelda kreditni qaytaring (sabab: «Profildagidek emas»)';
+    } else {
+      const back = await giveBack({ agencyId, shortlistId, candidateId, reason: 'not_hired' });
+      note = (back.credited ? 'kredit qaytdi. ' : '') + 'TEKSHIRING: nomzod bilan gaplashing — profili yolg\'on bo\'lsa, to\'g\'rilang';
+    }
     await require('./placements').adminSayPub(agencyId,
       `↩️ ${(cl && cl.name) || '—'}: ${who} — «${pipeline.reasonLabel(reason)}». ${note}.`).catch(() => {});
     return sl;
   }
+  // Suhbatdan keyin olinmadi — kredit qaytadi (2026-12-23, Anas: "ishga qabul qilinmasa, kredit qaytadi")
+  if (state === 'not_fit') await giveBack({ agencyId, shortlistId, candidateId, reason: reason === 'no_show' ? 'no_show' : 'not_hired' });
   if (state === 'not_fit' && reason !== 'no_show') {
     try {
       const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();
@@ -166,6 +182,7 @@ const UNDO_DAYS = 14;
 async function undoHire({ agencyId, shortlistId, clientId, candidateId, reason = 'other', appBase = process.env.APP_URL || '' }) {
   if (!pipeline.CLIENT_REASON_KEYS.includes(reason)) throw new Error('Sabab noto\'g\'ri');
   const now = new Date();
+  const pl = await require('../models/Placement').findOne({ agencyId, shortlistId, candidateId }, 'hiredAt status replacedAt').lean();
   const filter = { agencyId, id: shortlistId,
     items: { $elemMatch: { candidateId, state: 'hired', decidedAt: { $gte: new Date(now.getTime() - UNDO_DAYS * 864e5) } } } };
   if (clientId) filter.clientId = clientId;
@@ -179,6 +196,13 @@ async function undoHire({ agencyId, shortlistId, clientId, candidateId, reason =
       jobStatus: 'active', jobStatusAt: now, updatedAt: now } });
   }
   const r = await require('./placements').cancel({ agencyId, shortlistId, candidateId });
+  // Aslida olinmagan — kredit qaytadi. Kafolat bilan qaytgan bo'lsa — ikkinchi marta emas; 3 kundan keyin bitim yopilgan,
+  // "xato bosdim" deyilsa agentlik hal qiladi
+  if (!(pl && (pl.replacedAt || pl.status === 'left'))) {
+    if (!pl || now - new Date(pl.hiredAt) <= 3 * 864e5) await giveBack({ agencyId, shortlistId, candidateId, reason: 'not_hired' });
+    else await require('./placements').adminSayPub(agencyId,
+      `⚠️ ${(c && (c.fullName || c.publicCode)) || '—'}: mijoz «ishga oldim»ni 3 kundan keyin bekor qildi — kredit avtomatik QAYTMADI. Nomzoddan so'rang, rost bo'lsa panelda qaytaring.`).catch(() => {});
+  }
   if (!r.packSent && reason !== 'no_show' && c) {
     try {
       const vacancy = sl.vacancyId
@@ -219,7 +243,8 @@ async function guardTestReveal(agencyId, shortlistId, candidateId) {
 
 // quiet — mijoz va nomzodga alohida "kontakt ochildi" xabari ketmaydi: agentlik suhbatni o'zi
 // belgilayapti (interviews.agencySchedule), kontakt va vaqt BITTA xabarda boradi
-async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApplication = false, quiet = false }) {
+// again — suhbatga kelmagan yoki mijoz bekor qilgan (kredit qaytgan) nomzod qayta chaqirilyapti: kredit yana yechiladi.
+async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApplication = false, quiet = false, again = false }) {
   const now = new Date();
   await guardTestReveal(agencyId, shortlistId, candidateId);
 
@@ -230,14 +255,17 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
     { agencyId, id: shortlistId, 'items.candidateId': candidateId },
     { 'items.$': 1 }
   ).lean();
-  const prevState = (before && before.items && before.items[0] && before.items[0].state) || 'candidate_ok';
+  const prev = (before && before.items && before.items[0]) || {};
+  const prevState = prev.state || 'candidate_ok';
 
   const claimed = await Shortlist.findOneAndUpdate(
     {
       agencyId, id: shortlistId,
-      items: { $elemMatch: { candidateId, state: { $in: pipeline.REVEALABLE_STATES } } }
+      items: { $elemMatch: { candidateId, $or: [{ state: { $in: pipeline.REVEALABLE_STATES } },
+        ...(again ? [{ state: 'refunded', reason: { $in: contactView.REINVITE } }] : [])] } }
     },
-    { $set: { 'items.$.state': 'revealed', 'items.$.revealedAt': now, updatedAt: now } },
+    { $set: { 'items.$.state': 'revealed', 'items.$.revealedAt': now, 'items.$.phoneClosed': true,
+      'items.$.reason': '', 'items.$.refundedAt': null, updatedAt: now } },
     { new: true }
   );
 
@@ -267,8 +295,10 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
   // FAQAT haqiqatan pul yechilgan ochilish hisoblanadi (jurnalda 'reveal'): bir vaqtda
   // kelgan ikki so'rov bir-birining hali to'lanmagan bandligini ko'rib, ikkalasi ham
   // bepul ochib yuborardi (2026-11-20 tekshiruvi).
+  // 2026-12-23: faqat HALI YAKUNLANMAGAN bitim (suhbat kutilyapti) hisoblanadi. Olinmagan — kredit qaytgan, olingan —
+  // o'sha ish uchun to'langan: yangi chaqiruv yangi bitim.
   const priorIds = (await contactView.openPairs({ agencyId, clientId: claimed.clientId, candidateId }))
-    .filter(p => p.shortlistId !== shortlistId).map(p => p.shortlistId);
+    .filter(p => p.shortlistId !== shortlistId && ['revealed', 'interview'].includes(p.state)).map(p => p.shortlistId);
   const prior = priorIds.length ? await CreditLedger.exists({
     agencyId, clientId: claimed.clientId, candidateId, reason: 'reveal', shortlistId: { $in: priorIds }
   }) : null;
@@ -283,14 +313,15 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
     const cl0 = await Client.findOne({ agencyId, id: claimed.clientId }, 'id agencyId credits vip').lean();
     const vs = await require('./vip').state(cl0);
     const r = vs.free ? await require('./vip').revealFree({ agencyId, clientId: claimed.clientId, shortlistId, candidateId, balance: cl0.credits })
-      : await credits.reveal({ agencyId, clientId: claimed.clientId, shortlistId, candidateId });
+      : await credits.chargeItem({ agencyId, clientId: claimed.clientId, shortlistId, candidateId });
     balance = r.balance;
   } catch (e) {
     // Kredit yetmadi — bandlikni qaytaramiz, aks holda nomzod "ochilgan"
     // bo'lib qoladi-yu, mijoz uni ko'rmaydi.
     await Shortlist.updateOne(
       { agencyId, id: shortlistId, 'items.candidateId': candidateId },
-      { $set: { 'items.$.state': prevState, 'items.$.revealedAt': null } }
+      { $set: { 'items.$.state': prevState, 'items.$.revealedAt': prev.revealedAt || null, 'items.$.phoneClosed': !!prev.phoneClosed,
+        'items.$.reason': prev.reason || '', 'items.$.refundedAt': prev.refundedAt || null } }
     );
     throw e;
   }
@@ -349,14 +380,13 @@ async function refund({ agencyId, shortlistId, candidateId, reason }) {
   }
   const prev = (before.items.find(x => x.candidateId === candidateId) || {});
 
-  // Bir element uchun bir marta: kelmagan nomzod qayta chaqirilib, yana kelmasa — kredit ikkinchi marta qaytmaydi
+  // Yechilgan bo'lsagina qaytadi: qayta chaqirilganda yana yechiladi va yana qaytishi mumkin (credits.isPaid)
   // VIP bepul ochgan (delta 0) — qaytaradigan kredit yo'q
-  const paid = await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'reveal', delta: { $lt: 0 } });
-  const charged = paid && !(await CreditLedger.exists({ agencyId, clientId: before.clientId, shortlistId, candidateId, reason: 'refund' }));
+  const charged = await credits.isPaid({ agencyId, shortlistId, candidateId });
   let balance = null;
   if (charged) {
     try {
-      const r = await credits.refund({ agencyId, clientId: before.clientId, shortlistId, candidateId,
+      const r = await credits.returnItem({ agencyId, clientId: before.clientId, shortlistId, candidateId,
         note: pipeline.reasonLabel(reason) });
       balance = r.balance;
     } catch (e) {
@@ -374,21 +404,68 @@ async function refund({ agencyId, shortlistId, candidateId, reason }) {
     );
   }
 
-  // Mijozga — o'z tilida. Yiqilsa jim: kredit qaytgan, kabinetda ko'rinadi.
-  try {
-    const client = await Client.findOne({ agencyId, id: before.clientId }).lean();
-    const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'publicCode').lean();
-    if (client && client.tgChatId && charged) {
-      const T = (k, v) => I18N.t(I18N.resolve(client.lang, client.tgLang), k, v);
-      await tg.sendMessage(tg.platformToken(), client.tgChatId, [
-        T('nc.refunded', { code: (cand && cand.publicCode) || '' }),
-        T('nc.refundWhy', { r: T('refund.' + reason) }),
-        '', T('nc.balance', { n: balance })
-      ].join('\n'));
-    }
-  } catch (e) { console.error('[SL] qaytarish xabari ketmadi:', e.message); }
-
+  if (charged) await sayReturned({ agencyId, clientId: before.clientId, candidateId, reason, balance });
   return { already: false, credited: !!charged, balance };
+}
+
+// Mijozga — o'z tilida, ism bilan (mijoz uni ko'rgan). Yiqilsa jim: kredit qaytgan, kabinetda ko'rinadi.
+async function sayReturned({ agencyId, clientId, candidateId, reason, balance }) {
+  try {
+    const client = await Client.findOne({ agencyId, id: clientId }).lean();
+    if (!client || !client.tgChatId) return;
+    const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'publicCode fullName').lean();
+    const T = (k, v) => I18N.t(I18N.resolve(client.lang, client.tgLang), k, v);
+    await tg.sendMessage(tg.platformToken(), client.tgChatId, [
+      T('nc.refunded', { code: (cand && (cand.fullName || cand.publicCode)) || '' }),
+      T('nc.refundWhy', { r: T('refund.' + reason) }),
+      '', T('nc.balance', { n: balance })
+    ].join('\n'));
+  } catch (e) { console.error('[SL] qaytarish xabari ketmadi:', e.message); }
+}
+
+/**
+ * Suhbatdan keyin ishga olinmadi — kredit qaytadi, holat "mos kelmadi" bo'lib QOLADI (tarix, sabab, ism).
+ * Faqat yangi qoidadagi (telefoni yopiq) element: raqami eski tartibda ochilganlar o'sha shartda qoladi, aks holda eski
+ * ro'yxatni "mos kelmadi" qilib chiqib, ishlatilgan kontaktlarni qaytarib olish mumkin bo'lardi.
+ * Takror xavfsiz: refundedAt atomik.
+ */
+async function giveBack({ agencyId, shortlistId, candidateId, reason }) {
+  const q = { agencyId, id: shortlistId };
+  const own = await Shortlist.findOneAndUpdate(
+    { ...q, items: { $elemMatch: { candidateId, state: 'not_fit', phoneClosed: true, refundedAt: null } } },
+    { $set: { 'items.$.refundedAt': new Date() } }, { new: true }).lean();
+  if (!own) return { credited: false };
+  try {
+    if (!await credits.isPaid({ agencyId, shortlistId, candidateId })) return { credited: false };   // VIP yoki boshqa tanlovda to'langan
+    const r = await credits.returnItem({ agencyId, clientId: own.clientId, shortlistId, candidateId, note: pipeline.reasonLabel(reason) });
+    await sayReturned({ agencyId, clientId: own.clientId, candidateId, reason, balance: r.balance });
+    return { credited: true, balance: r.balance };
+  } catch (e) {
+    // Qaytmadi — belgi olinadi va jamoa biladi: "olmasangiz qaytadi" va'dasi jimgina buzilmasin
+    await Shortlist.updateOne({ ...q, 'items.candidateId': candidateId }, { $set: { 'items.$.refundedAt': null } });
+    console.error('[SL] olinmagan nomzod krediti qaytmadi:', e.message);
+    await require('./placements').adminSayPub(agencyId, `⚠️ Kredit qaytmadi (ishga olinmagan nomzod): ${e.message}. Panelda qo'lda qaytaring.`).catch(() => {});
+    return { credited: false, error: e.message };
+  }
+}
+
+/**
+ * Ishga olindi, lekin kredit bu vaqtda qaytgan (avval "kelmadi" deyilgan, keyin keldi) — ishga olingan xodim uchun
+ * to'lanadi. Balans yetmasa — qaror to'xtatilmaydi, jamoa biladi. Yangi qoidadagi (telefoni yopiq) elementlarga.
+ */
+async function chargeHired(sl, candidateId) {
+  const it = (sl.items || []).find(x => x.candidateId === candidateId);
+  if (!it || !it.phoneClosed || !it.refundedAt) return;
+  const { agencyId, clientId, id: shortlistId } = sl;
+  try {
+    if (await credits.isPaid({ agencyId, shortlistId, candidateId })) return;
+    const cl = await Client.findOne({ agencyId, id: clientId }, 'id agencyId credits vip').lean();
+    if ((await require('./vip').state(cl)).free) return;
+    await credits.chargeItem({ agencyId, clientId, shortlistId, candidateId, note: 'Ishga olindi' });
+    await Shortlist.updateOne({ agencyId, id: shortlistId, 'items.candidateId': candidateId }, { $set: { 'items.$.refundedAt': null } });
+  } catch (e) {
+    await require('./placements').adminSayPub(agencyId, `⚠️ Ishga olingan nomzod uchun kredit yechilmadi: ${e.message}. Panelda tekshiring.`).catch(() => {});
+  }
 }
 
 // ── Ochilgan kontaktni mijozga yuborish ──
@@ -408,11 +485,8 @@ async function notifyClient({ agencyId, clientId, cand, balance, viaApplication 
     // (suhbatga chaqirish — TalentHub nomzod bilan kelishadi), tugma to'g'ri shu nomzod sahifasiga
     const lines = [
       T('nc.opened2', { n: cand.fullName || T('nc.noName') }),
-      [position, cand.publicCode || ''].filter(Boolean).join(' · '),
-      '',
-      `📞 ${cand.phone || T('nc.noPhone')}`
+      [position, cand.publicCode || ''].filter(Boolean).join(' · ')
     ];
-    if (cand.email) lines.push(`✉️ ${cand.email}`);
     // Arizadan ochilganda agentlik nomzod bilan gaplashmagan — yolg'on "biz gaplashdik" demaymiz
     lines.push('', T(viaApplication ? 'nc.viaApp' : 'nc.viaAgency'), '', T('nc.next'), '', T('nc.balance', { n: balance }));
     const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
@@ -475,13 +549,13 @@ function parseCb(data) {
 // Nomzod kartasi uchun tugmalar
 function cbKeyboard(shortlistId, candidateId) {
   return { inline_keyboard: [[
-    { text: '✅ Rozi — ochish', callback_data: cbData('r', shortlistId, candidateId) },
+    { text: '✅ Rozi (1 kredit)', callback_data: cbData('r', shortlistId, candidateId) },
     { text: '❌ Yo\'q',          callback_data: cbData('n', shortlistId, candidateId) }
   ]]};
 }
 
 module.exports = {
-  setItemState, setClientState, undoHire, reveal, refund, notifyClient, notifyCandidate,
+  setItemState, setClientState, undoHire, reveal, refund, giveBack, notifyClient, notifyCandidate,
   MANUAL_STATES, isManualState,
   cbData, parseCb, cbKeyboard
 };

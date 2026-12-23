@@ -73,7 +73,7 @@ async function load(){
   window._open = d.openJobs; nums();
 }
 function nums(){
-  const m = window._m || {}, rows = [['Nomzodga ko\'rinadigan ochiq ishlar', window._open], ['Shu oy ochilgan kontakt', m.revealedMonth], ['Shu oy ishga olingan', m.hiredMonth], ['Faol mijozlar', m.activeClients]]
+  const m = window._m || {}, rows = [['Nomzodga ko\'rinadigan ochiq ishlar', window._open], ['Shu oy chaqirilgan nomzod', m.revealedMonth], ['Shu oy ishga olingan', m.hiredMonth], ['Faol mijozlar', m.activeClients]]
     .filter(r => r[1] != null);
   $('nums').hidden = !rows.length;
   $('nums').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');

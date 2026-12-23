@@ -158,7 +158,7 @@ test('panel: mijoz tanlagan nomzod "qo\'ng\'iroq qiling" holatida; noto\'g\'ri v
   assert.equal((await pickOf('k1')).state, 'selected');
 });
 
-test('botda yo\'q nomzod: vaqt belgilanadi (tasdiqlangan), -1 nomzod, mijozga BITTA xabar — ism, telefon, vaqt', async () => {
+test('botda yo\'q nomzod: vaqt belgilanadi (tasdiqlangan), -1 nomzod, mijozga BITTA xabar — ism va vaqt, telefonsiz', async () => {
   const p = await pickOf('k1');
   sent = [];
   const r = await call(R.sched, { params: { clientId: 'cl1' }, body: { shortlistId: p.shortlistId, candidateId: 'k1', at: DAY2(), address: 'Yunusobod, 4-kvartal' } });
@@ -172,7 +172,7 @@ test('botda yo\'q nomzod: vaqt belgilanadi (tasdiqlangan), -1 nomzod, mijozga BI
   assert.equal(toClient.length, 1, JSON.stringify(toClient.map(x => x.text)));
   assert.match(toClient[0].text, /Suhbat belgilandi/);
   assert.match(toClient[0].text, /Dilnoza Karimova/);
-  assert.match(toClient[0].text, /998901112233/);
+  assert.doesNotMatch(toClient[0].text, /998901112233/);
   assert.match(toClient[0].text, /Yunusobod, 4-kvartal/);
   assert.match(toClient[0].text, /Balans: 2 ta nomzod/);
 });

@@ -344,7 +344,7 @@ test('taklifda uchinchi variant: [💬 Ish beruvchiga yozish] — kabinet chat\'
   } finally { delete process.env.APP_URL; }
 });
 
-test('tasdiqlamagan nomzod: mijozga ERTA ogohlantirish telefon bilan (kechki taklif -> o\'sha kechqurun), bir marta', async () => {
+test('tasdiqlamagan nomzod: mijozga ERTA ogohlantirish, telefonsiz — qo\'ng\'iroqni jamoa qiladi (kechki taklif -> o\'sha kechqurun), bir marta', async () => {
   const off = new Date(MON8.getTime() + 10 * H);                      // Du 18:00
   const at = new Date(MON8.getTime() + 27 * H);                       // Se 11:00
   await iv.offer({ agencyId: A, clientId: 'cl1', shortlistId: 's1', candidateId: 'k1', mode: 'fixed', at, now: off });
@@ -353,7 +353,7 @@ test('tasdiqlamagan nomzod: mijozga ERTA ogohlantirish telefon bilan (kechki tak
   const r = await iv.tick(new Date(off.getTime() + 2.2 * H));        // 20:12 — kunduz, suhbatga 14.8 soat
   assert.equal(r.warn, 1);
   const w = sent.find(x => x.chat === 'c100' && /tasdiqlamadi/.test(x.text));
-  assert.ok(w && /\+998901112233/.test(w.text), 'telefon bilan');
+  assert.ok(w && !/998901112233/.test(w.text), 'mijozga telefonsiz');
   assert.equal((await iv.tick(new Date(off.getTime() + 3 * H))).warn, 0, 'takror yo\'q');
 });
 

@@ -89,7 +89,7 @@ kabineti, anketa, telegram = bot webhook, vacancies, recruitment, shortlists, ag
 | Vakansiya ko'rinishi, ruscha matn | `services/vacancy.js` — `forCandidate`, `tx(v, maydon, lang)`, `titleFor`; `full()` XOM |
 | Anonim karta (kontaktgacha) | `services/anonymize.js` · "ochilgan" ta'rifi — `contactView.js` |
 | Kontakt ochish, kredit | `shortlist.reveal` · balans+jurnal — `credits.move` (bitta tranzaksiya) |
-| **Pul modeli (2026-12-15)**: kredit nomzod suhbatni QABUL QILGANDA | `interviews.chargeDeferred` (`Interview.deferred`) · arizadan/bazadan chaqirish — Mini App `POST /applications/:id/interview`, `/search/:key/candidates/:id/interview` · to'liq qoidalar — `docs/tarix.md` "Ko'k yoqa biznes modeli" |
+| **Pul modeli (2026-12-23)**: kredit CHAQIRGANDA, ism ochiladi; kelmasa yoki olinmasa qaytadi; telefon faqat ishga olganda | `interviews.chargeNow` · qaytish — `shortlist.giveBack` · ism/telefon qoidasi — `contactView.phoneOpen` (`phoneClosed`) · chaqirish — `POST /applications/:id/interview`, `/search/:key/candidates/:id/interview` · `docs/tarix.md` "Pul modeli o'zgardi" |
 | Kafolat muddati (ommaviy 3 kun, shef-povar/menejer 14), lavozim toifasi | `placements.js` (`guaranteeOf`, `setStart`) · `data/roles.tierOf`/`cookLevel` |
 | Nomzod darajasi S/B/A · suiiste'mol nazorati | `services/level.js` · `services/integrity.js` (panel `/nazorat.html`) |
 | Arizadan ochish qoidasi | `applyReveal.js` · ariza yuborish — `applications.submit` |
@@ -169,8 +169,8 @@ ovoz: `AISHA_API_KEY` (VoiceLab `vlk_`), `VOICELAB_VOICE_UZ/_RU`, `AI_VOICE`, hh
 
 ## Ochiq ishlar (2026-12-17)
 
-**Yangi pul modeli (2026-12-15) Telegramda HALI SINALMAGAN** — `/test` -> "🔁 Mijoz + nomzod" (bir akkauntda
-sinov restoran va sinov nomzodi): chaqirish -> vaqt tanlash (kredit) -> keldi -> oldim -> ishga chiqish kuni -> 3-kun.
+**Yangi pul modeli (2026-12-23) Telegramda HALI SINALMAGAN** — `/test` -> "🔁 Mijoz + nomzod" (bir akkauntda
+sinov restoran va sinov nomzodi): chaqirish (kredit) -> vaqt tanlash -> keldi -> oldim -> ishga chiqish kuni -> 3-kun.
 **Infra:** doimiy domen (sherik Caddy) -> `APP_URL`, tunnelni o'chirish, eski chatlarning menyu tugmalari (onrender'ga
 qaraydi), `cutouts.yml` APP_URL; `backup.yml` (Atlas) endi kerak emas. Telegram Business avtojavobi hech qachon
 ulanmagan (`BizChat` bo'sh). VoiceLab TTS 402 (kredit tugagan).

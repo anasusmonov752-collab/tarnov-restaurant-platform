@@ -3,7 +3,7 @@
 // Start 299 000 — 3 nomzod, Biznes 799 000 — 10, Tarmoq 1 500 000 — 30; hammasi 30 kun; yangi restoranga 1 bepul.
 // Kalitlar (base/pro/max) o'zgarmaydi — to'lov tizimlari, buyurtmalar va bazadagi `plan.key` shularga bog'langan;
 // ko'rinadigan nomi th-i18n `plan.*` da.
-// 1 kredit = 1 nomzod (kontakt / suhbat). Kelmasa — qaytadi (interviews.refundNoShow). Muddat tugaganda
+// 1 kredit = suhbatga chaqirilgan 1 nomzod. Kelmasa yoki ishga olinmasa — qaytadi (shortlist.giveBack, 2026-12-23). Muddat tugaganda
 // ishlatilmagan kreditlar yonadi (billing.tick), yangi tarif olinsa qolgani YANGISIGA qo'shiladi.
 // Tarif darajasidagi kafolat ("kamida N nomzod", "oy ichida 1 xodim") 2026-12-15 dan YO'Q — kafolat har nomzodda
 // (kelmasa qaytadi; ishga chiqqandan keyin — services/placements).

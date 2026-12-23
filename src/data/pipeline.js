@@ -85,7 +85,8 @@ const REFUND_REASONS = [
   { key: 'no_show',      label: 'Suhbatga kelmadi' },
   { key: 'misrepresented', label: 'Profildagidek emas (tekshirildi)' },
   { key: 'cand_refused', label: 'Nomzod taklifni rad etdi' },
-  { key: 'client_cancel', label: 'Mijoz suhbatni oldindan bekor qildi' }
+  { key: 'client_cancel', label: 'Mijoz suhbatni oldindan bekor qildi' },
+  { key: 'not_hired', label: 'Suhbatdan keyin ishga olinmadi' }          // avtomatik (shortlist.giveBack, 2026-12-23)
 ];
 const REFUNDABLE_STATES = ['revealed', 'interview', 'not_fit'];
 

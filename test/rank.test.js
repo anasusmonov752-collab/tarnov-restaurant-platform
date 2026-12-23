@@ -103,14 +103,14 @@ test('umumiy baza: lavozimsiz ochiladi, hh va anketa aralash, ariza bergan va is
   // lavozimsiz oddiy qidiruv avvalgidek rad etiladi
   assert.equal((await call(R.search, {}, { criteria: {} })).code, 400);
 });
-test('bazadan chaqirish: vakansiyani mijoz beradi; begona yoki yo\'q vakansiya bilan bo\'lmaydi; kredit yechilmaydi', async () => {
+test('bazadan chaqirish: vakansiyani mijoz beradi; begona yoki yo\'q vakansiya bilan bo\'lmaydi; chaqirganda 1 kredit', async () => {
   const s = (await call(R.search, {}, { base: true, criteria: { role: 'ofitsiant' } })).j;
   const p = { key: s.key, id: 'k2' };
   assert.equal((await call(R.inv, p, { mode: 'pick' })).code, 400);
   assert.equal((await call(R.inv, p, { mode: 'pick', vacancyId: 'begona' })).code, 400);
   const r = await call(R.inv, p, { mode: 'pick', vacancyId: VID });
   assert.equal(r.code, 200, JSON.stringify(r.j));
-  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 2);
+  assert.equal((await M.Client.findOne({ id: 'cl1' }).lean()).credits, 1);
   assert.equal((await M.Shortlist.findOne({ id: r.j.shortlistId }).lean()).vacancyId, VID);
   // chaqirilgan odam bazada qayta chiqmaydi
   const again = (await call(R.search, {}, { base: true })).j;

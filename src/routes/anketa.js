@@ -25,6 +25,7 @@ const router = express.Router();
 router.use(rateLimit({
   windowMs: 60 * 1000,
   max: 90,
+  keyGenerator: initData.limitKey,        // odam bo'yicha, IP bo'yicha emas
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'net', code: 'net' }
@@ -78,6 +79,7 @@ router.get('/:rid', guard, asyncHandler(async (req, res) => {
     tgLang: I18N.fromTelegram(req.tgUser.language_code),
     answers,
     hasPhoto: !!r.photo,
+    photoTried: !r.photo && !!r.photoTryAt,
     phone: r.phone || '',
     phoneVerified: !!r.phoneVerifiedAt,
     step: r.step,
@@ -147,6 +149,15 @@ router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
   r.step = q.id;
   r.updatedAt = new Date();
   await r.save();
+  res.json({ ok: true });
+}));
+
+// Nomzod galereya yoki tizim kamerasini ochyapti (ilova shu paytda yopilib qolishi mumkin — th-cam.js izohi).
+// updateOne: bir vaqtda ketayotgan javob yozuvini ustidan yozmasin
+router.post('/:rid/photo-try', guard, asyncHandler(async (req, res) => {
+  const os = String((req.body || {}).os || '').toLowerCase();
+  if (req.resp.status !== 'done') await SurveyResponse.updateOne({ _id: req.resp._id },
+    { $set: { photoTryAt: new Date(), photoOs: /^[a-z_]{2,16}$/.test(os) ? os : '' } });
   res.json({ ok: true });
 }));
 

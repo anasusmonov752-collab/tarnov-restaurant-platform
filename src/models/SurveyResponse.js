@@ -29,6 +29,11 @@ const SurveyResponseSchema = new mongoose.Schema({
   answers:   { type: mongoose.Schema.Types.Mixed, default: {} },
   photo:     { type: String, default: '' },     // dataURL — answers'da emas, ro'yxatlar yengil bo'lsin
 
+  // Tizim galereyasi/kamerasi ochildi (anketa.html pick): shundan keyin rasm yo'q bo'lsa — ilova yopilib qolgan
+  // bo'lishi mumkin; qaytganda sahifa ichidagi kamera birinchi taklif qilinadi. photoOs — qaysi telefonda
+  photoTryAt: { type: Date, default: null },
+  photoOs:    { type: String, default: '' },
+
   // Telefon: "Raqamni ulashish" — Telegram bot'ga kontakt xabari yuboradi,
   // webhook uni SHU YERGA yozadi (contact.user_id === from.id). Mini App
   // qaytargan raqamga ishonmaymiz — u brauzer tomonida.

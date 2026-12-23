@@ -3489,3 +3489,22 @@ shu lavozimda ochiq vakansiya bo'lsa taklif qilinmaydi). Boshqa lavozim so'ralga
 Lokal bosib chiqishda topilgan xatolar: karta chiqqanda nomzodlar ro'yxati 0 balandlikka siqilib yo'qolardi; javob kutilayotgan nomzodda
 "Vaqtni o'zgartirish" yo'qolardi; mijozga "Sabab: refund.client_cancel" xom kalit borardi (testi bor).
 Telegramda HALI SINALMAGAN. Test: `test/interviews-deferred.test.js`, `test/miniapp-invite.test.js`, `test/hrassistant.test.js`.
+
+## Anketa rasm qadamida uzilishi (2026-12-23)
+
+**Shikoyat (Anas):** "Anketa oxirigacha bormayapti, rasm tashlayman desam ilovadan chiqib ketyapti."
+**O'lchov (jonli baza, 14 kun):** javob berishni boshlab to'xtaganlar ichida eng ko'pi rasm qadamida — 29 kishi (5 tasi keyin
+boshqa anketani tugatgan). Yangilanish aybdor emas: o'sha soatda 14 kishi rasm bilan tugatgan.
+**Ehtimoliy sabab** (qurilmada takrorlanmagan): `<input type=file>` tizim galereyasi/kamerasini ochadi, Telegram orqa fonga
+o'tadi va xotirasi kam Android uni yopadi. Qaytganda kirish ekrani chiqardi — "boshidan" degandek.
+**Rad etildi:** rasmni bot chatiga yuborish (Anas: "nimaga bot chatga, ichida bo'lsin").
+**Qilindi:**
+- `public/js/th-cam.js` — selfi kamerasi SAHIFA ICHIDA (getUserMedia, 3:4, 800px). Androidda va bir marta galereyaga chiqib
+  rasmsiz qaytgan odamda (`SurveyResponse.photoTryAt`, `POST /api/anketa/:rid/photo-try`) birinchi tugma. Ochilmasa — tizim kamerasi.
+  Galereya baribir tizim oynasi — ilova ichida ochib bo'lmaydi.
+- Yarmida chiqqan odam kirish ekranisiz, to'xtagan savolidan davom etadi. Pastga surganda anketa yopilmaydi.
+- Rasm yuklash: 3 marta urinadi, "Rasm yuklanmoqda…", bo'lmasa rasm saqlanib "Qayta yuborish".
+- So'rov chegarasi (anketa va nomzod kabineti) IP emas, ODAM bo'yicha — `tgInitData.limitKey`: bitta operator IP'sidagi odamlar
+  bir-birini to'sib, "Internet bilan muammo" chiqarishi mumkin edi.
+**Tekshirildi:** lokal brauzerda (soxta kamera) — kamera, 9000×12000 rasm, ruxsat berilmagan, uzilgan internet; `test/anketaphoto.test.js`.
+**Haqiqiy telefonda SINALMAGAN.** O'lchash: `photoTryAt` bor, `photo` bo'sh, `photoOs` bo'yicha.

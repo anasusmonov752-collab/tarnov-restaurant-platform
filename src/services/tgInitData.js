@@ -61,4 +61,13 @@ function verify(initData) {
   return { ok: true, user };
 }
 
-module.exports = { verify, MAX_AGE_SEC };
+/**
+ * So'rov chegarasi kaliti: ODAM bo'yicha (imzosi to'g'ri bo'lsa), aks holda IP. Mobil internetda yuzlab odam bitta
+ * IP'dan chiqadi — reklama paytida ular bir-birining chegarasini yeb, anketa "Internet bilan muammo" derdi.
+ */
+function limitKey(req) {
+  const v = verify(req.get('X-Telegram-Init-Data') || '');
+  return v.ok ? 'tg' + v.user.id : require('express-rate-limit').ipKeyGenerator(req.ip);
+}
+
+module.exports = { verify, MAX_AGE_SEC, limitKey };

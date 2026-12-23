@@ -64,6 +64,7 @@ router.use((req, res, next) => {
 router.use(rateLimit({
   windowMs: 60 * 1000,
   max: 60,
+  keyGenerator: initData.limitKey,        // odam bo'yicha, IP bo'yicha emas
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Juda ko\'p so\'rov' }

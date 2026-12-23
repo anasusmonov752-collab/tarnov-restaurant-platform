@@ -3524,3 +3524,20 @@ o'tadi va xotirasi kam Android uni yopadi. Qaytganda kirish ekrani chiqardi — 
 **O'zgarmagan:** server, matnlar, tartib, tugmalar vazifasi. miniapp.html — keyingi bosqich.
 **Tekshirildi (lokal):** uz/ru, kunduzgi/tungi, 320–393 px, Android belgisi, mehmon rejimi, anketaning hamma savoli; to'liq test 527/527.
 **Telegramda va haqiqiy telefonda HALI SINALMAGAN. Jonli serverga chiqmagan.**
+
+## «Sahna» dizayni — restoran ilovasi (2026-12-23)
+
+**Anas:** «"Bugun" paneli eskicha qolib ketibdi… mukammal, professional, zamonaviy qilib ber»; «nomzodlarni reels kabi ko'rish juda xunuk,
+bizning uslubimiz emas; bo'limga kirganda o'zi ochilib ketmasin, mijoz tanlasagina».
+**Qilindi (miniapp.html, `public/css/th-sahna-m.css`):**
+- Ranglar, tungi sahna, neon lavozim belgisi — nomzod tomoni bilan bitta manbadan. `body[data-pg]`, `stage()` — sahna balandligi (`--st`).
+- Bugun: uchta raqam (`glanceHtml`), «Kim kerak?» (`sxEntryHtml`), natijasi so'ralgan suhbat (`ivRow3`), navbatdagi suhbat — chipta
+  (`nextIvHtml`), yangi arizalar yonga suriladi (`railCard`), vakansiyalar bo'yicha bo'lingan chiziq (`vacProgressHtml`).
+- Nomzod kartasi `rcHtml` -> `.rz` (lavozim har doim ustida, `roleChip`), vakansiya kartasi `.vj` (katta maosh, `salBig` — profil.html bilan bir xil qoida).
+- Kartalar (`mqDraw`, `.mc-*`): qaytadan yasaldi — tungi sahnada bitta oq karta. FAQAT «Kartalar» tugmasi bilan ochiladi; `th_mq_view`
+  (eslab qolish) va avtomatik ochilish olib tashlandi — 2026-12-10 dagi qaror bekor.
+- Yashil/ko'k tugmalar yo'q: «Keldi» — binafsha, chaqirish / ishga olish — to'q sariq.
+**O'zgarmagan:** server, tugmalar vazifasi, tartib qoidalari.
+**Tekshirildi (lokal):** uz/ru, kunduzgi/tungi, 320–393 px, Android belgisi; kartalarda surish, rad etish, chaqirish, to'liq rezyume, orqaga.
+To'liq test 527/527.
+**Telegramda va haqiqiy telefonda HALI SINALMAGAN. Jonli serverga chiqmagan.**

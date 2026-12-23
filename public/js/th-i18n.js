@@ -520,6 +520,7 @@
       'ap.count': '{n} ariza',
       // Mijoz kabineti v3 (2026-11-19): Bugun · Nomzodlar · nomzod sahifasi
       'tab.td': 'Bugun', 'tab.cd': 'Nomzodlar',
+      'td.gT': 'Yangi arizalar', 'td.gApps': 'yangi ariza', 'td.gIv': 'suhbat', 'td.gBal': 'nomzod qoldi', 'td.gVip': 'bu oy keldi', 'td.best': 'Eng mos', 'hr.askSub': 'Yozing yoki ayting, o\'zi topadi',
       'td.wait': 'Javob kutmoqda', 'td.apps': '{n} ta ariza', 'td.seeAll': 'Hammasini ko\'rish ({n})',
       'td.noApps': 'Yangi ariza yo\'q', 'td.noAppsSub': 'Vakansiyangizga mos nomzodlarni bazadan ko\'ring',
       'td.toVacs': 'Mos nomzodlarni ko\'rish', 'td.iv': 'Suhbatlar', 'td.call': 'Qo\'ng\'iroq qiling', 'td.byVac': 'Vakansiyalar bo\'yicha', 'td.vNew': '{n} yangi', 'td.vWork': '{n} jarayonda', 'td.vIv': '{n} suhbat', 'td.vHired': '{n} ishga olindi', 'td.vNone': 'Hali ariza yo\'q', 'td.vNewS': 'yangi', 'td.vNeed': 'Ishga olindi: {a} / {b}', 'cd.opened': 'tanlandi: {t}', 'cd.vacL': 'Vakansiya',
@@ -529,7 +530,7 @@
       'td.all': 'Hammasi',
       'cd.srt.new': 'Eng yangilari', 'cd.srt.fit': 'Eng moslari', 'cd.dToday': 'Bugun',
       // Muqova (2026-12-09): yangi arizalarni bittadan, katta ko'rinishda
-      'mq.open': 'Muqovada ko\'rish', 'mq.openSub': 'bittadan, katta rasm bilan', 'mq.study': 'Ta\'lim', 'mq.salary': 'Kutayotgan maosh',
+      'mq.full': 'To\'liq rezyume', 'mq.open': 'Muqovada ko\'rish', 'mq.openSub': 'bittadan, katta rasm bilan', 'mq.study': 'Ta\'lim', 'mq.salary': 'Kutayotgan maosh',
       'mq.exp': 'Tajriba', 'mq.as': '{r} sifatida', 'mq.places': '{n} ta joyda', 'mq.total': 'jami {d}', 'mq.noExp': 'Tajribasiz',
       'mq.firstJob': 'birinchi ishi', 'mq.other': 'Boshqa sohada', 'mq.noRoleExp': 'bu lavozimda tajriba yo\'q', 'mq.vague': 'aniq emas',
       'mq.yr': '{n} yil', 'mq.mo': '{n} oy', 'mq.resume': 'Rezyume', 'mq.done': 'Hammasi ko\'rib chiqildi', 'mq.back': 'Ro\'yxatga qaytish',
@@ -2256,6 +2257,7 @@
       'ap.fAll': 'Все',
       'ap.count': ['{n} отклик', '{n} отклика', '{n} откликов'],
       'tab.td': 'Сегодня', 'tab.cd': 'Кандидаты',
+      'td.gT': 'Новые отклики', 'td.gApps': ['новый отклик', 'новых отклика', 'новых откликов'], 'td.gIv': 'интервью', 'td.gBal': 'на балансе', 'td.gVip': 'пришли в месяце', 'td.best': 'Лучший', 'hr.askSub': 'Напишите или скажите, найдёт сам',
       'td.wait': 'Ждут решения', 'td.apps': ['{n} отклик', '{n} отклика', '{n} откликов'], 'td.seeAll': 'Смотреть все ({n})',
       'td.noApps': 'Новых откликов нет', 'td.noAppsSub': 'Посмотрите подходящих кандидатов в базе',
       'td.toVacs': 'Подобрать кандидатов', 'td.iv': 'Собеседования', 'td.call': 'Позвоните', 'td.byVac': 'По вакансиям', 'td.vNew': '{n} новых', 'td.vWork': '{n} в работе', 'td.vIv': '{n} собеседование', 'td.vHired': '{n} нанято', 'td.vNone': 'Пока нет откликов', 'td.vNewS': 'новых', 'td.vNeed': 'Нанято: {a} из {b}', 'cd.opened': 'выбран: {t}', 'cd.vacL': 'Вакансия',
@@ -2264,7 +2266,7 @@
       'td.noPlan': 'Выберите тариф', 'td.dToday': 'сегодня', 'td.dTom': 'завтра', 'td.dYest': 'вчера',
       'td.all': 'Все',
       'cd.srt.new': 'Сначала новые', 'cd.srt.fit': 'Самые подходящие', 'cd.dToday': 'Сегодня',
-      'mq.open': 'Смотреть по одному', 'mq.openSub': 'крупно, с фото', 'mq.study': 'Образование', 'mq.salary': 'Ожидает зарплату',
+      'mq.full': 'Полное резюме', 'mq.open': 'Смотреть по одному', 'mq.openSub': 'крупно, с фото', 'mq.study': 'Образование', 'mq.salary': 'Ожидает зарплату',
       'mq.exp': 'Опыт', 'mq.as': 'как {r}', 'mq.places': 'мест: {n}', 'mq.total': 'всего {d}', 'mq.noExp': 'Без опыта',
       'mq.firstJob': 'первая работа', 'mq.other': 'В другой сфере', 'mq.noRoleExp': 'на этой должности опыта нет', 'mq.vague': 'не указано точно',
       'mq.yr': '{n} г.', 'mq.mo': '{n} мес.', 'mq.resume': 'Резюме', 'mq.done': 'Все просмотрены', 'mq.back': 'Вернуться к списку',

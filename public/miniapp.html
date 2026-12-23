@@ -9,7 +9,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=55"></script>
+<script src="/js/th-i18n.js?v=57"></script>
+<script src="/js/th-roles.js?v=1"></script>  <!-- lavozim belgisi va rangi -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
 <style>
@@ -1919,44 +1920,11 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .cdf button.on{ background:var(--blue); color:#fff; }
 .cdf-x{ margin-top:10px; border:0; border-radius:999px; padding:8px 14px; font:600 14px var(--th-font, inherit);
   background:var(--blue); color:#fff; cursor:pointer; }
-/* ── Muqova (2026-12-09): yangi arizalarni bittadan, katta muqova ko'rinishida (panel /muqova.html bilan bir uslub) ── */
-.mqx{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:12px 14px;border:0;border-radius:18px;background:#0B0B12;color:#fff;text-align:left;cursor:pointer}
-.mqx .ic{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
-.mqx .ic svg{width:20px;height:20px}
-.mqx b{display:block;font-size:15px;font-weight:650}
-.mqx small{display:block;font-size:12px;color:rgba(235,235,245,.6);margin-top:1px}
-.mqx .n{margin-left:auto;font-size:22px;font-weight:300;letter-spacing:-1px}
-.mqv{position:fixed;inset:0;z-index:64;background:#0A0A0F;display:none;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-family:Inter,-apple-system,system-ui,sans-serif}
+/* ── Kartalar: yangi arizalarni bittadan ko'rish. Ko'rinishi — css/th-sahna-m.css; bu yerda joylashuv va harakat ── */
+.mqv{position:fixed;inset:0;z-index:64;display:none;justify-content:center;overflow:hidden;color:#fff}
 .mqv.on{display:flex}
-.mqv *{box-sizing:border-box}
-.mqv button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mq-st{position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;display:flex;flex-direction:column;color:#fff;background:#0B0B10;touch-action:none}
-/* PASPORT + HIKOYA, SHISHA (2026-12-10, Anas: "juda oddiy — iOS uslubi, shaffoflik, lol qoldirish yo'q"). Fon — nomzod
-   rasmining o'zi, qattiq xiralashtirilgan (sifati bilinmaydi, har kartaning o'z rangi); karta — Liquid Glass; portret
-   kichik (har qanday rasmda toza, bosilsa to'liq — th-viewer). Barmoq bilan yuqoriga surish — keyingisi (karta ergashadi) */
-.mq-aura{position:absolute;inset:-70px;z-index:0;background-size:cover;background-position:center;filter:blur(46px) saturate(1.7) brightness(.72);transform:scale(1.15)}
-.mq-aura.none{background:radial-gradient(420px 380px at 20% 10%,#3A4C8F,transparent 70%),radial-gradient(420px 380px at 90% 90%,#6B3A8F,transparent 70%),#15161D}
-.mq-aurash{position:absolute;inset:0;z-index:0;background:radial-gradient(120% 70% at 50% 0%,rgba(0,0,0,0),rgba(0,0,0,.28)),linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.32))}
-.mq-prog,.mq-top,.mq-stack,.mq-badges,.mq-dock{position:relative;z-index:1}
-.mq-done{z-index:2}
-.mq-g{background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 48%,rgba(255,255,255,.13) 100%);
-  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 1px 0 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.22)}
-.mq-prog{display:flex;gap:3px;padding:10px 16px 0;flex:none}
-.mq-prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
-.mq-prog i.on{background:rgba(255,255,255,.75)}
-.mq-prog i.cur{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
-.mq-prog .cont{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
-.mq-prog .cont b{display:block;height:100%;background:#fff}
-.mq-top{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex:none}
-.mq-ib{width:40px;height:40px;border-radius:20px;border:0;color:#fff;display:grid;place-items:center;flex:none}
-.mq-ib svg{width:18px;height:18px}
-.mq-hd{flex:1;min-width:0;text-shadow:0 1px 8px rgba(0,0,0,.3)}
-.mq-hd b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-hd small{display:block;font-size:12px;color:rgba(255,255,255,.72);margin-top:1px}
-.mq-stack{position:relative;flex:1;min-height:0;margin:12px 16px 0}
-.mq-edge{position:absolute;height:40px;border-radius:26px 26px 0 0;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.mq-card{position:absolute;left:0;right:0;top:16px;bottom:0;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;will-change:transform}
+.mq-st{position:relative;width:100%;max-width:480px;height:100%;flex:none;overflow:hidden;display:flex;flex-direction:column;touch-action:none}
+.mq-card{position:absolute;inset:0;display:flex;flex-direction:column;will-change:transform}
 .mq-card.drag{transition:none}
 .mq-card.snap{transition:transform .28s cubic-bezier(.2,.9,.3,1.15),opacity .28s}
 .mq-card.out{transition:transform .26s cubic-bezier(.4,0,.8,.4),opacity .26s}
@@ -1966,82 +1934,9 @@ textarea.vfi{line-height:1.45;min-height:64px}
 @keyframes mqDown{from{transform:translateY(-70px) scale(.94);opacity:0}to{transform:none;opacity:1}}
 .mq-card.hint{animation:mqHint 1.6s .5s cubic-bezier(.3,.7,.3,1) 2 both}
 @keyframes mqHint{0%,100%{transform:none}35%{transform:translateY(-34px) scale(.985)}60%{transform:none}}
-.mq-sheen{position:absolute;inset:-50%;pointer-events:none;opacity:.5;mix-blend-mode:overlay;filter:blur(20px);
-  background:conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,0),rgba(140,190,255,.5),rgba(170,255,220,.35),rgba(255,225,140,.4),rgba(255,140,210,.35),rgba(255,255,255,0));animation:mqSpin 14s linear infinite}
-@keyframes mqSpin{to{transform:rotate(360deg)}}
-.mq-in{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px 0}
-.mq-brand{display:flex;justify-content:space-between;align-items:center;padding-right:44px;flex:none}
-.mq-brand span{font-size:11px;letter-spacing:2.2px;color:rgba(255,255,255,.7);font-weight:600}
-.mq-brand i{font-style:normal;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:1px;font-variant-numeric:tabular-nums}
-.mq-seal{position:absolute;right:16px;top:12px;width:32px;height:32px;border-radius:16px;background:conic-gradient(#BFD9FF,#FFC7EC,#C4FFE9,#FFEDB0,#BFD9FF);opacity:.9;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.6),0 2px 8px rgba(0,0,0,.2)}
-.mq-seal::after{content:"TH";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:rgba(0,0,0,.5)}
-.mq-id{display:flex;gap:14px;margin-top:14px;flex:none}
-.mq-photo{width:92px;height:118px;border-radius:18px;object-fit:cover;object-position:50% 25%;flex:none;background:rgba(255,255,255,.12);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 24px rgba(0,0,0,.3)}
-.mq-nophoto{width:92px;height:118px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-.mq-nophoto svg{width:40px;height:40px}
-.mq-nm{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
-.mq-k{display:block;font-size:10px;letter-spacing:1.6px;color:rgba(255,255,255,.62);font-weight:600;text-transform:uppercase}
-.mq-nm b{display:block;font-size:24px;font-weight:400;letter-spacing:-.6px;line-height:1.08;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.mq-age{display:flex;align-items:baseline;gap:6px}
-.mq-age b{font-size:42px;font-weight:200;letter-spacing:-2.5px;line-height:1;margin:0;display:block}
-.mq-age span{font-size:12px;color:rgba(255,255,255,.7)}
-.mq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(255,255,255,.2);flex:none}
-.mq-f b{display:block;font-size:17px;font-weight:600;letter-spacing:-.3px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-f em{display:block;font-style:normal;font-size:12px;color:rgba(255,255,255,.66);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-tl{margin-top:12px;padding-top:12px;border-top:.5px solid rgba(255,255,255,.2);flex:1;min-height:0;display:flex;flex-direction:column}
-.mq-tlh{display:flex;justify-content:space-between;align-items:baseline;flex:none}
-.mq-tlh b{font-size:22px;font-weight:300;letter-spacing:-.6px}
-.mq-bar{display:flex;gap:3px;height:7px;margin-top:8px;flex:none}
-.mq-bar i{border-radius:4px;transform-origin:0 50%;animation:mqGrow .5s .1s cubic-bezier(.2,.8,.2,1) both}
-@keyframes mqGrow{from{transform:scaleX(0)}to{transform:none}}
-.mq-jobs{margin-top:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:4px;touch-action:pan-y}
-.mq-job{display:flex;align-items:center;gap:9px;min-height:28px;font-size:13px;color:rgba(255,255,255,.85)}
-.mq-job i{width:7px;height:7px;border-radius:4px;flex:none}
-.mq-job b{font-weight:600;color:#fff;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
-.mq-job em{flex:1;min-width:0;font-style:normal;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mq-job u{text-decoration:none;font-weight:600;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mq-none{font-size:13px;color:rgba(255,255,255,.72);margin-top:8px}
-.mq-foot{flex:none;height:14px}
-.mq-badges{display:flex;gap:8px;align-items:center;padding:10px 16px 0;flex:none}
-.mq-bdg{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-.mq-bdg::-webkit-scrollbar{display:none}
-.mq-bdg button,.mq-bdg span{flex:none;white-space:nowrap;height:30px;padding:0 12px;border-radius:15px;border:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#fff}
-.mq-bdg button{color:#A8D1FF}
-.mq-bdg i{width:6px;height:6px;border-radius:3px}
-.mq-nav{display:flex;gap:6px;flex:none}
-.mq-nav button{width:30px;height:30px;border-radius:15px;border:0;color:#fff;display:grid;place-items:center}
-.mq-nav svg{width:14px;height:14px}
-.mq-tip{position:absolute;left:50%;bottom:96px;z-index:3;transform:translateX(-50%);height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap;animation:mqTip 3.6s .4s ease both;pointer-events:none}
-.mq-tip svg{width:14px;height:14px;animation:mqBob 1s ease-in-out infinite}
 @keyframes mqTip{0%{opacity:0;transform:translate(-50%,8px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @keyframes mqBob{50%{transform:translateY(-3px)}}
-.mq-dock{display:flex;gap:10px;align-items:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom));flex:none}
-.mq-dock button{height:62px;border-radius:31px;border:0;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px}
-.mq-dock .s{width:112px;color:#fff;font-size:15px}
-.mq-dock .p{flex:1;background:rgba(255,255,255,.95);color:#000;letter-spacing:-.2px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.mq-dock .p svg{width:20px;height:20px}
-.mq-dock button:disabled{opacity:.4}
-.mq-done{color:#fff}
-.mq-done b{color:#fff !important}
-/* Ro'yxat / Kartalar tanlovi (Nomzodlar -> Yangi) */
-.mqseg{display:flex;gap:4px;margin:10px 0 2px;padding:4px;border-radius:14px;background:var(--th-fill,#EEEEF2)}
-.mqseg button{flex:1;height:36px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;opacity:.7}
-.mqseg button.on{background:var(--card,#fff);opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mqseg svg{width:17px;height:17px}
-@media (max-height: 790px){
-  .mq-brand{display:none} .mq-seal{width:28px;height:28px}
-  .mq-id{margin-top:0} .mq-photo,.mq-nophoto{width:78px;height:100px;border-radius:15px}
-  .mq-nm b{font-size:21px;-webkit-line-clamp:2} .mq-age b{font-size:34px}
-  .mq-grid{gap:9px 14px;margin-top:10px;padding-top:10px} .mq-f b{font-size:16px} .mq-tl{margin-top:10px;padding-top:10px}
-}
-.mq-st.na .mq-in,.mq-st.na .mq-in2{animation:none}
-.mq-in{animation:mqIn .32s cubic-bezier(.2,.8,.2,1) both}
-.mq-in2{animation:mqIn2 .35s ease-out both}
-@keyframes mqIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes mqIn2{from{opacity:0}to{opacity:1}}
-.mq-done{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
-.mq-done b{font-size:26px;font-weight:600;letter-spacing:-.6px;color:#1D1D1F}
-.mq-done button{height:52px;padding:0 24px;border-radius:26px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}
+.mq-jobs{overflow-y:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y}
 /* ══ 2026-12-22: ekranlar auditi — kamroq qator, kattaroq tugma, bitta asosiy harakat ══ */
 #apList .seg3{padding-bottom:2px}
 .seg3 button,.srt3 button{min-height:44px}
@@ -2133,8 +2028,9 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .aq-i small{display:block;margin-top:4px;font-size:13.5px;color:var(--blue)}
 textarea.plc-in{resize:none;display:block}
 </style>
+<link rel="stylesheet" href="/css/th-sahna-m.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
 </head>
-<body>
+<body class="sh-pg" data-pg="tTD">
 
 <!-- ══ QIDIRUV REJIMI (?s=<kalit> bilan ochilganda) ══ -->
 <div id="searchMode" class="hide">
@@ -2296,9 +2192,9 @@ applyOs();
 function applyTheme(){
   const dark = !!(TG && TG.colorScheme === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? '#000000' : '#F2F2F7';
+  const bg = dark ? '#0E0929' : '#F1EEFA';     // th-sahna-m.css: --gr
   try {
-    if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9')) { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); }
+    if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9')) { TG.setHeaderColor('#1A0E52'); TG.setBackgroundColor(bg); }
     if (TG && TG.isVersionAtLeast && TG.isVersionAtLeast('7.10') && TG.setBottomBarColor) TG.setBottomBarColor(bg);
   } catch(e){}
 }
@@ -2596,19 +2492,27 @@ function whoOf(c){
   // belgisi ("7K" kabi kod harflari kartalarni bir-biridan ajratmasdi — audit)
   return name
     ? { open: true, title: name, sub: role, ini: nameIni(name), avatar: esc(nameIni(name)) }
-    : { open: false, title: role, sub: c.publicCode || '', ini: initialsOf(c.publicCode), avatar: roleIcon(c.role) };
+    : { open: false, title: role, sub: c.publicCode || '', ini: initialsOf(c.publicCode), avatar: avIcon(c.role) };
 }
-// Lavozim belgisi (Lucide uslubida). Ro'yxatda yo'q lavozim — odam belgisi.
-const ROLE_IC = {
-  xostess: '<path d="M3 20a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1Z"/><path d="M20 16a8 8 0 1 0-16 0M12 4v4M10 4h4"/>',
-  oshpaz: '<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.46.32-.84.73-1.04a4 4 0 0 0-2.14-7.59 5 5 0 0 0-9.18 0 4 4 0 0 0-2.14 7.59c.41.2.73.58.73 1.04V20a1 1 0 0 0 1 1ZM6 17h12"/>',
-  ofitsiant: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
-  barmen: '<path d="M8 22h8M7 10h10M12 15v7M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>',
-  kassir: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
-  menejer: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
-  _: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
-};
-const roleIcon = r => `<svg class="role-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_IC[r] || ROLE_IC._}</svg>`;
+// Lavozim belgisi — nomzod tomoni bilan bitta manba (js/th-roles.js)
+const roleIcon = r => thRoles.svg(r).replace('<svg ', '<svg class="role-ic" ');
+// Rasmi yo'q nomzod: rasm o'rnida lavozimning neon belgisi (ota element o'lchamini to'ldiradi)
+const roleChip = (k, l) => `<span class="rolec" data-r="${thRoles.key(k)}">${thRoles.svg(k)}<em>${esc(l)}</em></span>`;
+// Katta maosh yozuvi: [raqam, birlik] — "3,5–5 mln" + "so'm oyiga" (nomzod tomonidagi salBig bilan bir xil qoida). Yaxlitlansa
+// aniqlik yo'qoladigan summa to'liq yoziladi
+function salBig(v){
+  const a = +v.salaryFrom || 0, b = +v.salaryTo || 0;
+  if (!a && !b) return [v.salaryText || t('vac.noSalary'), '', true];
+  const xs = [a, b].filter(Boolean), usd = v.salaryCurrency === 'usd', per = ['day', 'shift'].includes(v.salaryPeriod) ? v.salaryPeriod : 'month';
+  let f = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), u = usd ? ' $' : '';
+  if (!usd && xs.every(n => n >= 1e6 && n % 1e4 === 0)) { f = n => String(n / 1e6).replace('.', ','); u = ' ' + t('mk.mln'); }
+  else if (!usd && xs.every(n => n < 1e6 && n % 1e3 === 0)) { f = n => String(n / 1e3); u = ' ' + t('cb.thou'); }
+  const x = a && b ? (a === b ? f(a) : `${f(a)}–${f(b)}`) + u : t(a ? 'cb.salFrom' : 'cb.salTo', { a: f(a || b) + u });
+  return [x, t((usd ? 'cb.perU.' : 'cb.per.') + per), false];
+}
+const salHtml = ([x, u, no], cls) => { const nb = z => String(z).replace(/ /g, '\u00a0');
+  return `<div class="${cls}${no ? ' no' : x.length > 13 ? ' m' : ''}">${esc(no ? x : nb(x))}${u ? ` <small>${esc(nb(u))}</small>` : ''}</div>`; };
+const avIcon = r => `<span class="avn" data-r="${thRoles.key(r)}">${roleIcon(r)}</span>`;
 // Ishonch belgilari (server: faqat ha/yo'q, raqamsiz)
 // + ishonchlilik tarixi (server: services/reliability): suhbatga kelganmi, ishda qolganmi
 // Daraja (server: services/level): S — biz orqali 30+ kun ishlagan, B — telefon+rasm+ovoz tekshirilgan, A — belgisiz
@@ -3452,9 +3356,7 @@ function appsBtn(id, f){
 function vacCardHtml(v){
   const active = v.status !== 'closed';
   const f = v.funnel || {};
-  const meta = [v.salaryText || t('vac.noSalary'),
-                v.schedule || (v.shift && shiftL(v.shift) !== v.shift ? shiftL(v.shift) + ' ' + t('word.shift') : '')]
-    .filter(Boolean).join(' · ');
+  const meta = [v.schedule || (v.shift && shiftL(v.shift) !== v.shift ? shiftL(v.shift) + ' ' + t('word.shift') : ''), placeShort(v.location)].filter(Boolean).join(' · ');
   const n = daysAgo(v.confirmedAt || v.createdAt);
   const ask = v.status === 'open' && v.listed && n >= 3;
   // Holat satri: yangi ariza bo'lsa — ko'k (bosiladi), aks holda voronka qisqacha
@@ -3466,16 +3368,11 @@ function vacCardHtml(v){
     f.mos ? t('vc.mos', { n: f.mos }) : '',
     f.contact ? t('vc.contacts', { n: f.contact }) : ''
   ].filter(Boolean).slice(0, 3).join(' · ');
-  return `<div class="vr ${active ? '' : 'closed'}" data-vk="${esc(v.id)}">
-    <span class="cr-av">${roleIcon(v.role)}</span>
-    <span class="cr-m">
-      <span class="cr-1"><span>${esc(v.title)}</span></span>
-      <span class="cr-2">${esc(meta)}</span>
-      ${f.appsNew ? `<button class="vr-new" data-apps="${esc(v.id)}"><i></i>${esc(t('apps.new', { n: f.appsNew }))}</button>`
-        : facts ? `<span class="vr-f">${esc(facts)}</span>` : ''}
-      ${ask ? `<span class="vr-ask">${esc(t('vac.stillOpen'))} <button class="vk-yes" data-conf="${esc(v.id)}">${esc(t('common.yes'))}</button></span>` : ''}
-    </span>
-    <svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+  return `<div class="vj ${active ? '' : 'closed'}" data-vk="${esc(v.id)}" role="button">
+    <div class="vj-h">${thRoles.neon(v.role)}<div><b>${esc(v.title)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}</div></div>
+    ${salHtml(salBig(v), 'vj-s')}
+    ${f.appsNew || facts ? `<div class="vj-f">${f.appsNew ? `<button class="vj-new" data-apps="${esc(v.id)}">${esc(t('apps.new', { n: f.appsNew }))}</button>` : ''}${facts ? `<span>${esc(facts)}</span>` : ''}</div>` : ''}
+    ${ask ? `<div class="vj-ask"><span>${esc(t('vac.stillOpen'))}</span><button class="vk-yes" data-conf="${esc(v.id)}">${esc(t('common.yes'))}</button></div>` : ''}
   </div>`;
 }
 
@@ -3485,9 +3382,9 @@ function renderVacs(){
     return;
   }
   const act = VACS.filter(v => v.status !== 'closed'), cl = VACS.filter(v => v.status === 'closed');
-  $('vcList').innerHTML = (act.length ? `<div class="bx">${act.map(vacCardHtml).join('')}</div>` : '') + (cl.length
+  $('vcList').innerHTML = (act.length ? `<div class="vjs">${act.map(vacCardHtml).join('')}</div>` : '') + (cl.length
     ? `<button class="vk-closed-h" id="bClosed">${showClosed ? '&#9662;' : '&#9656;'} ${esc(t('vac.closedList', { n: cl.length }))}</button>` +
-      (showClosed ? `<div class="bx">${cl.map(vacCardHtml).join('')}</div>` : '')
+      (showClosed ? `<div class="vjs">${cl.map(vacCardHtml).join('')}</div>` : '')
     : '');
   if ($('bClosed')) $('bClosed').onclick = () => { showClosed = !showClosed; renderVacs(); };
 
@@ -3576,11 +3473,10 @@ async function showVacancy(id){
 
   $('vxBody').innerHTML = `
     <div class="vp-hero">
+      <div class="vph-top">${thRoles.neon(v.role)}<div class="vph-t"><h1>${esc(v.title)}</h1>${desc ? `<div class="vp-ven">${esc(desc)}</div>` : ''}</div></div>
+      ${salHtml(salBig(v), 'vp-sal')}
+      ${meta ? `<div class="vp-pl">${esc(meta)}</div>` : ''}
       <span class="ac-st ${st[0]}">${esc(st[1])}</span>
-      <h1 style="margin-top:10px">${esc(v.title)}</h1>
-      ${desc ? `<div class="vp-ven">${esc(desc)}</div>` : ''}
-      ${meta ? `<div class="vp-ven">${esc(meta)}</div>` : ''}
-      <div class="vp-sal ${v.salaryText ? '' : 'no'}">${esc(v.salaryText || t('vac.noSalary'))}</div>
     </div>
     ${v.hook ? `<div class="vp-hook">${esc(v.hook)}</div>` : ''}
     <div id="vxMk"></div>
@@ -4447,7 +4343,6 @@ function rowHtml3(r, opt = {}){
 // 2026-12-05 (Anas: "kartochka kichik — kattaroq, muhim ma'lumot, glass effekt"): tepada lavozim rangidagi fon, katta rasm,
 // shisha belgilar (moslik, video, ovoz); ostida 2 ustunli asosiy ma'lumot (tajriba, yosh, tuman, smena, maosh, qachondan),
 // oxirgi ish joylari, ishonch belgilari va ariza vaqti. Bosish — avvalgidek nomzod sahifasi (qaror o'sha yerda).
-const RC_BG = { ofitsiant: '#D9E5F5', oshpaz: '#F3E1D0', xostess: '#E6DCF5', barmen: '#F2D9E2', kassir: '#D6EEDF', operator: '#D3EBEE', menejer: '#DCE3EC', administrator: '#DFDDF6', sotuvchi: '#F5E6CF' };
 const RC2_IC = {
   exp: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
   age: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -4474,28 +4369,24 @@ function rcHtml(r){
   // Yil yozilmagan rezyume "Tajribasiz" emas — ish joylari pastda ko'rinadi (jonli bazada 25 ta shunday yozuv)
   const exp = c.workNone ? t('rc2.none') : c.experienceYears || c.experienceMonths ? expTxt(c.experienceYears, c.experienceMonths)
     : (c.workHistory || []).length || !c.fromAnketa ? '' : t('rc2.none');
-  const title = w.open ? w.title : (c.roleText || c.desiredPosition || w.title);
-  const sub = [r.vac && r.vac !== title ? r.vac : w.open ? w.sub : '', r.at ? (ap ? t('rc2.applied', { t: shortAgo(r.at) }) : shortAgo(r.at)) : ''].filter(Boolean).join(' · ');
-  const kv = [
-    ['exp', t('rc2.exp'), exp],
-    ['edu', t('rc2.edu'), eduTxt(c.education)],
-    ['age', t('rc2.age'), c.age ? t('fact.age', { n: c.age }) : ''],
-    ['loc', t('d.region'), [placeShort(c.location), c.km ? t('mp.kmC', { n: c.km }) : ''].filter(Boolean).join(' · ')],
-    ['sh', t('d.shift'), c.shift ? shiftL(c.shift) : ''],
-    ['sal', t('d.salary'), salNice(c.salaryExpectation)]
-  ].filter(x => x[2]);
+  // Bosh yozuv: ismi ochiq bo'lsa — ismi, aks holda tajribasi; lavozim har doim ustida, belgisi bilan
+  const role = r.vac && ap ? r.vac : c.roleText || c.desiredPosition || w.sub || w.title, age = c.age ? t('fact.age', { n: c.age }) : '';
+  const title = w.open ? w.title : exp || age || w.title;
+  const sub = [w.open ? exp : '', w.open || exp ? age : '', [placeShort(c.location), c.km ? t('mp.kmC', { n: c.km }) : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
+  const kv = [[t('d.salary'), salNice(c.salaryExpectation)], [t('d.shift'), c.shift ? shiftL(c.shift) : ''], [t('rc2.edu'), eduTxt(c.education)]].filter(x => x[1]);
   const jobs = c.workNone ? [] : (c.workHistory || []).filter(j => j && (j.position || j.company));
   const jobHtml = jobs.slice(0, 2).map(j => `<span class="l"><b>${esc(j.company || j.position)}</b>${[j.company ? j.position : '', perTx(j.period)].filter(Boolean).map(x => `<span> · ${esc(x)}</span>`).join('')}</span>`).join('')
     + (jobs.length > 2 ? `<span class="l"><span>${esc(t('rc.more', { n: jobs.length - 2 }))}</span></span>` : '');
   const voice = ap && it.screen && it.screen.voice;
   const gl = [(c.asks || []).some(a => a.st === 'answered') ? [t('aq.tag'), 1] : 0, it.rec && ap ? [t('rc2.rec'), 1] : 0, c.level === 'S' ? ['⭐ ' + t('lv.S'), 1] : c.level === 'B' ? [t('lv.B'), 1] : 0,
     c.picked ? [t('sx.picked'), 1] : 0, it.video ? ['▶ ' + t('rc2.video'), 0] : 0, voice ? [t('rc2.voice'), 0] : 0].filter(Boolean).slice(0, 2);
-  return `<button class="rc rc2" data-cx="${esc(r.key)}">
-    <span class="rc2-top" style="background:${RC_BG[c.role] || '#DFE5EE'}">
-      <span class="rc2-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-      <span class="rc2-hd"><b>${ap && it.isNew ? '<i></i>' : ''}<span>${esc(title)}</span></b>${sub ? `<span>${esc(sub)}</span>` : ''}${gl.length ? `<span class="rc2-tg">${gl.map(([x, k]) => `<em class="${k ? 'ok' : ''}">${esc(x)}</em>`).join('')}</span>` : ''}</span>
-    </span>
-    ${kv.length ? `<span class="rc2-kv">${kv.map(([k, l, v]) => `<span><i>${rc2Ic(k)}</i><span><small>${esc(l)}</small><b>${esc(v)}</b></span></span>`).join('')}</span>` : ''}
+  const best = ap && isTop(r);
+  return `<button class="rz${best ? ' best' : ''}" data-cx="${esc(r.key)}">${best ? `<span class="rz-bd">${esc(t('td.best'))}</span>` : ''}
+    <span class="rz-top"><span class="rz-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="rz-hd">${roleChip(c.role, role)}<b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}
+        ${r.at ? `<span class="rz-at">${ap && it.isNew ? '<i></i>' : ''}${esc(ap ? t('rc2.applied', { t: shortAgo(r.at) }) : shortAgo(r.at))}</span>` : ''}</span></span>
+    ${gl.length ? `<span class="rz-tg">${gl.map(([x, k]) => `<em class="${k ? 'ok' : ''}">${esc(x)}</em>`).join('')}</span>` : ''}
+    ${kv.length ? `<span class="rz-kv n${kv.length}">${kv.map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</span>` : ''}
     ${jobHtml ? `<span class="rc-j">${jobHtml}</span>` : ''}
     ${ckHtml(ap ? it.checks : c.checks, 4)}
   </button>`;
@@ -4610,6 +4501,8 @@ function renderCands(){
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
   wireCdMode();
+  const segEl = $('apList').querySelector('.seg3'), segOn = segEl && segEl.querySelector('.on');
+  if (segOn) segEl.scrollLeft = segOn.offsetLeft - segEl.offsetLeft - 70;          // tanlangan bo'lim ekrandan chiqib qolmasin
   // Pastki tugmadagi son = "Yangi" bo'limi (ikki xil son mijozni chalg'itardi)
   if (!CD_VAC) setAppsDot(cnt.new);
   $('apList').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { CD_SEG = b.dataset.seg; haptic('sel'); renderCands(); window.scrollTo(0, 0); });
@@ -4622,11 +4515,10 @@ function renderCands(){
     api('/api/ma/lead/offers', { method: 'POST' }).catch(() => {}); };   // panel analitikasi: ilmoq bosildi
   wireSxEntry($('apList'));
   wireRows($('apList'));
-  // Kartalar tanlansa — eslab qolinadi: keyingi safar Nomzodlar -> Yangi ochilganda kartalar o'zi ochiladi (Anas, 2026-12-10)
+  // Bittadan ko'rish — FAQAT tugma bosilganda (2026-12-23, Anas: "o'zi ochilib ketmasin, mijoz tanlasagina"); tanlov eslab qolinmaydi
   if ($('mqOpen')) {
     const keys = list.filter(r => r.k === 'ap').map(r => r.key);
-    $('mqOpen').onclick = () => { haptic('sel'); mqView('cards'); MQ_AUTO = true; openMq(keys); };
-    if (mqView() === 'cards' && !MQ_AUTO && !MQ && !$('cx').classList.contains('on')) { MQ_AUTO = true; openMq(keys); }
+    $('mqOpen').onclick = () => { haptic('sel'); openMq(keys); };
   }
   // Jarayonda kartasidagi "Suhbatga chaqirish" — nomzod sahifasini ochmasdan, to'g'ridan suhbat oynasi
   $('apList').querySelectorAll('[data-wiv]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic();
@@ -4819,18 +4711,13 @@ async function loadToday(){
   try { await loadPeople(); } catch(e){ $('tdBody').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
   renderToday(); refreshUnread();
 }
+// Natijasi so'ralgan suhbat: kim, qachon edi — va ikki tugma
 function ivRow3(r){
-  const it = r.it, iv = it.iv, w = whoOf(it), d = iv.at ? new Date(iv.at) : null;
-  const st = iv.canAnswer ? '' : iv.status === 'confirmed' ? (iv.onWay ? ['ok', 'iv3.onway'] : ['ok', 'iv3.confirmed'])
-    : iv.status === 'scheduled' ? ['w', 'iv3.scheduled'] : ['', 'iv3.offered'];
-  return `<button class="iv3" data-cx="${esc(r.key)}">
-      <span class="iv3-t"><b>${d ? hhmm(d) : '—'}</b><span>${d ? esc(dayWord(d)) : ''}</span></span>
-      <span class="cr-m"><span class="cr-1"><span>${esc(w.title)}</span></span>
-        <span class="cr-2 ${iv.canAnswer ? 'is-w' : ''}">${esc(iv.canAnswer ? t('iv3.ask') : (w.open ? w.sub : r.vac))}</span></span>
-      ${st ? `<span class="st3 ${st[0]}">${esc(t(st[1]))}</span>` : ''}
-    </button>
-    ${iv.canAnswer ? `<div class="iv3-yn"><button class="ok" data-ivo="${esc(iv.id)}" data-came="1">${esc(t('ivm.came'))}</button>
-      <button class="no" data-ivo="${esc(iv.id)}" data-came="">${esc(t('ivm.noShowBtn'))}</button></div>` : ''}`;
+  const it = r.it, iv = it.iv, w = whoOf(it), d = iv.at ? new Date(iv.at) : null, ph = photoOf(r);
+  return `<div class="qa"><button class="qa-p" data-cx="${esc(r.key)}"><span class="qa-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
+      <span class="qa-m"><b>${esc(w.open ? w.title : anonT(it))}</b><small>${esc([r.vac, d ? dayWord(d) + ' ' + hhmm(d) : ''].filter(Boolean).join(' · '))}</small><em>${esc(t('iv3.ask'))}</em></span></button>
+    <div class="qa-b"><button class="ok" data-ivo="${esc(iv.id)}" data-came="1">${OK_SVG}${esc(t('ivm.came'))}</button>
+      <button class="no" data-ivo="${esc(iv.id)}" data-came="">${esc(t('ivm.noShowBtn'))}</button></div></div>`;
 }
 // ══ BUGUN: KUN TARTIBI (2026-12-03, Anas: "suhbatlar bo'limi glavniyroq — har kirganda eslatib tursin") ══
 // Tartib: (1) natijasi belgilanmagan suhbatlar — Keldi/Kelmadi shu yerda; (2) "Navbatdagi suhbat" — katta karta,
@@ -4865,13 +4752,28 @@ function nextIvHtml(r){
   const soon = d.getTime() - Date.now() < 60 * 60e3;
   return `<div class="nxh${soon ? ' soon' : ''}" data-cx="${esc(r.key)}" role="button">
       <div class="nxh-k"><i></i><span>${esc(t('td.next'))}</span><span class="nxh-st ${st[0]}">${esc(t(st[1]))}</span></div>
-      <div class="nxh-tm"><b>${esc(hhmm(d))}</b><span>${esc(dayWord(d))} · <span data-cd="${esc(d.toISOString())}">${esc(cdTxt(d))}</span></span></div>
-      <div class="nxh-p"><span class="nxh-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
-        <span class="nxh-n"><b>${esc(w.open ? w.title : anonT(it))}</b><small>${esc(r.vac || w.sub || '')}</small></span></div>
-      ${addr ? `<div class="nxh-a">${PIN_SVG}<span>${esc(addr)}</span></div>` : ''}
+      <div class="nxh-g"><div class="nxh-tm"><b>${esc(hhmm(d))}</b><span>${esc(dayWord(d))}</span><em data-cd="${esc(d.toISOString())}">${esc(cdTxt(d))}</em></div>
+        <span class="nxh-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span></div>
+      <div class="nxh-c"></div>
+      <div class="nxh-n"><b>${esc(w.open ? w.title : anonT(it))}</b><small>${esc([r.vac || w.sub || '', addr].filter(Boolean).join(' · '))}</small></div>
       <div class="nxh-b">${tel ? `<a class="nxh-btn" href="tel:${esc(tel)}" data-stop>${IC.phone}${esc(t('act.call'))}</a>` : ''}
         ${it.threadId ? `<button class="nxh-btn" data-wch="${esc(it.candidateId)}">${IC.chat}${esc(t('act.write'))}</button>` : ''}</div>
     </div>`;
+}
+// Bir qarashda: yangi arizalar, oldindagi suhbatlar, balans — bosilsa o'sha bo'lim
+function glanceHtml(nNew, nIv){
+  const c = (go, n, l, hot) => `<button class="gl4${hot ? ' hot' : ''}" data-go="${go}"><b>${esc(String(n))}</b><small>${esc(l)}</small></button>`;
+  return `<div class="gl4s">${c('new', nNew, t('td.gApps', { n: nNew }), nNew > 0)}${c('iv', nIv, t('td.gIv', { n: nIv }))}${VIP
+    ? c('acc', VIP.used + '/' + VIP.cap, t('td.gVip')) : c('acc', CREDITS == null ? '—' : CREDITS, t('td.gBal'))}</div>`;
+}
+// Yangi arizachilar — yonga suriladigan rasmli kartalar (rasm, tajriba, yosh, hudud, vakansiya)
+function railCard(r, i){
+  const c = candOf(r), w = whoOf(c), ph = photoOf(r);
+  const exp = c.workNone ? t('rc2.none') : expTxt(c.experienceYears, c.experienceMonths);
+  return `<button class="ra" data-cx="${esc(r.key)}"><span class="ra-ph">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}
+      ${i === 0 && isTop(r) ? `<em class="top">${esc(t('td.best'))}</em>` : r.it.isNew ? `<em>${esc(t('td.vNewS'))}</em>` : ''}</span>
+    <b>${esc(w.open ? w.title : exp || w.title)}</b><small>${esc([c.age ? t('fact.age', { n: c.age }) : '', placeShort(c.location)].filter(Boolean).join(' · ') || '—')}</small>
+    <span class="ra-v">${esc(r.vac || w.sub || '')}</span></button>`;
 }
 function weekHtml(up, tbd){
   const WD = t('ivx.wd').split(',');
@@ -4882,8 +4784,8 @@ function weekHtml(up, tbd){
     return `<button class="wk3${TD_DAY === i ? ' on' : ''}${n ? ' has' : ''}" data-tdd="${i}"><small>${esc(i === 0 ? t('td.dToday') : i === 1 ? t('td.dTom') : WD[(d.getDay() + 6) % 7])}</small>
       <b>${d.getDate()}</b><i>${n || ''}</i></button>`; }).join('');
   const rows = on(TD_DAY);
-  const agenda = rows.length ? rows.map(([r, d]) => { const w = whoOf(r.it), st = r.it.iv ? ivState(r.it.iv, false) : ivStatus(r.it);
-      return `<button class="ag3" data-cx="${esc(r.key)}"><span class="ag3-t">${esc(hhmm(d))}</span><span class="ag3-l"></span>
+  const agenda = rows.length ? rows.map(([r, d]) => { const w = whoOf(r.it), ph = photoOf(r), st = r.it.iv ? ivState(r.it.iv, false) : ivStatus(r.it);
+      return `<button class="ag3" data-cx="${esc(r.key)}"><span class="ag3-t">${esc(hhmm(d))}</span><span class="ag3-av">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="" data-nozoom>` : w.avatar}</span>
         <span class="ag3-m"><b>${esc(w.open ? w.title : anonT(r.it))}</b><small>${esc(r.vac || '')}</small></span><span class="ivk-st ${st[0]}">${esc(t(st[1]))}</span></button>`; }).join('')
     : `<div class="ag3-0">${esc(t('td.dayNone'))}</div>`;
   return `<div class="gh3"><span>${esc(t('td.week'))}</span><button data-go="iv">${esc(t('td.all'))}</button></div>
@@ -4894,17 +4796,18 @@ function weekHtml(up, tbd){
 // bosilsa — Nomzodlar shu vakansiya bilan. Kerakli odam soni (headcount) vakansiyalar yuklangan bo'lsa — "ishga olindi 1/3"
 function vacProgressHtml(all){
   const by = {};
-  all.forEach(r => { if (!r.vac || r.seg === 'arch') return; const v = by[r.vac] || (by[r.vac] = { n: 0, w: 0, iv: 0, h: 0 });
+  all.forEach(r => { if (!r.vac || r.seg === 'arch') return; const v = by[r.vac] || (by[r.vac] = { n: 0, w: 0, iv: 0, h: 0, role: (candOf(r) || {}).role });
     if (r.seg === 'new') v.n++; else if (r.seg === 'iv') v.iv++; else if (r.seg === 'hired') v.h++; else v.w++; });
   const rows = Object.entries(by).sort((a, b) => (b[1].n - a[1].n) || (b[1].iv - a[1].iv)).slice(0, 5);
   if (!rows.length) return '';
   const hc = title => { const v = (VACS || []).find(x => x.title === title); return v && v.headcount > 1 ? v.headcount : 0; };
-  return `<div class="gh3"><span>${esc(t('td.byVac'))}</span><button data-go="vac">${esc(t('td.all'))}</button></div><div class="bx td-vacs">${rows.map(([title, v]) => {
-    const parts = [v.n ? t('td.vNew', { n: v.n }) : '', v.w ? t('td.vWork', { n: v.w }) : '', v.iv ? t('td.vIv', { n: v.iv }) : '', v.h ? t('td.vHired', { n: v.h }) : ''].filter(Boolean);
-    const need = hc(title), pct = need ? Math.min(100, Math.round(v.h * 100 / need)) : 0;
-    return `<button class="td-vrow" data-tdv="${esc(title)}"><span class="m"><b>${esc(title)}</b><span>${esc(parts.join(' · ') || t('td.vNone'))}</span>
-      ${need ? `<i class="td-vbar"><i style="width:${pct}%"></i></i><small>${esc(t('td.vNeed', { a: v.h, b: need }))}</small>` : ''}</span>
-      ${v.n ? `<span class="td-vn"><b>${v.n}</b><small>${esc(t('td.vNewS'))}</small></span>` : ''}<svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>`; }).join('')}</div>`;
+  return `<div class="gh3"><span>${esc(t('td.byVac'))}</span><button data-go="vac">${esc(t('td.all'))}</button></div><div class="vbs">${rows.map(([title, v]) => {
+    const job = (VACS || []).find(x => x.title === title), need = hc(title), sum = v.n + v.w + v.iv + v.h;
+    const st = [['n', v.n, 'td.vNew'], ['pr', v.w, 'td.vWork'], ['i', v.iv, 'td.vIv'], ['h', v.h, 'td.vHired']].filter(x => x[1]);
+    return `<button class="vb" data-tdv="${esc(title)}"><span class="vb-h">${thRoles.neon((job && job.role) || v.role)}<span class="vb-t"><b>${esc(title)}</b>
+        ${need ? `<small>${esc(t('td.vNeed', { a: v.h, b: need }))}</small>` : ''}</span><svg class="chev3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      ${sum ? `<span class="vb-l">${st.map(([k, n]) => `<i class="${k}" style="flex:${n}"></i>`).join('')}</span>
+        <span class="vb-k">${st.map(([k, n, l]) => `<span class="${k}">${esc(t(l, { n }))}</span>`).join('')}</span>` : `<span class="vb-k"><span>${esc(t('td.vNone'))}</span></span>`}</button>`; }).join('')}</div>`;
 }
 function renderToday(){
   const all = candRows();
@@ -4916,12 +4819,10 @@ function renderToday(){
   const hired = all.filter(r => r.k === 'sl' && r.seg === 'hired' && r.it.pl && r.it.pl.status === 'active');
 
   const hero = wait.length
-    ? `<div class="bx td-hero"><div class="td-k"><i></i>${esc(t('td.wait'))}</div>
-        <h3>${esc(t('td.apps', { n: wait.length }))}</h3>
-        <div class="td-mini">${wait.slice(0, 3).map(rowHtml3).join('')}</div>
-        <button class="btn" data-go="new">${esc(t('td.seeAll', { n: wait.length }))}</button></div>`
-    : `<div class="bx td-hero"><div class="td-k ok"><i></i>${esc(t('td.wait'))}</div>
-        <h3>${esc(t('td.noApps'))}</h3><p>${esc(t('td.noAppsSub'))}</p>
+    ? `<div class="gh3"><span>${esc(t('td.gT'))}</span><button data-go="new">${esc(t('td.all'))}</button></div>
+        <div class="ras">${wait.slice(0, 8).map(railCard).join('')}</div>
+        <button class="btn td-all" data-go="new">${esc(t('td.seeAll', { n: wait.length }))}</button>`
+    : `<div class="bx td-none"><h3>${esc(t('td.noApps'))}</h3><p>${esc(t('td.noAppsSub'))}</p>
         <button class="btn" data-go="vac">${esc(t('td.toVacs'))}</button></div>`;
   const sec = (title, html, more) => `<div class="gh3"><span>${esc(title)}</span>${more ? `<button data-go="${more}">${esc(t('td.all'))}</button>` : ''}</div><div class="bx">${html}</div>`;
 
@@ -4947,7 +4848,7 @@ function renderToday(){
   // Pastki menyu: bugun suhbat bor — "Bugun" yonida nuqta
   $('tTD').classList.toggle('dot3', up.some(([, d]) => dayDiff(d) === 0) || ask.length > 0);
 
-  $('tdBody').innerHTML = sxEntryHtml() + ivBlock + hero
+  $('tdBody').innerHTML = glanceHtml(wait.length, up.length + tbd.length) + sxEntryHtml() + ivBlock + hero
     + vacProgressHtml(all)   // 2026-12-06 (Anas): "Qo'ng'iroq qiling" o'rniga — har vakansiya qayerda (qo'ng'iroqlar Nomzodlar -> Jarayonda)
     + (hired.length ? sec(t('td.hired'), hired.slice(0, 3).map(rowHtml3).join(''), hired.length > 3 ? 'hired' : '') : '')
     + bal;
@@ -5124,7 +5025,7 @@ async function showCand(key){
     : r.k === 'ap' ? t('cx.from', { v: r.vac }) : r.vac ? t('cx.forVac', { v: r.vac }) : t('cd.fromSearch');
   // Bosh qism: katta rasm (bosilsa — to'liq ko'rinish), ustida lavozim yoki ism; nomzod kodi ko'rsatilmaydi (mijozga
   // ma'nosiz, 2026-12-02). Ostida 3 raqam — menejer birinchi qaraydigan: tajriba, yosh, qayerda yashaydi
-  const sub = w.open ? [w.sub, ctx] : [ctx];
+  const sub = [ctx];
   const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
   const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, c.km ? [t('mp.kmC', { n: c.km }), [t('mp.fromHome'), placeShort(c.location)].filter(Boolean).join(' · ')]
       : placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
@@ -5133,7 +5034,7 @@ async function showCand(key){
   const f0 = r.k === 'ap' && it && it.fit ? it.fit : null, sc0 = f0 ? Math.round(Math.min(f0.n, f0.of) / f0.of * 100) : null;
   const tone0 = !f0 ? 'na' : { top: 'hi', mid: 'md' }[f0.g] || 'lo';
   let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${f0 ? `<em>${Math.min(f0.n, f0.of)}/${f0.of}</em>` : ''}</span>
-      <div class="cx-pt"><h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
+      <div class="cx-pt">${w.open ? roleChip(c.role, c.roleText || w.sub || r.vac || '') : ''}<h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
     <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 8 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     ${c.km ? `<div class="cx-g" style="margin:8px 0 0">${esc((c.kmFrom ? t('mp.kmFrom', { n: c.km, p: c.kmFrom }) : t('mp.kmLine', { n: c.km })) + '. ' + t('mp.kmHow'))}</div>` : ''}
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
@@ -5334,11 +5235,8 @@ async function showCand(key){
 // Kontaktgacha anonim: sarlavhada ism emas lavozim (whoOf), rezyume /api/ma/candidates/:id (anonymize.forClient).
 // Rasm: fonsiz (/api/ma/candidates/:id/cutout) bo'lmasa — oddiy rasm ramkada, umuman yo'q — lavozim belgisi.
 // Surish faqat oldingi/keyingi; qaror — faqat tugma. MQ holati skript boshida e'lon qilingan (syncBack/closeCand undan oldin chaqiriladi)
-const MQ_JC = ['#FFFFFF', '#5AC8FA', '#A1A1AA', '#D69CFF', '#FFB340', '#4CD964'];
-let MQ_AUTO = false;      // shu Nomzodlar tashrifida kartalar o'zi ochildimi (yopilsa qayta ochilmaydi)
-const mqView = v => { try { if (v) localStorage.setItem('th_mq_view', v); return localStorage.getItem('th_mq_view') || 'list'; } catch(_){ return v || 'list'; } };
+
 const MQ_IC = {
-  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
   dn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
@@ -5455,26 +5353,16 @@ function mqPreload(){
   const far = MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 8);
   if (far.some(k => ROW_BY[k] && !MQ.rz[ROW_BY[k].cid] && !MQ.pend.has(ROW_BY[k].cid))) mqBatch(MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 25));
 }
-// Hikoya chiziqlari: 24 tagacha — bo'lakli, ko'p bo'lsa — bitta to'lib boruvchi chiziq
-function mqProg(live, pos){
-  if (live.length <= 24) return live.map((k, j) => `<i class="${j === pos - 1 ? 'cur' : MQ.done.has(k) ? 'on' : ''}"></i>`).join('');
-  return `<div class="cont"><b style="width:${(pos / live.length * 100).toFixed(1)}%"></b></div>`;
-}
 // Tajriba: kiritilgan HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami, chiziqda har joy ulushi
 function mqTimeline(rz){
-  if (!rz) return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.exp'))}</span><b>…</b></div></div>`;
+  const box = (big, sub, rest = '') => `<div class="mc-x"><div class="mc-xh"><b>${esc(big)}</b><span>${esc(sub)}</span></div>${rest}</div>`;
+  if (!rz) return box('…', t('mq.exp'));
   const js = ((rz && rz.workHistory) || []).filter(x => x && (x.position || x.company))
     .map(x => ({ role: x.position || t('rz.pos'), place: x.company || '', dur: x.period || '', mo: mqMonths(x.period) }));
-  if (!js.length) return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.exp'))}</span><b>${esc(t('mq.noExpH'))}</b></div>
-    <div class="mq-bar"><i style="width:100%;background:repeating-linear-gradient(90deg,#D1D1D6 0 6px,transparent 6px 10px)"></i></div>
-    <div class="mq-none">${esc(t('mq.noJobs'))}</div></div>`;
-  const tot = js.reduce((a, j) => a + j.mo, 0);
-  const plus = js.some(j => /[–-]/.test(j.dur)) ? '+' : '';
-  const segs = js.map((j, k) => `<i style="width:${tot ? Math.max(3, j.mo / tot * 100).toFixed(1) : (100 / js.length).toFixed(1)}%;background:${MQ_JC[k % MQ_JC.length]}"></i>`).join('');
-  return `<div class="mq-tl"><div class="mq-tlh"><span class="mq-k">${esc(t('mq.expK', { n: js.length }))}</span><b>${esc(tot ? mqFmt(tot) + plus : t('mq.noDur'))}</b></div>
-    <div class="mq-bar">${segs}</div>
-    <div class="mq-jobs">${js.map((j, k) => `<div class="mq-job"><i style="background:${MQ_JC[k % MQ_JC.length]}"></i><b>${esc(j.role)}</b>
-      <em>${esc(j.place || t('mq.noPlace'))}</em><u>${esc(j.mo ? mqFmt(j.mo) : (j.dur || '—'))}</u></div>`).join('')}</div></div>`;
+  if (!js.length) return box(t('mq.noExpH'), '', `<p>${esc(t('mq.noJobs'))}</p>`);
+  const tot = js.reduce((a, j) => a + j.mo, 0), plus = js.some(j => /[–-]/.test(j.dur)) ? '+' : '';
+  return box(tot ? mqFmt(tot) + plus : t('mq.noDur'), t('mq.expK', { n: js.length }), `<div class="mq-jobs">${js.map(j =>
+    `<div class="mc-j"><span><b>${esc(j.place || j.role)}</b>${j.place ? `<small>${esc(j.role)}</small>` : ''}</span><u>${esc(j.mo ? mqFmt(j.mo) : (j.dur || '—'))}</u></div>`).join('')}</div>`);
 }
 function mqDraw(){
   const el = $('mqv'); if (!MQ || !el) return;
@@ -5483,7 +5371,7 @@ function mqDraw(){
     MQ.i = n >= 0 ? n : MQ.keys.findIndex(mqLive);
   }
   if (MQ.i < 0) {
-    el.innerHTML = `<div class="mq-st"><div class="mq-aura none"></div><div class="mq-aurash"></div><div class="mq-done"><b>${esc(t('mq.done'))}</b><button id="mqBack">${esc(t('mq.back'))}</button></div></div>`;
+    el.innerHTML = `<div class="mq-st"><div class="mc-done"><span>${OK_SVG}</span><b>${esc(t('mq.done'))}</b><button class="btn" id="mqBack">${esc(t('mq.back'))}</button></div></div>`;
     $('mqBack').onclick = closeMq; return;
   }
   const key = MQ.keys[MQ.i], r = ROW_BY[key], c = candOf(r), it = r.it, w = whoOf(c);
@@ -5494,52 +5382,39 @@ function mqDraw(){
   const edu = String((rz && rz.education) || '').trim();
   const eduK = /talaba emas|o.qimaydi|не студент|не учусь/i.test(edu) ? 'no' : /kunduzgi|дневн|очн/i.test(edu) ? 'day' : /kechki|вечерн/i.test(edu) ? 'evening' : /sirtqi|masofaviy|заочн|дистанц/i.test(edu) ? 'distance' : '';
   const eduTx = !rz ? '…' : eduK ? (eduK === 'no' ? t('cx.studNo') : t('cx.stud.' + eduK)) : (edu || t('mq.unknown'));
-  const salFull = !rz ? '…' : (salNice(rz.salaryExpectation) || t('mq.unknown'));
   const start = !rz ? '…' : (rz.availableFrom && new Date(rz.availableFrom) > new Date() && rz.startWhen !== 'now' ? t('cx.from2', { d: dShort(rz.availableFrom) }) : startL(rz.startWhen));
   const inst = it.instant && !MANAGED, realApp = !it.offer && !MANAGED;
-  const badges = [`<button class="mq-g" id="mqRz">${esc(t('mq.resume'))} ›</button>`,
-    rz && rz.voice ? `<span class="mq-g"><i style="background:#D69CFF"></i>${esc(t('mq.voiceB'))}</span>` : '',
-    it.video ? `<span class="mq-g"><i style="background:#FF6B8A"></i>${esc(t('mq.videoB'))}</span>` : ''].filter(Boolean).join('');
   const dir = MQ.dir || 'up'; MQ.dir = '';
   let hint = false; try { const n = +(localStorage.getItem('th_mq_hint') || 0); if (n < 3 && pos === 1) { hint = true; localStorage.setItem('th_mq_hint', n + 1); } } catch(_){}
+  // Bosh yozuv — yoshi (rasm yonida), keyin tajribasi; ma'lumoti yo'q katak ko'rsatilmaydi
+  const facts = [[t('mq.salary'), rz && salNice(rz.salaryExpectation)], [t('mq.k.start'), rz && start], [t('d.shift'), rz && rz.shift ? shiftL(rz.shift) : ''],
+    [t('mq.study'), edu ? eduTx : '']].filter(x => x[1]);
+  const tags = [rz && rz.voice ? t('mq.voiceB') : '', it.video ? t('mq.videoB') : ''].filter(Boolean);
   el.innerHTML = `<div class="mq-st">
-    ${c.hasPhoto ? `<div class="mq-aura" style="background-image:url('${candPhoto(r.cid)}')"></div>` : '<div class="mq-aura none"></div>'}<div class="mq-aurash"></div>
-    <div class="mq-prog">${mqProg(live, pos)}</div>
-    <div class="mq-top"><button class="mq-ib mq-g" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
-      <div class="mq-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div>
-      <button class="mq-ib mq-g" id="mqList" aria-label="${esc(t('mq.vList'))}">${MQ_IC.list}</button></div>
-    <div class="mq-stack">
-      <div class="mq-edge" style="top:0;left:24px;right:24px"></div>
-      <div class="mq-edge" style="top:8px;left:12px;right:12px"></div>
-      <div class="mq-card mq-g ${hint ? 'hint' : dir}" id="mqCard"><div class="mq-sheen"></div><div class="mq-seal"></div>
-        <div class="mq-in">
-          <div class="mq-brand"><span>${esc(t('mq.brand'))}</span><i>${esc(c.publicCode || '')}</i></div>
-          <div class="mq-id">
-            ${c.hasPhoto ? `<img class="mq-photo" loading="lazy" decoding="async" src="${candPhoto(r.cid)}" alt="">` : `<div class="mq-nophoto">${w.avatar}</div>`}
-            <div class="mq-nm"><div><span class="mq-k">${esc(t(w.open ? 'mq.k.name' : 'mq.k.role'))}</span><b>${esc(String(w.title || '').trim())}</b></div>
-              ${c.age ? `<div><span class="mq-k">${esc(t('mq.k.age'))}</span><div class="mq-age"><b>${c.age}</b><span>${esc(t('mq.age'))}</span></div></div>` : ''}</div>
-          </div>
-          <div class="mq-grid">
-            <div class="mq-f"><span class="mq-k">${esc(t('mq.study'))}</span><b>${esc(eduTx)}</b><em>${rz && rz.shift ? esc(t('mq.shift', { s: shiftL(rz.shift).toLowerCase() })) : ''}</em></div>
-            <div class="mq-f"><span class="mq-k">${esc(t('mq.salary'))}</span><b>${esc(salFull)}</b><em></em></div>
-            <div class="mq-f"><span class="mq-k">${esc(t('mq.k.district'))}</span><b>${esc(placeShort(c.location) || '—')}</b><em>${esc(t('mq.applied', { t: shortAgo(r.at) }))}</em></div>
-            <div class="mq-f"><span class="mq-k">${esc(t('mq.k.start'))}</span><b>${esc(start || '—')}</b><em>${esc(start && start !== '…' ? t('mq.fromAnketa') : t('mq.notAsked'))}</em></div>
-          </div>
-          ${mqTimeline(rz)}
-        </div>
-        <div class="mq-foot"></div>
+    <div class="mc-top"><button class="mc-ib" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
+      <div class="mc-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div>
+      <button class="mc-ib" id="mqP" ${pos < 2 ? 'disabled' : ''} aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mc-ib" id="mqN" ${pos >= live.length ? 'disabled' : ''} aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div>
+    <div class="mc-pr"><i style="width:${(pos / live.length * 100).toFixed(1)}%"></i></div>
+    <div class="mc-stack${live.length - pos > 1 ? ' b2' : live.length > pos ? ' b1' : ''}">
+      <div class="mq-card ${hint ? 'hint' : dir}" id="mqCard">${isTop(r) ? `<span class="mc-bd">${esc(t('td.best'))}</span>` : ''}
+        <div class="mc-id"><span class="mc-ph">${c.hasPhoto ? `<img decoding="async" src="${candPhoto(r.cid)}" alt="">` : w.avatar}</span>
+          <div class="mc-nm">${roleChip(c.role, c.roleText || r.vac || w.sub || '')}
+            ${w.open ? `<b class="nm">${esc(String(w.title || '').trim())}</b>` : ''}
+            ${c.age ? `<div class="mc-age${w.open ? ' s' : ''}"><b>${c.age}</b><span>${esc(t('mq.age'))}</span></div>` : ''}
+            <small>${esc([placeShort(c.location), t('mq.applied', { t: shortAgo(r.at) })].filter(Boolean).join(' · '))}</small></div></div>
+        ${ckHtml(it.checks, 4)}
+        ${facts.length ? `<div class="rz-kv mc-kv">${facts.map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}
+        ${mqTimeline(rz)}
+        <button class="mc-rz" id="mqRz">${esc([t('mq.full'), ...tags].join(' · '))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       </div>
+      ${hint ? `<div class="mc-tip">${MQ_IC.up}${esc(t('mq.swipeHint'))}</div>` : ''}
     </div>
-    <div class="mq-badges"><div class="mq-bdg">${badges}</div>
-      <div class="mq-nav"><button class="mq-g" id="mqP" aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mq-g" id="mqN" aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div></div>
-    ${hint ? `<div class="mq-tip mq-g">${MQ_IC.up}${esc(t('mq.swipeHint'))}</div>` : ''}
-    <div class="mq-dock">
-      <button class="s mq-g" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
+    <div class="mc-dock">
+      <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
       ${inst && it.tg ? `<button class="p" ${invAttr(it, c, r.cid)}>${MQ_IC.cal}${esc(t('ap.inviteS'))}</button>`
         : `<button class="p" data-pick="${esc(it.id)}"${inst ? ' data-hr="1"' : ''}>${MQ_IC.cal}${esc(t(MANAGED ? 'ap.invite' : inst ? 'ap.inviteS' : 'ap.pick'))}</button>`}
     </div></div>`;
   $('mqX').onclick = closeMq;
-  $('mqList').onclick = () => { haptic('sel'); mqView('list'); closeMq(); };
   mqDrag($('mqCard'));
   $('mqP').onclick = () => mqGo(-1); $('mqN').onclick = () => mqGo(1);
   $('mqRz').onclick = () => { haptic(); showCand(key); };
@@ -5567,8 +5442,8 @@ const SX_IC = {
 const mlnNum = n => (Math.round(n / 1e5) / 10).toLocaleString(LOC());
 const mlnTxt = n => t('sx.mln', { n: mlnNum(n) });
 // Bosh ekrandagi kirish — endi HR yordamchi (gapirish). Qidiruv sahifasi uning javobidan ochiladi.
-const sxEntryHtml = () => `<button class="sx-entry hx-entry" data-sx="1"><span class="ic">${MIC_IC}</span>
-  <span class="cr-m"><b>${esc(t('hr.entry'))}</b><small>${esc(t('hr.entrySub'))}</small></span></button>`;
+const sxEntryHtml = () => `<button class="hxe" data-sx="1"><span class="hxe-t"><small>${esc(t('hr.entry'))}</small><b>${esc(t('sx.entry'))}<i></i></b>
+  <span>${esc(t('hr.askSub'))}</span></span><span class="hxe-m">${MIC_IC}</span></button>`;
 const wireSxEntry = root => root.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { haptic(); openHr(); });
 
 // ══════════════════════════════════════════════════════════
@@ -6922,6 +6797,17 @@ $('cvIn').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
 // ── Tablar ──
 // v3 (2026-11-19): Bugun · Nomzodlar (arizalar + tanlovlar) · Vakansiya · Aloqa · Hisob
 const TABS = [['tTD','vTD'], ['tAP','vAP'], ['tVC','vVC'], ['tMS','vMS'], ['tHS','vHS']];
+// «Sahna» — tepadagi tungi fon (th-sahna-m.css). Balandligi mazmunga qarab: birinchi to'q yozuvli sarlavha ufqdan pastda tursin
+const STAGE = { tTD: 380, tAP: 330, tVC: 230, tMS: 200, tHS: 300 };
+function stage(){
+  const pg = document.body.dataset.pg, view = $((TABS.find(x => x[0] === pg) || [])[1]);
+  if (!view) return;
+  const h = [...view.querySelectorAll('.gh3,.ac-sec,.msg3')].find(el => el.offsetParent);
+  const y = h ? h.getBoundingClientRect().top + window.scrollY - 26 : 9999;
+  document.body.style.setProperty('--st', Math.max(96, Math.round(Math.min(STAGE[pg], y))) + 'px');
+}
+// Ma'lumot keyin yuklanadi — har o'lcham o'zgarganda qayta hisoblanadi
+try { const ro = new ResizeObserver(stage); TABS.forEach(([, v]) => ro.observe($(v))); } catch(e){}
 function pickTab(id){
   TABS.forEach(([t,v]) => {
     $(t).classList.toggle('on', t === id);
@@ -6934,7 +6820,7 @@ function pickTab(id){
   // to'lovdan keyin Hisob — hech narsa ko'rinmasdi
   if ($('vx').classList.contains('on')) closeVacancy();
   if (id === 'tTD') { loadToday(); window.scrollTo(0, 0); }
-  if (id === 'tAP') { CD_OF = false; MQ_AUTO = false; loadCands(); window.scrollTo(0, 0); }
+  if (id === 'tAP') { CD_OF = false; loadCands(); window.scrollTo(0, 0); }
   if (id === 'tVC') loadVacancies();
   if (id === 'tMS') loadChats();
   if (id === 'tHS') { loadAccount(); window.scrollTo(0, 0); }
@@ -6942,6 +6828,7 @@ function pickTab(id){
   const TT = { tTD: 'tab.td', tAP: 'tab.cd', tVC: 'tab.vc', tMS: 'tab.ms', tHS: 'tab.hs' };
   $('ltTitle').dataset.t = TT[id]; $('ltTitle').textContent = t(TT[id]);
   $('ltAct').classList.toggle('hide', id !== 'tVC');
+  document.body.dataset.pg = id; stage();
   moveLens();
 }
 TABS.forEach(([tb]) => { $(tb).onclick = () => pickTab(tb); });

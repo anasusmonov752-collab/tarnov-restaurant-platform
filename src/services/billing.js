@@ -277,7 +277,7 @@ async function cancelOrder(orderId) {
   return o;
 }
 
-/** Bepul sinov: 3 kredit, 7 kun — har mijozga bir marta, tarifi bo'lmaganga */
+/** Bepul sinov: 1 kredit, 7 kun — har mijozga bir marta, tarifi bo'lmaganga */
 async function startTrial(client, now = new Date()) {
   const c = await Client.findOneAndUpdate(
     { agencyId: client.agencyId, id: client.id, trialUsedAt: null, $or: [{ 'plan.key': '' }, { 'plan.key': null }, { plan: null }] },

@@ -88,7 +88,7 @@ router.post('/draft', guard, asyncHandler(async (req, res) => {
 
 // ── Potensial mijozlar (2026-11-29, Anas): arizasi bor tashqi ish beruvchilar — taklif matni + havola ──
 // Bot ish beruvchiga birinchi yoza olmaydi (Telegram qoidasi) — matnni agentlik o'z Telegrami/SMS orqali yuboradi.
-// Havola bosilsa: mijoz faol, 3 ta bepul nomzod, Mini App shu vakansiya arizalarida (routes/telegram client_).
+// Havola bosilsa: mijoz faol, 1 ta bepul nomzod, Mini App shu vakansiya arizalarida (routes/telegram client_).
 const Application = require('../models/Application');
 const Candidate = require('../models/Candidate');
 const Client = require('../models/Client');

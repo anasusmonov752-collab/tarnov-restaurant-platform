@@ -1950,7 +1950,7 @@ router.post('/orders', clientGuard, asyncHandler(async (req, res) => {
   } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
 
-// ── Bepul sinov: 3 kredit, 7 kun (bir marta) ──
+// ── Bepul sinov: 1 kredit, 7 kun (bir marta) ──
 router.post('/trial', clientGuard, asyncHandler(async (req, res) => {
   try { const r = await billing.startTrial(req.client); res.json({ ok: true, balance: r.balance, endsAt: r.endsAt }); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }

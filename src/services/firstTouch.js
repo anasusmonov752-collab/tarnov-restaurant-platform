@@ -518,7 +518,7 @@ async function handleCallback({ data, chatId, appBase, from }) {
         await tg.sendMessage(tg.platformToken(), adm,
           `🎁 Bepul sinov so'raldi: «${client.name}»${client.tgUsername ? ' @' + client.tgUsername : ''}` +
           (isValidRole(arg) ? `\nLavozim: ${roleLabel(arg)}` : '') +
-          `\n\nPanel → Mijozlar: ma'lumotini to'ldirib faollashtiring va 3 kredit bering.`).catch(() => {});
+          `\n\nPanel → Mijozlar: ma'lumotini to'ldirib faollashtiring va 1 kredit bering (birinchi nomzod bepul).`).catch(() => {});
       }
     }
     return { text: T(lang, already ? 'ft.eTrialWait' : 'ft.eTrialOk'), alert: true };

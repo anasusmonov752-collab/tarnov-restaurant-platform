@@ -270,7 +270,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           console.error('[TG] menyu tugmasi qo\'yilmadi:', e.message));
 
         // Potensial mijoz (tashqi manbadan, agentlik boshqaradi) — taklif havolasi bosildi:
-        // 3 ta bepul nomzod avtomatik + "Nomzodlarni ko'rish" (Mini App shu vakansiya arizalarida ochiladi).
+        // 1 ta bepul nomzod avtomatik + "Nomzodlarni ko'rish" (Mini App shu vakansiya arizalarida ochiladi).
         // Keyin faqat qaror qiladi: "Suhbatga chaqirish / Kerak emas" — qolganini HR qiladi.
         if (vac.isManaged(cl)) {
           await require('../services/billing').startTrial(cl).catch(() => {});       // allaqachon olgan bo'lsa — jim

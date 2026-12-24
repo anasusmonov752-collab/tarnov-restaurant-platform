@@ -2039,12 +2039,14 @@ async function resumeFor(req, id) {
   const pairs = await contactView.openPairs({ agencyId, clientId: req.client.id, candidateId: id }), open = pairs.length > 0;
   if (!open && !await clientKnows(agencyId, req.client.id, id)) return null;
   const c = await Candidate.findOne({ restaurantId: agencyId, id },
-    '-fileData -rawText -photo -tgInviteToken').lean();
+    '-fileData -photo -tgInviteToken').lean();
   if (!c) return null;
+  const rus = require('../services/matchScore').rusOf(c);      // rus tili darajasi anketa matnida turadi; matnning o'zi mijozga chiqmaydi
+  delete c.rawText;
   // Bir xil yozuv: lavozim rol bo'yicha, "Toshkent", tillar o'zbekcha —
   // rezyume hh'dan ruscha kelsa ham mijozga aralash til chiqmasin
   const same = { roleText: roleText(c, req.lang), location: placeLabel(c.location, req.lang),
-                 languages: langsLabel(c.languages, req.lang),
+                 languages: langsLabel(c.languages, req.lang), rus,
                  // Ovozli rezyume bormi (fayl id'si chiqmaydi — POST .../voice yuboradi)
                  voice: !!(c.voiceIntro && c.voiceIntro.fileId), voiceDur: (c.voiceIntro && c.voiceIntro.dur) || 0 };
   if (open) return Object.assign(contactView.resumeOf(c, pairs.some(p => p.phone)), same, { open: true });

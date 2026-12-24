@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=57"></script>
+<script src="/js/th-i18n.js?v=58"></script>
 <script src="/js/th-roles.js?v=1"></script>  <!-- lavozim belgisi va rangi -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
@@ -2028,7 +2028,7 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .aq-i small{display:block;margin-top:4px;font-size:13.5px;color:var(--blue)}
 textarea.plc-in{resize:none;display:block}
 </style>
-<link rel="stylesheet" href="/css/th-sahna-m.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
+<link rel="stylesheet" href="/css/th-sahna-m.css?v=2">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
 </head>
 <body class="sh-pg" data-pg="tTD">
 
@@ -2284,7 +2284,11 @@ function statusChip(c){
 // 0 yil, lekin oylar bor (anketa: "6 oy – 1 yil") — "1 yilgacha", tajribasiz emas
 const expTxt = (n, m) => n ? t('fact.exp', { n }) : m ? t('fact.expLt1') : t('fact.noExp');
 // "0 yil 5 oy" -> "5 oy", "1 yil 0 oy" -> "1 yil"
-const perTx = s => String(s || '').replace(/^0\s*(yil|год[а]?|лет)\s+(?=\d)|\s+0\s*(oy|мес\S*)$/gi, '');
+// Anketa muddatni o'zbekcha saqlaydi ("2 yil 2 oy", "1–3 yil") — ruscha ilovada tarjimasi chiqadi (2026-12-24)
+const perTx = s => { s = String(s || '').replace(/^0\s*(yil|год[а]?|лет)\s+(?=\d)|\s+0\s*(oy|мес\S*)$/gi, '');
+  if (LANG === 'uz') return s;
+  const m = /^(?:(\d+) yil)?\s*(?:(\d+) oy)?$/.exec(s.trim()), k = I18N.WORK_DURS.find(d => I18N.t('uz', 'ank.w.dur.' + d) === s.trim());
+  return m && (m[1] || m[2]) ? I18N.moText((+m[1] || 0) * 12 + (+m[2] || 0), LANG) : k ? t('ank.w.dur.' + k) : s; };
 function factLine(c){
   const b = [expTxt(c.experienceYears, c.experienceMonths)];
   if (c.age) b.push(t('fact.age', { n: c.age }));
@@ -5027,17 +5031,23 @@ async function showCand(key){
   // ma'nosiz, 2026-12-02). Ostida 3 raqam — menejer birinchi qaraydigan: tajriba, yosh, qayerda yashaydi
   const sub = [ctx];
   const yrs = c.experienceYears ? t('cx.yrs', { n: c.experienceYears }) : c.experienceMonths ? t('cx.lt1') : t('cx.zero');
-  const stats = [[yrs, t('cx.stExp')], c.age ? [String(c.age), t('cx.stAge')] : null, c.km ? [t('mp.kmC', { n: c.km }), [t('mp.fromHome'), placeShort(c.location)].filter(Boolean).join(' · ')]
-      : placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null].filter(Boolean);
+  // 2026-12-24 (Anas: "yoshi, qayerda turishi, talaba emasligi, til bilishi tepada bo'lishi kerak"): yosh, joy, keyin tajriba.
+  // Tajriba oygacha aniq ("2 yil 8 oy") — faqat ish joylaridan yig'ilgan bo'lsa
+  const exact = c.experienceMonths > 12 && c.experienceMonths % 12 && Math.floor(c.experienceMonths / 12) === +c.experienceYears;
+  const stats = [c.age ? [String(c.age), t('cx.stAge')] : null, c.km ? [t('mp.kmC', { n: c.km }), [t('mp.fromHome'), placeShort(c.location)].filter(Boolean).join(' · ')]
+      : placeShort(c.location) ? [placeShort(c.location), t('cx.stPlace')] : null, [exact ? I18N.moText(c.experienceMonths, LANG) : yrs, t('cx.stExp')]].filter(Boolean);
   // Profil kartasi (2026-12-06): rasm moslik halqasi ichida (bosilsa — to'liq ko'rinish), yonida lavozim va kontekst
   // Halqa — nechta belgi to'g'ri keldi (masalan 5/7), foiz emas (2026-12-22)
   const f0 = r.k === 'ap' && it && it.fit ? it.fit : null, sc0 = f0 ? Math.round(Math.min(f0.n, f0.of) / f0.of * 100) : null;
   const tone0 = !f0 ? 'na' : { top: 'hi', mid: 'md' }[f0.g] || 'lo';
   let html = `<div class="cx-pro"><span class="cxp-ring ${tone0}" style="--p:${sc0 || 0}"><span class="cxp-img">${ph ? `<img loading="lazy" decoding="async" src="${esc(ph)}" alt="">` : `<span class="cx-hic">${w.avatar}</span>`}</span>${f0 ? `<em>${Math.min(f0.n, f0.of)}/${f0.of}</em>` : ''}</span>
       <div class="cx-pt">${w.open ? roleChip(c.role, c.roleText || w.sub || r.vac || '') : ''}<h1>${esc(w.title)}</h1><p>${esc(sub.filter(Boolean).join(' · '))}</p></div></div>
-    <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 8 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    <div class="cx-stats">${stats.map(([v, l]) => `<div><b${String(v).length > 10 ? ' class="lg xs"' : String(v).length > 7 ? ' class="lg"' : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     ${c.km ? `<div class="cx-g" style="margin:8px 0 0">${esc((c.kmFrom ? t('mp.kmFrom', { n: c.km, p: c.kmFrom }) : t('mp.kmLine', { n: c.km })) + '. ' + t('mp.kmHow'))}</div>` : ''}
     <div id="cxVoice"></div><div id="cxGlance"></div>`;
+  // Ish joylari birinchi ekranda; suhbat bosqichidagi nomzodda avval holat (vaqt, manzil), keyin ish joylari
+  const workBox = '<div id="cxWork" class="ld"></div><div id="cxGl2"></div>';
+  if (r.k !== 'sl') html += workBox;
 
   // Holat: tanlov elementi — bosqichlar chizig'i (Kontakt → Suhbat → Ishga olindi);
   // ariza — moslik bali va sabablari
@@ -5052,6 +5062,7 @@ async function showCand(key){
     } else if (it.state === 'waiting') html += cxSec(t('cx.status'), `<div class="cx-tx">${esc(t('cx.hr'))} · ${esc(agoTxt(it.since))}</div>`);
     else if (it.stage && it.stage !== 'not_fit') html += cxSec(t('cx.status'), `<div class="cd cx-st">${stepsHtml(it, { inCx: true })}<div class="cd-box"></div></div>`);
     else html += cxSec(t('cx.status'), `<div class="cx-tx">${esc([it.reason || it.stateLabel || '', it.credited && it.stage === 'not_fit' ? t('cd.credBack') : ''].filter(Boolean).join(' · '))}</div>`);
+    html += workBox;
   } else if ((undecided && it.fit) || (r.k === 'sx' && (c.checks || []).length)) {
     const why = (undecided ? it.checks : c.checks) || [];
     html += cxSec(t(undecided ? 'cx.match' : 'rk.why'), `<div class="cx-match">
@@ -5069,7 +5080,6 @@ async function showCand(key){
     + (c.rel && c.rel.total ? cxRow(c.rel.came === c.rel.total ? '' : 'ia', CX_IC.cal, t('rel.came', { a: c.rel.came, b: c.rel.total }), t('cx.relSub')) : '')
     + (c.rel && c.rel.stayed ? cxRow('', CX_IC.ok, t('rel.stayed'), t('cx.relSub')) : '');
   html += '<div id="cxAq"></div>';                        // savol va javob — qarorga eng yaqin joyda, ish tarixidan oldin
-  html += '<div id="cxWork"></div>';
   if (trust) html += cxSec(t('cx.trust'), trust);
   html += '<div id="cxMvHold"></div>';                    // kam ishlatiladigan amallar — ma'lumotdan keyin (2026-12-22)
   html += '<div id="cxRz"></div>';
@@ -5195,7 +5205,7 @@ async function showCand(key){
 
   // Rezyume: o'zi haqida, ish tajribasi, ma'lumotlar (kontaktgacha anonim — server)
   let rz;
-  try { rz = await api('/api/ma/candidates/' + encodeURIComponent(r.cid)); } catch(e){ return; }
+  try { rz = await api('/api/ma/candidates/' + encodeURIComponent(r.cid)); } catch(e){ if (CX_KEY === key && $('cxWork')) $('cxWork').className = ''; return; }
   if (CX_KEY !== key || !$('cxRz') || !rz || typeof rz !== 'object' || Array.isArray(rz)) return;
   // Bir qarashda: menejer birinchi so'raydigan 4 savol — qachon chiqadi, qaysi smena,
   // qancha so'raydi, qaysi tilda gapiradi
@@ -5205,23 +5215,33 @@ async function showCand(key){
   // eski yozuvlarda variant matni o'zi turadi ("Yo'q, talaba emasman", "Kunduzgi ta'lim") — ikkalasini taniymiz
   const edu = String(rz.education || '').trim();
   const eduK = eduKey(edu);
-  const eduT = eduK ? [t('cx.stud'), eduK === 'no' ? t('cx.studNo') : t('cx.stud.' + eduK)] : [t('d.edu'), edu];
-  const tiles = [[t('rz.start'), start], [t('d.shift'), shiftL(rz.shift)], eduT, [t('cx.salary'), salNice(rz.salaryExpectation)],
-                 [t('d.langs'), (rz.languages || []).join(', ')]].filter(x => x[1]).slice(0, 5);
-  if (tiles.length) $('cxGlance').innerHTML = `<div class="cx-gl">${tiles.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  // Tepada talabaligi va rus tili (darajasi bilan — server: matchScore.rusOf), qolgani ish joylaridan keyin
+  const langs = rz.languages || [], other = langs.filter(l => !/^(rus|рус|o.zbek|узб|uzb)/i.test(String(l)));
+  const rusT = Number.isInteger(rz.rus) ? t('cx.rus' + rz.rus) : t('cx.noData');
+  const eduT = eduK ? [t('cx.studQ'), eduK === 'no' ? t('cx.no') : t('cx.stud.' + eduK)] : edu ? [t('d.edu'), edu] : [t('cx.studQ'), t('cx.noData')];
+  const glHtml = L => L.length ? `<div class="cx-gl">${L.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+  $('cxGlance').innerHTML = glHtml([eduT, [t('cx.rus'), rusT]]);
+  $('cxGl2').innerHTML = glHtml([[t('d.shift'), shiftL(rz.shift)], [t('cx.salary'), salNice(rz.salaryExpectation)], [t('rz.start'), start],
+    [t('d.langs'), other.join(', ')]].filter(x => x[1]));
   if (!voiceApp && rz.voice) mountVoice($('cxVoice'), `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice.m4a`, rz.voiceDur,
     `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice`);
   // Ish tajribasi: qayerda, qaysi lavozimda, qancha — tanlovning asosi
-  // Vaqt chizig'i: eng oxirgi ish tepada (to'la nuqta). Vakansiya lavozimidagi ish — "Shu lavozimda" belgisi
-  // (vakansiya nomining birinchi so'zi lavozim matnida bo'lsa: "Xostess (lounge...)" ↔ "Xostess")
+  // 2026-12-24 (Anas: "ishlagan joyi ko'rimsiz", keyin "juda uzun bo'lib ketadi"): har ish joyi — ikki qisqa qator:
+  // joy nomi va muddat; lavozim, qilgan ishi va qaysi yilgacha. Yil/qilgan ishi aytilmagan bo'lsa — yozilmaydi
   const jobs = (rz.workHistory || []).filter(x => x && (x.position || x.company));
-  const vw = String((it && it.offer ? it.offerVac : r.vac) || '').toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').trim().split(/\s+/)[0] || '';
-  const same = x => vw.length >= 4 && String(x.position || '').toLowerCase().includes(vw.slice(0, Math.max(4, vw.length - 2)));
-  const work = jobs.map(x => `<div class="tl-i">${x.period ? `<span class="tl-p">${esc(perTx(x.period))}</span>` : ''}
-      <b>${esc(x.position || t('rz.pos'))}</b>${x.company ? `<span class="tl-c">${esc(x.company)}</span>` : ''}
-      ${same(x) ? `<span class="tl-s">${esc(t('cx.sameRole'))}</span>` : ''}${x.description ? `<div class="tl-d">${esc(x.description)}</div>` : ''}</div>`).join('');
+  // Hammasida yil bo'lsa — eng yangi ish tepada (hozir ishlayotgani birinchi)
+  const endN = x => (x.end === 'now' ? 9999 : /^lt/.test(x.end) ? +x.end.slice(2) - 1 : +x.end);
+  if (jobs.every(x => I18N.END_RX.test(x.end || ''))) jobs.sort((a, b) => endN(b) - endN(a));
+  const posL = p => { const cp = I18N.canonPos(p); return cp && I18N.posLabel(cp, 'uz').toLowerCase() === String(p).toLowerCase() ? I18N.posLabel(cp, LANG) : p; };
+  const jobRow = x => {
+    const did = I18N.didText(x.did, LANG), desc = String(x.description || '').trim();
+    const own = desc && desc !== I18N.didText(x.did, 'uz') ? desc : '';       // rezyumeda o'zi yozgan vazifalar
+    return `<div class="wj"><b>${esc(x.company || x.position)}</b><i>${esc(x.period ? perTx(x.period) : '')}</i>
+      <span>${esc([x.company && x.position ? posL(x.position) : '', did].filter(Boolean).join(' · '))}</span><em>${esc(I18N.endText(x.end, LANG))}</em>${own ? `<p>${esc(own)}</p>` : ''}</div>`;
+  };
+  $('cxWork').className = '';
   $('cxWork').innerHTML = `<div class="gh3"><span>${esc(t('rz.work'))}</span>${jobs.length ? `<span>${esc(t('cx.jobsN', { n: jobs.length }))}</span>` : ''}</div>
-    <div class="bx">${work ? `<div class="tl">${work}</div>` : `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
+    <div class="bx${jobs.length ? ' wjb' : ''}">${jobs.length ? jobs.map(jobRow).join('') : `<div class="cx-tx" style="color:var(--muted)">${esc(t(rz.workNone ? 'fact.noExp' : 'cx.noWork'))}</div>`}</div>`;
   const about = rz.experienceSummary || rz.summary || '';
   $('cxRz').innerHTML = (about ? cxSec(t(rz.experienceSummary ? 'rz.about' : 'rz.summary'), `<div class="cx-tx">${esc(about)}</div>`) : '')
     + (!w.open || (c.contact && c.contact.phoneLocked) ? `<div class="cx-g" style="margin:14px 0 4px">${esc(t(w.open ? 'rz.phLock' : 'rz.locked'))}</div>` : '');

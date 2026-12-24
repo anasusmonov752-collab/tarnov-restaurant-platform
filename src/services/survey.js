@@ -659,6 +659,7 @@ function checkAnswer(q, value) {
 // (historyToWork) bitta joyda.
 const MAX_JOBS = 3;
 function workErr(code) { const e = new Error(code); e.code = code; throw e; }
+const cleanDid = (v, w) => { const ok = I18N.didList(w); return [...new Set((Array.isArray(v) ? v : []).map(String))].filter(k => ok.includes(k)).slice(0, I18N.DID_MAX); };
 function cleanWork(value, opts = {}) {
   // Kabinetda rezyumeda 3 tadan ko'p ish joyi bo'lishi mumkin — tahrir
   // qilganda ular jimgina yo'qolmasin (opts.max = bordi-yu nechta bo'lsa)
@@ -688,6 +689,11 @@ function cleanWork(value, opts = {}) {
         || (role === 'boshqa' && other.length < 2)) workErr('work');
     const out = { place, role, other, dur };
     if (mo) out.mo = mo;
+    // Qaysi yilgacha va nima qilgan (2026-12-24) — ixtiyoriy: ochiq turgan eski sahifa bu maydonlarsiz yuboradi, javob yo'qolmasin.
+    // Noto'g'ri qiymat xato emas, tashlab yuboriladi
+    const end = String(w.end || ''), did = cleanDid(w.did, { role, other });
+    if (I18N.END_RX.test(end) && !(+end.replace('lt', '') > new Date().getFullYear())) out.end = end;
+    if (did.length) out.did = did;
     // Rezyumedan kelgan qatorda vazifalar matni va asl muddat ("2019–2021")
     // bor — nomzod boshqa maydonni tahrirlaganda ular yo'qolmasin
     const desc = String(w.desc || '').trim().slice(0, 600);
@@ -702,13 +708,13 @@ function cleanWork(value, opts = {}) {
 // Asl muddat matni faqat tanlangan oraliqqa MOS bo'lsa qoladi: nomzod
 // muddatni o'zgartirsa standart yozuv ("1–3 yil") yoziladi.
 function workToHistory(list) {
-  return list.map(w => ({
+  return list.map(w => Object.assign({
     company: w.place,
     position: w.role === 'boshqa' ? w.other : I18N.t('uz', 'role.' + w.role),
     period: +w.mo > 0 ? I18N.moText(w.mo, 'uz')
       : w.periodText && durFromPeriod(w.periodText) === w.dur ? w.periodText : I18N.t('uz', 'ank.w.dur.' + w.dur),
-    description: w.desc || ''
-  }));
+    description: w.desc || I18N.didText(w.did, 'uz')      // panel va boshqa ekranlar tayyor matnni ko'rsatadi
+  }, w.end ? { end: w.end } : {}, (w.did || []).length ? { did: [...w.did] } : {}));
 }
 
 // ── Muddat matni <-> oraliq kaliti ───────────────────────────
@@ -756,7 +762,10 @@ function historyToWork(list) {
     // Muddat aniq yozilgan bo'lsa ("1 yil 4 oy", "2019–2021") — tahrirda aniq ko'rinsin; oraliq ("1–3 yil") — mo yo'q
     const mo = DUR_LABELS[String(w.period || '').trim().toLowerCase()] ? 0 : monthsOfPeriod(w.period);
     if (mo > 0) out.mo = Math.min(600, mo);
-    if (w.description) out.desc = String(w.description).trim().slice(0, 600);
+    const did = cleanDid(w.did, out);
+    if (I18N.END_RX.test(w.end || '')) out.end = w.end;
+    if (did.length) out.did = did;
+    if (w.description && w.description !== I18N.didText(did, 'uz')) out.desc = String(w.description).trim().slice(0, 600);
     return out;
   });
 }
@@ -768,7 +777,8 @@ function historyToWork(list) {
 function workRows(c) {
   if (!c || c.workNone) return [];
   const plain = w => Object.assign({ place: w.place || '', role: w.role || '', other: w.other || '', dur: w.dur || '',
-    periodText: w.periodText || '', desc: w.desc || '' }, +w.mo > 0 ? { mo: +w.mo } : {});
+    periodText: w.periodText || '', desc: w.desc || '' }, +w.mo > 0 ? { mo: +w.mo } : {},
+    w.end ? { end: w.end } : {}, (w.did || []).length ? { did: [...w.did] } : {});
   const raw = (c.workRaw || []).filter(w => w && w.place).map(plain);
   const hist = (c.workHistory || []).filter(w => w.company || w.position);
   const same = raw.length === hist.length && workToHistory(raw).every((h, i) =>

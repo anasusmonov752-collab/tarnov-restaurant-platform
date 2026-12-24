@@ -98,7 +98,9 @@ const limiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Juda ko\'p so\'rov' }
 });
-router.use(limiter);
+// Rasmlar alohida hisobda: HR panelida ro'yxat varaqlansa, yuzlab rasm so'raladi va ish amallarini (chaqirish) siqib qo'yardi
+const limRasm = rateLimit({ windowMs: 60 * 1000, max: 900, standardHeaders: true, legacyHeaders: false, message: { error: 'Juda ko\'p so\'rov' } });
+router.use((req, res, next) => (req.method === 'GET' && /\/photo$/.test(req.path) ? limRasm : limiter)(req, res, next));
 
 // initData'ni tekshirib, mijozni topadi. Har endpoint shundan boshlanadi.
 // Kirish xatosi mijoz tilida va NIMA QILISH kerakligi bilan. Ilgari
@@ -571,20 +573,25 @@ router.get('/photo/:key/:id', asyncHandler(async (req, res) => {
 // Faqat vakansiyadan ochilgan "Mos nomzodlar" seansidagi nomzod (mijoz boshqa id yubora olmaydi), o'z-o'ziga xizmat
 // qiladigan mijoz, nomzod botda va ish qidiryapti. Kontakt ochilmaydi, kredit nomzod qabul qilganda (interviews.chargeDeferred).
 // Taklif yiqilsa (balans band, vaqt noto'g'ri) — qo'shilgan element / yangi tanlov olib tashlanadi.
-router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(async (req, res) => {
-  if (vac.isManaged(req.client)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
-  const ses = await SearchSession.findOne({ key: String(req.params.key || ''), clientId: req.client.id }).lean();
-  if (!ses) return res.status(404).json({ error: 'Qidiruv topilmadi yoki muddati tugagan' });
-  const candidateId = String(req.params.id || '');
-  if (!ses.candidateIds.includes(candidateId)) return res.status(404).json({ error: 'Nomzod topilmadi' });
+// Uchta amal (bazadan chaqirish, arizachini chaqirish, rad etish) alohida funksiya: telefon bittalab, HR paneli ko'pchilikka birdan ishlatadi
+const amalX = (m, status = 400, x = {}) => Object.assign(new Error(m), { status, ...x });
+const amal = f => asyncHandler(async (req, res) => {
+  try { res.json(await f(req)); } catch (e) { if (!e.status) throw e; res.status(e.status).json({ error: e.message, ...(e.code !== undefined ? { code: e.code } : {}), ...(e.noCredits !== undefined ? { noCredits: e.noCredits } : {}) }); }
+});
+async function inviteBase(req, key, candId, body, jim) {
+  if (vac.isManaged(req.client)) throw amalX(tl(req, 'ap.managedOnly'));
+  const ses = await SearchSession.findOne({ key: String(key || ''), clientId: req.client.id }).lean();
+  if (!ses) throw amalX('Qidiruv topilmadi yoki muddati tugagan', 404);
+  const candidateId = String(candId || '');
+  if (!ses.candidateIds.includes(candidateId)) throw amalX('Nomzod topilmadi', 404);
   const agencyId = ses.agencyId;
   // Umumiy bazadan (vakansiyasiz qidiruv) chaqirishda vakansiyani mijoz tanlaydi — nomzod aniq shartlarni ko'radi
-  const vacId = ses.vacancyId || String((req.body || {}).vacancyId || '');
+  const vacId = ses.vacancyId || String((body || {}).vacancyId || '');
   const v = vacId ? await Vacancy.findOne({ agencyId, clientId: req.client.id, id: vacId, status: { $ne: 'closed' } }).lean() : null;
-  if (!v) return res.status(400).json({ error: 'Nomzodni vakansiyadan qidiring («Mos nomzodlar»)' });
+  if (!v) throw amalX('Nomzodni vakansiyadan qidiring («Mos nomzodlar»)');
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id tgChatId tgState jobStatus isTest').lean();
-  if (!cand || cand.jobStatus === 'not_looking') return res.status(400).json({ error: 'Nomzod hozir ish qidirmayapti' });
-  if (!interviews.reachable(cand)) return res.status(400).json({ error: 'Nomzod Telegramda emas — vaqtni telefonda kelishing', code: 'no_tg' });
+  if (!cand || cand.jobStatus === 'not_looking') throw amalX('Nomzod hozir ish qidirmayapti');
+  if (!interviews.reachable(cand)) throw amalX('Nomzod Telegramda emas — vaqtni telefonda kelishing', 400, { code: 'no_tg' });
 
   let sl = await Shortlist.findOne({ agencyId, clientId: req.client.id, vacancyId: v.id, status: { $ne: 'done' } });
   const created = !sl;
@@ -593,20 +600,21 @@ router.post('/search/:key/candidates/:id/interview', clientGuard, asyncHandler(a
   const added = !sl.items.some(i => i.candidateId === candidateId);
   if (added) { sl.items.push({ candidateId, state: 'selected' }); sl.updatedAt = new Date(); await sl.save(); }
 
-  const b = req.body || {};
+  const b = body || {};
   let iv;
   try {
-    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId,
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId, jim,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
       address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {
     if (created) await Shortlist.deleteOne({ agencyId, id: sl.id, 'items.1': { $exists: false } });
     else if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId, state: 'selected' } } });
-    return res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
+    throw amalX(e.message, 400, { code: e.code || '', noCredits: !!e.noCredits });
   }
   await Candidate.updateOne({ restaurantId: agencyId, id: candidateId }, { $addToSet: { shownToClients: req.client.id } });
-  res.json({ ok: true, iv, shortlistId: sl.id, candidateId, contact: await openedContact(agencyId, candidateId) });
-}));
+  return { ok: true, iv, shortlistId: sl.id, candidateId, contact: await openedContact(agencyId, candidateId) };
+}
+router.post('/search/:key/candidates/:id/interview', clientGuard, amal(req => inviteBase(req, req.params.key, req.params.id, req.body)));
 
 router.post('/shortlist', clientGuard, asyncHandler(async (req, res) => {
   const b = req.body || {};
@@ -1701,22 +1709,22 @@ router.post('/applications/:id/move', clientGuard, asyncHandler(async (req, res)
 /** Chaqirilgan nomzodning ismi (telefon yopiq — contactView) */
 const openedContact = async (agencyId, id) => contactView.contactOf(await Candidate.findOne({ restaurantId: agencyId, id }, 'fullName phone email').lean(), false);
 
-router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req, res) => {
+async function inviteApp(req, id, body, jim) {
   const agencyId = req.client.agencyId;
-  if (vac.isManaged(req.client) || offers.isOfferId(req.params.id)) return res.status(400).json({ error: tl(req, 'ap.managedOnly') });
-  const a = await Application.findOne({ agencyId, clientId: req.client.id, id: req.params.id, ...vac.clientAppFilter(req.client) });
-  if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
-  if (a.state === 'shortlisted' || a.state === 'rejected') return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
+  if (vac.isManaged(req.client) || offers.isOfferId(id)) throw amalX(tl(req, 'ap.managedOnly'));
+  const a = await Application.findOne({ agencyId, clientId: req.client.id, id, ...vac.clientAppFilter(req.client) });
+  if (!a) throw amalX('Ariza topilmadi', 404);
+  if (a.state === 'shortlisted' || a.state === 'rejected') throw amalX('Bu ariza bo\'yicha qaror qabul qilingan');
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id phone jobStatus jobStatusAt tgChatId tgState').lean();
   // O'z arizachisi: kompaniya uning raqamini baribir ko'radi, «TalentHub tekshiradi» bosqichi yo'q
   const el = a.src === 'own' && cand && cand.jobStatus !== 'not_looking' ? { ok: true } : applyReveal.eligibility(a, cand);
-  if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
-  if (!interviews.reachable(cand)) return res.status(400).json({ error: 'Nomzod Telegramda emas — vaqtni telefonda kelishing', code: 'no_tg' });
+  if (!el.ok) throw amalX(whyText(req.lang, el));
+  if (!interviews.reachable(cand)) throw amalX('Nomzod Telegramda emas — vaqtni telefonda kelishing', 400, { code: 'no_tg' });
 
   const prevAppState = a.state;
   const lock = await Application.findOneAndUpdate({ _id: a._id, state: { $nin: ['shortlisted', 'rejected'] } },
     { $set: { state: 'shortlisted', decidedAt: new Date() } }, { new: true });
-  if (!lock) return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
+  if (!lock) throw amalX('Bu ariza bo\'yicha qaror qabul qilingan');
 
   const v = await Vacancy.findOne({ agencyId, id: a.vacancyId }).lean();
   let sl = await Shortlist.findOne({ agencyId, clientId: req.client.id, vacancyId: a.vacancyId, status: { $ne: 'done' } });
@@ -1725,21 +1733,22 @@ router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req,
   const added = !sl.items.some(i => i.candidateId === a.candidateId);
   if (added) { sl.items.push({ candidateId: a.candidateId, state: 'selected' }); sl.updatedAt = new Date(); await sl.save(); }
 
-  const b = req.body || {};
+  const b = body || {};
   let iv;
   try {
-    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId,
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId, jim,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
       address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {
     await Application.updateOne({ _id: a._id }, { $set: { state: prevAppState, shortlistId: '', decidedAt: null } });
     if (added) await Shortlist.updateOne({ agencyId, id: sl.id }, { $pull: { items: { candidateId: a.candidateId, state: 'selected' } } });
-    return res.status(400).json({ error: e.message, code: e.code || '', noCredits: !!e.noCredits });
+    throw amalX(e.message, 400, { code: e.code || '', noCredits: !!e.noCredits });
   }
   await Application.updateOne({ _id: a._id }, { $set: { shortlistId: sl.id } });
   await Candidate.updateOne({ restaurantId: agencyId, id: a.candidateId }, { $addToSet: { shownToClients: req.client.id } });
-  res.json({ ok: true, iv, shortlistId: sl.id, candidateId: a.candidateId, contact: await openedContact(agencyId, a.candidateId) });
-}));
+  return { ok: true, iv, shortlistId: sl.id, candidateId: a.candidateId, contact: await openedContact(agencyId, a.candidateId) };
+}
+router.post('/applications/:id/interview', clientGuard, amal(req => inviteApp(req, req.params.id, req.body)));
 
 // ── Arizachini tanlash yoki rad etish ──
 router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, res) => {
@@ -2233,4 +2242,4 @@ router.post('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) =>
 module.exports = router;
 module.exports.applicationsFor = applicationsFor;
 // routes/hr — bitta kirish va bitta vakansiya qoidasi
-Object.assign(module.exports, { clientGuard, createVacancyFor, updateVacancyFor, vacancyCriteria, visibleApps });
+Object.assign(module.exports, { clientGuard, createVacancyFor, updateVacancyFor, vacancyCriteria, visibleApps, inviteBase, inviteApp });

@@ -178,13 +178,13 @@ async function rejectTail(cand, lang, appBase, excludeVacIds = []) {
 // Ish beruvchi nomi faqat Client.showName ochiq bo'lsa (aks holda "Ish beruvchi"). Sabab — tayyor shablon (rj.w.*),
 // mijoz matn yozmaydi (nomzodga qo'pol/shaxsiy so'z ketmasin).
 const RJ_KEYS = ['exp', 'req', 'sched', 'salary', 'filled', 'other'];
-async function notifyClientReject(cand, { vacancy = null, client = null, why = 'other', appBase = '' } = {}) {
+async function notifyClientReject(cand, { vacancy = null, vacancies = vacancy ? [vacancy] : [], client = null, why = 'other', appBase = '' } = {}) {
   try {
     if (!cand || !cand.tgChatId || ['blocked', 'stopped'].includes(cand.tgState)) return false;
     const lang = I18N.resolve(cand.lang, cand.tgLang);
-    const title = vacancy && vacancy.title ? require('./vacancy').titleFor(vacancy, lang) : '';
+    const title = [...new Set(vacancies.filter(v => v && v.title).map(v => require('./vacancy').titleFor(v, lang)))].join(', ');
     const who = client && client.showName && client.name ? `«${client.name}»` : I18N.t(lang, 'rj.emp');
-    const tl = await rejectTail(cand, lang, appBase, vacancy ? [vacancy.id] : []);
+    const tl = await rejectTail(cand, lang, appBase, vacancies.filter(Boolean).map(v => v.id));
     const text = headOnly(I18N.t(lang, 'rj.msg', { who, v: title, w: I18N.t(lang, 'rj.w.' + (RJ_KEYS.includes(why) ? why : 'other')) }), tl) + tl.text;
     const opts = tl.kb.length ? { reply_markup: { inline_keyboard: tl.kb } } : {};
     await tg.sendMessage(tg.platformToken(), cand.tgChatId, text, opts);

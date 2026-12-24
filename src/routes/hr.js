@@ -22,6 +22,9 @@ const Client = require('../models/Client');
 const Vacancy = require('../models/Vacancy');
 const Application = require('../models/Application');
 const Placement = require('../models/Placement');
+const Candidate = require('../models/Candidate');
+const interviews = require('../services/interviews');
+const appLife = require('../services/appLife');
 const HrRequest = require('../models/HrRequest');
 const relay = require('../services/botRelay');
 const br = require('../services/hrBranch');
@@ -97,6 +100,46 @@ router.post('/pool/:id/hide', asyncHandler(async (req, res) => {
   const id = one((req.body || {}).candidateId, 60); if (!id) return bad(res, 'Nomzod topilmadi');
   await Vacancy.updateOne({ _id: v._id }, { $addToSet: { 'hr.hidden': id } });
   res.json({ ok: true });
+}));
+
+// ══ Ko'pchilikka birdan ══
+// items — [[vakansiya, nomzod], ...]. Har biri telefondagi bilan BIR XIL qoidadan o'tadi (inviteApp/inviteBase): kimdadir yiqilsa,
+// qolganlari to'xtamaydi, sababi qaytadi. Sahifa yopilsa ham oxirigacha bajariladi.
+const RJ = ['exp', 'req', 'sched', 'salary', 'other'], KOP = { chaqir: 30, rad: 300, yashir: 300 };
+router.post('/bulk', asyncHandler(async (req, res) => {
+  const b = req.body || {}, c = req.client, agencyId = c.agencyId, max = KOP[b.act], T = (Array.isArray(b.items) ? b.items : []).map(x => [String((x || [])[0] || ''), String((x || [])[1] || '')]);
+  if (!max) return bad(res, 'Amal noto\'g\'ri');
+  if (!T.length || T.some(([z, n]) => !z || !n) || new Set(T.map(x => x.join('~'))).size !== T.length) return bad(res, 'Nomzodlarni belgilang');
+  if (b.act === 'chaqir' && new Set(T.map(x => x[1])).size !== T.length) return bad(res, 'Bir odam ikki marta belgilangan');
+  if (T.length > max) return bad(res, `Bir martada ${max} kishigacha`);
+  const V = {}; for (const z of new Set(T.map(x => x[0]))) { V[z] = await mine(req, res, z); if (!V[z]) return; }
+  if (b.act === 'yashir') {
+    for (const z in V) await Vacancy.updateOne({ _id: V[z]._id }, { $addToSet: { 'hr.hidden': { $each: T.filter(x => x[0] === z).map(x => x[1]) } } });
+    return res.json({ ok: T.length, xato: [] });
+  }
+  const A = new Map((await Application.find({ agencyId, clientId: c.id, vacancyId: { $in: Object.keys(V) }, candidateId: { $in: T.map(x => x[1]) }, ...ma.visibleApps(c) }).sort({ createdAt: 1 }).lean()).map(a => [a.vacancyId + '~' + a.candidateId, a]));
+  const xato = []; let ok = 0;
+  if (b.act === 'rad') {
+    const why = String(b.reason || ''), now = new Date(), yop = {}; if (!RJ.includes(why)) return bad(res, 'Sababini tanlang');
+    for (const [z, n] of T) {
+      const a = A.get(z + '~' + n), r = a && await Application.updateOne({ _id: a._id, state: { $nin: ['shortlisted', 'rejected'] } }, { $set: { state: 'rejected', reason: why, decidedAt: now, updatedAt: now } });
+      if (r && r.modifiedCount) { ok++; (yop[n] ||= []).push(V[z].toObject()); } else xato.push({ n, m: 'Bu ariza bo\'yicha qaror qabul qilingan' });
+    }
+    res.json({ ok, xato });
+    // Nomzodga BITTA xabar, nechta ishi yopilsa ham; panel Telegram'ni kutmaydi
+    const cand = await Candidate.find({ restaurantId: agencyId, id: { $in: Object.keys(yop) } }, 'id tgChatId tgState lang tgLang').lean().catch(() => []);
+    for (const k of cand) await appLife.notifyClientReject(k, { vacancies: yop[k.id], client: c, why, appBase: publicBase(req) });
+    return;
+  }
+  const at = Array.isArray(b.at) ? b.at : [];
+  if (at.length !== T.length || at.some(x => isNaN(new Date(x)))) return bad(res, 'Suhbat vaqtini tanlang');
+  for (const [i, [z, n]] of T.entries()) {
+    const a = A.get(z + '~' + n), body = { mode: 'fixed', at: at[i], place: String(b.place || '') };
+    try { await (a ? ma.inviteApp(req, a.id, body, true) : ma.inviteBase(req, b.key, n, body, true)); ok++; }
+    catch (e) { if (!e.status) console.error('[HR] birdan chaqirish:', e.message); xato.push({ n, m: e.status ? e.message : 'Chaqirilmadi', kr: !!e.noCredits }); }
+  }
+  res.json({ ok, xato });
+  if (ok) await interviews.adminSay(agencyId, `📅 ${c.name}: ${ok} kishi birdan suhbatga chaqirildi — ${[...new Set(Object.values(V).map(v => v.title))].join(', ')}`).catch(() => {});
 }));
 
 // ══ Filial so'rovlari ══

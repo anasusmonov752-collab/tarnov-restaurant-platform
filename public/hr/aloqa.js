@@ -10,8 +10,8 @@ async function sorov(usul, yol, tana, yopil) {
 }
 // Server holati -> ekran holati. Nomzod kaliti barqaror: so'rov~odam (ariza hali yo'q paytda ham shu bo'ladi)
 function holat(x) {
-  const s = { ...x, ariza: {}, zAr: {}, farq: x.hozir - Date.now(), yash: S?.yash || {} }; for (const z in x.zakaz) s.zAr[z] = [];
-  for (const a of Object.values(x.ariza).sort((p, q) => p.t.ariza - q.t.ariza)) { const id = `${a.z}~${a.n}`; s.ariza[id] = { ...structuredClone(a), id }; } for (const a of Object.values(s.ariza)) s.zAr[a.z].push(a);
+  const s = { ...x, ariza: {}, zAr: {}, nAr: {}, farq: x.hozir - Date.now(), yash: S?.yash || {} }; for (const z in x.zakaz) s.zAr[z] = [];
+  for (const a of Object.values(x.ariza).sort((p, q) => p.t.ariza - q.t.ariza)) { const id = `${a.z}~${a.n}`; s.ariza[id] = { ...structuredClone(a), id }; } for (const a of Object.values(s.ariza)) { s.zAr[a.z].push(a); (s.nAr[a.n] ||= []).push(a); }
   for (const p of Object.values(POOL)) for (const n in p.nomzod) s.nomzod[n] ||= p.nomzod[n]; return s;
 }
 const yangiVaqt = () => { if (S) S.hozir = Date.now() + S.farq; };
@@ -19,8 +19,10 @@ async function yangila(jim) { const v = ++T.v, x = await sorov('GET', '/api/hr/s
   const iz = JSON.stringify({ ...x, hozir: 0 }); if (iz !== T.iz || !S) { T.iz = iz; S = holat(x); chiz(); } if (T.xato) { ayt(T.xato, false, true); T.xato = ''; } }
 // Serverdagi yozuv: oldingi amaldan keyin eskirgan bo'lsa, yangisi olinadi
 async function topil(z, n) { if (!T.toza) { T.xom = await sorov('GET', '/api/hr/state'); T.toza = true; } const r = Object.values(T.xom.ariza).filter(a => a.z === z && a.n === n).pop(); return r; }
-function qil(nom, d, xabar, yubor) {
-  if (T.kut) topshir(); const old = structuredClone(S); try { yangiVaqt(); let a = d.a; if (String(a)[0] === 'n') a = M.A.qosh(S, virt[a]); M.A[nom](S, { ...d, a }); T.kut = { old, yubor }; T.t = setTimeout(topshir, 7000); T.iz = ''; ayt(typeof xabar === 'function' ? xabar(S.ariza[a]) : xabar, true); chiz(); return a || true; } catch (e) { S = old; if (!e.oddiy) throw e; ayt(e.message, false, true); return false; }
+const qil = (nom, d, xabar, yubor) => qilKop([[nom, d]], xabar, yubor);
+// Bir nechta amal — bitta «Bekor qilish»: hammasi birga ko'rinadi, birga qaytadi, serverga bitta so'rov ketadi
+function qilKop(Q, xabar, yubor) {
+  if (T.kut) topshir(); const old = structuredClone(S); try { yangiVaqt(); let a; for (const [nom, d] of Q) { a = d.a; if (String(a)[0] === 'n') a = M.A.qosh(S, virt[a]); M.A[nom](S, { ...d, a }); } T.kut = { old, yubor }; T.t = setTimeout(topshir, 7000); T.iz = ''; ayt(typeof xabar === 'function' ? xabar(S.ariza[a]) : xabar, true); chiz(); return a || true; } catch (e) { S = old; if (!e.oddiy) throw e; ayt(e.message, false, true); return false; }
 }
 function topshir() { const k = T.kut; if (!k) return; clearTimeout(T.t); T.kut = null; aytYop(); T.q.push(k.yubor); return yur(); }
 async function yur() { if (T.ish) return; T.ish = true; T.v++; while (T.q.length) { const f = T.q.shift(); try { await f(); } catch (e) { if (e.chiq) { T.q = []; T.ish = false; return; } T.xato = e.message; } T.toza = false; } T.ish = false; if (T.kut) { if (T.xato) topshir(); return; } T.iz = ''; await yangila(); }

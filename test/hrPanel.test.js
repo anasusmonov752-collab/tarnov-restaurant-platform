@@ -167,6 +167,31 @@ test('tayyor nomzodlar: bazadan, ismi yopiq; yashirilgani chiqmaydi; chaqirsa 1 
   assert.equal((await http(bosh, 'POST', `/api/hr/hires/${a.sl}/k4`, { ha: false })).code, 200); assert.equal(await credits(), 2, 'ishga chiqmadi — kredit qaytdi'); const o = app(await st(bosh), 'k4', V1); assert.deepEqual([o.b, o.kr], ['rad', 0]);
 });
 
+test('birdan: chaqirish va rad etish — har kim telefondagi qoidadan o\'tadi, xato bo\'lsa qolgani to\'xtamaydi, nomzodga bitta xabar', async () => {
+  const cand = (id, x) => ({ id, restaurantId: A, fullName: 'Birdan ' + id, phone: '+9989011190' + id.slice(1), role: 'ofitsiant', source: 'anketa', tgChatId: '81' + id.slice(1), tgState: 'linked', jobStatus: 'active', jobStatusAt: new Date(), consentAt: new Date(), phoneVerifiedAt: new Date(), age: 22, publicCode: 'A-' + id, ...x });
+  const V3 = '33333333-3333-4333-8333-333333333333', V4 = '44444444-4444-4444-8444-444444444444', ar = (n, v, x) => ({ id: 'ba-' + n + v[0], agencyId: A, clientId: C, candidateId: n, vacancyId: v, state: 'new', src: 'own', createdAt: new Date(), ...x });
+  await M.Vacancy.create([V3, V4].map((id, i) => ({ id, agencyId: A, clientId: C, title: ['Kassir', 'Barmen'][i], role: 'kassir', status: 'open', headcount: 3, salaryFrom: 4e6, salaryTo: 5e6 })));
+  await M.Candidate.create([cand('m01'), cand('m02', { tgChatId: '', tgState: 'none' }), cand('m03'), cand('m04')]);
+  await M.Application.create([ar('m01', V3), ar('m02', V3), ar('m03', V3), ar('m04', V3), ar('m04', V4)]);
+  await M.Application.create(ar('m03', V4, { src: undefined, createdAt: new Date(Date.now() - 20 * 864e5) })); await M.Candidate.updateOne({ id: 'm03' }, { $set: { jobStatusAt: new Date(Date.now() - 20 * 864e5) } }); const r0 = await st(bosh);
+  const kr = await credits(), bulk = (j, b) => http(j, 'POST', '/api/hr/bulk', b); sent = [];
+  const r = await bulk(bosh, { act: 'chaqir', place: 'p1', at: [at(10), at(12), at(15)], items: [[V3, 'm01'], [V3, 'm02'], [V3, 'm03']] });
+  assert.equal(r.code, 200, JSON.stringify(r.j)); assert.equal(r.j.ok, 2); assert.deepEqual(r.j.xato.map(x => x.n), ['m02']); assert.match(r.j.xato[0].m, /Telegramda emas/);
+  assert.deepEqual(['m01', 'm02'].map(n => app(r0, n, V3).chq || ''), ['', 'no_tg'], 'chaqirib bo\'lmasligi oldindan ko\'rinadi'); assert.equal(app(r0, 'm03', V4).chq, 'old', 'TalentHub arizasi 14 kundan eski');
+  let s = await st(bosh); assert.deepEqual(['m01', 'm02', 'm03'].map(n => app(s, n, V3).b), ['suhbat', 'yangi', 'suhbat']); assert.equal(await credits(), kr, 'o\'z arizachisi — bepul');
+  for (let i = 0; i < 50 && !sent.some(x => x.chat === '900'); i++) await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(sent.filter(x => x.chat === '900').map(x => /2 kishi birdan/.test(x.text)), [true], 'jamoaga bitta umumiy xabar'); assert.ok(sent.some(x => x.chat === '8101') && sent.some(x => x.chat === '8103'));
+  sent = []; const d = await bulk(bosh, { act: 'rad', reason: 'exp', items: [[V3, 'm04'], [V4, 'm04'], [V3, 'm01']] }); assert.equal(d.j.ok, 2); assert.deepEqual(d.j.xato.map(x => x.n), ['m01'], 'suhbatdagi odam bu yo\'l bilan rad etilmaydi');
+  for (let i = 0; i < 50 && !sent.length; i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 60));
+  assert.equal(sent.length, 1, 'ikki ishi yopildi — bitta xabar'); assert.match(sent[0].text, /Kassir, Barmen/); s = await st(bosh); assert.deepEqual([V3, V4].map(v => app(s, 'm04', v).b), ['rad', 'rad']);
+  assert.equal((await bulk(bosh, { act: 'yashir', items: [[V3, 'k5'], [V3, 'k4']] })).j.ok, 2); assert.deepEqual([...(await M.Vacancy.findOne({ id: V3 }).lean()).hr.hidden].sort(), ['k4', 'k5']);
+  // Chegaralar
+  for (const b of [{ act: 'x', items: [[V3, 'm02']] }, { act: 'rad', items: [[V3, 'm02']] }, { act: 'rad', reason: 'exp', items: [] }, { act: 'chaqir', items: [[V3, 'm02']] }, { act: 'chaqir', at: [at(10), at(11)], items: [[V3, 'm02'], [V4, 'm02']] },
+    { act: 'chaqir', at: Array(31).fill(at(10)), items: Array.from({ length: 31 }, (_, i) => [V3, 'q' + i]) }]) assert.equal((await bulk(bosh, b)).code, 400, JSON.stringify(b).slice(0, 80));
+  assert.equal((await bulk(rek, { act: 'rad', reason: 'exp', items: [[V3, 'm02']] })).code, 403, 'boshqaning so\'rovi'); assert.equal((await http({}, 'POST', '/api/hr/bulk', {})).code, 401);
+  await M.Vacancy.deleteMany({ id: { $in: [V3, V4] } }); for (const n of ['Application', 'Shortlist', 'Interview']) await M[n].deleteMany({ vacancyId: { $in: [V3, V4] } }); await M.Candidate.deleteMany({ id: /^m0/ });
+});
+
 test('kredit: HR rahbari oladi, rekruter ololmaydi; tarix; rekruter rahbarga kuniga bir marta yozadi', async () => {
   const cp = require('../src/services/cardPay'), billing = require('../src/services/billing'), P = require('../src/data/plans').PLANS, was = await credits();
   await cp.setCard(A, { number: '8600000000000000', holder: 'Sinov Karta' });

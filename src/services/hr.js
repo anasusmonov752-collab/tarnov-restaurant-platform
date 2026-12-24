@@ -139,7 +139,7 @@ function personOf(c, open, lang = 'uz') {
     chiq: CHIQ[c.startWhen] || '', rasm: !!c.hasPhoto, tg: askSvc.reachable(c), qid: c.jobStatus !== 'not_looking'
   };
 }
-const CAND_FIELDS = 'id fullName phone gender age location languages rawText shift salaryExpectation education workHistory workRaw workNone startWhen hasPhoto tgChatId tgState jobStatus';
+const CAND_FIELDS = 'id fullName phone gender age location languages rawText shift salaryExpectation education workHistory workRaw workNone startWhen hasPhoto tgChatId tgState jobStatus jobStatusAt';
 
 // ── Nomzod shu so'rovda qayerda ──
 const RAD_APP = { withdrawn: 'nomzod', vac_closed: 'filled', exp: 'exp', req: 'req', sched: 'sched', salary: 'salary', filled: 'filled', other: 'other' };
@@ -227,6 +227,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
     const v = vBy.get(vacancyId);
     Object.assign(a, { id, z: vacancyId, n: c.id, manba: own ? 'havola' : 'th', ochiq: own || open.has(c.id), bot: botOf(x.app, c), chat: chatOf(A.filter(q => !q.vacancyId || q.vacancyId === vacancyId)),
       savol: A.filter(q => q.status === 'sent').length, kor: !x.app || x.app.state !== 'new' });
+    // Chaqirib bo'lmasligi oldindan ko'rinadi (qoidasi — routes/miniapp inviteApp), aks holda rekruter faqat bosgandan keyin bilardi
+    if (x.app && a.b === 'yangi') { const q = x.app.src === 'own' ? (c.jobStatus === 'not_looking' ? 'not_looking' : '') : require('./applyReveal').eligibility(x.app, c).code || '', k = q || (askSvc.reachable(c) ? '' : 'no_tg'); if (k) a.chq = k; }
     if (a.iv && x.iv) a.iv.f = ivPlace(client, v, x.iv);
     if (x.pl) a.pl = x.pl.id;
     // Panel yoqilishidan (yoki so'rov tasdiqlanishidan) oldin olingan odam hozirgi bo'sh o'ringa sanalmaydi

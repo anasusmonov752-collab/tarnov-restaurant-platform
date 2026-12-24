@@ -321,8 +321,9 @@ const workNote = iv => iv.workName && iv.workKind !== 'same' ? `\nIsh joyi: ${iv
 /**
  * Mijoz suhbatga chaqiradi.
  * @param mode 'pick' — nomzod botda tanlaydi | 'fixed' — aniq vaqt (at)
+ * @param jim jamoaga yozilmaydi: ko'pchilik birdan chaqirilganda bitta umumiy xabar ketadi (routes/hr bulk)
  */
-async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', place = '', work, slots: picked = null, now = new Date(), direct = false }) {
+async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', place = '', work, slots: picked = null, now = new Date(), direct = false, jim = false }) {
   const client = await Client.findOne({ agencyId, id: clientId });
   if (!client) throw new Error('Mijoz topilmadi');
   const { sl, it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
@@ -403,7 +404,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
       if (r) await Interview.updateOne({ _id: iv._id }, { $set: { deliveredAt: now, seenAt: now } });
       await pin(cand, iv, client);
     } else await sendFull(cand, iv, client, lang, now);
-    await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} — suhbat ${whenOf(d, 'uz')}${workNote(iv)}`);
+    if (!jim) await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} — suhbat ${whenOf(d, 'uz')}${workNote(iv)}`);
     return view(iv);
   }
 
@@ -412,7 +413,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   if (pay) await chargeNow(iv, again);
   await sendFull(cand, iv, client, lang, now);
   // Mijozga "TalentHub nomzod bilan bog'lanadi" deyiladi (2026-12-03) — jamoa ham bilsin: javob bo'lmasa qo'ng'iroq
-  await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} suhbatga chaqirildi — vaqtlar: ` +
+  if (!jim) await adminSay(agencyId, `📅 ${client.name}: ${candName(cand)} suhbatga chaqirildi — vaqtlar: ` +
     slots.slice(0, 4).map(s => whenOf(s, 'uz')).join('; ') + (slots.length > 4 ? ` (+${slots.length - 4})` : '') + workNote(iv) +
     `\nBot nomzodga yubordi. Javob bermasa — qo'ng'iroq qiling.`);
   return view(iv);
@@ -1226,6 +1227,6 @@ async function showCurrent({ agencyId, candidateId, now = new Date() }) {
 const currentOf = (agencyId, candidateId, now = new Date()) => Interview.findOne({ agencyId, candidateId, status: { $in: ACTIVE }, candSaid: '',
   $or: [{ at: null }, { at: { $gt: new Date(now.getTime() - H) } }] }).sort({ at: 1, createdAt: -1 }).lean();
 
-module.exports = { showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { adminSay, showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   chargeDeferred,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

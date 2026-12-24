@@ -3620,5 +3620,7 @@ o'chirildi, `qavat.js` -> `filial.js`. `hr/rasm/` QOLDI: uni filial rahbarining 
   filial manzili begonaga ketmaydi. Ekranda «OpenStreetMap» yozuvi SHART. Limiti alohida (900/daq): bitta ochilish 24–35 bo'lak so'raydi.
 - **Suhbatlar** — `suhbat.js`: kun soatlar bo'yicha, bir vaqtdagilar alohida qatorda, natijasi yozilmagan eskilari tepada.
 - **Filial ichi** — mahalla xaritasi, vakansiya o'z nomi bilan, yo'l: yozgan -> suhbat -> ishga olingan -> bo'sh o'rin. Ro'yxat boshida shartga rozi bo'lganlar.
-- Tekshirildi: 549/549, brauzerda bosib (Tarnov'ga o'xshash 420 arizali sinov kompaniyasi, bo'sh kompaniya, rekruter, kredit sotib olish). **Jonliga CHIQMAGAN.**
+- Tekshirildi: 549/549, brauzerda bosib (Tarnov'ga o'xshash 420 arizali sinov kompaniyasi, bo'sh kompaniya, rekruter, kredit sotib olish).
+- **JONLI: `1c4ed40`, 2026-12-24 20:00** (Anas: «Ha, chiqar»), CI o'tdi. Jonli fayllar Tarnov holati bilan (ism va telefon yashirilib, faqat o'qib) brauzerda ochildi:
+  13 vakansiya, 1257 ariza, 5 sahifa xatosiz; xarita serverda ochildi; API kirishsiz 401. Haqiqiy kirish bilan tugmalar jonlida BOSILMAGAN.
 - Saboq: test baza papkalari (`%TEMP%/mongo-mem-*`) yiqilganda qolib ketadi va C: to'lsa HAMMA test «fassert» bilan yiqiladi — avval diskni tekshiring.

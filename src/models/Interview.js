@@ -64,6 +64,10 @@ const InterviewSchema = new mongoose.Schema({
   askedAt:     { type: Date, default: null },        // suhbatdan keyin "keldimi?" so'raldi
   reaskAt:     { type: Date, default: null },
 
+  // Filial rahbari (services/hrBranch): suhbat haqida aytildi, bekor bo'lgani aytildi, nomzod yoqdimi (yes | no)
+  brToldAt: { type: Date, default: null },
+  brOffAt:  { type: Date, default: null },
+  brSay:    { type: String, default: '' },
   clientSaid: { type: String, default: '' },          // came | noshow
   candSaid:   { type: String, default: '' },          // went | missed
   refundedAt: { type: Date, default: null },

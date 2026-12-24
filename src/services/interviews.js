@@ -784,7 +784,8 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date(), fr
       if (!up) return { ok: true, text: '✓' };
       const ch = await chargeDeferred(up, appBase);          // kelgan — qabul qilgan (tasdiqlamagan bo'lsa ham)
       if (ch.charged) await markItem(up, up.at);
-      if (!up.clientSaid) await send(client.tgChatId, T(Lc, 'ivx.cArrived', { n: ch.ok ? nm : nmC, t: timeOf(up.at) }),
+      // Filial rahbari bo'lsa — undan so'raladi (hrBranch): suhbat uning oldida o'tadi. Yo'q bo'lsa — kompaniya rahbaridan
+      if (!up.clientSaid && !await require('./hrBranch').askCame(client, up, ch.ok ? nm : nmC, { arrived: true, now })) await send(client.tgChatId, T(Lc, 'ivx.cArrived', { n: ch.ok ? nm : nmC, t: timeOf(up.at) }),
         kb([[{ text: T(Lc, 'ivx.cCame'), callback_data: cb('cc', up) }]]));
       return { ok: true, text: T(Lk, 'ivx.kArrivedOk'), edit: T(Lk, 'ivx.kArrivedOk') + '\n\n' + placeLines(up, client, Lk), keyboard: withMap([], up, Lk) };
     }
@@ -1123,7 +1124,8 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     if (!up) continue;
     const { client, cand } = await partiesOf(up);
     const Lc = langCl(client), Lk = langCa(cand), nm = clientNm(up, cand, Lc);
-    if (!up.clientSaid) await send(client.tgChatId, T(Lc, 'ivx.cAsk', { n: nm, w: whenOf(up.at, Lc) }),
+    // Avval filial rahbari; u javob bermasa, ertasi kuni (7-qadam) kompaniya rahbaridan so'raladi
+    if (!up.clientSaid && !await require('./hrBranch').askCame(client, up, nm, { now })) await send(client.tgChatId, T(Lc, 'ivx.cAsk', { n: nm, w: whenOf(up.at, Lc) }),
       kb([[{ text: T(Lc, 'ivx.cCame'), callback_data: cb('cc', up) }, { text: T(Lc, 'ivx.cNoShow'), callback_data: cb('cn', up) }]]));
     if (reachable(cand) && !up.candSaid) await send(cand.tgChatId, T(Lk, 'ivx.kAsk', { c: client.name }),
       kb([[{ text: T(Lk, 'ivx.kWent'), callback_data: cb('kg', up) }, { text: T(Lk, 'ivx.kMissed'), callback_data: cb('km', up) }]]));

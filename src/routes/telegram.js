@@ -199,6 +199,12 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         return;
       }
 
+      // Filial rahbari (TalentHub HR, services/hrBranch)
+      if (/^fil_[\w-]{22}$/.test(payload)) {
+        await require('../services/hrBranch').onStart({ token: payload.slice(4), chatId, from: msg.from, appBase: publicBase(req) });
+        return;
+      }
+
       // Mijozning IKKINCHI odami (jamoa a'zosi, 2026-12-08): asosiy ulanish (tgChatId) uzilmaydi —
       // a'zo Client.tgTeam ga qo'shiladi, Mini App va bot uni ham shu mijoz deb taniydi (Client.chatQ)
       if (payload.startsWith('team_')) {
@@ -221,6 +227,9 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           cl.tgTeam.push({ chatId: me, username: (msg.from && msg.from.username) || '',
             name: [msg.from && msg.from.first_name, msg.from && msg.from.last_name].filter(Boolean).join(' ').slice(0, 80),
             addedAt: new Date(), role: cl.tgTeamRole === 'rek' ? 'rek' : '' });
+          // Filial rahbari jamoaga o'tdi — endi hammasini paneldan ko'radi
+          await Client.updateMany({ 'tgBranch.chatId': me, _id: { $ne: cl._id } }, { $pull: { tgBranch: { chatId: me } } });
+          cl.tgBranch = (cl.tgBranch || []).filter(b => b.chatId !== me);
         }
         cl.tgTeamToken = ''; cl.tgTeamRole = '';                    // bir martalik
         await cl.save();
@@ -852,6 +861,7 @@ async function plainStart(msg, chatId, tgLang, appBase) {
     await tg.sendMessage(token, chatId, welcomeText(cl, lang), langKb('lw:'));
     return;
   }
+  if (await require('../services/hrBranch').greet(chatId, appBase)) return;      // filial rahbari
   const cand = await Candidate.findOne({ tgChatId: chatId });
   if (cand && cand.tgState === 'linked') {
     const lang = I18N.LANGS.includes(cand.lang) ? cand.lang : tgLang;
@@ -1333,10 +1343,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl|fl):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin', 'fl:': 'hrBranch' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

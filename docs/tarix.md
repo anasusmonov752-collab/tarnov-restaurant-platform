@@ -3580,4 +3580,19 @@ yuboriladi; sahifa yopilsa darhol ketadi), `shahar.js` — WebGL shahar, `rasm/`
 
 **Tekshirildi (lokal, sinov bazasi):** `test/hrPanel.test.js` + to'liq test 536/536; brauzerda haqiqiy bosishlar — kirish, chaqirish, bekor qilish, keldi,
 ishga olish, chiqmadi (kredit qaytdi), rad/qaytarish, savol, so'rov yuborish/tasdiqlash/qaytarish/o'zgartirish, jamoa havolasi, maqsadlar; 1366, 1600, 1920 px.
-**Hali yo'q:** filial rahbari so'rovni Telegramdan yuborishi, panelda kredit sotib olish, agentlik panelida `hrOn` tugmasi. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
+**Hali yo'q:** panelda kredit sotib olish, agentlik panelida `hrOn` tugmasi. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
+
+### Filial rahbari — Telegramda (2026-12-24)
+
+Filial rahbari kompyuterga o'tirmaydi: `services/hrBranch.js`, sahifa `/filial.html`, API `/api/filial/*` (Telegram initData).
+
+- **Alohida ro'yxat `Client.tgBranch`, `tgTeam` EMAS.** `tgTeam` dagi odam `Client.chatQ` orqali butun kompaniyani ko'radi (kredit, hamma nomzod).
+  Filial rahbari faqat o'z filialini ko'radi: telefon, kredit va maosh uning sahifasiga umuman yuborilmaydi.
+- **Havola** `fil_<token>` (`Client.hr.invites`): filialga bog'langan, bir martalik, 14 kun; bir nechtasi birga amal qiladi (har filialga bittadan).
+  HR rahbari yoki rekruter o'zi bosib ko'rsa — roli o'zgarmaydi, havola kuymaydi.
+- **So'rov**: lavozim, nechta, nega, ish vaqti, qachongacha. Maosh so'ralmaydi — HR rahbari tasdiqlashda qo'yadi (maoshsiz tasdiqlanmaydi).
+  Xuddi shu lavozimga ko'rilmagan so'rov bo'lsa, ikkinchisi ochilmaydi; ko'rilmaganini o'zi bekor qila oladi.
+- **Suhbat**: 24 soat ichidagilar bitta xabarda aytiladi, bekor bo'lsa ham. «Keldimi?» filial rahbaridan so'raladi; u javob bermasa ertasiga
+  kompaniya rahbaridan (`interviews.tick`, 7-qadam). Keyin «Sizga yoqdimi?» (`Interview.brSay`) — faqat fikr, ishga olishni HR hal qiladi.
+- **Birinchi ish kuni** soat 18 da «chiqdimi?»; «chiqmadi» qayta so'raladi, keyin `shortlist.undoHire` (o'rin bo'shaydi, kredit umumiy qoida bilan).
+- Tekshirildi: `test/hrBranch.test.js`, to'liq test 543/543, brauzerda telefon va panel bosishlari. Haqiqiy Telegramda sinalmagan.

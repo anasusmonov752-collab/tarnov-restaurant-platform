@@ -70,6 +70,8 @@ const ClientSchema = new mongoose.Schema({
   tgTeam:      { type: [{ _id: false, chatId: String, username: String, name: String, addedAt: Date, role: String }], default: [] },
   tgTeamToken: { type: String, default: '' },
   tgTeamRole:  { type: String, default: '' },   // shu havola bilan kelgan odamning roli
+  // Filial rahbarlari (TalentHub HR, services/hrBranch). ALOHIDA ro'yxat: chatQ va chatsOf ularni bilmaydi — kompaniya ilovasi ochilmaydi
+  tgBranch:    { type: [{ _id: false, chatId: String, username: String, name: String, places: [String], lang: String, addedAt: Date }], default: [] },
 
   // pending — botga yozsa ham HECH NARSA ko'rsatilmaydi.
   // Botga istalgan odam kira oladi; tasdiqlamasak raqobatchi bazani ko'radi.
@@ -107,7 +109,8 @@ const ClientSchema = new mongoose.Schema({
   hr: {
     on:    { type: Boolean, default: false },
     since: { type: Date, default: null },
-    goals: { type: Object, default: undefined }    // { muddat, tez, kelish, javob }
+    goals: { type: Object, default: undefined },   // { muddat, tez, kelish, javob }
+    invites: { type: [{ _id: false, token: String, placeId: String, at: Date }], default: undefined }   // filial rahbari havolalari (fil_<token>)
   },
 
   // Tarif (src/data/plans.js, services/billing): faol tarif va muddati.
@@ -170,6 +173,8 @@ ClientSchema.index({ tgChatId: 1 }, { name: 'tgChatId_uniq', unique: true, parti
 ClientSchema.index({ tgLinkToken: 1 }, { sparse: true });
 ClientSchema.index({ 'tgTeam.chatId': 1 }, { sparse: true });
 ClientSchema.index({ tgTeamToken: 1 }, { sparse: true });
+ClientSchema.index({ 'tgBranch.chatId': 1 }, { sparse: true });
+ClientSchema.index({ 'hr.invites.token': 1 }, { sparse: true });
 
 // Shu Telegram akkaunt qaysi mijoz: asosiy ulanish YOKI jamoa a'zosi. Mijozni chat bo'yicha
 // qidiradigan HAMMA joy shu filtrdan foydalansin (aks holda a'zo botda "nomzod" bo'lib qoladi).

@@ -20,6 +20,7 @@ const Application = require('../models/Application');
 const Placement = require('../models/Placement');
 const HrRequest = require('../models/HrRequest');
 const relay = require('../services/botRelay');
+const br = require('../services/hrBranch');
 const { publicBase } = require('../utils/publicBase');
 const I18N = require('../../public/js/th-i18n');
 
@@ -83,13 +84,9 @@ router.post('/pool/:id/hide', asyncHandler(async (req, res) => {
 }));
 
 // ══ Filial so'rovlari ══
-const say = async (client, memberId, key, vars) => {
-  const m = hr.members(client).find(x => x.id === memberId); if (!m) return;
-  const L = I18N.resolve(client.lang, client.tgLang);
-  await tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(L, key, vars)).catch(e => console.error('[HR] xabar ketmadi:', e.message));
-};
-const placeName = (client, id) => ((client.places || []).find(p => p.id === id) || {}).name || '';
-const reqName = (client, r) => `${r.soni} ta ${hr.KINDS[r.kind].toLowerCase()}${placeName(client, r.placeId) ? ', ' + placeName(client, r.placeId) : ''}`;
+const { say, reqName } = hr;
+const placeName = (client, id) => hr.placeNames(client, [id]);
+const maoshOk = (from, to) => from >= 5e5 && to >= from && to <= 1e8;
 const sana = d => { const t = new Date(+d + 5 * 3600e3); return `${t.getUTCDate()}-${I18N.t('uz', 'cb.months').split(',')[t.getUTCMonth()]}`; };
 const dueOf = x => { const d = x ? new Date(x) : null; return d && !isNaN(d) && d > new Date() && d < new Date(Date.now() + 366 * KUN) ? d : null; };
 
@@ -98,7 +95,7 @@ router.post('/requests', asyncHandler(async (req, res) => {
   if (!hr.KINDS[b.kind] || b.kind === 'boshqa') return bad(res, 'Lavozimni tanlang');
   if ((c.places || []).length && !(c.places || []).some(p => p.id === b.placeId)) return bad(res, 'Filialni tanlang');
   if (!(n >= 1 && n <= 50)) return bad(res, 'Odam soni 1 dan 50 gacha bo\'lsin');
-  if (!(from >= 5e5 && to >= from && to <= 1e8)) return bad(res, 'Maoshni to\'g\'ri kiriting');
+  if (!maoshOk(from, to)) return bad(res, 'Maoshni to\'g\'ri kiriting');
   if (b.due && !dueOf(b.due)) return bad(res, 'Muddat bugundan keyin bo\'lsin');
   const r = await HrRequest.create({ id: uuidv4(), agencyId: c.agencyId, clientId: c.id, placeId: placeName(c, b.placeId) ? b.placeId : '', kind: b.kind, soni: n, salaryFrom: from, salaryTo: to,
     minExp: Math.min(10, Math.max(0, parseInt(b.minExp, 10) || 0)), shift: ['kunduzgi', 'kechki', 'ikkalasi'].includes(b.shift) ? b.shift : '', due: dueOf(b.due), by: req.men.id, byName: req.men.nom });
@@ -110,8 +107,12 @@ const reqId = s => String(s || '').replace(/^r_/, '');
 router.post('/requests/:id/approve', boss, asyncHandler(async (req, res) => {
   const c = req.client, now = new Date(), owner = String((req.body || {}).owner || '');
   if (!hr.members(c).some(m => m.id === owner)) return bad(res, 'Rekruterni tanlang');
+  // Maoshni HR rahbari shu yerda o'zgartira oladi; filial rahbari yuborgan so'rovda u umuman yo'q — qo'yish shart
+  const b = req.body || {}, q = { agencyId: c.agencyId, clientId: c.id, id: reqId(req.params.id), status: 'new' }, pul = {};
+  if (b.from !== undefined || b.to !== undefined) { pul.salaryFrom = Number(b.from) || 0; pul.salaryTo = Number(b.to) || 0; if (!maoshOk(pul.salaryFrom, pul.salaryTo)) return bad(res, 'Maoshni to\'g\'ri kiriting'); }
+  else if (await HrRequest.exists({ ...q, salaryFrom: null })) return bad(res, 'Maoshni kiriting');
   // Atomik: ikki rahbar bir vaqtda bossa, ikkita vakansiya ochilmaydi
-  const r = await HrRequest.findOneAndUpdate({ agencyId: c.agencyId, clientId: c.id, id: reqId(req.params.id), status: 'new' }, { $set: { status: 'busy' } }, { new: true }).lean();
+  const r = await HrRequest.findOneAndUpdate(q, { $set: { status: 'busy', ...pul } }, { new: true }).lean();
   if (!r) return bad(res, 'Bu so\'rov allaqachon ko\'rib chiqilgan');
   let v;
   try {
@@ -200,12 +201,22 @@ router.put('/goals', boss, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 router.post('/team/link', boss, asyncHandler(async (req, res) => {
+  const b = req.body || {};
+  // Filial rahbari: havola filialga bog'langan, bir nechtasi bir vaqtda amal qiladi (services/hrBranch)
+  if (b.rol === 'fil') return placeName(req.client, b.joy) ? res.json({ link: await br.invite(req.client, b.joy) }) : bad(res, 'Filialni tanlang');
   const token = relay.makeToken();
   await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $set: { tgTeamToken: token, tgTeamRole: (req.body || {}).rol === 'hr' ? '' : 'rek' } });
   res.json({ link: tg.deepLink(await tg.platformUsername(), 'team_' + token) });
 }));
+const filialOf = req => hr.branch(req.client).find(x => x.id === req.params.id);
 const teammate = (req, res) => { const m = hr.members(req.client).find(x => x.id === req.params.id); if (!m || m.bosh) { bad(res, m ? 'Asosiy hisobni o\'zgartirib bo\'lmaydi' : 'Bu odam jamoada yo\'q'); return null; } return m; };
 router.patch('/team/:id', boss, asyncHandler(async (req, res) => {
+  const f = filialOf(req), joy = (req.body || {}).joy;
+  if (f) {
+    if (!placeName(req.client, joy)) return bad(res, 'Filialni tanlang');
+    await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id, 'tgBranch.chatId': f.chatId }, { $set: { 'tgBranch.$.places': [joy] } });
+    return res.json({ ok: true });
+  }
   const m = teammate(req, res); if (!m) return;
   if (m.id === req.men.id) return bad(res, 'O\'z vazifangizni o\'zgartirib bo\'lmaydi');
   await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id, 'tgTeam.chatId': m.chatId }, { $set: { 'tgTeam.$.role': (req.body || {}).rol === 'hr' ? '' : 'rek' } });
@@ -213,6 +224,8 @@ router.patch('/team/:id', boss, asyncHandler(async (req, res) => {
 }));
 // Chiqarilgan odam darhol chiqib ketadi; uning ochiq so'rovlari HR rahbariga o'tadi (egasiz qolmaydi: hr.ownerOf)
 router.delete('/team/:id', boss, asyncHandler(async (req, res) => {
+  const f = filialOf(req);
+  if (f) { await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $pull: { tgBranch: { chatId: f.chatId } } }); return res.json({ ok: true }); }
   const m = teammate(req, res); if (!m) return;
   if (m.id === req.men.id) return bad(res, 'O\'zingizni chiqarib bo\'lmaydi');
   await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $pull: { tgTeam: { chatId: m.chatId } } });

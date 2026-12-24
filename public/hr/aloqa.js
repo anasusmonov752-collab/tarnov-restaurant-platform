@@ -48,6 +48,6 @@ const Y = {
   savol: (z, n, k) => () => sorov('POST', '/api/ma/ask', { candidateId: n, vacancyId: z, key: k }),
   yashir: (z, n) => () => sorov('POST', `/api/hr/pool/${E(z)}/hide`, { candidateId: n }),
   z: (z, b) => () => sorov('PATCH', '/api/hr/vacancies/' + E(z), b),
-  tasdiq: (z, owner) => () => sorov('POST', `/api/hr/requests/${E(z)}/approve`, { owner }),
+  tasdiq: (z, owner, m) => () => sorov('POST', `/api/hr/requests/${E(z)}/approve`, { owner, ...(m ? { from: m[0] * 1e6, to: m[1] * 1e6 } : {}) }),
   zQaytar: (z, reason) => () => sorov('POST', `/api/hr/requests/${E(z)}/return`, { reason }),
 };

@@ -77,7 +77,7 @@ const M = (() => {
     qaytarish(S, d) { const a = S.ariza[d.a]; if (a.b !== 'rad' || !a.qayt) X('Bu nomzodni qaytarib bo‘lmaydi.'); faol(S.zakaz[a.z]); a.b = 'yangi'; delete a.yop; },
     savol(S, d) { const a = S.ariza[d.a]; if (a.savol >= 2) X('Nomzod 2 ta savolga hali javob bermagan. Javobini kuting.'); tegdi(S, a); a.savol = (a.savol || 0) + 1; a.chat.push({ t: S.hozir, kim: 'biz', m: SAVOL[d.k] }); },
     yashir(S, d) { (S.yash[d.z] ||= []).push(d.n); },
-    zTasdiq(S, d) { const z = S.zakaz[d.z]; if (z.holat !== 'yangi') X('Bu so‘rov allaqachon ko‘rib chiqilgan.'); if (!S.rek[d.rek]) X('Rekruterni tanlang.'); z.holat = 'ochiq'; z.tas = S.hozir; z.rek = d.rek; ziz(S, z, 'Tasdiqladi'); },
+    zTasdiq(S, d) { const z = S.zakaz[d.z]; if (z.holat !== 'yangi') X('Bu so‘rov allaqachon ko‘rib chiqilgan.'); if (!S.rek[d.rek]) X('Rekruterni tanlang.'); z.holat = 'ochiq'; z.tas = S.hozir; z.rek = d.rek; if (d.maosh) z.maosh = [...d.maosh]; ziz(S, z, 'Tasdiqladi'); },
     zQaytar(S, d) { const z = S.zakaz[d.z]; if (z.holat !== 'yangi') X('Bu so‘rov allaqachon ko‘rib chiqilgan.'); z.holat = 'rad'; z.yopildi = S.hozir; ziz(S, z, `Qaytarildi: ${d.sabab}`); },
     zToxtat(S, d) { const z = S.zakaz[d.z]; faol(z); z.holat = 'toxtagan'; z.tox = S.hozir; ziz(S, z, 'Qidiruv to‘xtatildi'); },
     zDavom(S, d) { const z = S.zakaz[d.z]; if (z.holat !== 'toxtagan') X('Qidiruv to‘xtatilmagan.'); if (z.muddat && z.tox) z.muddat += S.hozir - z.tox; z.holat = 'ochiq'; ziz(S, z, 'Qidiruv davom etdi'); },

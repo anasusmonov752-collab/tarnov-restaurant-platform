@@ -40,10 +40,11 @@ const GOALS = { muddat: 80, tez: 14, kelish: 65, javob: 6 };
 const ms = d => (d ? new Date(d).getTime() : null);
 
 // ── Lavozimlar: platforma lavozimi + restoranda alohida qidiriladigan ikkitasi (sarlavhadan taniladi) ──
-const KINDS = {
+// Prototipsiz: «constructor» kabi so'rov kaliti lavozim deb o'tib ketmasin
+const KINDS = Object.assign(Object.create(null), {
   ofitsiant: 'Ofitsiant', oshpaz: 'Oshpaz', salatchi: 'Salatchi', kassir: 'Kassir', barmen: 'Barmen', xostess: 'Xostess',
   yuvuvchi: 'Idish yuvuvchi', menejer: 'Menejer', administrator: 'Administrator', operator: 'Operator', sotuvchi: 'Sotuvchi', boshqa: 'Boshqa ish'
-};
+});
 const KIND_RE = [['salatchi', /salat|салат/i], ['yuvuvchi', /yuvuvchi|moyshi|posudomoy|мойщи|посудом/i]];
 function kindOf(role, title = '') {
   if (!isValidRole(role) || role === 'oshpaz') { const k = KIND_RE.find(([, re]) => re.test(title)); if (k) return k[0]; }
@@ -63,6 +64,18 @@ function members(client) {
   }
   return out;
 }
+/** Filial rahbarlari (Client.tgBranch): panelga kirmaydi. joy — hali mavjud filiallari */
+const branch = client => (client.tgBranch || []).filter(b => b.chatId).map(b => ({ id: memberId(client.id, b.chatId), chatId: String(b.chatId), nom: b.name || (b.username ? '@' + b.username : 'Filial rahbari'), rol: 'fil',
+  lang: I18N.LANGS.includes(b.lang) ? b.lang : 'uz', joy: (b.places || []).filter(id => (client.places || []).some(p => p.id === id)) }));
+const branchOf = (client, chatId) => branch(client).find(m => m.chatId === String(chatId)) || null;
+const placeNames = (client, ids) => (client.places || []).filter(p => ids.includes(p.id)).map(p => p.name).join(', ');
+/** Jamoadagi yoki filialdagi odamga bot xabari (id bo'yicha) */
+async function say(client, id, key, vars) {
+  const m = members(client).concat(branch(client)).find(x => x.id === id); if (!m) return;
+  const tg = require('./telegram');
+  await tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(m.lang || I18N.resolve(client.lang, client.tgLang), key, vars)).catch(e => console.error('[HR] xabar ketmadi:', e.message));
+}
+const reqName = (client, r) => `${r.soni} ta ${KINDS[r.kind].toLowerCase()}${placeNames(client, [r.placeId]) ? ', ' + placeNames(client, [r.placeId]) : ''}`;
 const memberOf = (client, chatId) => members(client).find(m => m.chatId === String(chatId)) || null;
 const headId = client => (members(client)[0] || { id: '' }).id;
 const ownerOf = (client, v) => { const M = members(client), o = v.hr && v.hr.owner; return M.some(m => m.id === o) ? o : (M[0] || { id: '' }).id; };
@@ -75,6 +88,9 @@ function placeOf(client, v) {
   if (parts.length === 1) { const m = P.filter(p => distance.samePlace(p.name, parts[0])); if (m.length === 1) return m[0].id; }
   return P.length === 1 && parts.length <= 1 ? P[0].id : '';
 }
+
+/** Suhbat qaysi filialda: chaqirishda tanlangan joy, bo'lmasa — ish joyi */
+const ivPlace = (client, v, iv) => { const p = iv && iv.placeName && (client.places || []).find(x => x.name === iv.placeName); return p ? p.id : placeOf(client, v); };
 
 const mlnOf = n => Math.round(n / 1e5) / 10;
 function maoshOf(v) {
@@ -95,10 +111,10 @@ function reqOfVacancy(client, v) {
   };
 }
 function reqOfRequest(client, r) {
-  const m = maoshOf({ salaryFrom: r.salaryFrom, salaryTo: r.salaryTo });
+  const m = r.salaryFrom ? maoshOf({ salaryFrom: r.salaryFrom, salaryTo: r.salaryTo }) : { maosh: null, maoshT: 'Aytilmagan' };
   return { id: 'r_' + r.id, f: (client.places || []).some(p => p.id === r.placeId) ? r.placeId : 'x', l: KINDS[r.kind] ? r.kind : 'boshqa', nom: '', soni: r.soni, ...m, taj: r.minExp || 0, rus: 0,
     sm: SM[r.shift] || 'iki', gr: '', yub: ms(r.createdAt), holat: r.status === 'back' ? 'rad' : 'yangi', rek: '', kim: r.byName, kimId: r.by, muddat: ms(r.due), tas: null, tox: null,
-    yopildi: ms(r.decidedAt), iz: r.reason ? [{ t: ms(r.decidedAt), kim: '', nima: 'Qaytarildi: ' + r.reason }] : [] };
+    nega: r.why || '', qaytS: r.reason || '', yopildi: ms(r.decidedAt), iz: r.reason ? [{ t: ms(r.decidedAt), kim: '', nima: 'Qaytarildi: ' + r.reason }] : [] };
 }
 
 // ── Nomzod ──
@@ -141,7 +157,7 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
   if (iv) {
     t.chaq = ms(iv.offeredAt);
     a.iv = { id: iv.id, h: iv.status === 'offered' ? 'taklif' : iv.status === 'done' ? 'keldi' : iv.status === 'noshow' || iv.status === 'conflict' ? 'kelmadi' : FAOL_IV.includes(iv.status) ? 'belgilandi' : 'bekor',
-      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.status === 'confirmed' ? 1 : 0, yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0 };
+      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.status === 'confirmed' ? 1 : 0, yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0, br: iv.brSay || '' };
     if (a.iv.h === 'keldi') t.keldi = ms(iv.at);
   } else if (it.interviewAt) a.iv = { id: '', h: 'belgilandi', at: ms(it.interviewAt), yub: ms(it.revealedAt), ha: 1 };
   if (it.state === 'hired') {
@@ -203,6 +219,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
     const v = vBy.get(vacancyId);
     Object.assign(a, { id, z: vacancyId, n: c.id, manba: own ? 'havola' : 'th', ochiq: own || open.has(c.id), bot: botOf(x.app, c), chat: chatOf(A.filter(q => !q.vacancyId || q.vacancyId === vacancyId)),
       savol: A.filter(q => q.status === 'sent').length, kor: !x.app || x.app.state !== 'new' });
+    if (a.iv && x.iv) a.iv.f = ivPlace(client, v, x.iv);
+    if (x.pl) a.pl = x.pl.id;
     // Panel yoqilishidan (yoki so'rov tasdiqlanishidan) oldin olingan odam hozirgi bo'sh o'ringa sanalmaydi
     if (['olindi', 'chiqdi'].includes(a.b) && (a.t.olindi || 0) < Math.max(hrSince, ms(v.hr && v.hr.at) || 0)) a.eski = 1;
     S.ariza[id] = a;
@@ -229,7 +247,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   return {
     nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free,
     bot: '', zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
-    rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }]))
+    rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
+    fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
   };
 }
 
@@ -279,4 +298,4 @@ async function pool(client, v, { criteriaOf, appFilter = {}, now = new Date() })
 /** Panel e'loni havolasi: shu havola bilan kelgan odam kompaniyaning o'ziniki (applications.ownFor) */
 const applyPayload = vacancyId => `v_${vacancyId}_hr`;
 
-module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };
+module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };

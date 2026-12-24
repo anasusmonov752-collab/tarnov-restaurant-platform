@@ -127,7 +127,8 @@ const nameOf = c => c.fullName || c.publicCode || '—';
 async function ask(p, step) {
   const { client, cand } = await partiesOf(p);
   const Lc = langOf(client), Lk = langOf(cand), n = nameOf(cand);
-  await send(client.tgChatId, step === 1 ? T(Lc, 'pl.cQ1', { n }) : T(Lc, 'pl.cQ', { n, d: step }), kb([[
+  // Birinchi kuni chiqqani filialda yoki panelda allaqachon aytilgan bo'lsa — qayta so'ralmaydi
+  if (!(step === 1 && p.clientOk)) await send(client.tgChatId, step === 1 ? T(Lc, 'pl.cQ1', { n }) : T(Lc, 'pl.cQ', { n, d: step }), kb([[
     { text: T(Lc, step === 1 ? 'pl.cYes1' : 'pl.cYes'), callback_data: cb('cw', p, step) },
     { text: T(Lc, step === 1 ? 'pl.cNo1' : 'pl.cNo'), callback_data: cb('cl', p, step) }]]));
   if (reachable(cand)) {

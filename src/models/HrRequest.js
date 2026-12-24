@@ -10,14 +10,15 @@ const HrRequestSchema = new mongoose.Schema({
   placeId:  { type: String, default: '' },       // Client.places
   kind:     { type: String, required: true },    // lavozim (services/hr KINDS)
   soni:     { type: Number, default: 1 },
-  salaryFrom: { type: Number, default: null },
+  why:      { type: String, default: '' },       // filial rahbari aytgan sabab: ketdi | yangi | kopaydi
+  salaryFrom: { type: Number, default: null },   // filial rahbari maosh yozmaydi — HR rahbari tasdiqlashda qo'yadi
   salaryTo:   { type: Number, default: null },
   minExp:   { type: Number, default: 0 },
   shift:    { type: String, default: '' },
   due:      { type: Date, default: null },
   by:       { type: String, default: '' },       // a'zo id (services/hr memberId)
   byName:   { type: String, default: '' },
-  status:   { type: String, default: 'new' },    // new | busy | ok | back
+  status:   { type: String, default: 'new' },    // new | busy | ok | back | cancel (yuborgan odam qaytarib oldi)
   reason:   { type: String, default: '' },       // qaytarilgan bo'lsa — nega
   vacancyId: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },

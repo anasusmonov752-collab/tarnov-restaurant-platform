@@ -155,6 +155,7 @@ app.use('/api/tg', require('./src/routes/telegram'));
 app.use('/api/clients', require('./src/routes/clients'));
 app.use('/api/chats', require('./src/routes/chats'));
 app.use('/api/ma', require('./src/routes/miniapp'));
+app.use('/api/filial', require('./src/routes/filial'));    // TalentHub HR: filial rahbari sahifasi (/filial.html)
 app.use('/api/hr', require('./src/routes/hr'));            // TalentHub HR: kompyuterdagi panel (/hr.html)
 app.use('/api/cand', require('./src/routes/candidate'));
 app.use('/api/anketa', require('./src/routes/anketa'));     // nomzod anketasi (Mini App, initData)
@@ -222,6 +223,7 @@ async function startServer() {
     ['IV', () => ivSvc.tick()],
     ['PS', () => require('./src/services/prescreen').tick()],    // arizadan keyingi tekshiruv eslatmasi
     ['JP', () => require('./src/services/jobPost').tick()],      // kanalga e'lon / "Yopildi"
+    ['FIL', () => require('./src/services/hrBranch').tick()],      // TalentHub HR: filial rahbariga suhbatlar va ishga chiqqanlar
     ['PL', () => require('./src/services/placements').tick()],   // ishga olingandan keyin 1/7/30-kun
     ['SH', () => require('./src/services/shifts').tick()],       // smena bozori
     ['SLA', () => require('./src/services/slaAlert').tick()],    // "HR 24 soatda qo'ng'iroq qiladi"

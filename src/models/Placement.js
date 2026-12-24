@@ -22,6 +22,8 @@ const PlacementSchema = new mongoose.Schema({
   d7At:    { type: Date, default: null },
   d14At:   { type: Date, default: null },            // 14-kun: shef-povar/menejer kafolati oxiri (2026-12-15)
   d30At:   { type: Date, default: null },
+  brToldAt:  { type: Date, default: null },          // filial rahbariga aytildi / «chiqdimi?» so'raldi (services/hrBranch)
+  brAskAt:   { type: Date, default: null },
   clientOk:  { type: Date, default: null },          // mijoz oxirgi "ishlayapti" degan payt
   candOk:    { type: Date, default: null },
   problemAt: { type: Date, default: null },          // nomzod "muammo bor" — agentlik qo'ng'iroq qiladi

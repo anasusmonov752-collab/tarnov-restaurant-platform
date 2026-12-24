@@ -15,7 +15,7 @@ function joyla(z) {
 function qadam(a, z) {
   if (a.b === 'chiqdi') return ['Ishlayapti']; if (a.b === 'olindi') return farq(a.chiqish) > 0 ? [`${bos(kunT(a.chiqish))} ishga chiqadi`] : ['Ishga chiqdimi?', tug('Chiqdi', `chiqdi:1:${a.id}`, 'o') + tug('Chiqmadi', `chiqdi:0:${a.id}`, 't')];
   if (a.b === 'tanlov') return ['Tanlangan', tug('Chaqirish', `chaqir:${a.id}`, 'o')]; if (a.b === 'qayta') return [a.iv?.h === 'kelmadi' ? 'Suhbatga kelmadi' : 'Suhbat bekor bo‘lgan', tug('Qayta chaqirish', `chaqir:${a.id}`, 'o') + tug('Yo‘q', `rad:${a.id}`, 't')];
-  if (a.iv.h === 'keldi') return ['Suhbatga keldi', tug('Ishga olish', `ol:${a.id}`, 'o') + tug('Yo‘q', `rad:${a.id}`, 't')]; if (a.iv.h === 'taklif') return ['Vaqt tanlayapti'];
+  if (a.iv.h === 'keldi') return [a.iv.br === 'yes' ? 'Filial rahbariga yoqdi' : a.iv.br === 'no' ? 'Filialga to‘g‘ri kelmadi' : 'Suhbatga keldi', tug('Ishga olish', `ol:${a.id}`, 'o') + tug('Yo‘q', `rad:${a.id}`, 't')]; if (a.iv.h === 'taklif') return ['Vaqt tanlayapti'];
   if (keldiK(a)) return [a.iv.yol === 2 ? 'Yetib keldi' : 'Suhbatga keldimi?', tug('Keldi', `natija:1:${a.id}`, 'o') + tug('Kelmadi', `natija:0:${a.id}`, 't')]; return [a.iv.yol === 1 ? `Yo‘lda, suhbat ${M.soatT(a.iv.at)}` : a.iv.ha ? `Keladi, ${qachon(a.iv.at)}` : `Suhbat ${qachon(a.iv.at)}, javobi kutilyapti`];
 }
 function xonaH({ a, yana }, i, z) {

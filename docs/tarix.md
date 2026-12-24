@@ -3555,7 +3555,7 @@ talaba emasligi, til bilishi tepada bo'lsin». O'lchov (jonli, 814 ish joyi yozu
   ikki qisqa qatordan; smena va maosh pastda. Suhbat bosqichida avval holat, keyin ish joylari.
 - Eski nomzodlarda yil yo'q — taxmin yozilmaydi, bo'sh turadi; kabinetda "Qaysi yilgacha? Qo'shing" deb chiqadi.
 
-## HR paneli: nomzodlar sahifasi — ro'yxat va rezyume (2026-12-25, JONLIDA EMAS)
+## HR paneli: nomzodlar sahifasi — ro'yxat va rezyume (2026-12-25, JONLI: `3efa90b`, Anas: «Ha, chiqar»)
 - `public/hr/tanlash.js`: vakansiya ichida chapda ro'yxat, o'ngda tanlangan odamning rezyumesi, pastida javob tugmalari. Hech kim o'zi ochilmaydi: birinchisini ham, javobdan keyingisini ham rekruter ochadi («Keyingi nomzod» yoki pastga tugmasi).
 - Ro'yxat guruhlangan: qaror kutayotganlar, shartga rozi, javob bermagan, rozi emas, boshqa ishga chaqirilgan, chaqirib bo'lmaydigan. Yashash joyi tartibga ta'sir qilmaydi. Ko'rilgan odamning ismi ingichka.
 - Tez vaqt (`tezV`): eng yaqin bo'sh soat va keyingi yarim kun, band vaqt taklif qilinmaydi. Manzil tugmalar ostida ko'rinadi.

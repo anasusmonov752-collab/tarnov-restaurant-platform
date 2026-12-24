@@ -102,9 +102,6 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 .sh-pc.on{background:var(--th-brand-soft,var(--sel));color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .sh-end .sh-pc:first-child{grid-column:1 / -1}
 .sh-end .sh-pc:last-child{grid-column:1 / -1}
-.sh-did .sh-chip{padding:13px 17px;font-size:16px}
-.sh-did .sh-chip::first-letter{text-transform:uppercase}
-.sh-did.max .sh-chip:not(.on){opacity:.45}
 .sh-sum{margin-top:20px;font-size:17px;font-weight:700;min-height:24px}
 .sh-chip{border:0;background:var(--th-fill,#F2F2F7);color:var(--ink);border-radius:99px;padding:10px 15px;font:inherit;font-size:14.5px;
   font-weight:500;cursor:pointer;transition:background .15s, box-shadow .15s;-webkit-tap-highlight-color:transparent}
@@ -125,8 +122,7 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 .w-av.a2{background:rgba(255,149,0,.15);color:#B25E00}
 .w-tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .w-tx b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-tx small{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.w-tx small + small::first-letter{text-transform:uppercase}
+.w-tx small{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.35;margin-top:2px}
 .w-pill{flex:none;font-size:12.5px;color:var(--ink-2);background:var(--bg);border-radius:99px;padding:5px 10px}
 .w-add{width:100%;border:1.5px dashed var(--line);background:none;border-radius:14px;padding:13px;margin-top:2px;
   font-family:inherit;font-size:15px;font-weight:600;color:var(--blue);cursor:pointer}
@@ -678,7 +674,7 @@ function drawWork(){
   $('wk').innerHTML = `<div class="w-hint">${esc(t('ank.w.cardsHint'))}</div>` +
     v.map((w, i) => `<button class="w-card" data-we="${i}">
       <span class="w-av a${i % 3}">${esc((w.place.trim()[0] || '?').toUpperCase())}</span>
-      <span class="w-tx"><b>${esc(roleLabel(w))}</b><small>${esc([w.place, I18N.endText(w.end, LANG)].filter(Boolean).join(' · '))}</small>${(w.did || []).length ? `<small>${esc(I18N.didText(w.did, LANG))}</small>` : ''}</span>
+      <span class="w-tx"><b>${esc(roleLabel(w))}</b><small>${esc([w.place, I18N.endText(w.end, LANG)].filter(Boolean).join(' · '))}</small></span>
       <span class="w-pill">${esc(I18N.workDur(w, LANG))}</span></button>`).join('') +
     // Ikkinchi ish joyi ko'zdan qochmasin (Anas, 2026-11-30): tugma ustida savol — "Keyingisi"dan oldin o'qiladi
     (v.length < MAX_JOBS ? `<div class="w-more">${esc(t('ank.w.moreQ'))}</div><button class="w-add" id="wAdd">+ ${esc(t('ank.w.add'))}</button>` : '');
@@ -709,10 +705,10 @@ function openEditor(i){
     if (document.activeElement) document.activeElement.blur();
     ov.classList.remove('on'); setTimeout(() => ov.remove(), 220);
   };
-  const order = ['place', 'role', 'other', 'dur', 'end', 'did'];
+  const order = ['place', 'role', 'other', 'dur', 'end'];
   const back = () => {
     if (ed.step === 'place') return close();
-    if (ed.step === 'end' || ed.step === 'did') { ed.step = order[order.indexOf(ed.step) - 1]; return draw(); }
+    if (ed.step === 'end') { ed.step = 'dur'; return draw(); }
     if (ed.step === 'dur' && ed.exact) { ed.exact = false; ed.y = null; return draw(); }   // yil/oy -> tayyor muddatlar
     // Lavozim endi bitta qadamda (yozadi yoki tanlaydi) — 'other' alohida qadami ishlatilmaydi
     ed.step = ed.step === 'dur' || ed.step === 'other' ? 'role' : order[order.indexOf(ed.step) - 1];
@@ -728,10 +724,10 @@ function openEditor(i){
   function draw(){
     const w = ed.w, s = ed.step;
     if (s !== 'dur') ed.exact = undefined;
-    const seg = { place: 1, dur: 3, end: 4, did: 5 }[s] || 2;
+    const seg = { place: 1, dur: 3, end: 4 }[s] || 2;
     const head = `<div class="sh-grab"></div>
       <div class="sh-top">${s !== 'place' ? `<button class="sh-bk" aria-label="${esc(t('ank.w.back'))}">&#10094;</button>` : '<span></span>'}
-        <div class="sh-stp">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= seg ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="sh-stp">${[1, 2, 3, 4].map(n => `<i class="${n <= seg ? 'on' : ''}"></i>`).join('')}</div>
         <button class="sh-x" aria-label="${esc(t('ank.w.cancel'))}">&#10005;</button></div>`;
     let body = '';
     if (s === 'place' || s === 'other') {
@@ -757,15 +753,6 @@ function openEditor(i){
       body = `<div class="sh-q">${esc(t('ank.w.qEnd'))}</div>
         <div class="sh-h">${esc([w.place, roleLabel(w)].filter(Boolean).join(' · '))}</div>
         <div class="sh-pre sh-end">${I18N.workEnds().map(e => `<button class="sh-pc ${w.end === e ? 'on' : ''}" data-end="${e}">${esc(I18N.endLabel(e, LANG))}</button>`).join('')}</div>`;
-    } else if (s === 'did') {
-      // Nima ish qilgan — tayyor ro'yxatdan 3 tagacha (I18N.DID): yozish yo'q, hamma rezyumeda bir xil matn
-      const L = I18N.didList(w);
-      w.did = (w.did || []).filter(k => L.includes(k));
-      body = `<div class="sh-q">${esc(t('ank.w.qDid'))}</div>
-        <div class="sh-h">${esc(t('ank.w.didHint'))}</div>
-        <div class="sh-chips sh-did">${L.map(k => `<button class="sh-chip ${w.did.includes(k) ? 'on' : ''}" data-did="${k}" aria-pressed="${w.did.includes(k)}">${esc(I18N.didLabel(k, LANG))}</button>`).join('')}</div>
-        <button class="btn" id="shDid" style="margin-top:20px"${w.did.length ? '' : ' disabled'}>${esc(t('ank.w.didOk'))}</button>
-        <button class="lnk" id="shDid0" style="display:block;width:100%;text-align:center">${esc(t('ank.w.didNone'))}</button>`;
     } else if (!durExact(ed, w)) {
       // 2026-12-04 (Anas: "yillarni tushunarliroq, zamonaviyroq"): 23 ta raqam o'rniga — bir bosishda tayyor muddatlar
       // (aniq qiymat, oraliq EMAS: 2026-11-30 qarori saqlanadi), kamdan-kam kerak bo'ladigani — "Boshqa muddat" (yil va oy).
@@ -841,20 +828,8 @@ function openEditor(i){
     } else if (s === 'end') {
       sh.querySelectorAll('[data-end]').forEach(b => b.onclick = () => {
         sh.querySelectorAll('[data-end]').forEach(x => x.classList.toggle('on', x === b)); haptic();
-        w.end = b.dataset.end; setTimeout(() => { if (ed.step === 'end') { ed.step = 'did'; draw(); } }, 160);
+        w.end = b.dataset.end; setTimeout(() => { commit(); }, 160);
       });
-    } else if (s === 'did') {
-      sh.querySelectorAll('[data-did]').forEach(b => b.onclick = () => {
-        const k = b.dataset.did, on = w.did.includes(k);
-        if (!on && w.did.length >= I18N.DID_MAX) { haptic('error'); return; }      // 3 tasi tanlangan — avval birini olib tashlasin
-        w.did = on ? w.did.filter(x => x !== k) : w.did.concat(k); haptic();
-        b.classList.toggle('on', !on); b.setAttribute('aria-pressed', String(!on));
-        sh.querySelector('.sh-did').classList.toggle('max', w.did.length >= I18N.DID_MAX);
-        $('shDid').disabled = !w.did.length;
-      });
-      sh.querySelector('.sh-did').classList.toggle('max', w.did.length >= I18N.DID_MAX);
-      $('shDid').onclick = commit;
-      $('shDid0').onclick = () => { w.did = []; commit(); };
     } else if (!durExact(ed, w)) {
       sh.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
         sh.querySelectorAll('[data-pre]').forEach(x => x.classList.toggle('on', x === b)); haptic();
@@ -1019,7 +994,7 @@ async function saveNow(q, b){
   if (q.type === 'photo') value = undefined;                    // rasm tanlanganda saqlangan
   if (q.type === 'contact' && S.phoneVerified) value = '';
   if (q.type === 'work' && value !== 'none') value = value.map(w => ({ place: w.place.trim(), role: w.role,
-    other: w.role === 'boshqa' ? w.other.trim() : '', dur: w.dur, mo: +w.mo > 0 ? +w.mo : 0, end: w.end || '', did: w.did || [] }));
+    other: w.role === 'boshqa' ? w.other.trim() : '', dur: w.dur, mo: +w.mo > 0 ? +w.mo : 0, end: w.end || '' }));
   b.disabled = true;
   try {
     if (value !== undefined) {

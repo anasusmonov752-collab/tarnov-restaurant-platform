@@ -106,35 +106,19 @@ test('kabinet: tahrir qatorlari eskirgan xom javobga ishonmaydi', () => {
   assert.deepEqual(survey.workRows({ workNone: true, workHistory }), []);
 });
 
-test('ish joyi: qaysi yilgacha va nima qilgan — saqlanadi, noto\'g\'risi tashlanadi, eski shakl ham qabul qilinadi', () => {
+test('ish joyi: qaysi yilgacha — saqlanadi, noto\'g\'risi tashlanadi, eski shakl ham qabul qilinadi', () => {
   const y = new Date().getFullYear();
-  const [w] = survey.cleanWork([job({ mo: 26, end: '2024', did: ['kassa', 'banket', 'kassa', 'hot', 'order', 'vip'] })]);
+  const [w] = survey.cleanWork([job({ mo: 26, end: '2024' })]);
   assert.equal(w.end, '2024');
-  assert.deepEqual(w.did, ['kassa', 'banket', 'order']);                    // takror, begona lavozimniki va 4-chisi tushadi
   assert.equal(survey.cleanWork([job({ end: 'now' })])[0].end, 'now');
   assert.equal(survey.cleanWork([job({ end: 'lt' + (y - 3) })])[0].end, 'lt' + (y - 3));
   for (const bad of [String(y + 1), 'kecha', '20255', '<b>', null]) assert.equal(survey.cleanWork([job({ end: bad })])[0].end, undefined);
-  const [old] = survey.cleanWork([job()]);                                   // ochiq turgan eski sahifa
-  assert.ok(!('end' in old) && !('did' in old));
-  // Ko'rsatiladigan tarix va tahrirga qaytish
+  assert.ok(!('end' in survey.cleanWork([job()])[0]));                       // ochiq turgan eski sahifa
   const h = survey.workToHistory([w])[0];
-  assert.equal(h.end, '2024'); assert.deepEqual(h.did, w.did); assert.equal(h.description, 'kassa, banket, buyurtma olish');
-  const back = survey.workRows({ workRaw: [w], workHistory: [h] })[0];
-  assert.equal(back.end, '2024'); assert.deepEqual(back.did, w.did); assert.equal(back.desc, '');
-  const re = survey.historyToWork([h])[0];                                   // xom javob yo'q bo'lsa ham yo'qolmaydi, vazifa matni takrorlanmaydi
-  assert.equal(re.end, '2024'); assert.deepEqual(re.did, w.did); assert.equal(re.desc, undefined);
-  assert.equal(survey.workToHistory([Object.assign({}, w, { desc: 'O\'zi yozgan' })])[0].description, 'O\'zi yozgan');
-});
-
-test('nima qilgan ro\'yxati: har lavozimga o\'ziniki, har kalitning ikki tilda matni bor', () => {
+  assert.equal(h.end, '2024');
+  assert.equal(survey.workRows({ workRaw: [w], workHistory: [h] })[0].end, '2024');
+  assert.equal(survey.historyToWork([h])[0].end, '2024');                    // xom javob yo'q bo'lsa ham yo'qolmaydi
   const I = require('../public/js/th-i18n');
-  for (const role of I.WORK_ROLES) {
-    const L = I.didList({ role }); assert.ok(L.length >= 6, role);
-    L.forEach(k => assert.ok(I.didLabel(k, 'uz') && I.didLabel(k, 'ru'), role + ':' + k));
-  }
-  assert.ok(I.didList({ role: 'boshqa', other: 'Помощник повара' }).includes('hot'));
-  assert.ok(I.didList({ role: 'boshqa', other: 'Ranner' }).includes('carry'));
-  assert.ok(I.didList({ role: 'boshqa', other: 'Quruvchi' }).includes('clients'));
   assert.deepEqual(['now', '2025', 'lt2023', '', 'x'].map(e => I.endText(e, 'uz')), ['hozirgacha', '2025 gacha', '2023 dan oldin', '', '']);
 });
 

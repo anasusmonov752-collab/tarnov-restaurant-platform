@@ -555,10 +555,10 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
   if (Array.isArray(b.tags))      doc.tags = b.tags.map(t => String(t).trim()).filter(Boolean).slice(0, 20);
   if (Array.isArray(b.languages)) doc.languages = b.languages.map(t => String(t).trim()).filter(Boolean).slice(0, 25);
   if (Array.isArray(b.skills))    doc.skills = b.skills.map(t => String(t).trim()).filter(Boolean).slice(0, 25);
-  // Panel oynasida yil va qilgan ish yo'q — shu ish joyidagi eski qiymat saqlanadi
+  // Panel oynasida qaysi yilgacha ishlagani yo'q — shu ish joyidagi eski qiymat saqlanadi
   if (Array.isArray(b.workHistory)) {
     const old = (doc.workHistory || []).map(w => (w.toObject ? w.toObject() : w));
-    doc.workHistory = sanitizeWork(b.workHistory).map(w => { const o = old.find(x => x.company === w.company && x.position === w.position); return o ? Object.assign(w, { end: o.end, did: o.did }) : w; });
+    doc.workHistory = sanitizeWork(b.workHistory).map(w => { const o = old.find(x => x.company === w.company && x.position === w.position); return o ? Object.assign(w, { end: o.end }) : w; });
   }
   doc.updatedAt = new Date();
   await doc.save();

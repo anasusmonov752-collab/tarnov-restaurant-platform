@@ -5227,17 +5227,16 @@ async function showCand(key){
     `/api/ma/candidates/${encodeURIComponent(r.cid)}/voice`);
   // Ish tajribasi: qayerda, qaysi lavozimda, qancha — tanlovning asosi
   // 2026-12-24 (Anas: "ishlagan joyi ko'rimsiz", keyin "juda uzun bo'lib ketadi"): har ish joyi — ikki qisqa qator:
-  // joy nomi va muddat; lavozim, qilgan ishi va qaysi yilgacha. Yil/qilgan ishi aytilmagan bo'lsa — yozilmaydi
+  // joy nomi va muddat; lavozim va qaysi yilgacha. Yil aytilmagan bo'lsa — yozilmaydi
   const jobs = (rz.workHistory || []).filter(x => x && (x.position || x.company));
   // Hammasida yil bo'lsa — eng yangi ish tepada (hozir ishlayotgani birinchi)
   const endN = x => (x.end === 'now' ? 9999 : /^lt/.test(x.end) ? +x.end.slice(2) - 1 : +x.end);
   if (jobs.every(x => I18N.END_RX.test(x.end || ''))) jobs.sort((a, b) => endN(b) - endN(a));
   const posL = p => { const cp = I18N.canonPos(p); return cp && I18N.posLabel(cp, 'uz').toLowerCase() === String(p).toLowerCase() ? I18N.posLabel(cp, LANG) : p; };
   const jobRow = x => {
-    const did = I18N.didText(x.did, LANG), desc = String(x.description || '').trim();
-    const own = desc && desc !== I18N.didText(x.did, 'uz') ? desc : '';       // rezyumeda o'zi yozgan vazifalar
+    const own = String(x.description || '').trim();       // rezyumeda o'zi yozgan vazifalar
     return `<div class="wj"><b>${esc(x.company || x.position)}</b><i>${esc(x.period ? perTx(x.period) : '')}</i>
-      <span>${esc([x.company && x.position ? posL(x.position) : '', did].filter(Boolean).join(' · '))}</span><em>${esc(I18N.endText(x.end, LANG))}</em>${own ? `<p>${esc(own)}</p>` : ''}</div>`;
+      <span>${esc(x.company && x.position ? posL(x.position) : '')}</span><em>${esc(I18N.endText(x.end, LANG))}</em>${own ? `<p>${esc(own)}</p>` : ''}</div>`;
   };
   $('cxWork').className = '';
   $('cxWork').innerHTML = `<div class="gh3"><span>${esc(t('rz.work'))}</span>${jobs.length ? `<span>${esc(t('cx.jobsN', { n: jobs.length }))}</span>` : ''}</div>

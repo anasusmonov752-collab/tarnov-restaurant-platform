@@ -801,7 +801,7 @@
       'cb.secWork': 'Ish tarixi', 'cb.fromAnk': 'Anketangizdan olingan', 'cb.fromRes': 'Rezyumengizdan olingan',
       'cb.workHint': 'Ish beruvchi aynan shu kartalarni ko\'radi.',
       'cb.workNoneT': 'Tajribam yo\'q deb belgilangan',
-      'cb.workNeed': 'Muddatni tanlang', 'cb.workMore': 'Yili va qilgan ishingizni qo\'shing',
+      'cb.workNeed': 'Muddatni tanlang', 'cb.workMore': 'Qaysi yilgacha? Qo\'shing',
       'cb.workFix': 'To\'ldirilmagan ish joyi bor \u2014 uni bosib to\'ldiring',
       'cb.photoT': 'Foto',
       'cb.photoNone': 'Foto qo\'yilmagan',
@@ -1733,7 +1733,6 @@
       'ank.w.dur.y5': '5 yildan ko\'p',
       'ank.w.qEnd': 'Qaysi yilgacha ishlagansiz?', 'ank.w.endNow': 'Hozir ham ishlayapman', 'ank.w.endLt': '{y} dan oldin',
       'ank.w.toNow': 'hozirgacha', 'ank.w.toY': '{y} gacha', 'ank.w.toLt': '{y} dan oldin',
-      'ank.w.qDid': 'U yerda nima ish qilgansiz?', 'ank.w.didHint': '3 tagacha tanlang', 'ank.w.didOk': 'Tayyor', 'ank.w.didNone': 'Ro\'yxatda yo\'q',
       'ank.w.delete': 'Ish joyini o\'chirish',
       'ank.w.cancel': 'Bekor qilish',
       'ank.w.back': 'Orqaga',
@@ -2519,7 +2518,7 @@
       'cb.secWork': 'Опыт работы', 'cb.fromAnk': 'Из вашей анкеты', 'cb.fromRes': 'Из вашего резюме',
       'cb.workHint': 'Работодатель видит именно эти карточки.',
       'cb.workNoneT': 'Отмечено: опыта нет',
-      'cb.workNeed': 'Выберите срок', 'cb.workMore': 'Добавьте год и что делали',
+      'cb.workNeed': 'Выберите срок', 'cb.workMore': 'До какого года? Добавьте',
       'cb.workFix': 'Есть незаполненное место работы \u2014 нажмите и заполните',
       'cb.photoT': 'Фото',
       'cb.photoNone': 'Фото не добавлено',
@@ -3414,7 +3413,6 @@
       'ank.w.dur.y5': 'Более 5 лет',
       'ank.w.qEnd': 'До какого года вы там работали?', 'ank.w.endNow': 'Работаю сейчас', 'ank.w.endLt': 'до {y} года',
       'ank.w.toNow': 'по сей день', 'ank.w.toY': 'до {y} г.', 'ank.w.toLt': 'раньше {y} г.',
-      'ank.w.qDid': 'Что вы там делали?', 'ank.w.didHint': 'Выберите до 3 пунктов', 'ank.w.didOk': 'Готово', 'ank.w.didNone': 'Нет в списке',
       'ank.w.delete': 'Удалить место работы',
       'ank.w.cancel': 'Отмена',
       'ank.w.back': 'Назад',
@@ -3706,39 +3704,9 @@
     return bd <= (s.length >= 8 ? 2 : 1) ? best : null;
   }
 
-  // ── Qaysi yilgacha va nima ish qilgan (2026-12-24, Anas: "ishlagan joyi HeadHunter'dagidek tushunarli bo'lsin, lekin qisqa") ──
-  // Ikkalasi bir bosishda, yozish yo'q: hamma rezyumeda bir xil matn chiqadi. end: 'now' | '2025' | 'lt2023' (2023 dan oldin);
-  // did: lavozim guruhidagi kalitlar, ko'pi bilan 3 ta. Eski yozuvlarda ikkalasi bo'sh — ekranda ham chiqmaydi (taxmin yozilmaydi).
-  const DID_MAX = 3;
-  const DID = {
-    order: ['buyurtma olish', 'приём заказов'], kassa: ['kassa', 'касса'], banket: ['banket', 'банкеты'], vip: ['VIP mehmonlar', 'VIP-гости'],
-    advise: ['taom tavsiya qilish', 'рекомендация блюд'], teach: ['yangi xodimni o\'rgatish', 'обучение новичков'],
-    table: ['stol tayyorlash', 'сервировка'], carry: ['taom tashish', 'вынос блюд'], dishes: ['idish yig\'ish', 'уборка посуды'], clean: ['tozalash', 'уборка'],
-    meet: ['mehmon kutib olish', 'встреча гостей'], book: ['stol bron qilish', 'бронь столов'], phone: ['telefonga javob berish', 'ответы на звонки'],
-    hot: ['issiq taomlar', 'горячие блюда'], cold: ['salat va sovuq taomlar', 'салаты и холодные блюда'], grill: ['mangal', 'мангал'], dough: ['xamir ishlari', 'работа с тестом'],
-    milliy: ['milliy taomlar', 'национальная кухня'], euro: ['yevropa taomlari', 'европейская кухня'], sweet: ['shirinliklar', 'десерты'],
-    coffee: ['kofe tayyorlash', 'приготовление кофе'], cocktail: ['kokteyl', 'коктейли'], tea: ['choy va ichimliklar', 'чай и напитки'], stock: ['ombor hisobi', 'учёт склада'],
-    cash: ['naqd pul bilan ishlash', 'работа с наличными'], report: ['hisobot', 'отчёты'], delivery: ['yetkazma buyurtmalari', 'заказы на доставку'],
-    team: ['jamoani boshqarish', 'управление командой'], shifts: ['smena tuzish', 'составление смен'], hire: ['xodim tanlash', 'подбор персонала'], complaints: ['shikoyatlarni hal qilish', 'решение жалоб'],
-    inb: ['kiruvchi qo\'ng\'iroqlar', 'входящие звонки'], outb: ['mijozlarga qo\'ng\'iroq', 'исходящие звонки'], chat: ['yozishmalar', 'переписка'],
-    consult: ['mijozga maslahat', 'консультация клиентов'], display: ['tovar terish', 'выкладка товара'], clients: ['mijozlar bilan ishlash', 'работа с клиентами'], docs: ['hujjatlar', 'документы']
-  };
-  const DID_BY = {
-    ofitsiant: ['order', 'kassa', 'banket', 'vip', 'advise', 'teach'], yordamchi: ['table', 'carry', 'dishes', 'clean', 'order', 'banket'],
-    xostess: ['meet', 'book', 'phone', 'vip', 'banket', 'kassa'], oshpaz: ['hot', 'cold', 'grill', 'dough', 'milliy', 'euro', 'sweet', 'banket'],
-    barmen: ['coffee', 'cocktail', 'tea', 'kassa', 'stock', 'teach'], kassir: ['kassa', 'cash', 'report', 'delivery', 'order', 'clients'],
-    menejer: ['team', 'shifts', 'hire', 'complaints', 'report', 'stock', 'teach', 'banket'], operator: ['inb', 'outb', 'delivery', 'chat', 'complaints', 'docs'],
-    sotuvchi: ['consult', 'kassa', 'display', 'stock', 'cash', 'teach'], boshqa: ['clients', 'kassa', 'stock', 'clean', 'docs', 'team', 'phone', 'teach']
-  };
-  DID_BY.administrator = DID_BY.menejer;
-  const DID_POS = { 'Ranner': 'yordamchi', 'Ofitsiant yordamchisi': 'yordamchi', 'Barista': 'barmen', 'Resepshn': 'xostess', 'Sotuvchi-konsultant': 'sotuvchi' };
-  ['Oshpaz yordamchisi', 'Salatchi', 'Shashlikchi', 'Pitsa ustasi', 'Novvoy', 'Qandolatchi', 'Xamirchi', 'Somsapaz'].forEach(x => { DID_POS[x] = 'oshpaz'; });
-  // Lavozimga mos ro'yxat: 'boshqa' + yozilgan nom ro'yxatdagi kasb bo'lsa — o'sha guruh, aks holda umumiy
-  const didList = w => { const role = (w && w.role) || 'boshqa';
-    if (role !== 'boshqa') return DID_BY[role] || DID_BY.boshqa;
-    const p = canonPos(w && w.other); return DID_BY[(p && (p.k || DID_POS[p.t.uz])) || 'boshqa'] || DID_BY.boshqa; };
-  const didLabel = (k, lang) => (DID[k] ? DID[k][lang === 'ru' ? 1 : 0] : '');
-  const didText = (list, lang) => (list || []).map(k => didLabel(k, lang)).filter(Boolean).join(', ');
+  // ── Qaysi yilgacha ishlagan (2026-12-24, Anas: "ishlagan joyi HeadHunter'dagidek tushunarli bo'lsin, lekin qisqa") ──
+  // Bir bosish: 'now' | '2025' | 'lt2023' (2023 dan oldin). Eski yozuvda bo'sh — ekranda ham chiqmaydi (taxmin yozilmaydi).
+  // "Nima ish qilgansiz" savoli ATAYLAB yo'q (Anas: "ko'k yoqaga ortiqcha") — lavozimning o'zi aytib turadi.
   const END_RX = /^(now|(?:lt)?20[0-4]\d|(?:lt)?19\d\d)$/;
   const workEnds = now => { const y = (now || new Date()).getFullYear(); return ['now', y, y - 1, y - 2, y - 3, 'lt' + (y - 3)].map(String); };
   const endLabel = (e, lang) => (e === 'now' ? tr(lang, 'ank.w.endNow') : /^lt/.test(e) ? tr(lang, 'ank.w.endLt', { y: e.slice(2) }) : e);
@@ -3749,5 +3717,5 @@
 
   return { LANGS, D, t: tr, ruForm, fromTelegram, errText, vacTitle, resolve, perksText, place, PERK_KEYS,
            WORK_ROLES, WORK_DURS, DUR_MONTHS, durOf, moText, workDur, WORK_POS, posSearch, canonPos, posLabel,
-           DID, DID_MAX, didList, didLabel, didText, END_RX, workEnds, endLabel, endText };
+           END_RX, workEnds, endLabel, endText };
 });

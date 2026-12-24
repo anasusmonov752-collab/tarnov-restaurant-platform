@@ -17,8 +17,7 @@ const WorkSchema = new mongoose.Schema({
   position:    { type: String, default: '' },
   period:      { type: String, default: '' },  // masalan "2021-2023" yoki "2 yil"
   description: { type: String, default: '' },  // shu ish joyidagi majburiyatlar (rezyumeda yozilgani)
-  end:         { type: String, default: '' },  // qaysi yilgacha: 'now' | '2025' | 'lt2023' (I18N.endText, 2026-12-24)
-  did:         { type: [String], default: undefined }  // nima ish qilgan — I18N.DID kalitlari, ko'pi bilan 3 ta
+  end:         { type: String, default: '' }   // qaysi yilgacha: 'now' | '2025' | 'lt2023' (I18N.endText, 2026-12-24)
 }, { _id: false });
 
 // Tahrirlanadigan xom qator (anketa javobi): joy, lavozim kaliti, muddat
@@ -32,8 +31,7 @@ const WorkRawSchema = new mongoose.Schema({
   mo:         { type: Number, default: 0 },    // aniq muddat, oyda (nomzod "1 yil 4 oy" deb kiritadi, 2026-11-30). dur — shundan
   periodText: { type: String, default: '' },
   desc:       { type: String, default: '' },
-  end:        { type: String, default: '' },
-  did:        { type: [String], default: undefined }
+  end:        { type: String, default: '' }
 }, { _id: false });
 
 const CandidateSchema = new mongoose.Schema({

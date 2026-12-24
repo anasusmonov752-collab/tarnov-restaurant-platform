@@ -81,7 +81,7 @@ function resumeOf(c, phone = true) {
     salaryExpectation: c.salaryExpectation,
     languages: c.languages || [], skills: c.skills || [],
     workHistory: (c.workHistory || []).filter(w => w.company || w.position).map(w => ({
-      company: w.company, position: w.position, period: w.period, description: tx(w.description), end: w.end || '', did: w.did || []
+      company: w.company, position: w.position, period: w.period, description: tx(w.description), end: w.end || ''
     })),
     sanitaryBook: c.sanitaryBook, sanitaryBookUntil: c.sanitaryBookUntil,
     jobStatus: c.jobStatus,

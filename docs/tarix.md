@@ -3547,10 +3547,10 @@ To'liq test 527/527.
 Anas: «ishlagan joyi ko'rimsiz, Headhunter'da tushunarli»; katta kartali variantga — «juda uzun, telefonda qiyin; yoshi, qayerda turishi,
 talaba emasligi, til bilishi tepada bo'lsin». O'lchov (jonli, 814 ish joyi yozuvi): nima ish qilgani 1%, yili ~0%.
 
-- **Anketa va kabinet** (`anketa.html`, `profil.html`): joy → lavozim → muddat dan keyin ikki qadam: qaysi yilgacha (bir bosish) va nima ish qilgan
-  (tayyor ro'yxatdan 3 tagacha, "Ro'yxatda yo'q" bor). Yozish yo'q. Ro'yxatlar va matnlar bitta joyda: `th-i18n.js` `DID`, `DID_BY`, `workEnds`, `endText`.
-- **Saqlash**: `workRaw.end/did` → `workHistory.end/did` (`survey.cleanWork`, `workToHistory`); `description` bo'sh bo'lsa — qilgan ishi matni (panel va
-  kartalar shuni ko'rsatadi). Ikkala maydon serverda IXTIYORIY: ochiq turgan eski sahifa javobi yo'qolmaydi; noto'g'ri qiymat tashlanadi.
+- **Anketa va kabinet** (`anketa.html`, `profil.html`): joy → lavozim → muddat dan keyin bitta qadam: qaysi yilgacha (bir bosish). Matnlar bitta
+  joyda: `th-i18n.js` `workEnds`, `endText`. "Nima ish qilgansiz" qadami qurilib, chiqarilmasdan olib tashlandi — Anas: «ko'k yoqaga ortiqcha».
+- **Saqlash**: `workRaw.end` → `workHistory.end` (`survey.cleanWork`, `workToHistory`). Serverda IXTIYORIY: ochiq turgan eski sahifa javobi
+  yo'qolmaydi; noto'g'ri qiymat tashlanadi.
 - **Restoran ilovasi**: tepada yosh, joy, tajriba; talabami va rus tili darajasi (`matchScore.rusOf`, `rawText` mijozga chiqmaydi); ish joylari
   ikki qisqa qatordan; smena va maosh pastda. Suhbat bosqichida avval holat, keyin ish joylari.
-- Eski nomzodlarda yil va qilgan ish yo'q — taxmin yozilmaydi, bo'sh turadi; kabinetda "Yili va qilgan ishingizni qo'shing" deb chiqadi.
+- Eski nomzodlarda yil yo'q — taxmin yozilmaydi, bo'sh turadi; kabinetda "Qaysi yilgacha? Qo'shing" deb chiqadi.

@@ -3603,3 +3603,8 @@ Filial rahbari kompyuterga o'tirmaydi: `services/hrBranch.js`, sahifa `/filial.h
   kompaniya rahbaridan (`interviews.tick`, 7-qadam). Keyin «Sizga yoqdimi?» (`Interview.brSay`) — faqat fikr, ishga olishni HR hal qiladi.
 - **Birinchi ish kuni** soat 18 da «chiqdimi?»; «chiqmadi» qayta so'raladi, keyin `shortlist.undoHire` (o'rin bo'shaydi, kredit umumiy qoida bilan).
 - Tekshirildi: `test/hrBranch.test.js`, to'liq test 543/543, brauzerda telefon va panel bosishlari. Haqiqiy Telegramda sinalmagan.
+
+**TalentHub HR jonli: fc4ee4b, 2026-12-24 18:50** (Anas: «Ha, chiqar»). CI 545/545. Jonli tekshirildi: `/hr.html` kirish sahifasi va QR brauzerda,
+statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirishsiz 401, bot navbati 0. Hech qaysi kompaniyada yoqilmagan (`hr.on` = 0).
+Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
+turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.

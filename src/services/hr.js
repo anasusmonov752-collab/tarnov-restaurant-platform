@@ -69,11 +69,17 @@ const branch = client => (client.tgBranch || []).filter(b => b.chatId).map(b => 
   lang: I18N.LANGS.includes(b.lang) ? b.lang : 'uz', joy: (b.places || []).filter(id => (client.places || []).some(p => p.id === id)) }));
 const branchOf = (client, chatId) => branch(client).find(m => m.chatId === String(chatId)) || null;
 const placeNames = (client, ids) => (client.places || []).filter(p => ids.includes(p.id)).map(p => p.name).join(', ');
-/** Jamoadagi yoki filialdagi odamga bot xabari (id bo'yicha) */
+/** Jamoadagi yoki filialdagi odamga bot xabari (id bo'yicha). @returns {boolean} yetdimi */
 async function say(client, id, key, vars) {
-  const m = members(client).concat(branch(client)).find(x => x.id === id); if (!m) return;
+  const m = members(client).concat(branch(client)).find(x => x.id === id); if (!m) return false;
   const tg = require('./telegram');
-  await tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(m.lang || I18N.resolve(client.lang, client.tgLang), key, vars)).catch(e => console.error('[HR] xabar ketmadi:', e.message));
+  return tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(m.lang || I18N.resolve(client.lang, client.tgLang), key, vars)).then(() => true, e => { console.error('[HR] xabar ketmadi:', e.message); return false; });
+}
+/** Agentlik panelni yoqdi — HR rahbarlariga havola. @returns {boolean} kamida bittasiga yetdimi */
+async function welcome(client, url) {
+  let ok = false;
+  for (const m of members(client).filter(x => x.rol === 'hr')) ok = await say(client, m.id, 'hrl.on', { c: client.name, u: url }) || ok;
+  return ok;
 }
 const reqName = (client, r) => `${r.soni} ta ${KINDS[r.kind].toLowerCase()}${placeNames(client, [r.placeId]) ? ', ' + placeNames(client, [r.placeId]) : ''}`;
 const memberOf = (client, chatId) => members(client).find(m => m.chatId === String(chatId)) || null;
@@ -298,4 +304,4 @@ async function pool(client, v, { criteriaOf, appFilter = {}, now = new Date() })
 /** Panel e'loni havolasi: shu havola bilan kelgan odam kompaniyaning o'ziniki (applications.ownFor) */
 const applyPayload = vacancyId => `v_${vacancyId}_hr`;
 
-module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };
+module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, welcome, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };

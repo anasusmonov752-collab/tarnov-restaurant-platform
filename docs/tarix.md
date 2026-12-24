@@ -3580,7 +3580,10 @@ yuboriladi; sahifa yopilsa darhol ketadi), `shahar.js` — WebGL shahar, `rasm/`
 
 **Tekshirildi (lokal, sinov bazasi):** `test/hrPanel.test.js` + to'liq test 536/536; brauzerda haqiqiy bosishlar — kirish, chaqirish, bekor qilish, keldi,
 ishga olish, chiqmadi (kredit qaytdi), rad/qaytarish, savol, so'rov yuborish/tasdiqlash/qaytarish/o'zgartirish, jamoa havolasi, maqsadlar; 1366, 1600, 1920 px.
-**Hali yo'q:** panelda kredit sotib olish, agentlik panelida `hrOn` tugmasi. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
+**Yoqish (2026-12-24):** admin panel → Mijozlar → «⋯» → TalentHub HR (yoki Tahrirlash oynasida). Faqat Telegramga ulangan, faol kompaniyaga;
+yoqilganda bot HR rahbarlariga havolani yuboradi (`hr.welcome`, bir marta), yetmasa panel aytadi. O'chirilsa kirish darhol yopiladi, ma'lumot qoladi.
+Yangi kompaniyada birinchi qadam — filial qo'shish.
+**Hali yo'q:** panelda kredit sotib olish. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
 
 ### Filial rahbari — Telegramda (2026-12-24)
 

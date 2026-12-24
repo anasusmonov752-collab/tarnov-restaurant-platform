@@ -61,6 +61,8 @@ addEventListener('input', e => { if (e.target.id === 'qkI') qkN(e.target.value);
 addEventListener('keydown', e => { if (!S) return; if (e.key === 'Escape') { if (!$('#pop').hidden) yopP(); else if (!$('#ov').hidden) yopO(); else if (st.yol[0] === 'filial') bor(''); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); qidir(); } if (e.key === 'Enter' && e.target.id === 'qkI') $('#qkQ .pk')?.click(); if (st.ochiq && !/INPUT|TEXTAREA/.test(e.target.tagName) && ['ArrowRight', 'ArrowLeft'].includes(e.key)) O_.yon(e.key === 'ArrowRight' ? 1 : -1); });
 
 // ── Jamoa va filial ──
+// Yangi kompaniya: filial yo'q. So'rovdan oldin filial kerak, aks holda nomzod suhbatga qayerga borishini bilmaydi
+const filsiz = () => hrmi() && !L(S.filial).some(f => f.id !== 'x');
 const havolaO = (sarl, izoh, link) => oyna(`${bosh(sarl, izoh)}<div class="hv"><input readonly value="${esc(link)}" aria-label="Havola">${tug('Nusxa olish', 'jNus', 'o')}</div>`, 's');
 const ROLN = { hr: 'HR rahbari', rek: 'Rekruter', fil: 'Filial rahbari' }, filN = m => m.joy.map(f => S.filial[f]?.nom).filter(Boolean).join(', ') || 'Filial tanlanmagan', filP = (bos, sarl) => popQ(`<div class="pv"><b>${sarl}</b>${L(S.filial).filter(f => f.id !== 'x').map(f => `<button type="button" data-o="${bos}:${f.id}">${esc(f.nom)}</button>`).join('')}</div>`);
 Object.assign(O_, {

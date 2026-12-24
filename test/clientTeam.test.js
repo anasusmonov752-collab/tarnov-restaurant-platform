@@ -44,6 +44,20 @@ const start = (chat, payload, username = '') => new Promise((resolve, reject) =>
     get: x => (x === 'X-Telegram-Bot-Api-Secret-Token' ? 's' : 'test.local'), protocol: 'https', headers: {} }, res,
     e => (e ? reject(e) : resolve())).then(resolve, reject);
 });
+test('TalentHub HR: faqat ulangan kompaniyaga yoqiladi, rahbarga havola bir marta boradi, o\'chirilsa kirish yopiladi', async () => {
+  const cl = require('../src/routes/clients'), l = cl.stack.find(x => x.route && x.route.path === '/:id' && x.route.methods.patch), patch = l.route.stack[l.route.stack.length - 1].handle;
+  const P = (id, body) => call(patch, { params: { id }, body });
+  await M.Client.create({ id: 'hrx', agencyId: A, name: 'Yangi tarmoq', status: 'active', tgChatId: '700', tgTeam: [{ chatId: '701', name: 'Rek', role: 'rek' }] }); await M.Client.create({ id: 'hry', agencyId: A, name: 'Ulanmagan', status: 'active' });
+  assert.equal((await P('hry', { hrOn: true })).code, 400); assert.ok(!((await M.Client.findOne({ id: 'hry' }).lean()).hr || {}).on);
+  assert.equal((await P('hrx', { hrOn: true, status: 'blocked' })).code, 400);
+  sent = []; const two = await Promise.all([P('hrx', { hrOn: true }), P('hrx', { hrOn: true })]); assert.ok(two.every(r => r.j.hrOn));
+  assert.deepEqual(sent.map(x => x.chat), ['700'], 'bitta xabar, faqat rahbarga'); assert.match(sent[0].text, /Yangi tarmoq[\s\S]*\/hr\.html/);
+  const since = (await M.Client.findOne({ id: 'hrx' }).lean()).hr.since; assert.ok(since);
+  sent = []; await P('hrx', { name: 'Yangi nom' }); assert.ok((await M.Client.findOne({ id: 'hrx' }).lean()).hr.on, 'boshqa tahrir o\'chirmaydi');
+  assert.equal((await P('hrx', { hrOn: false })).j.hrOn, false); assert.equal(sent.length, 0); assert.equal((await M.Client.findOne({ id: 'hrx' }).lean()).hr.on, false);
+  const tg = require('../src/services/telegram'), old = tg.sendMessage; tg.sendMessage = async () => { throw new Error('blocked'); };
+  const r = await P('hrx', { hrOn: true }); tg.sendMessage = old; assert.equal(r.j.hrOn, true); assert.equal(r.j.hrTold, false, 'xabar yetmasa — panel aytadi'); assert.deepEqual((await M.Client.findOne({ id: 'hrx' }).lean()).hr.since, since, 'birinchi yoqilgan kun saqlanadi');
+});
 const tokenOf = link => link.split('team_')[1];
 
 test('team_ havolasi: ikkinchi odam qo\'shiladi, asosiy akkaunt uzilmaydi, havola bir martalik', async () => {

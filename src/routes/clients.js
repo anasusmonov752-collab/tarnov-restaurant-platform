@@ -12,6 +12,7 @@ const Shortlist = require('../models/Shortlist');
 const tg = require('../services/telegram');
 const relay = require('../services/botRelay');
 const credits = require('../services/credits');
+const { publicBase } = require('../utils/publicBase');
 
 const router = express.Router();
 // Faqat TalentHub agentligi (middleware/agency — o'tish rejimi bilan)
@@ -114,8 +115,9 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
     const cap = Math.max(1, Math.min(1000, parseInt(b.vip.cap, 10) || (c.vip && c.vip.cap) || 35));
     c.vip = { on: !!b.vip.on, cap, since: b.vip.on ? ((c.vip && c.vip.since) || new Date()) : null };
   }
-  // TalentHub HR (kompyuterdagi panel) — faqat agentlik yoqadi
-  if (b.hrOn !== undefined) { c.set('hr.on', !!b.hrOn); if (b.hrOn && !(c.hr && c.hr.since)) c.set('hr.since', new Date()); }
+  // TalentHub HR (kompyuterdagi panel) — faqat agentlik yoqadi. Kirish bot orqali: ulanmagan kompaniya kira olmaydi, shuning uchun yoqilmaydi ham
+  const hrOn = b.hrOn === undefined ? null : !!b.hrOn, faol = b.status !== undefined && VALID_STATUS.includes(b.status) ? b.status : c.status;
+  if (hrOn && (!c.tgChatId || faol !== 'active')) return res.status(400).json({ error: 'Avval mijozni Telegramga ulang: TalentHub HR\'ga bot orqali kiriladi' });
   if (b.status !== undefined && VALID_STATUS.includes(b.status)) c.status = b.status;
   if (b.logo !== undefined) {
     const v = String(b.logo || '');
@@ -123,7 +125,14 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
     c.logo = v; c.logoAt = v ? new Date() : null;
   }
   await c.save();
-  res.json(publicClient(c));
+  // Atomik: ikki marta bosilsa ham kompaniyaga bitta xabar boradi
+  let hrTold;
+  if (hrOn !== null) {
+    const r = await Client.updateOne({ _id: c._id, 'hr.on': hrOn ? { $ne: true } : true }, { $set: { 'hr.on': hrOn, ...(hrOn && !(c.hr && c.hr.since) ? { 'hr.since': new Date() } : {}) } });
+    c.set('hr.on', hrOn);
+    if (hrOn && r.modifiedCount) hrTold = await require('../services/hr').welcome(c, publicBase(req) + '/hr.html');
+  }
+  res.json(Object.assign(publicClient(c), hrTold === undefined ? {} : { hrTold }));
 }));
 
 // Logotip rasmi (panel)

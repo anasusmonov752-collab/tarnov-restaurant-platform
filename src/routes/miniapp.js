@@ -1117,7 +1117,7 @@ router.post('/places', clientGuard, asyncHandler(async (req, res) => {
     const lat = Number(b.lat), lng = Number(b.lng);
     if (require('../utils/mapLink').inUz(lat, lng)) g = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
   }
-  if (!g) return res.status(400).json({ error: tl(req, 'plc.noGeo') });
+  if (!g) return res.status(400).json({ error: tl(req, req.body && req.body.link ? 'plc.noLink' : 'plc.noGeo') });
   const places = (req.client.places || []).map(p => (p.toObject ? p.toObject() : p));
   const i = b.id ? places.findIndex(p => p.id === b.id) : -1;
   const row = { id: i >= 0 ? places[i].id : uuidv4().slice(0, 8), name, address: String(b.address || '').trim().slice(0, 160), lat: g.lat, lng: g.lng };

@@ -206,8 +206,8 @@ const segOf = c => isTestCl(c) ? 'test' : c.status === 'active' ? 'act' : (c.sta
 const SEGS = [['act', 'Mijozlar'], ['pot', 'Potensial'], ['test', 'Sinov'], ['arch', 'Arxiv']];
 const appsLink = c => `/arizalar.html?cl=${encodeURIComponent(c.id)}#list`;
 const moreMenu = (c, withCr) => `<details class="more"><summary class="btn btn-sm" title="Boshqa amallar">⋯</summary><div class="more-m">
-  <button class="btn btn-sm" data-ed="${c.id}">Tahrirlash</button><button class="btn btn-sm" data-link="${c.id}">Telegram havola</button>${withCr ? `<button class="btn btn-sm" data-cr="${c.id}">Kredit</button>` : ''}</div></details>`;
-const nameCell = c => `<td><div style="display:flex;align-items:center;gap:10px"><span class="lg">${logoHtml(c)}</span><div><b>${esc(c.name)}</b>${c.contactName || c.phone ? '<div class="sm">' + esc([c.contactName, c.phone].filter(Boolean).join(' · ')) + '</div>' : ''}</div></div></td>`;
+  <button class="btn btn-sm" data-ed="${c.id}">Tahrirlash</button><button class="btn btn-sm" data-link="${c.id}">Telegram havola</button>${c.linked ? `<button class="btn btn-sm" data-hr="${c.id}">TalentHub HR</button>` : ''}${withCr ? `<button class="btn btn-sm" data-cr="${c.id}">Kredit</button>` : ''}</div></details>`;
+const nameCell = c => `<td><div style="display:flex;align-items:center;gap:10px"><span class="lg">${logoHtml(c)}</span><div><b>${esc(c.name)}</b>${c.hrOn ? ' <span class="pill p-cr" style="font-size:11.5px" title="Kompyuterdagi panel yoqilgan">HR</span>' : ''}${c.contactName || c.phone ? '<div class="sm">' + esc([c.contactName, c.phone].filter(Boolean).join(' · ')) + '</div>' : ''}</div></div></td>`;
 async function loadClients(){
   try { CLIENTS = await api('/api/clients'); } catch(e){ toast(e.message, 'error'); return; }
   drawClients();
@@ -256,6 +256,7 @@ function drawClients(){
 function wireClientRows(){
   $('cList').querySelectorAll('[data-link]').forEach(b => b.onclick = () => showLink(b.dataset.link));
   $('cList').querySelectorAll('[data-cr]').forEach(b => b.onclick = () => showCredits(b.dataset.cr));
+  $('cList').querySelectorAll('[data-hr]').forEach(b => b.onclick = () => showHr(b.dataset.hr));
   $('cList').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => showEdit(b.dataset.ed));
 }
 if (!window.__moreClose) window.__moreClose = 1, document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
@@ -284,9 +285,36 @@ function shrinkLogo(file){
   });
 }
 
+// ── TalentHub HR: kompaniyaga kompyuterdagi panel (/hr.html). Faqat shu yerdan yoqiladi ──
+function hrBox(c){
+  const matn = c.hrOn ? `${esc(c.name)} kompyuterda ishlay oladi. Kirish: <a href="/hr.html" target="_blank">${esc(location.host)}/hr.html</a>, shu kompaniyaning Telegrami orqali.`
+    : c.linked && c.status === 'active' ? 'Filiallar, so\'rovlar va nomzodlar kompyuterda. Yoqsangiz, bot kompaniya rahbariga havolani o\'zi yuboradi.'
+    : 'Avval kompaniyani Telegramga ulang: panelga bot orqali kiriladi.';
+  const tug = c.hrOn ? '<button class="btn btn-no" data-hron="0">O\'chirish</button>' : `<button class="btn btn-p" data-hron="1" ${c.linked && c.status === 'active' ? '' : 'disabled'}>Yoqish</button>`;
+  return `<div class="fld" id="hrB" style="display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px">
+    <div style="flex:1;font-size:13.5px;line-height:1.5"><b style="font-size:14.5px">TalentHub HR ${c.hrOn ? '<span class="pill p-ok">Yoqilgan</span>' : ''}</b><div style="color:var(--muted);margin-top:3px">${matn}</div></div>${tug}</div>`;
+}
+function wireHr(c){
+  const b = document.querySelector('#hrB [data-hron]'); if (!b) return;
+  b.onclick = async () => {
+    const on = b.dataset.hron === '1';
+    if (!on && !confirm(`${c.name} kompyuterdagi panelga kira olmaydi, filial rahbarlari ham so'rov yubora olmaydi. Ma'lumotlar o'chmaydi. O'chirilsinmi?`)) return;
+    b.disabled = true;
+    try {
+      const r = await api('/api/clients/' + c.id, { method:'PATCH', body: JSON.stringify({ hrOn: on }) });
+      c.hrOn = r.hrOn;
+      if (on && r.hrTold === false) toast('Yoqildi, lekin bot xabari yetmadi. Havolani o\'zingiz yuboring', 'error');
+      else toast(on ? 'Yoqildi, havola botda yuborildi' : 'O\'chirildi', 'success');
+      $('hrB').outerHTML = hrBox(c); wireHr(c); loadClients();
+    } catch(e){ toast(e.message, 'error'); b.disabled = false; }
+  };
+}
+function showHr(id){ const c = CLIENTS.find(x => x.id === id); openMd(c.name, hrBox(c)); wireHr(c); }
+
 function showEdit(id){
   const c = CLIENTS.find(x => x.id === id);
   openMd('Tahrirlash — ' + c.name, `
+    ${hrBox(c)}
     <div class="fld"><label>Logotip</label>
       <div style="display:flex;align-items:center;gap:12px">
         <div id="eLg" style="width:64px;height:64px;border-radius:16px;overflow:hidden;flex:none;display:grid;place-items:center;
@@ -311,6 +339,7 @@ function showEdit(id){
       <div style="font-size:12px;color:var(--muted);margin-top:4px">Standart: yopiq — nomzod nomni faqat suhbatga chaqirilgach ko'radi. Tanilgan brend uchun ochsangiz ariza ko'proq keladi.</div></div>
     <button class="btn btn-p" id="eSave" style="width:100%">Saqlash</button>`);
 
+  wireHr(c);
   // Logotip darhol saqlanadi (Saqlash tugmasini kutmaydi)
   const saveLogo = async (logo) => {
     try {

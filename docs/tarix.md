@@ -3609,6 +3609,14 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
+### HR paneli: saralash (2026-12-24, sinovda, jonlida emas)
+
+- Ro'yxat tepasida shartlar (`public/hr/saralash.js`, `FG`): yoshi, tajribasi, tili, ish vaqti, talabaligi. Ma'lumoti yo'q odam «Yozilmagan» ostida turadi. Yashash joyi shart emas.
+- Bir nechtasini belgilab birdan: `POST /api/hr/bulk` {act: chaqir | rad | yashir, items: [[vakansiya, nomzod]]}. Chaqirish 30 kishigacha, qoidasi telefondagi bilan bitta (`miniapp.inviteApp/inviteBase`). Birida xato bo'lsa, qolgani davom etadi. Nomzodga bitta rad xabari, jamoaga bitta umumiy xabar.
+- Bir odamning boshqa arizalari kartada va rezyumeda (`S.nAr`, `M.boshqa`). Rad etishda «Boshqa ishidan ham» belgisi bor, o'zi yoqilmaydi.
+- `chq` (services/hr): chaqirib bo'lmaydigan ariza oldindan ko'rinadi. Tarnovda 1000 javobsiz arizadan 378 tasi shunday (347 tasi 14 kundan eski); ilgari rekruter buni faqat bosgandan keyin bilardi.
+- Nomzod rasmlari alohida so'rov hisobida (900/daq): ro'yxat varaqlansa, ish amallari 429 bo'lib qolardi.
+
 ### HR paneli v5: xarita, Suhbatlar, filial ichi (2026-12-24)
 
 Anas v4 dagi shahar va xonalarni «juda o'yinga o'xshab qoldi» dedi, namunadan keyin: «Xarita yoqdi. Bugun sahifasi ham yoqdi». `shahar.js`, `shahar-bosh.js`

@@ -11,13 +11,13 @@ const FG = {
   // Eskirgan ariza egasini chaqirib bo'lmaydi: Tarnovda har uchinchisi shunday. Shart faqat shundaylar bor ro'yxatda chiqadi
   hol: ['Arizasi', () => true, [['a', 'Chaqirish mumkin', (n, t, z, a) => !a.chq], ['b', 'Eskirgan', (n, t, z, a) => a.chq === 'old'], ['c', 'Boshqa sabab bilan chaqirib bo‘lmaydi', (n, t, z, a) => a.chq && a.chq !== 'old']]]
 };
-const fltK = Q => Object.keys(FG).filter(k => k !== 'hol' || Q.some(a => a.chq));
+const fltK = Q => Object.keys(FG).filter(k => k !== 'hol' || st.rj === 'k' && Q.some(a => a.chq));
 // Shartlar oynasi tugmaning chap chetidan ochiladi: natija ro'yxatini kamroq yopadi
 const chapga = e => { const p = $('#pop'); if (!p.hidden && e) p.style.left = Math.min(e.getBoundingClientRect().left, innerWidth - p.offsetWidth - 12) + 'px'; };
 st.flt = {}; st.bel = new Set();
-const fltZ = z => st.flt[z.id] ||= {}, fltBor = z => Object.values(fltZ(z)).some(q => q.length);
+const fltZ = z => st.flt[z.id] ||= {}, fltBor = z => Object.entries(fltZ(z)).some(([k, q]) => q.length && (k !== 'hol' || st.rj === 'k'));
 function mosG(k, q, a, z) { if (!q?.length) return true; const [, bor_, V, hamma] = FG[k], n = odm(a), t = M.tajZ(n, z), B = V.filter(v => q.includes(v[0])), bil = !!bor_(n, t); return !bil ? q.includes('0') : !!B.length && B[hamma ? 'every' : 'some'](v => v[2](n, t, z, a)); }
-const saralaQ = (Q, z, siz) => { const F = fltZ(z), K = Object.keys(FG).filter(k => k !== siz && F[k]?.length); return K.length ? Q.filter(a => K.every(k => mosG(k, F[k], a, z))) : Q; };
+const saralaQ = (Q, z, siz) => { const F = fltZ(z), K = Object.keys(FG).filter(k => k !== siz && F[k]?.length && (k !== 'hol' || st.rj === 'k')); return K.length ? Q.filter(a => K.every(k => mosG(k, F[k], a, z))) : Q; };
 const fltM = m => typeof m === 'function' ? m(st.z) : m;
 const fltT = (k, q) => { const V = FG[k][2].filter(v => q.includes(v[0])).map(v => fltM(v[1])); return !q.length ? FG[k][0] : V.length === 1 ? V[0] : V.length ? `${FG[k][0]}: ${V.length} xil` : `${FG[k][0]} yozilmagan`; };
 const fltQ = (z, Q, q) => `<div class="fl"><div role="group" aria-label="Shartlar">${fltK(Q).map(k => { const F = fltZ(z)[k] || []; return `<button type="button" data-o="flt:${k}" class="${F.length ? 'on' : ''}" aria-haspopup="true">${esc(fltT(k, F))}${IC.ong}</button>`; }).join('')}${fltBor(z) ? tug('Tozalash', 'fltT', 'jim') : ''}</div>${q.length > 1 ? tug(belHT(), 'belH', 'jim') : ''}</div>`;
@@ -25,15 +25,15 @@ function fltP(k) { const z = st.z, F = fltZ(z)[k] || [], Q = saralaQ(st.xomQ || 
   return `<div class="fp" role="group" aria-label="${FG[k][0]}">${S_.filter(x => !(x[0] === '0' || x[0] === 'y' || k === 'hol') || x[2] || F.includes(x[0])).map(([v, t, s]) => `<button type="button" data-o="fltB:${k}:${v}" class="${F.includes(v) ? 'on' : ''}" aria-pressed="${F.includes(v)}" ${s || F.includes(v) ? '' : 'disabled'} style="--u:${(s / mx * 100).toFixed(1)}%"><i>${F.includes(v) ? IC.ok : ''}</i><span>${t}</span><b>${s}</b></button>`).join('')}</div>`; }
 
 // ── Bir odam — bitta karta: boshqa arizalari ham shu kartada ──
-const boshQ = a => M.boshqa(S, a).filter(x => S.zakaz[x.z] && oz(zk(x)) && zk(x).holat !== 'yangi'), HOL = a => a.b === 'yangi' ? 'Javob kutyapti' : a.b === 'suhbat' ? a.iv.at ? `Suhbat ${qachon(a.iv.at)}` : 'Suhbatga chaqirilgan' : a.b === 'qayta' ? 'Suhbat bo‘lmagan' : a.b === 'olindi' ? 'Ishga olingan' : a.b === 'chiqdi' ? 'Ishlayapti' : M.RADA[a.yop?.sabab] || 'Rad etilgan';
+const boshQ = a => M.boshqa(S, a).filter(x => S.zakaz[x.z] && oz(zk(x)) && zk(x).holat !== 'yangi'), HOL = a => a.b === 'yangi' ? 'Javob kutyapti' : a.b === 'suhbat' ? a.iv.at ? `Suhbat ${qachon(a.iv.at)}` : 'Suhbatga chaqirilgan' : a.b === 'qayta' ? 'Suhbat bo‘lmagan' : a.b === 'olindi' ? 'Ishga olingan' : a.b === 'chiqdi' ? 'Ishlayapti' : a.yop?.sabab !== 'other' && M.RADA[a.yop?.sabab] || 'Rad etilgan';
 const yanaT = a => { const Q = boshQ(a), b = M.bandQ(S, a); if (b) return `<button type="button" class="yb s" data-o="boshA:${a.id}">${b.b === 'suhbat' ? 'Boshqa ishga chaqirilgan' : 'Boshqa ishga olingan'}</button>`; return Q.length ? `<button type="button" class="yb" data-o="boshA:${a.id}">Yana ${Q.length} ishga yozgan</button>` : ''; };
 const boshR = a => { const Q = boshQ(a); return Q.length ? `<h3>Boshqa arizalari</h3><ul class="ba">${Q.map(x => `<li><b>${esc(zNom(zk(x)))}</b><span>${esc(HOL(x))}</span></li>`).join('')}</ul>` : ''; };
 
 // ── Belgilash ──
 const kartaB = (a, o) => `<button type="button" class="bl ${o ? 'on' : ''}" data-o="bel:${a.id}" role="checkbox" aria-checked="${o}" aria-label="${esc(ismi(a))}, belgilash"><i>${IC.ok}</i></button>`;
 // «Belgilash» faqat ekranda ko'rinib turganlarni oladi: ko'rmagan odamga qaror chiqarilmaydi. Boshqa ishga chaqirilgani ham olinmaydi
-const belK = Q => Q.map(arz).filter(a => a && !M.bandQ(S, a)).map(a => a.id), korQ = () => belK((st.tartib || []).slice(0, st.kor)), belHam = () => { const Q = korQ(); return Q.length > 0 && Q.every(id => st.bel.has(id)); };
-const belHT = () => belHam() ? 'Belgilarni olib tashlash' : `Ko‘rinib turgan ${korQ().length} kishini belgilash`;
+const belK = Q => Q.map(arz).filter(a => a && a.b === 'yangi' && !M.bandQ(S, a)).map(a => a.id), korQ = () => belK((st.tartib || []).slice(0, st.kor)), belHam = () => { const Q = korQ(); return Q.length > 0 && Q.every(id => st.bel.has(id)); };
+const belHT = () => belHam() ? 'Belgilarni olib tashlash' : `${st.rj === 'r' ? 'Ro‘yxatdagi' : 'Ko‘rinib turgan'} ${korQ().length} kishini belgilash`;
 const belQ = () => (st.tartib || []).filter(id => st.bel.has(id)).map(arz).filter(Boolean);
 function belP() { const Q = belQ(); document.body.classList.toggle('belg', !!Q.length); if (!Q.length) return ''; const qol = fltBor(st.z) && belHam() ? belK(st.tartib).filter(id => !st.bel.has(id)).length : 0; return `<div id="bel" role="region" aria-label="Belgilanganlar"><span class="yu">${Q.slice(0, 6).map(a => yuz(a)).join('')}</span><b>${Q.length} kishi belgilandi</b>${qol > 0 ? tug(`Shartga mos hamma ${Q.length + qol} kishi`, 'belHam', 't') : ''}${tug('Bekor qilish', 'belT', 't')}${tug(st.manH === 'yoz' ? 'Rad etish' : 'Ro‘yxatdan olish', 'belR', 'sh')}${tug('Suhbatga chaqirish', 'belCh', 'o')}</div>`; }
 // Suhbat jadvali: tanlangan kun va soatdan boshlab ketma-ket, tushlik (13:00) va band vaqtlarsiz; kunga sig'magani keyingi ish kuniga o'tadi
@@ -55,8 +55,8 @@ const KUTK = 20000;
 const kopY = (act, Q, x) => { const z = st.z.id, items = Q.map(a => [z, a.n]), nom = Object.fromEntries(Q.map(a => [a.n, ismK(a)])); const B_ = act === 'chaqir' ? [items] : Array.from({ length: Math.ceil(items.length / 300) }, (_, i) => items.slice(i * 300, i * 300 + 300)); return async () => { const r = { xato: [] }, bir = async items => r.xato.push(...(await sorov('POST', '/api/hr/bulk', { act, items, key: POOL[z]?.key || '', ...x })).xato); if (T.yopil) await Promise.all(B_.map(bir)); else for (const b of B_) await bir(b); if (r.xato.length) throw Error(r.xato.length === 1 ? `${nom[r.xato[0].n] || 'Bir kishi'}: ${r.xato[0].m}` : `${r.xato.length} kishida bajarilmadi. ${r.xato[0].m}`); }; };
 const radB = (S_, k) => S_.map(s => `<button type="button" data-o="${k}:${s}">${M.RAD[s]}</button>`).join('');
 Object.assign(O_, {
-  flt: (k, e) => { pop(e, fltP(k)); chapga(e); }, fltT: () => { st.flt[st.z.id] = {}; st.kop = 0; chiz(); },
-  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : [...Q, v]; st.kop = 0; chiz(); $('#pop')._e = $(`[data-o="flt:${k}"]`); popQ(fltP(k)); chapga($('#pop')._e); $(`[data-o="fltB:${q}"]`)?.focus(); },
+  flt: (k, e) => { pop(e, fltP(k)); chapga(e); }, fltT: () => { st.flt[st.z.id] = {}; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); },
+  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : [...Q, v]; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); $('#pop')._e = $(`[data-o="flt:${k}"]`); popQ(fltP(k)); chapga($('#pop')._e); $(`[data-o="fltB:${q}"]`)?.focus(); },
   bel: id => { st.bel.has(id) ? st.bel.delete(id) : st.bel.add(id); belCh(); }, belT: () => { st.bel.clear(); belCh(); },
   belH: () => { if (belHam()) st.bel.clear(); else for (const id of korQ()) st.bel.add(id); belCh(); }, belHam: () => { st.bel = new Set(belK(st.tartib)); belCh(); },
   belO: id => { st.bel.delete(id); belCh(); chaqirO(); }, belCh: () => { st.jadO = false; chaqirO(); },
@@ -70,4 +70,4 @@ Object.assign(O_, {
   boshA: (id, e) => { const a = arz(id); pop(e, `<div class="pv ba"><b>Boshqa arizalari</b>${boshQ(a).map(x => `<button type="button" data-o="topA:${x.id}">${esc(zNom(zk(x)))}<small>${esc(HOL(x))}</small></button>`).join('')}</div>`); }
 });
 // Belgi bosilganda butun sahifa qayta chizilmaydi: faqat o'sha karta, pastki qator va «belgilash» yozuvi
-function belCh() { for (const e of $$('.nk')) { const o = st.bel.has(e.dataset.k), b = e.querySelector('.bl'); e.classList.toggle('bg', o); if (b) { b.classList.toggle('on', o); b.setAttribute('aria-checked', o); } } const h = $('[data-o=belH]'); if (h) h.textContent = belHT(); $('#bel')?.remove(); const p = belP(); if (p) $('#nom').insertAdjacentHTML('beforeend', p); }
+function belCh() { for (const e of $$('.nk,.qn')) { const o = st.bel.has(e.dataset.k), b = e.querySelector('.bl'); e.classList.toggle('bg', o); if (b) { b.classList.toggle('on', o); b.setAttribute('aria-checked', o); } } const h = $('[data-o=belH]'); if (h) h.textContent = belHT(); $('#bel')?.remove(); const p = belP(); if (p) $('#vz').insertAdjacentHTML('beforeend', p); }

@@ -233,3 +233,15 @@ test('xarita: filial nuqtasi va vakansiya joyi holatda; plitka faqat kirganga, b
     xarita.plitka = async () => { throw new Error('yo\'q'); }; assert.equal((await http(jar, 'GET', '/api/hr/map/14/11349/6128')).code, 502);
   } finally { xarita.plitka = asl; }
 });
+test('tajriba: aynan shu ish, yaqin ish va boshqa ish aralashmaydi; xato va kirill yozuv taniladi', () => {
+  const { lavOf } = require('../src/services/hr'), M_ = new Function(require('fs').readFileSync(require('path').join(__dirname, '../public/hr/mantiq.js'), 'utf8') + ';return M')();
+  const L_ = (r, t) => { const x = lavOf(r, t); return x.l + '/' + x.s; };
+  for (const [r, t, k] of [['ofitsiant', 'Ofitsiant', 'ofitsiant/ofitsiant'], ['ofitsiant', 'Ranner (ovqat tashuvchi)', 'ofitsiant/ranner'], ['boshqa', 'Recruiter', 'boshqa/rekruter'], ['', 'rayner', 'boshqa/ranner'], ['', 'salat норин', 'salatchi/salatchi'], ['', 'afitsant', 'ofitsiant/ofitsiant'], ['', 'Afisant', 'ofitsiant/ofitsiant'],
+    ['oshpaz', 'Oshpaz (turk taomlari)', 'oshpaz/oshpaz'], ['oshpaz', 'Shef-povar (milliy oshxona)', 'oshpaz/shef'], ['oshpaz', 'Oshpaz yordamchisi', 'oshpaz/yordamchi'], ['oshpaz', 'Konditer (yevropa desertlari)', 'oshpaz/konditer'], ['menejer', 'HR menejer', 'menejer/rekruter'], ['barmen', 'Barista', 'barmen/barista'], ['', 'Kuryer', 'boshqa/b:kuryer'], ['', '', 'boshqa/boshqa']]) assert.equal(L_(r, t), k, t);
+  const ish = (r, t, oy = 10) => ({ ...lavOf(r, t), oy }), z = (r, t) => lavOf(r, t), T = (zz, ...I) => { const x = M_.tajZ({ ish: I }, zz); return [x.bor, x.oy, x.yaq, x.yoy]; };
+  assert.deepEqual(T(z('ofitsiant', 'Ranner'), ish('ofitsiant', 'Ofitsiant', 24), ish('', 'ranner', 3)), [true, 3, true, 24], 'ofitsiant tajribasi rannerga qo\'shilmaydi');
+  assert.deepEqual(T(z('ofitsiant', 'Ofitsiant'), ish('', 'ranner', 3)), [false, 0, true, 3]); assert.deepEqual(T(z('oshpaz', 'Konditer'), ish('oshpaz', 'Oshpaz')), [false, 0, true, 10]);
+  assert.deepEqual(T(z('oshpaz', 'Salatchi'), ish('', 'salatchi', 7), ish('kassir', 'Kassir')), [true, 7, false, 0]); assert.deepEqual(T(z('oshpaz', 'Oshpaz'), ish('oshpaz', 'Shef-povar', 30)), [true, 30, false, 0]);
+  assert.deepEqual(T(z('boshqa', 'Recruiter'), ish('', 'HR yordamchisi', 5), ish('operator', 'Call operator')), [true, 5, false, 0]); assert.deepEqual(T(z('boshqa', 'Kuryer'), ish('', 'laborant')), [false, 0, false, 0]);
+  assert.equal(M_.yaqT(z('ofitsiant', 'Ranner')), 'Ofitsiant bo‘lib ishlagan'); assert.equal(M_.ishN({ l: 'boshqa', s: 'b:laboran', lav: 'laborant' }), 'laborant');
+});

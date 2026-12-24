@@ -42,7 +42,7 @@ function nuqta(id) {
 
 // ── Bosh ekran ──
 const X_ = { v: null, uy: null, c: null, n: null, F: [], kut: 0, ust: '' };
-const boshN = f => faolZ(f).filter(z => z.holat === 'ochiq').reduce((s, z) => s + M.sanoq(S, z).qoldi, 0), kechF = f => Math.max(0, ...faolZ(f).filter(z => M.kech(S, z)).map(z => -M.qolKun(S, z) || 1)), kutN = f => faolZ(f).reduce((s, z) => s + kutZ(z), 0);
+const boshN = f => faolZ(f).filter(z => z.holat === 'ochiq').reduce((s, z) => s + M.sanoq(S, z).qoldi, 0), kechF = f => Math.max(0, ...faolZ(f).filter(z => M.kech(S, z)).map(z => -M.qolKun(S, z) || 1)), kutN = f => new Set(faolZ(f).filter(z => z.holat === 'ochiq').flatMap(z => M.kutar(S, z)).map(a => a.n)).size;
 const kutZ = z => z.holat === 'ochiq' ? M.kutar(S, z).length : 0, menF = () => L(S.filial).filter(f => f.id !== 'x' && (hrmi() || L(S.zakaz).some(z => z.f === f.id && oz(z))));
 // Vakansiyada yozilgan, lekin filiallar ro'yxatida yo'q joylar: bosilsa, nomi tayyor chiqadi
 const yoqJoy = () => { const B = L(S.filial).filter(f => f.id !== 'x').map(f => nrm(f.nom)), O = new Map(); for (const z of L(S.zakaz)) if (z.f === 'x' && z.holat !== 'yopiq') for (const s of (z.joy || '').split(/[,;/]/).map(s => s.trim())) { const k = nrm(s); if (k.length < 3 || s.length > 24 || /^(toshkent|tashkent|ташкент|тошкент)/.test(k) || B.some(b => b.includes(k) || k.includes(b))) continue; O.set(k, s); } return [...O.values()].slice(0, 8); };

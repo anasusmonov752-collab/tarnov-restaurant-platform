@@ -18,12 +18,12 @@ const RNG3 = [['#7C5BE0', '#4A2FA8'], ['#5B7BE0', '#2F479E'], ['#A45BD6', '#6A2F
 const yuz = (a, kat) => { const n = odm(a); return n.rasm && RT ? `<img class="yuz" loading="lazy" src="/api/ma/candidates/${E(n.id)}/photo?t=${E(RT)}" data-sil="${silE(n, kat)}" alt="">` : `<img class="yuz" src="${silE(n, kat)}" alt="">`; };
 document.addEventListener('error', e => { const i = e.target; if (i.dataset?.sil) { i.src = i.dataset.sil; delete i.dataset.sil; } }, true);
 const rekY = (r, k = '') => { const n = (S.rek[r] || S.fil?.[r])?.nom || '?', [a, b] = RNG3[hash(r) % 4]; return `<i class="yuz ini ${k}" style="background:linear-gradient(${a},${b})" title="${esc(n)}">${esc(n.replace('@', '').charAt(0).toUpperCase())}</i>`; };
-const taj = a => { const n = odm(a), l = zk(a).l, m = M.tajL(n, l); return m ? `${m >= 12 ? `${Math.floor(m / 12)} yil` : `${m} oy`} tajriba` : n.ish.some(i => i.l === l) ? 'Shu ishda ishlagan' : n.ish.length ? 'Boshqa ishda ishlagan' : 'Tajribasiz'; };
+const taj = a => { const n = odm(a), z = zk(a), t = M.tajZ(n, z), m = t.oy; return m ? `${m >= 12 ? `${Math.floor(m / 12)} yil` : `${m} oy`} tajriba` : t.bor ? 'Shu ishda ishlagan' : t.yaq ? M.yaqT(z) : n.ish.length ? 'Boshqa ishda ishlagan' : 'Tajribasiz'; };
 const maosh = n => n.maosh ? `${String(n.maosh).replace('.', ',')} mln so‘m` : 'Maoshi kelishiladi', CHIQ = { now: 'Ertagayoq chiqadi', week: 'Shu hafta chiqadi', later: 'Ikki haftada chiqadi' }, chiqT = a => CHIQ[a.bot?.chiq || odm(a).chiq] || 'Chiqishi kelishiladi';
 const telK = t => `+998 ${t.slice(0, 2)} ${t.slice(2, 5)} ${t.slice(5, 7)} ${t.slice(7)}`, tug = (m, o, k = '', q = '') => `<button type="button" class="b ${k}" data-o="${esc(o)}" ${q}>${m}</button>`;
 
 let tsT = 0; const aytYop = () => { $('#ts').className = ''; };
-function ayt(m, bekor, xato) { const e = $('#ts'); e.className = 'on' + (xato ? ' x' : ''); e.innerHTML = `<span>${esc(m)}</span>${bekor ? '<button type="button" data-o="bekor">Bekor qilish</button>' : ''}`; clearTimeout(tsT); tsT = setTimeout(aytYop, 7000); }
+function ayt(m, bekor, xato, ms = 7000) { const e = $('#ts'); e.className = 'on' + (xato ? ' x' : ''); e.innerHTML = `<span>${esc(m)}</span>${bekor ? '<button type="button" data-o="bekor">Bekor qilish</button>' : ''}`; clearTimeout(tsT); tsT = setTimeout(aytYop, ms); }
 const nusxaOl = async (m, x) => { try { await navigator.clipboard.writeText(m); ayt(x); } catch { ayt('Nusxa olinmadi. Havolani belgilab, o‘zingiz nusxa oling.', false, true); } };
 const havola = z => `https://t.me/${S.bot}?start=v_${z.id}_hr`;
 const O_ = { yop: () => yopO(), bekor: () => { if (bekorQil()) ayt('Bekor qilindi'); }, bor: y => { yopO(); bor(y); }, qidir: () => qidir(), hav: id => nusxaOl(havola(S.zakaz[id]), 'Havola nusxalandi. Uni kanalingiz yoki e’loningizga qo‘ying.'),

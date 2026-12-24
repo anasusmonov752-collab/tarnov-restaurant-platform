@@ -3615,6 +3615,8 @@ turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali 
 - Bir nechtasini belgilab birdan: `POST /api/hr/bulk` {act: chaqir | rad | yashir, items: [[vakansiya, nomzod]]}. Chaqirish 30 kishigacha, qoidasi telefondagi bilan bitta (`miniapp.inviteApp/inviteBase`). Birida xato bo'lsa, qolgani davom etadi. Nomzodga bitta rad xabari, jamoaga bitta umumiy xabar.
 - Bir odamning boshqa arizalari kartada va rezyumeda (`S.nAr`, `M.boshqa`). Rad etishda «Boshqa ishidan ham» belgisi bor, o'zi yoqilmaydi.
 - `chq` (services/hr): chaqirib bo'lmaydigan ariza oldindan ko'rinadi. Tarnovda 1000 javobsiz arizadan 378 tasi shunday (347 tasi 14 kundan eski); ilgari rekruter buni faqat bosgandan keyin bilardi.
+- **Tuzatildi (o'z tanqidimdan keyin):** tajriba aniq ish bo'yicha (`services/hr.lavOf`: l — platforma lavozimi, s — ranner, konditer, shef, rekruter va h.k.; `M.tajZ`): yaqin ish («Ofitsiant bo'lib ishlagan») alohida qator. Tarnovda salatchi 0 -> 8, rekruter 0 -> 2, ranner 114 -> 4. Mini App'dagi moslik (`matchScore`) hali eski hisobda.
+  «Belgilash» faqat ekrandagilarni oladi, «Shartga mos hamma» faqat filtr yoqilganda; 5 kishidan ko'pini rad etish tasdiq oynasi bilan, bekor qilishga 20 soniya; 300 tadan ko'pi bo'lib yuboriladi. Suhbat manzili chaqirishda ko'rinadi va tanlanadi (`joyV/joyI`). «Arizasi» sharti: chaqirish mumkin / eskirgan. Filial va oqimdagi sonlar — odam, ariza emas. Birinchi nomzod 830 px dan 534 px ga ko'tarildi.
 - Nomzod rasmlari alohida so'rov hisobida (900/daq): ro'yxat varaqlansa, ish amallari 429 bo'lib qolardi.
 
 ### HR paneli v5: xarita, Suhbatlar, filial ichi (2026-12-24)

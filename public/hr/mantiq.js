@@ -28,19 +28,25 @@ const M = (() => {
 
   // ── Nomzod ──
   const oyT = m => m < 12 ? `${m} oy` : `${Math.floor(m / 12)} yil${m % 12 ? ` ${m % 12} oy` : ''}`;
-  const tajL = (n, l) => n.ish.filter(i => i.l === l).reduce((s, i) => s + i.oy, 0), tajJ = n => n.ish.reduce((s, i) => s + i.oy, 0);
+  // Aynan shu ishda va unga yaqin ishda (ranner uchun ofitsiant, konditer uchun oshpaz) ishlagani alohida hisoblanadi
+  const OILA = { salatchi: 'oshpaz', konditer: 'oshpaz', shashlikchi: 'oshpaz', novvoy: 'oshpaz', sushichi: 'oshpaz', shef: 'oshpaz', yordamchi: 'oshpaz', ranner: 'ofitsiant', barista: 'barmen' }, oila = s => OILA[s] || s;
+  const MUTN = { rekruter: 'Rekruter', ranner: 'Ranner', konditer: 'Konditer', shashlikchi: 'Shashlikchi', novvoy: 'Novvoy', sushichi: 'Sushi oshpazi', shef: 'Shef-povar', yordamchi: 'Oshpaz yordamchisi', barista: 'Barista' };
+  const ishN = i => MUTN[i.s] || (LAV[i.l] && i.l !== 'boshqa' ? LAV[i.l] : i.lav || 'Boshqa ish');
+  const aynan = (i, z) => i.s === z.s || i.l === z.s && oila(i.s) !== i.l || z.s === 'oshpaz' && ['shef', 'shashlikchi'].includes(i.s), yaqin = (i, z) => !aynan(i, z) && z.s !== 'boshqa' && (oila(i.s) === oila(z.s) || i.l === oila(z.s));
+  const tajZ = (n, z) => { const A = n.ish.filter(i => aynan(i, z)), Y = n.ish.filter(i => yaqin(i, z)), q = Q => Q.reduce((s, i) => s + i.oy, 0); return { bor: A.length > 0, oy: q(A), yaq: Y.length > 0, yoy: q(Y) }; };
+  const yaqT = z => z.s !== oila(z.s) ? `${LAV[oila(z.s)]} bo‘lib ishlagan` : 'Yaqin ishda ishlagan', tajJ = n => n.ish.reduce((s, i) => s + i.oy, 0);
   const yopiqN = (S, a) => !S.nomzod[a.n].ism, 
     // Bitta odam uchun bir vaqtda bitta to'lov: boshqa so'rovdagi suhbati davom etayotgan bo'lsa, yana yechilmaydi (shortlist.reveal)
     tolov = (S, a) => a.manba === 'th' && !a.kr && !S.bepul && !L(S.ariza).some(x => x.n === a.n && x.kr && x.b === 'suhbat');
   // Moslik: faqat aniq ma'lumot bilan. Yashash joyi baholanmaydi
-  const ball = (S, a) => { const z = S.zakaz[a.z], n = S.nomzod[a.n], t = tajL(n, z.l), mos = (h, y) => h == null ? 0 : h ? 1 : y ?? -1; return 100 * (mos(!z.taj ? null : t >= z.taj * 12) * 2 + mos(z.rus ? n.rus >= 2 : null) + mos(!n.sm ? null : z.sm === 'iki' || n.sm === 'iki' || n.sm === z.sm) + mos(!n.maosh || !z.maosh ? null : n.maosh <= z.maosh[1], 0) + mos(a.bot?.shart == null ? null : a.bot.shart)) + Math.min(150, t * 12.5) + Math.min(50, t / 2); };
+  const ball = (S, a) => { const z = S.zakaz[a.z], n = S.nomzod[a.n], tj = tajZ(n, z), t = tj.oy, mos = (h, y) => h == null ? 0 : h ? 1 : y ?? -1; return 100 * (mos(!z.taj ? null : t >= z.taj * 12, tj.yoy >= z.taj * 12 ? 0 : -1) * 2 + mos(z.rus ? n.rus >= 2 : null) + mos(!n.sm ? null : z.sm === 'iki' || n.sm === 'iki' || n.sm === z.sm) + mos(!n.maosh || !z.maosh ? null : n.maosh <= z.maosh[1], 0) + mos(a.bot?.shart == null ? null : a.bot.shart)) + Math.min(150, t * 12.5) + Math.min(50, t / 2) + (t ? 0 : Math.min(60, tj.yoy * 5)); };
   // Chaqirib bo'lmaydigan ariza (server aytadi: hr.js chq)
   const CHQ = { old: 'Arizasi eskirgan', phone: 'Telefoni tekshirilmagan', not_looking: 'Hozir ish qidirmayapti', no_tg: 'Telegramda emas' };
   // Bir odam bir nechta ishga yozadi: boshqa arizalari va ulardan suhbatda yoki ishga olingani
   const boshqa = (S, a) => (S.nAr[a.n] || []).filter(x => x.z !== a.z), bandQ = (S, a) => boshqa(S, a).find(x => x.b === 'suhbat' || ['olindi', 'chiqdi'].includes(x.b) && !x.eski);
   const kutar = (S, z) => zA(S, z).filter(a => a.b === 'yangi' && !bandQ(S, a));
   const kutish = (S, a) => a.b === 'yangi' ? a.t.ariza : a.b === 'suhbat' ? a.iv.at || a.iv.yub : a.b === 'qayta' ? a.t.qayta : a.b === 'olindi' ? a.chiqish : a.t.ariza;
-  const band = (S, f, t, o) => L(S.ariza).some(a => a !== o && a.b === 'suhbat' && a.iv.h === 'belgilandi' && S.zakaz[a.z].f === f && Math.abs(a.iv.at - t) < 30 * MIN);
+  const band = (S, f, t, o) => L(S.ariza).some(a => a !== o && a.b === 'suhbat' && a.iv.h === 'belgilandi' && (S.zakaz[a.z].f === f || !!a.iv.f && a.iv.f === f) && Math.abs(a.iv.at - t) < 30 * MIN);
 
   // ── Natijalar. Har son o'z ro'yxatini (q) ham qaytaradi: bosilsa, aynan shu odamlar chiqadi ──
   const orta = Q => Q.length ? Q.reduce((s, x) => s + x, 0) / Q.length : null, ayir = (S, o) => L(S.ariza).filter(a => !o.rek || S.zakaz[a.z].rek === o.rek);
@@ -63,7 +69,7 @@ const M = (() => {
   }
   const maqsadda = (S, k, v) => v == null || S.maqsad[k] == null ? null : KP[k].yaxshi > 0 ? v >= S.maqsad[k] : v <= S.maqsad[k];
   // Davrda kelgan odamlar qayergacha yetgani
-  const yetgan = (a, k) => k === 'ariza' || a.t[k] != null, yol = (S, o, man) => { const A = ayir(S, o).filter(a => a.t.ariza >= o.d[0] && a.t.ariza < o.d[1] && (!man || a.manba === man)); return ['ariza', 'chaq', 'keldi', 'chiqdi'].map(k => ({ k, n: A.filter(a => yetgan(a, k)).length })); };
+  const yetgan = (a, k) => k === 'ariza' || a.t[k] != null, yol = (S, o, man) => { const A = ayir(S, o).filter(a => a.t.ariza >= o.d[0] && a.t.ariza < o.d[1] && (!man || a.manba === man)); return ['ariza', 'chaq', 'keldi', 'chiqdi'].map(k => ({ k, n: new Set(A.filter(a => yetgan(a, k)).map(a => a.n)).size })); };
 
   // ── Amallar (ekrandagi nusxasi) ──
   const faol = z => { if (z.holat === 'toxtagan') X('Qidiruv to‘xtatilgan. Avval uni davom ettiring.'); if (z.holat !== 'ochiq') X('Bu so‘rov ochiq emas.'); };
@@ -72,8 +78,8 @@ const M = (() => {
   const A = {
     // Bazadagi nomzod so'rovga qo'shiladi (chaqirilganda)
     qosh(S, v) { const id = `${v.z}~${v.n}`; if (S.ariza[id]) return id; const a = S.ariza[id] = { ...structuredClone(v), id, t: { ariza: S.hozir }, ap: '', sl: '' }; (S.zAr[v.z] ||= []).push(a); (S.nAr[v.n] ||= []).push(a); return id; },
-    chaqir(S, d) { const a = S.ariza[d.a], z = S.zakaz[a.z]; faol(z); if (a.b === 'yangi' && a.chq) X(`${CHQ[a.chq]}, chaqirib bo‘lmaydi.`); if (['olindi', 'chiqdi', 'rad'].includes(a.b) || a.b === 'suhbat' && a.iv.h === 'keldi') X('Bu nomzodni hozir chaqirib bo‘lmaydi.'); joyBor(S, z); if (d.t < S.hozir + 30 * MIN) X('Suhbat kamida yarim soatdan keyin bo‘lsin.'); if (band(S, z.f, d.t, a)) X('Bu vaqtda shu filialda boshqa suhbat bor.');
-      if (tolov(S, a)) { if (S.kredit < 1) X('Kredit tugagan'); S.kredit--; a.kr = 1; } tegdi(S, a); a.b = 'suhbat'; a.t.chaq ??= S.hozir; a.iv = { id: '', h: 'belgilandi', at: d.t, yub: S.hozir, ha: 0, yol: 0 }; },
+    chaqir(S, d) { const a = S.ariza[d.a], z = S.zakaz[a.z]; faol(z); if (a.b === 'yangi' && a.chq) X(`${CHQ[a.chq]}, chaqirib bo‘lmaydi.`); if (['olindi', 'chiqdi', 'rad'].includes(a.b) || a.b === 'suhbat' && a.iv.h === 'keldi') X('Bu nomzodni hozir chaqirib bo‘lmaydi.'); joyBor(S, z); if (d.t < S.hozir + 30 * MIN) X('Suhbat kamida yarim soatdan keyin bo‘lsin.'); if (band(S, z.f, d.t, a) || d.f && band(S, d.f, d.t, a)) X('Bu vaqtda shu filialda boshqa suhbat bor.');
+      if (tolov(S, a)) { if (S.kredit < 1) X('Kredit tugagan'); S.kredit--; a.kr = 1; } tegdi(S, a); a.b = 'suhbat'; a.t.chaq ??= S.hozir; a.iv = { id: '', f: d.f || '', h: 'belgilandi', at: d.t, yub: S.hozir, ha: 0, yol: 0 }; },
     ivBek(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Bekor qiladigan suhbat yo‘q.'); if (!a.iv.at || a.iv.at - S.hozir > 2 * SOAT) qaytar(S, a); a.b = 'qayta'; a.t.qayta = S.hozir; a.iv.h = 'bekor'; },
     natija(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Natija allaqachon yozilgan.'); a.iv.at = Math.min(a.iv.at || S.hozir, S.hozir); if (d.keldi) { a.iv.h = 'keldi'; a.t.keldi = S.hozir; } else { a.iv.h = 'kelmadi'; a.b = 'qayta'; a.t.qayta = S.hozir; qaytar(S, a); } },
     ol(S, d) { const a = S.ariza[d.a], z = S.zakaz[a.z]; faol(z); if (a.b !== 'suhbat' || a.iv.h !== 'keldi') X('Avval suhbat natijasini yozing.'); joyBor(S, z); a.t.olindi = S.hozir; a.b = 'olindi'; a.chiqish = M.kunB(S.hozir) + d.kun * KUN + 9 * SOAT; },
@@ -92,5 +98,5 @@ const M = (() => {
     zJoy(S, d) { const z = S.zakaz[d.z]; z.f = d.f; ziz(S, z, `Filial: ${S.filial[d.f].nom}`); },
     zSoni(S, d) { const z = S.zakaz[d.z], n = sanoq(S, z); if (d.soni < Math.max(1, n.band)) X(`${n.band} kishi allaqachon olingan, bundan kam bo‘lmaydi.`); ziz(S, z, `O‘rin soni ${z.soni} edi, ${d.soni} bo‘ldi`); z.soni = d.soni; },
   };
-  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajL, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, kpi, maqsadda, yol, A };
+  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajZ, ishN, yaqT, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, kpi, maqsadda, yol, A };
 })();

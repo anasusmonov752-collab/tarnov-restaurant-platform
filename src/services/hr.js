@@ -29,7 +29,7 @@ const candidateSearch = require('./candidateSearch');
 const distance = require('./distance');
 const askSvc = require('./ask');
 const vac = require('./vacancy');
-const { isValidRole } = require('../data/roles');
+const { isValidRole, cookLevel } = require('../data/roles');
 const { eduOf } = require('./muqova');
 const { placeLabel, langsLabel } = require('../utils/labels');
 const I18N = require('../../public/js/th-i18n');
@@ -49,6 +49,20 @@ const KIND_RE = [['salatchi', /salat|салат/i], ['yuvuvchi', /yuvuvchi|moysh
 function kindOf(role, title = '') {
   if (!isValidRole(role) || role === 'oshpaz') { const k = KIND_RE.find(([, re]) => re.test(title)); if (k) return k[0]; }
   return isValidRole(role) ? role : 'boshqa';
+}
+/**
+ * Aniq ish: «Ranner» bilan «Ofitsiant», «Konditer» bilan «Oshpaz» platformada bitta lavozim, rekruterga esa boshqa-boshqa odam.
+ * Matndan taniladi; tanilmasa — lavozimning o'zi, u ham bo'lmasa — nomining birinchi so'zi (rekruter, kuryer va boshqalar).
+ */
+const MUT = [['rekruter', /rekru|recrui|рекру|\bhr\b/i], ['ranner', /\bran+er|rayner|runner|раннер/i], ['konditer', /kondit|кондит|qandolat/i], ['shashlikchi', /shashlik(chi| pish)|шашлыч|mangalchi|мангальщ|kabobchi/i],
+  ['novvoy', /novvoy|\bpekar|пекар|xamirchi|somsapaz/i], ['sushichi', /sushist|сушист/i], ['barista', /barista|бариста/i]];
+// Rezyumedagi tez-tez uchraydigan xato yozuvlar (guessRole tanimaydi)
+const XATO = [['ofitsiant', /[oa]f+[ie]?[ts]+[ie]?[ay]?n[td]/i], ['administrator', /admistr/i], ['menejer', /menedj/i], ['kassir', /\bkasir/i], ['oshpaz', /\bpov[ou]r/i]];
+function lavOf(role, text) {
+  const t = String(text || ''), l0 = kindOf(role, t), l = l0 === 'boshqa' ? (XATO.find(([, re]) => re.test(t)) || [l0])[0] : l0;
+  const m = MUT.find(([, re]) => re.test(t)), d = m || l !== 'oshpaz' ? '' : cookLevel('oshpaz', t);
+  const w = m || l !== 'boshqa' ? '' : (t.toLowerCase().match(/[\p{L}]{4,}/u) || [''])[0].slice(0, 6);
+  return { l, s: m ? m[0] : d === 'shef' || d === 'yordamchi' ? d : w ? 'b:' + w : l };
 }
 /** So'rov tasdiqlanganda vakansiya qaysi lavozim va nom bilan ochiladi */
 const roleOfKind = k => (k === 'salatchi' ? 'oshpaz' : isValidRole(k) ? k : 'boshqa');
@@ -111,7 +125,7 @@ const SM = { kunduzgi: 'kun', kechki: 'kech', ikkalasi: 'iki' };
 function reqOfVacancy(client, v) {
   const h = v.hr || {};
   return {
-    id: v.id, f: placeOf(client, v) || 'x', l: kindOf(v.role, v.title), nom: v.title || '', joy: placeLabel(v.location) || '', soni: v.headcount || 1, ...maoshOf(v),
+    id: v.id, f: placeOf(client, v) || 'x', l: kindOf(v.role, v.title), s: lavOf(v.role, v.title).s, nom: v.title || '', joy: placeLabel(v.location) || '', soni: v.headcount || 1, ...maoshOf(v),
     taj: v.minExp || 0, rus: (v.languages || []).some(l => /^(ru|рус)/i.test(String(l).trim())) ? 1 : 0, sm: SM[v.shift] || 'iki', gr: v.schedule || '',
     yub: ms(v.createdAt), holat: v.status === 'closed' ? 'yopiq' : v.status === 'paused' ? 'toxtagan' : 'ochiq',
     rek: ownerOf(client, v), muddat: ms(h.due), tas: ms(h.at) || ms(v.createdAt), tox: ms(h.pausedAt), yopildi: v.status === 'closed' ? ms(v.closedAt) || ms(v.updatedAt) : null,
@@ -120,7 +134,7 @@ function reqOfVacancy(client, v) {
 }
 function reqOfRequest(client, r) {
   const m = r.salaryFrom ? maoshOf({ salaryFrom: r.salaryFrom, salaryTo: r.salaryTo }) : { maosh: null, maoshT: 'Aytilmagan' };
-  return { id: 'r_' + r.id, f: (client.places || []).some(p => p.id === r.placeId) ? r.placeId : 'x', l: KINDS[r.kind] ? r.kind : 'boshqa', nom: '', soni: r.soni, ...m, taj: r.minExp || 0, rus: 0,
+  return { id: 'r_' + r.id, f: (client.places || []).some(p => p.id === r.placeId) ? r.placeId : 'x', l: KINDS[r.kind] ? r.kind : 'boshqa', s: r.kind, nom: '', soni: r.soni, ...m, taj: r.minExp || 0, rus: 0,
     sm: SM[r.shift] || 'iki', gr: '', yub: ms(r.createdAt), holat: r.status === 'back' ? 'rad' : 'yangi', rek: '', kim: r.byName, kimId: r.by, muddat: ms(r.due), tas: null, tox: null,
     nega: r.why || '', qaytS: r.reason || '', yopildi: ms(r.decidedAt), iz: r.reason ? [{ t: ms(r.decidedAt), kim: '', nima: 'Qaytarildi: ' + r.reason }] : [] };
 }
@@ -135,7 +149,7 @@ function personOf(c, open, lang = 'uz') {
     id: c.id, ism: open.ism ? c.fullName || '' : '', tel: open.tel ? String(c.phone || '').replace(/\D/g, '').slice(-9) : '', jins: c.gender || '',
     yosh: c.age || null, tuman: placeLabel(c.location, lang) || '', rus: matchScore.rusOf(c), til: (langsLabel(c.languages, lang) || []).map(red).slice(0, 6),
     sm: SM[c.shift] || '', maosh: pay ? mlnOf(pay) : 0, talaba: { day: 'kun', evening: 'kech', distance: 'sirt', no: 'yoq' }[edu.study] || '',
-    ish: matchScore.jobsOf(c).slice(0, 6).map(j => ({ l: j.key ? kindOf(j.key, j.role) : 'x', lav: red(j.role), joy: red(j.place), oy: j.months || 0, t: j.months ? '' : red(j.dur) })),
+    ish: matchScore.jobsOf(c).slice(0, 6).map(j => ({ ...lavOf(j.key, j.role), lav: red(j.role), joy: red(j.place), oy: j.months || 0, t: j.months ? '' : red(j.dur) })),
     chiq: CHIQ[c.startWhen] || '', rasm: !!c.hasPhoto, tg: askSvc.reachable(c), qid: c.jobStatus !== 'not_looking'
   };
 }
@@ -255,7 +269,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   if (Object.values(zakaz).some(z => z.f === 'x')) filial.x = { id: 'x', nom: 'Umumiy vakansiyalar', tuman: '', geo: false };
   const M = members(client);
   return {
-    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
+    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: require('./interviews').prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
     bot: '', zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
@@ -308,4 +322,4 @@ async function pool(client, v, { criteriaOf, appFilter = {}, now = new Date() })
 /** Panel e'loni havolasi: shu havola bilan kelgan odam kompaniyaning o'ziniki (applications.ownFor) */
 const applyPayload = vacancyId => `v_${vacancyId}_hr`;
 
-module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, welcome, canPay, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };
+module.exports = { KINDS, GOALS, kindOf, lavOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, welcome, canPay, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };

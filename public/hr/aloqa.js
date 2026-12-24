@@ -21,8 +21,8 @@ async function yangila(jim) { const v = ++T.v, x = await sorov('GET', '/api/hr/s
 async function topil(z, n) { if (!T.toza) { T.xom = await sorov('GET', '/api/hr/state'); T.toza = true; } const r = Object.values(T.xom.ariza).filter(a => a.z === z && a.n === n).pop(); return r; }
 const qil = (nom, d, xabar, yubor) => qilKop([[nom, d]], xabar, yubor);
 // Bir nechta amal — bitta «Bekor qilish»: hammasi birga ko'rinadi, birga qaytadi, serverga bitta so'rov ketadi
-function qilKop(Q, xabar, yubor) {
-  if (T.kut) topshir(); const old = structuredClone(S); try { yangiVaqt(); let a; for (const [nom, d] of Q) { a = d.a; if (String(a)[0] === 'n') a = M.A.qosh(S, virt[a]); M.A[nom](S, { ...d, a }); } T.kut = { old, yubor }; T.t = setTimeout(topshir, 7000); T.iz = ''; ayt(typeof xabar === 'function' ? xabar(S.ariza[a]) : xabar, true); chiz(); return a || true; } catch (e) { S = old; if (!e.oddiy) throw e; ayt(e.message, false, true); return false; }
+function qilKop(Q, xabar, yubor, ms = 7000) {
+  if (T.kut) topshir(); const old = structuredClone(S); try { yangiVaqt(); let a; for (const [nom, d] of Q) { a = d.a; if (String(a)[0] === 'n') a = M.A.qosh(S, virt[a]); M.A[nom](S, { ...d, a }); } T.kut = { old, yubor, kop: ms > 7000 }; T.t = setTimeout(topshir, ms); T.iz = ''; ayt(typeof xabar === 'function' ? xabar(S.ariza[a]) : xabar, true, false, ms); chiz(); return a || true; } catch (e) { S = old; if (!e.oddiy) throw e; ayt(e.message, false, true); return false; }
 }
 function topshir() { const k = T.kut; if (!k) return; clearTimeout(T.t); T.kut = null; aytYop(); T.q.push(k.yubor); return yur(); }
 async function yur() { if (T.ish) return; T.ish = true; T.v++; while (T.q.length) { const f = T.q.shift(); try { await f(); } catch (e) { if (e.chiq) { T.q = []; T.ish = false; return; } T.xato = e.message; } T.toza = false; } T.ish = false; if (T.kut) { if (T.xato) topshir(); return; } T.iz = ''; await yangila(); }
@@ -30,7 +30,7 @@ function bekorQil() { if (!T.kut) return false; clearTimeout(T.t); S = T.kut.old
 // Bekor qilib bo'lmaydigan, shakldan yuboriladigan amal (yangi so'rov, jamoa, filial, maqsad)
 async function togri(f, xabar) { if (T.kut) topshir(); try { const r = await f(); T.toza = false; T.iz = ''; await yangila(); if (xabar) ayt(xabar); return r; } catch (e) { if (!e.chiq) ayt(e.message, false, true); return null; } }
 addEventListener('pagehide', () => { T.yopil = true; topshir(); }); addEventListener('pageshow', () => { T.yopil = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) topshir(); else if (S) yangila(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!T.kut?.kop) topshir(); } else if (S) yangila(true); });
 setInterval(() => { if (S && !document.hidden && !T.kut && !T.ish) yangila(true); }, 45000);
 
 // Tayyor nomzodlar: so'rov ochilganda bir marta olinadi, 5 daqiqadan keyin yangilanadi
@@ -39,7 +39,7 @@ async function poolOl(z) { const p = POOL[z.id]; if (p?.ish || p && Date.now() -
 // ── Amal -> server yo'li (telefondagi ilova bilan bitta endpointlar) ──
 const E = encodeURIComponent, SL = r => `/api/ma/shortlists/${E(r.sl)}/items/${E(r.n)}`, SLR = { exp: 'experience', req: 'language', salary: 'salary_ask', kelmadi: 'no_show' };
 const Y = {
-  chaqir: (z, n, t) => { const f = S.zakaz[z].f, b = { mode: 'fixed', at: new Date(t).toISOString(), place: f === 'x' ? '' : f }; return async () => { const r = await topil(z, n); return sorov('POST', r?.sl ? SL(r) + '/interview' : r?.ap ? `/api/ma/applications/${E(r.ap)}/interview` : `/api/ma/search/${POOL[z].key}/candidates/${E(n)}/interview`, b); }; },
+  chaqir: (z, n, t, f) => { const b = { mode: 'fixed', at: new Date(t).toISOString(), place: f }; return async () => { const r = await topil(z, n); return sorov('POST', r?.sl ? SL(r) + '/interview' : r?.ap ? `/api/ma/applications/${E(r.ap)}/interview` : `/api/ma/search/${POOL[z].key}/candidates/${E(n)}/interview`, b); }; },
   ivBek: (z, n) => async () => { const r = await topil(z, n); return sorov('POST', `/api/ma/interviews/${E(r.iv.id)}/cancel`); },
   keldi: (z, n) => async () => sorov('POST', SL(await topil(z, n)) + '/came'),
   kelmadi: (z, n) => async () => { const r = await topil(z, n); return r.iv?.id ? sorov('POST', `/api/ma/interviews/${E(r.iv.id)}/outcome`, { came: false }) : sorov('POST', SL(r), { state: 'not_fit', reason: 'no_show' }); },

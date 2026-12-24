@@ -49,7 +49,7 @@ router.get('/login/:key', lim(120), asyncHandler(async (req, res) => {
 
 // Quyidagi hamma so'rov faqat panel cookie'si bilan: boshqa saytdagi forma sarlavha qo'sha olmaydi (CSRF)
 // Xarita bo'laklari alohida hisobda: bitta ochilishda 24–35 tasi so'raladi, ish so'rovlarini siqib qo'ymasin
-const limIsh = lim(240), limXar = lim(900);
+const limIsh = lim(240), limXar = lim(3000);      // 3D shahar birinchi ochilishda ~200 bo'lak so'raydi (keyin brauzerda), bitta ofisda bir necha rekruter bo'ladi
 router.use((req, res, next) => (req.path.startsWith('/map/') ? limXar : limIsh)(req, res, next));
 router.use((req, res, next) => (req.get(login.HEADER) ? next() : bad(res, 'Qaytadan kiring', 401)));
 router.use(ma.clientGuard);

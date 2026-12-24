@@ -3609,6 +3609,16 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
+### HR paneli: 3D shahar «Filiallar» bo'limida (2026-12-25, JONLIDA EMAS)
+
+Anas: «Filiallar bo'limida menimcha shahar yaxshi ideya edi». `public/hr/shahar.js` (`S3`, WebGL2, kutubxonasiz): haqiqiy uylar, ko'chalar, suv (OSM plitkalari, `/api/hr/map/14/…`).
+Uy balandligi OSM'da yo'q, maydonidan taxmin qilinadi. Bosh ekran, filial tepasi va «So'rovlar» surati BITTA tuvaldan (`mahalla()` 3D bo'lsa `S3.mahalla`).
+- Filial bosilsa, kamera o'sha mahallaga boradi (0,65 s), keyin sahifa ochiladi. Sudrash — surish, g'ildirak — yaqinlashtirish, o'ng tugma — aylantirish.
+- Tekis xarita (`xarita.js`) QOLDI: WebGL yo'q bo'lsa, kompyuter ulgurmasa (`sifat`), filiallar 38 km dan tarqoq bo'lsa yoki odam «Tekis xarita»ni bossa (`localStorage.hrTekis`).
+- Yozuvlar (`pin3`): avval hammaning soni o'z joyida, joy bo'lsa nomi ham; kechikkan filial birinchi. 30 filialda ustma-ust tushmaydi.
+- Kuch: butun Toshkent ~200 bo'lak, birinchi ochilishda ~4 MB (keyin brauzerda bir oy); Iris Xe'da 45–60 kadr/s. Tinch turganda chizmaydi, mashinalar faqat yaqinda yuradi.
+- Xarita limiti 900 -> 3000/daq: 3D birinchi ochilishda ~200 bo'lak so'raydi, bitta ofisdan bir necha rekruter 429 olardi.
+
 ### HR paneli: saralash (2026-12-24, JONLI: `74271f2`, Anas: «Tuzatishlarni ham serverga chiqar»)
 
 - Ro'yxat tepasida shartlar (`public/hr/saralash.js`, `FG`): yoshi, tajribasi, tili, ish vaqti, talabaligi. Ma'lumoti yo'q odam «Yozilmagan» ostida turadi. Yashash joyi shart emas.

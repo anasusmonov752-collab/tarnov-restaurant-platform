@@ -29,8 +29,7 @@ const nusxaOl = async (m, x) => { try { await navigator.clipboard.writeText(m); 
 const havola = z => `https://t.me/${S.bot}?start=v_${z.id}_hr`;
 const O_ = { yop: () => yopO(), bekor: () => { if (bekorQil()) ayt('Bekor qilindi'); }, bor: y => { yopO(); bor(y); }, qidir: () => qidir(), hav: id => nusxaOl(havola(S.zakaz[id]), 'Havola nusxalandi. Uni kanalingiz yoki e’loningizga qo‘ying.'),
   kim: (_, e) => pop(e, `<div class="pv"><b>${esc(S.men.nom)}</b><button type="button" data-o="jamoa">Jamoa</button><button type="button" data-o="chiqish">Chiqish</button></div>`),
-  chiqish: async () => { topshir(); await sorov('POST', '/api/hr/logout').catch(() => { }); kirishE(); },
-  kredit: (_, e) => pop(e, S.bepul ? '<div class="pm"><b>Chaqirish cheklanmagan</b><p>Tarifingizda TalentHub nomzodlarini kreditsiz chaqirasiz.</p></div>' : `<div class="pm"><b>${S.kredit} ta nomzodni chaqira olasiz</b><p>TalentHub nomzodi suhbatga chaqirilganda 1 kredit yechiladi. Kelmasa yoki ishga olmasangiz, kredit hisobingizga qaytadi.</p><p>O‘zingizga yozganlar uchun kredit kerak emas.</p><p>Hisobni Telegram’dagi ilovada to‘ldirasiz.</p></div>`) };
+  chiqish: async () => { topshir(); await sorov('POST', '/api/hr/logout').catch(() => { }); kirishE(); } };
 
 // ── Oyna va kichik menyu ──
 let oSub = null, oldF = null;
@@ -51,7 +50,8 @@ const RIC = { yuvuvchi: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="
 // ── Yuqori qator va yo'l ──
 const bor = y => { const h = '#/' + y; if (location.hash === h || (!y && !location.hash)) chiz(true); else location.hash = h; }, SAH = {};
 function tepa() { const p = st.yol[0] === 'filial' ? '' : st.yol[0] || '', n = hrmi() ? L(S.zakaz).filter(z => z.holat === 'yangi').length : 0;
-  $('#tepa').innerHTML = `<a class="logo" href="#/"><img src="${MARK}" alt="">TalentHub HR</a><nav aria-label="Bo‘limlar">${[['', 'Filiallar'], ['sorovlar', 'So‘rovlar', n], ['natijalar', 'Natijalar']].map(([k, t, s]) => `<a href="#/${k}" ${p === k ? 'class="on" aria-current="page"' : ''}>${t}${s ? `<i aria-label="${s} ta yangi">${s}</i>` : ''}</a>`).join('')}</nav><div class="tq"><button type="button" class="ib" data-o="qidir" aria-label="Qidirish">${IC.qid}</button><button type="button" class="kr" data-o="kredit">${S.bepul ? 'Cheklanmagan' : `${S.kredit} kredit`}</button><button type="button" class="men" data-o="kim" aria-label="Hisobim">${rekY(S.men.id)}<span>${esc(S.men.nom)}</span></button></div>`; }
+  $('#tepa').innerHTML = `<a class="logo" href="#/"><img src="${MARK}" alt="">TalentHub HR</a><nav aria-label="Bo‘limlar">${[['', 'Filiallar'], ['sorovlar', 'So‘rovlar', n], ['natijalar', 'Natijalar']].map(([k, t, s]) => `<a href="#/${k}" ${p === k ? 'class="on" aria-current="page"' : ''}>${t}${s ? `<i aria-label="${s} ta yangi">${s}</i>` : ''}</a>`).join('')}</nav><div class="tq"><button type="button" class="ib" data-o="qidir" aria-label="Qidirish">${IC.qid}</button><button type="button" class="kr ${krYoq() ? 'yoq' : ''}" data-o="kredit">${S.bepul ? 'Cheklanmagan' : krKun() ? `${S.kredit} kredit, ${krKun()} kun qoldi` : `${S.kredit} kredit`}</button><button type="button" class="men" data-o="kim" aria-label="Hisobim">${rekY(S.men.id)}<span>${esc(S.men.nom)}</span></button></div>`; }
+const krYoq = () => !S.bepul && !S.kredit, krKun = () => { const k = S.tugaydi && S.kredit && !S.bepul ? Math.max(1, farq(S.tugaydi)) : 0; return k <= 3 ? k : 0; };
 let oxY = null;
 function chiz(yangi) { if (!S) return; yangiVaqt(); const y = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean); st.yol = SAH[y[0] || ''] ? y : []; const p = st.yol[0] || ''; if (oxY !== p) { oxY = p; yangi = true; } document.body.dataset.pg = p || 'shahar'; tepa(); if (p) Shahar.off(); SAH[p](yangi); if (st.ochiq && !$('#ov').hidden) (arz(st.ochiq) ? rezyume(st.ochiq) : yopO()); }
 addEventListener('hashchange', () => { if (!S) return; yopP(); yopO(); scrollTo(0, 0); chiz(true); });

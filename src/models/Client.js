@@ -109,6 +109,7 @@ const ClientSchema = new mongoose.Schema({
   hr: {
     on:    { type: Boolean, default: false },
     since: { type: Date, default: null },
+    creditAskAt: { type: Date, default: null },    // rekruter «kredit tugadi» deb rahbarga yozgan payt (kuniga bir marta)
     goals: { type: Object, default: undefined },   // { muddat, tez, kelish, javob }
     invites: { type: [{ _id: false, token: String, placeId: String, at: Date }], default: undefined }   // filial rahbari havolalari (fil_<token>)
   },

@@ -75,6 +75,8 @@ async function say(client, id, key, vars) {
   const tg = require('./telegram');
   return tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(m.lang || I18N.resolve(client.lang, client.tgLang), key, vars)).then(() => true, e => { console.error('[HR] xabar ketmadi:', e.message); return false; });
 }
+/** Kreditni kim oladi: panel yoqilgan kompaniyada rekruter emas, HR rahbari */
+const canPay = (client, chatId) => !(client.hr && client.hr.on) || (memberOf(client, chatId) || {}).rol !== 'rek';
 /** Agentlik panelni yoqdi — HR rahbarlariga havola. @returns {boolean} kamida bittasiga yetdimi */
 async function welcome(client, url) {
   let ok = false;
@@ -251,7 +253,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   if (Object.values(zakaz).some(z => z.f === 'x')) filial.x = { id: 'x', nom: 'Filialsiz', tuman: '', geo: false };
   const M = members(client);
   return {
-    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free,
+    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
     bot: '', zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
@@ -304,4 +306,4 @@ async function pool(client, v, { criteriaOf, appFilter = {}, now = new Date() })
 /** Panel e'loni havolasi: shu havola bilan kelgan odam kompaniyaning o'ziniki (applications.ownFor) */
 const applyPayload = vacancyId => `v_${vacancyId}_hr`;
 
-module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, welcome, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };
+module.exports = { KINDS, GOALS, kindOf, roleOfKind, memberId, members, branch, branchOf, placeNames, say, welcome, canPay, reqName, ivPlace, memberOf, headId, ownerOf, placeOf, stageOf, personOf, snapshot, pool, applyPayload };

@@ -11,7 +11,7 @@ before(async () => {
   const { MongoMemoryReplSet } = require('mongodb-memory-server');
   rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await mongoose.connect(rs.getUri());
-  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'Shortlist', 'Interview', 'Placement', 'Ask', 'CreditLedger', 'SearchSession', 'HrSession', 'HrRequest', 'TestMode']) {
+  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'Shortlist', 'Interview', 'Placement', 'Ask', 'CreditLedger', 'SearchSession', 'HrSession', 'HrRequest', 'Order', 'TestMode']) {
     M[n] = require('../src/models/' + n); await M[n].syncIndexes();
   }
   const tg = require('../src/services/telegram');
@@ -165,6 +165,23 @@ test('tayyor nomzodlar: bazadan, ismi yopiq; yashirilgani chiqmaydi; chaqirsa 1 
   // Krediti yechilgan nomzod ishga olindi, lekin birinchi kuni chiqmadi: kredit hisobga qaytadi
   assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${a.sl}/items/k4/came`)).code, 200); assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${a.sl}/items/k4`, { state: 'hired', start: 0 })).code, 200); assert.equal(await credits(), 1);
   assert.equal((await http(bosh, 'POST', `/api/hr/hires/${a.sl}/k4`, { ha: false })).code, 200); assert.equal(await credits(), 2, 'ishga chiqmadi — kredit qaytdi'); const o = app(await st(bosh), 'k4', V1); assert.deepEqual([o.b, o.kr], ['rad', 0]);
+});
+
+test('kredit: HR rahbari oladi, rekruter ololmaydi; tarix; rekruter rahbarga kuniga bir marta yozadi', async () => {
+  const cp = require('../src/services/cardPay'), billing = require('../src/services/billing'), P = require('../src/data/plans').PLANS, was = await credits();
+  await cp.setCard(A, { number: '8600000000000000', holder: 'Sinov Karta' });
+  for (const [m, y, b] of [['POST', '/api/ma/orders', { plan: 'pro', provider: 'card' }], ['POST', '/api/ma/trial', {}], ['POST', '/api/ma/autorenew', { on: true }], ['GET', '/api/hr/credits']]) assert.equal((await http(rek, m, y, m === 'GET' ? null : b)).code, 403, y);
+  assert.equal(await M.Order.countDocuments({ clientId: C }), 0);
+  const o = await http(bosh, 'POST', '/api/ma/orders', { plan: 'pro', provider: 'card' }); assert.equal(o.code, 200, JSON.stringify(o.j)); assert.equal(o.j.amount, P.pro.price); assert.equal(o.j.card.number, '8600000000000000');
+  assert.equal((await http(bosh, 'GET', '/api/ma/plans')).j.pendingManual.id, o.j.id, 'oyna qayta ochilsa davom etadi');
+  assert.equal((await http(rek, 'POST', `/api/ma/orders/${o.j.id}/claim`)).code, 403); assert.equal((await http(rek, 'POST', `/api/ma/orders/${o.j.id}/cancel`)).code, 403);
+  assert.equal((await http(bosh, 'POST', `/api/ma/orders/${o.j.id}/claim`)).j.status, 'checking'); assert.equal(await credits(), was, 'tasdiqsiz kredit qo\'shilmaydi');
+  await billing.activate(o.j.id); assert.equal((await http(bosh, 'GET', '/api/ma/orders/' + o.j.id)).j.status, 'paid'); const s = await st(bosh); assert.equal(s.kredit, was + P.pro.contacts); assert.ok(s.tugaydi > Date.now() + 29 * 864e5);
+  const t = (await http(bosh, 'GET', '/api/hr/credits')).j; assert.deepEqual([t[0].k, t[0].d, t[0].bal], ['olindi', 10, was + 10]); assert.ok(t.some(x => x.k === 'chaq' && x.n === 'k4' && x.lav === 'Ofitsiant')); assert.ok(t.some(x => x.k === 'qaytdi')); assert.ok(!JSON.stringify(t).includes('Bazayev'));
+  const inv = await http(bosh, 'POST', '/api/ma/orders', { plan: 'max', provider: 'invoice', invoice: { company: 'Sinov MChJ', inn: '123456789' } }); assert.equal(inv.code, 200); assert.deepEqual((await http(bosh, 'GET', '/api/ma/plans')).j.invoice, { company: 'Sinov MChJ', inn: '123456789' }); assert.equal((await http(bosh, 'POST', `/api/ma/orders/${inv.j.id}/cancel`)).code, 200);
+  process.env.PAYME_MERCHANT_ID = 'x'; process.env.PAYME_KEY = 'y'; const pm = await http(bosh, 'POST', '/api/ma/orders', { plan: 'base', provider: 'payme' }); delete process.env.PAYME_MERCHANT_ID; delete process.env.PAYME_KEY; assert.match(Buffer.from(pm.j.url.split('/').pop(), 'base64').toString(), /\/hr\.html/, 'to\'lovdan keyin panelga qaytadi');
+  sent = []; assert.deepEqual((await http(rek, 'POST', '/api/hr/credits/ask')).j, { ok: true }); assert.deepEqual(sent.map(x => x.chat), ['100']); assert.match(sent[0].text, /Rekruter Bir/); assert.equal((await http(rek, 'POST', '/api/hr/credits/ask')).j.oldin, true); assert.equal(sent.length, 1);
+  await M.Client.updateOne({ id: C }, { $set: { credits: was } });
 });
 
 test('jamoa: rekruter havolasi, rol almashadi, chiqarilgan odam darhol chiqib ketadi', async () => {

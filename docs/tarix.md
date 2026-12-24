@@ -3583,7 +3583,11 @@ ishga olish, chiqmadi (kredit qaytdi), rad/qaytarish, savol, so'rov yuborish/tas
 **Yoqish (2026-12-24):** admin panel → Mijozlar → «⋯» → TalentHub HR (yoki Tahrirlash oynasida). Faqat Telegramga ulangan, faol kompaniyaga;
 yoqilganda bot HR rahbarlariga havolani yuboradi (`hr.welcome`, bir marta), yetmasa panel aytadi. O'chirilsa kirish darhol yopiladi, ma'lumot qoladi.
 Yangi kompaniyada birinchi qadam — filial qo'shish.
-**Hali yo'q:** panelda kredit sotib olish. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
+**Kredit sotib olish (2026-12-24):** `public/hr/hisob.js`. Paket, narx, buyurtma va tasdiq — Mini App bilan BITTA yo'l (`data/plans`, `/api/ma/plans`,
+`/api/ma/orders`, `billing.activate`), panelda faqat ko'rinishi. Paket bino bo'lib chiqadi, derazasi — nomzod; bo'sh o'rinlarga yetadigan eng kichik paket
+tanlab qo'yiladi (olinmagan nomzodning krediti qaytadi, shuning uchun bitta o'ringa bitta kredit). Kredit tugaganda «Chaqirish» shu oynani ochadi.
+To'lash faqat HR rahbariga (`hr.canPay`, `miniapp.payGuard`: buyurtma, bekor, sinov, karta — Mini App'da ham); rekruter «Rahbarga aytish» bosadi
+(`/api/hr/credits/ask`, kuniga bir marta). Tarix — `/api/hr/credits`. `bill.low` matnidan 2026-12-15 da bekor bo'lgan «15 nomzod kafolati» olib tashlandi. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).
 
 ### Filial rahbari — Telegramda (2026-12-24)
 

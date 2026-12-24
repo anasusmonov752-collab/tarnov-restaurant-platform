@@ -152,6 +152,9 @@ const clientGuard = asyncHandler(async (req, res, next) => {
   next();
 });
 
+// Pul bilan bog'liq amallar: TalentHub HR yoqilgan kompaniyada faqat HR rahbari (services/hr.canPay)
+const payGuard = (req, res, next) => (require('../services/hr').canPay(req.client, req.tgUid) ? next() : res.status(403).json({ error: tl(req, 'hrl.payBoss') }));
+
 // Kodi yo'q nomzodlarga qisqa kod beradi ("A-3F7C").
 // Kod takrorlanmasligi kerak — unikal indeks yo'q, shuning uchun
 // bandligini tekshirib, bir necha marta urinamiz.
@@ -1872,6 +1875,8 @@ router.get('/plans', clientGuard, asyncHandler(async (req, res) => {
       'id code planKey provider amount status createdAt paidAt claimedAt rejectedAt auto').sort({ createdAt: -1 }).limit(20).lean()
   ]);
   const cur = billing.planView(req.client);
+  // Oxirgi hisob-faktura rekvizitlari: qayta yozdirmaymiz
+  const inv = await Order.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, provider: 'invoice' }, 'invoiceCompany invoiceInn').sort({ createdAt: -1 }).lean();
   const p = req.client.plan || {};
   res.json({
     plans: PL.PLAN_KEYS.map(k => PL.PLANS[k]),
@@ -1883,6 +1888,7 @@ router.get('/plans', clientGuard, asyncHandler(async (req, res) => {
       state: o.status === 'pending' ? (o.provider === 'card' ? cardPay.status(o) : 'waiting') : o.status })),
     credits: req.client.credits,
     providers: billing.providers(),
+    invoice: inv ? { company: inv.invoiceCompany, inn: inv.invoiceInn } : null,
     guarantee,
     auto: billing.autoView(req.client),
     // Karta formasi Payme'ga to'g'ridan-to'g'ri yuboradi (kassa id ochiq ma'lumot)
@@ -1899,21 +1905,21 @@ router.get('/orders/:id', clientGuard, asyncHandler(async (req, res) => {
   try { res.json(await cardPay.getForClient(req.client, req.params.id)); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
-router.post('/orders/:id/claim', clientGuard, asyncHandler(async (req, res) => {
+router.post('/orders/:id/claim', clientGuard, payGuard, asyncHandler(async (req, res) => {
   try { res.json(await cardPay.claim(req.client, req.params.id, (req.body || {}).payer)); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
-router.post('/orders/:id/cancel', clientGuard, asyncHandler(async (req, res) => {
+router.post('/orders/:id/cancel', clientGuard, payGuard, asyncHandler(async (req, res) => {
   try { res.json(await cardPay.cancelByClient(req.client, req.params.id)); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
 
 // ── Avto-yangilash: karta tokeni (Payme'dan) / yoqish-o'chirish / olib tashlash ──
-router.post('/card', clientGuard, asyncHandler(async (req, res) => {
+router.post('/card', clientGuard, payGuard, asyncHandler(async (req, res) => {
   try { res.json(await billing.saveCard(req.client, String((req.body || {}).token || ''))); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
-router.post('/autorenew', clientGuard, asyncHandler(async (req, res) => {
+router.post('/autorenew', clientGuard, payGuard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   try { res.json(await billing.setAutoRenew(req.client, b.remove ? 'remove' : !!b.on)); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
@@ -1926,7 +1932,7 @@ router.get('/referral', clientGuard, asyncHandler(async (req, res) => {
 }));
 
 // ── Tarif sotib olish: buyurtma + to'lov havolasi (yoki qo'lda so'rov) ──
-router.post('/orders', clientGuard, asyncHandler(async (req, res) => {
+router.post('/orders', clientGuard, payGuard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   if (b.provider === 'card') {
     try { return res.json(await cardPay.startOrder(req.client, String(b.plan || ''), publicBase(req))); }
@@ -1936,13 +1942,13 @@ router.post('/orders', clientGuard, asyncHandler(async (req, res) => {
     const o = await billing.createOrder({ client: req.client, planKey: String(b.plan || ''), provider: String(b.provider || 'manual'),
       invoice: b.invoice });
     // To'lovdan keyin — botga qaytadi: u yerda "tarif yoqildi" xabari turadi
-    const back = 'https://t.me/' + ((await tg.platformUsername().catch(() => '')) || 'TalentHubUzBot');
+    const back = req.hrWeb ? publicBase(req) + '/hr.html' : 'https://t.me/' + ((await tg.platformUsername().catch(() => '')) || 'TalentHubUzBot');
     res.json({ id: o.id, code: o.code, provider: o.provider, amount: o.amount, url: billing.checkoutUrl(o, back) });
   } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));
 
 // ── Bepul sinov: 1 kredit, 7 kun (bir marta) ──
-router.post('/trial', clientGuard, asyncHandler(async (req, res) => {
+router.post('/trial', clientGuard, payGuard, asyncHandler(async (req, res) => {
   try { const r = await billing.startTrial(req.client); res.json({ ok: true, balance: r.balance, endsAt: r.endsAt }); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 }));

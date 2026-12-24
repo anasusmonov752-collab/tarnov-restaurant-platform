@@ -14,6 +14,8 @@ const tg = require('../services/telegram');
 const vac = require('../services/vacancy');
 const placements = require('../services/placements');
 const shortlistSvc = require('../services/shortlist');
+const credits = require('../services/credits');
+const Shortlist = require('../models/Shortlist');
 const Client = require('../models/Client');
 const Vacancy = require('../models/Vacancy');
 const Application = require('../models/Application');
@@ -194,6 +196,25 @@ router.post('/applications/:id/restore', asyncHandler(async (req, res) => {
 }));
 
 // ══ Maqsadlar va jamoa ══
+// ══ Kredit: olish /api/ma/orders orqali (bitta qoida), bu yerda tarix va rekruterning so'rovi ══
+const KRK = { purchase: 'olindi', reveal: 'chaq', recharge: 'chaq', refund: 'qaytdi', recharge_back: 'qaytdi', expire: 'muddat', bonus: 'sovga', payrefund: 'pulqaytdi' };
+router.get('/credits', boss, asyncHandler(async (req, res) => {
+  const c = req.client, R = (await credits.history(c.agencyId, c.id, 100)).filter(r => r.delta);
+  const sl = await Shortlist.find({ agencyId: c.agencyId, clientId: c.id, id: { $in: R.map(r => r.shortlistId).filter(Boolean) } }, 'id vacancyId').lean();
+  const vs = await Vacancy.find({ agencyId: c.agencyId, id: { $in: sl.map(s => s.vacancyId).filter(Boolean) } }, 'id title').lean();
+  const vt = Object.fromEntries(vs.map(v => [v.id, v.title])), st = Object.fromEntries(sl.map(s => [s.id, vt[s.vacancyId] || '']));
+  // Nomzod ismi yuborilmaydi: ochiq bo'lsa, panelda bor
+  res.json(R.map(r => ({ t: +new Date(r.createdAt), d: r.delta, k: KRK[r.reason] || (r.delta > 0 ? 'qosh' : 'ayir'), n: r.candidateId || '', lav: st[r.shortlistId] || '', bal: r.balanceAfter })));
+}));
+router.post('/credits/ask', asyncHandler(async (req, res) => {
+  const c = req.client, now = new Date();
+  const won = await Client.updateOne({ agencyId: c.agencyId, id: c.id, $or: [{ 'hr.creditAskAt': null }, { 'hr.creditAskAt': { $lt: new Date(now - KUN) } }] }, { $set: { 'hr.creditAskAt': now } });
+  if (!won.modifiedCount) return res.json({ ok: true, oldin: true });
+  let yetdi = false;
+  for (const m of hr.members(c).filter(m => m.rol === 'hr')) yetdi = await hr.say(c, m.id, 'hrl.creditAsk', { k: req.men.nom, n: c.credits || 0, u: publicBase(req) + '/hr.html' }) || yetdi;
+  if (!yetdi) { await Client.updateOne({ agencyId: c.agencyId, id: c.id }, { $set: { 'hr.creditAskAt': null } }); return bad(res, 'Xabar yetmadi. Rahbaringizga o\'zingiz ayting'); }
+  res.json({ ok: true });
+}));
 router.put('/goals', boss, asyncHandler(async (req, res) => {
   const b = req.body || {}, g = {};
   for (const [k, hi] of [['muddat', 100], ['tez', 180], ['kelish', 100], ['javob', 99]]) { const n = Number(b[k]); if (!(n >= 1 && n <= hi)) return bad(res, 'Maqsadni to\'g\'ri kiriting'); g[k] = Math.round(n); }

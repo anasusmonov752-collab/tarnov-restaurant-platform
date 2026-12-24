@@ -3609,7 +3609,7 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
-### HR paneli: 3D shahar «Filiallar» bo'limida (2026-12-25, JONLIDA EMAS)
+### HR paneli: 3D shahar «Filiallar» bo'limida (2026-12-25, JONLI: `a3d4d1e`, Anas: «Ha, chiqar»)
 
 Anas: «Filiallar bo'limida menimcha shahar yaxshi ideya edi». `public/hr/shahar.js` (`S3`, WebGL2, kutubxonasiz): haqiqiy uylar, ko'chalar, suv (OSM plitkalari, `/api/hr/map/14/…`).
 Uy balandligi OSM'da yo'q, maydonidan taxmin qilinadi. Bosh ekran, filial tepasi va «So'rovlar» surati BITTA tuvaldan (`mahalla()` 3D bo'lsa `S3.mahalla`).

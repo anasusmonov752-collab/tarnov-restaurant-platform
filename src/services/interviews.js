@@ -335,7 +335,7 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
   if (!['revealed', 'interview'].includes(it.state) && !pay) throw new Error('Bu nomzod uchun qaror qabul qilingan');
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id fullName publicCode tgChatId tgState lang tgLang').lean();
   if (!reachable(cand)) throw Object.assign(new Error('Nomzod Telegramda emas — vaqtni telefonda kelishing'), { code: 'no_tg' });
-  if (pay) {
+  if (pay && !(await contactView.ownIds({ agencyId, clientId, candidateIds: [candidateId] })).has(candidateId)) {
     // Eski tartibda (23-dekabrgacha) chaqirilgan, hali yechilmagan takliflar balansni band qilib turadi
     const vs = await require('./vip').state(client.toObject ? client.toObject() : client);
     if (!vs.free) {
@@ -559,7 +559,7 @@ async function cancel({ agencyId, clientId, id, now = new Date() }) {
   const charged = !iv.deferred || !!iv.chargedAt;
   // Eski tartibda ochilgan (telefoni ko'rilgan) kontaktda vaqt tanlanmagan taklif bekor qilinsa — qaytmaydi.
   const { it: item } = await itemOf(agencyId, iv.shortlistId, iv.candidateId);
-  if (early && charged && (iv.at || (item && item.phoneClosed))) {
+  if (early && charged && (iv.at || (item && (item.phoneClosed || item.own)))) {
     await require('./shortlist').refund({ agencyId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, reason: 'client_cancel' })
       .catch(e => console.error('[IV] bekor — kredit qaytmadi:', e.message));
   }

@@ -26,6 +26,9 @@ const ApplicationSchema = new mongoose.Schema({
   isTest: { type: Boolean, default: false },   // sinov nomzodining arizasi — sanoqlarga kirmaydi
 
   // Nomzodning qisqa xati (ixtiyoriy)
+  // 'own' — kompaniyaning O'Z e'loni orqali kelgan (TalentHub HR havolasi): ismi va telefoni ochiq, chaqirish bepul.
+  // Bo'sh — TalentHub nomzodi: odatdagi qoida (services/applications ownFor)
+  src:     { type: String, default: '' },
   message: { type: String, default: '' },
   // Mijozning rad sababi (Mini App: exp | req | sched | salary | filled | other — appLife.RJ_KEYS)
   reason:  { type: String, default: '' },

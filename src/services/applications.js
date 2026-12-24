@@ -14,6 +14,21 @@ const { isValidRole } = require('../data/roles');
 const { placeLabel } = require('../utils/labels');
 const I18N = require('../../public/js/th-i18n');
 
+// ── KIMNING NOMZODI (TalentHub HR, 2026-12-24) ──
+// Kompaniya o'z e'loniga TalentHub HR bergan havolani (v_<id>_hr) qo'ysa — kelgan odam o'ziniki: bepul, ismi va telefoni ochiq.
+// Shu kompaniyaga avval TalentHub orqali yozgan yoki unga taklif qilingan odam TalentHub nomzodi bo'lib qoladi —
+// aks holda havolani o'sha odamga yuborib, kreditni chetlab o'tish mumkin bo'lardi.
+const OWN_CHANNEL = 'hr';
+async function ownFor(c, v) {
+  const pair = { agencyId: c.restaurantId, clientId: v.clientId };
+  if (!await Client.exists({ agencyId: c.restaurantId, id: v.clientId, 'hr.on': true })) return false;
+  const [app, sl] = await Promise.all([
+    Application.exists({ ...pair, candidateId: c.id, src: { $ne: 'own' } }),
+    require('../models/Shortlist').exists({ ...pair, items: { $elemMatch: { candidateId: c.id, own: { $ne: true } } } })
+  ]);
+  return !app && !sl;
+}
+
 /**
  * @param {object} cand     Candidate (mongoose hujjati — jobStatus saqlanadi)
  * @param {object} v        Vacancy (lean)
@@ -23,7 +38,8 @@ const I18N = require('../../public/js/th-i18n');
  * @throws code 11000 — takroriy ariza (unique indeks)
  */
 // quiet — agentlikka ham, mijozga ham xabar yo'q: ommaviy tiklash (agency /auto-apply/backfill) uchun
-async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabinet', prescreen = true, quiet = false }) {
+// channel — havola kanali; 'hr' — kompaniyaning o'z e'loni (ownFor)
+async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabinet', prescreen = true, quiet = false, channel = '' }) {
   // Nomzod o'zi qaytarib olgan arizasi bo'lsa — o'sha yozuv QAYTA ochiladi (noyob indeks
   // {vacancyId, candidateId} ikkinchisini yaratishga yo'l qo'ymaydi; qaytarib olish abadiy emas)
   const now = new Date();
@@ -40,6 +56,7 @@ async function submit({ cand: c, vacancy: v, message = '', appBase, via = 'kabin
     candidateId: c.id,
     clientId: v.clientId,
     isTest: !!c.isTest,                       // sinov nomzodining arizasi
+    src: channel === OWN_CHANNEL && await ownFor(c, v) ? 'own' : '',
     message: String(message || '').trim().slice(0, 500)
   });
   // Nomzod yo'li: ariza berdi. Telegramsiz (panel) nomzod ham vakansiya

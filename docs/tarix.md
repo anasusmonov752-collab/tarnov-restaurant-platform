@@ -3554,3 +3554,30 @@ talaba emasligi, til bilishi tepada bo'lsin». O'lchov (jonli, 814 ish joyi yozu
 - **Restoran ilovasi**: tepada yosh, joy, tajriba; talabami va rus tili darajasi (`matchScore.rusOf`, `rawText` mijozga chiqmaydi); ish joylari
   ikki qisqa qatordan; smena va maosh pastda. Suhbat bosqichida avval holat, keyin ish joylari.
 - Eski nomzodlarda yil yo'q — taxmin yozilmaydi, bo'sh turadi; kabinetda "Qaysi yilgacha? Qo'shing" deb chiqadi.
+
+## TalentHub HR — kompyuter uchun panel (2026-12-24)
+
+**Anas:** yirik kompaniyalarning HR bo'limiga sotiladigan web panel; asosiy ish — ishga qabul, asosiy daromad — TalentHub nomzodlari;
+telefondagi ilova mantig'i shu yerda ham bo'lsin, lekin kompyuterga moslangan; chap menyu yo'q, yozuv kam, rasmiy o'zbekcha.
+Ko'rinish (shahar -> bino -> xona) namunada tasdiqlangan: «Ha, davom et».
+
+**Kirish.** `/hr.html`: QR yoki havola -> bot ekrandagi ikki xonali raqamni so'raydi (`hrLogin.js`, `HrSession`: cookie `hr`, bazada faqat xesh).
+Faqat `Client.hr.on` yoqilgan kompaniya (`PATCH /api/clients/:id {hrOn}`, agentlik yoqadi). A'zolik va `hr.on` HAR so'rovda tekshiriladi:
+jamoadan chiqarilgan odam darhol chiqib ketadi. `/api/ma/*` ga ham shu cookie o'tadi, faqat `X-TH-HR: 1` sarlavhasi bilan (boshqa saytdan so'rov kelmasin).
+
+**Rollar.** HR rahbari (asosiy hisob yoki `tgTeam.role` 'hr') hammasini ko'radi; rekruter faqat o'z so'rovlarini (server 403 beradi).
+
+**Yo'l.** So'rov (`HrRequest`) -> HR rahbari tasdiqlaydi va rekruterni tanlaydi -> oddiy vakansiya ochiladi (`Vacancy.placeId`, `hr.owner/due/log`) ->
+nomzodlar uch manbadan: TalentHub, «Sizga yozganlar», «O'z bazangiz» -> chaqirish -> keldi -> ishga olish (bugun/ertaga/indin) -> birinchi kuni chiqdimi.
+Chaqirish, natija, rad, kredit — ilovadagi bilan BITTA xizmat (`/api/ma/*`, `interviews`, `shortlist`), panelda alohida qoida yozilmagan.
+
+**Kimning nomzodi.** `v_<id>_hr` havolasi bilan kelgan odam — kompaniyaniki (`Application.src 'own'`): bepul, ismi va telefoni ochiq.
+Avval TalentHub orqali kelgan yoki taklif qilingan odam TalentHub nomzodi bo'lib qoladi (havola bilan kreditni chetlab bo'lmaydi).
+TalentHub nomzodi: chaqirilganda 1 kredit, ismi ochiladi; telefoni ishga olinganda. «Kredit qaytadi» yozuvi faqat jurnaldan (`credits.paidKeys`).
+
+**Panel** (`public/hr/`): `mantiq.js` — qoidalar va hisob, `aloqa.js` — server bilan aloqa (amal 7 soniya «Bekor qilish» oynasida turadi, keyin ketma-ket
+yuboriladi; sahifa yopilsa darhol ketadi), `shahar.js` — WebGL shahar, `rasm/` — Blender xonalari. Rasmi yo'q nomzodga siluet, birovning yuzi qo'yilmaydi.
+
+**Tekshirildi (lokal, sinov bazasi):** `test/hrPanel.test.js` + to'liq test 536/536; brauzerda haqiqiy bosishlar — kirish, chaqirish, bekor qilish, keldi,
+ishga olish, chiqmadi (kredit qaytdi), rad/qaytarish, savol, so'rov yuborish/tasdiqlash/qaytarish/o'zgartirish, jamoa havolasi, maqsadlar; 1366, 1600, 1920 px.
+**Hali yo'q:** filial rahbari so'rovni Telegramdan yuborishi, panelda kredit sotib olish, agentlik panelida `hrOn` tugmasi. **Jonliga CHIQMAGAN** (`talenthub-hr` tarmog'i).

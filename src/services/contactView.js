@@ -18,7 +18,7 @@ const { hideContacts } = require('./anonymize');
 // 'client_cancel' (2026-12-23) — mijoz suhbatni o'zi bekor qildi: ismini ko'rgan, qayta chaqirishi mumkin.
 const REINVITE = ['no_show', 'client_cancel'];
 // (faqat yangi qoidadagi element: eski bekor qilinganlarda telefon ham ochilib qolmasin)
-const reinvitable = it => it.state === 'refunded' && (it.reason === 'no_show' || (it.reason === 'client_cancel' && !!it.phoneClosed));
+const reinvitable = it => it.state === 'refunded' && (it.reason === 'no_show' || (it.reason === 'client_cancel' && (!!it.phoneClosed || !!it.own)));
 const isOpen = it => !!it.revealedAt && (it.state !== 'refunded' || reinvitable(it));
 
 // Telefon (2026-12-23, Anas: "kredit yechiladi, ism-familiyasi ko'rsatiladi, faqat raqami ko'rsatilmaydi"): suhbatga
@@ -103,9 +103,20 @@ function companyOf(cl) {
   };
 }
 
+/**
+ * Kompaniyaning O'Z arizachilari (Application.src 'own'): o'z e'loni orqali kelgan odam — ismi va telefoni boshidan ochiq,
+ * chaqirish bepul (2026-12-24, Anas: kredit faqat TalentHub nomzodi uchun). Bir marta o'zi yozgan odam shu kompaniyaga o'zniki.
+ * @returns {Promise<Set<string>>} nomzod id'lari
+ */
+async function ownIds({ agencyId, clientId, candidateIds = null }) {
+  const q = { agencyId, clientId, src: 'own' };
+  if (candidateIds) q.candidateId = { $in: candidateIds };
+  return new Set(await require('../models/Application').distinct('candidateId', q));
+}
+
 /** Shu mijozga shu nomzodning telefoni ochiqmi (ishga olingan yoki eski tartibda ochilgan) */
 async function isPhoneOpen(q) {
   return (await openPairs(q)).some(p => p.phone);
 }
 
-module.exports = { isOpen, phoneOpen, isPhoneOpen, reinvitable, REINVITE, openPairs, isOpenPair, contactOf, resumeOf, companyOf };
+module.exports = { isOpen, phoneOpen, isPhoneOpen, reinvitable, REINVITE, openPairs, isOpenPair, ownIds, contactOf, resumeOf, companyOf };

@@ -86,9 +86,16 @@ function refund(args)   { return move({ ...args, delta: +1, reason: 'refund' });
 // Kelmagan nomzod qayta chaqirilsa kredit YANA yechiladi, olinmasa YANA qaytadi. Jurnalda bitta elementga bitta 'reveal'
 // va bitta 'refund' (unikal indeks — xato takrordan himoya), keyingi davrlar 'recharge' / 'recharge_back' bilan yoziladi.
 // Takrorni chaqiruvchi to'xtatadi: tanlov elementi holati atomik almashadi (shortlist.reveal / refund / giveBack).
+const ITEM_REASONS = ['reveal', 'recharge', 'refund', 'recharge_back'];
 async function itemRows({ agencyId, shortlistId, candidateId }) {
-  return CreditLedger.find({ agencyId, shortlistId, candidateId,
-    reason: { $in: ['reveal', 'recharge', 'refund', 'recharge_back'] } }, 'reason delta').lean();
+  return CreditLedger.find({ agencyId, shortlistId, candidateId, reason: { $in: ITEM_REASONS } }, 'reason delta').lean();
+}
+/** isPaid — ko'p tanlov uchun birdan: hozir krediti yechilgan juftliklar, 'shortlistId|candidateId' to'plami */
+async function paidKeys({ agencyId, shortlistIds }) {
+  if (!shortlistIds.length) return new Set();
+  const Q = await CreditLedger.aggregate([{ $match: { agencyId, shortlistId: { $in: shortlistIds }, reason: { $in: ITEM_REASONS } } },
+    { $group: { _id: { s: '$shortlistId', c: '$candidateId' }, d: { $sum: '$delta' } } }, { $match: { d: { $lt: 0 } } }]);
+  return new Set(Q.map(x => x._id.s + '|' + x._id.c));
 }
 /** Shu element uchun hozir yechilib turgan kredit bormi */
 async function isPaid(q) {
@@ -113,4 +120,4 @@ async function balance(agencyId, clientId) {
   return c ? c.credits : null;
 }
 
-module.exports = { move, moveIn, withTxn, purchase, bonus, reveal, refund, isPaid, chargeItem, returnItem, history, balance };
+module.exports = { move, moveIn, withTxn, purchase, bonus, reveal, refund, isPaid, paidKeys, chargeItem, returnItem, history, balance };

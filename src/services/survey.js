@@ -34,6 +34,7 @@ const CHANNELS = {
   qr:    'QR kod',
   ref:   'Tanish orqali',
   site:  'Sayt',
+  hr:    'Kompaniyaning o\'z e\'loni (TalentHub HR)',   // services/applications OWN_CHANNEL
   bot:   'Botni o\'zi topgan',      // havolasiz /start (routes/telegram plainStart)
   trn:   'Tarnov e\'loni (avto-ariza)', // AUTO_APPLY.trn — anketadan keyin Tarnov vakansiyasiga ariza o'zi (2026-12-07)
   other: 'Boshqa'
@@ -1018,7 +1019,7 @@ async function finalizeOwned(r, { appBase } = {}) {
   let prescreenFor = null;
   if (vacancy && vacancy.status === 'open') {
     try {
-      const app = await applications.submit({ cand, vacancy, appBase, via: 'anketa', prescreen: false });
+      const app = await applications.submit({ cand, vacancy, appBase, via: 'anketa', prescreen: false, channel: r.channel });
       prescreenFor = { app, vacancy };
       applied = true;
     } catch (e) {

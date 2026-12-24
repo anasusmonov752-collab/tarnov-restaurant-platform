@@ -194,6 +194,12 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
 // py/pq/pn — "maosh va shartlar va'da qilinganidek bo'ldimi?" (ish beruvchi reytingi)
 const CB_RE = /^pl:(cw|cl|kg|kp|kl|py|pq|pn):([0-9a-f]{10}):(1|3|7|14|30)$/;
 
+/** Mijoz «ishlayapti» dedi — bot tugmasi ('pl:cw') va TalentHub HR («Chiqdi») bitta qoida. @returns {boolean} */
+async function clientWorks(p, now = new Date()) {
+  const r = await Placement.updateOne({ _id: p._id, status: { $ne: 'left' } }, { $set: { clientOk: now, updatedAt: now } });
+  return !!r.matchedCount;
+}
+
 /** Bot tugmasi — {ok, text, alert?, edit?} (iv/ps bilan bir xil shakl) */
 async function handleCallback({ data, chatId, appBase = '', now = new Date() }) {
   const m = CB_RE.exec(String(data || ''));
@@ -210,7 +216,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
     if (!isClient) return { ok: false, text: T(Lc, 'ivx.notYours'), alert: true };
     if (p.status === 'left') return { ok: true, text: '✓', edit: T(Lc, 'pl.cLeft', { n }) };
     if (op === 'cw') {
-      await Placement.updateOne({ _id: p._id }, { $set: { clientOk: now, updatedAt: now } });
+      await clientWorks(p, now);
       // Kafolat oxirgi kuni (ommaviy — 3, shef-povar/menejer — 14): bitim yopildi; mijoz eng mamnun paytda keyingi xodimni taklif qilamiz
       if (step === String(await guaranteeOf(p))) {
         const base = String(appBase || process.env.APP_URL || '').replace(/\/+$/, '');
@@ -305,5 +311,5 @@ async function forItems(agencyId, clientId, pairs, now = new Date()) {
     { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt }]));
 }
 
-module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS, setStart,
+module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS, setStart, clientWorks,
   adminSayPub: adminSay };

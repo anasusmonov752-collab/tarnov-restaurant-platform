@@ -66,8 +66,10 @@ const ClientSchema = new mongoose.Schema({
   tgLinkToken: { type: String, default: '' },   // bir martalik, bosilgach kuyadi
   // Jamoa a'zolari (2026-12-08, Anas: "sherigim ham Tarnovda ishlatsin") — asosiy akkaunt (tgChatId) UZILMAYDI.
   // Mini App va bot ularni ham shu mijoz deb taniydi (Client.chatQ). Havola — tgTeamToken (team_<token>), bir martalik.
-  tgTeam:      { type: [{ _id: false, chatId: String, username: String, name: String, addedAt: Date }], default: [] },
+  // role (TalentHub HR): 'rek' — rekruter (faqat o'z so'rovlari), bo'sh — HR rahbari bilan teng
+  tgTeam:      { type: [{ _id: false, chatId: String, username: String, name: String, addedAt: Date, role: String }], default: [] },
   tgTeamToken: { type: String, default: '' },
+  tgTeamRole:  { type: String, default: '' },   // shu havola bilan kelgan odamning roli
 
   // pending — botga yozsa ham HECH NARSA ko'rsatilmaydi.
   // Botga istalgan odam kira oladi; tasdiqlamasak raqobatchi bazani ko'radi.
@@ -100,6 +102,13 @@ const ClientSchema = new mongoose.Schema({
   // Sinov mijozi (admin test rejimi — services/testMode): haqiqiy nomzod
   // kontaktini ocha olmaydi, "Bugun" sanoqlari va kreditlar jamiga kirmaydi
   isTest: { type: Boolean, default: false },
+
+  // TalentHub HR (kompyuterdagi panel, services/hr). since — yoqilgan kun: undan oldin olinganlar bo'sh o'ringa sanalmaydi
+  hr: {
+    on:    { type: Boolean, default: false },
+    since: { type: Date, default: null },
+    goals: { type: Object, default: undefined }    // { muddat, tez, kelish, javob }
+  },
 
   // Tarif (src/data/plans.js, services/billing): faol tarif va muddati.
   // key '' — tarifsiz; 'trial' — bepul sinov. trialUsedAt — sinov olingan payt.

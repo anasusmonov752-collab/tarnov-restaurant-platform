@@ -155,6 +155,7 @@ app.use('/api/tg', require('./src/routes/telegram'));
 app.use('/api/clients', require('./src/routes/clients'));
 app.use('/api/chats', require('./src/routes/chats'));
 app.use('/api/ma', require('./src/routes/miniapp'));
+app.use('/api/hr', require('./src/routes/hr'));            // TalentHub HR: kompyuterdagi panel (/hr.html)
 app.use('/api/cand', require('./src/routes/candidate'));
 app.use('/api/anketa', require('./src/routes/anketa'));     // nomzod anketasi (Mini App, initData)
 app.use('/api/surveys', require('./src/routes/surveys'));   // anketa havolasi va natijasi (panel)

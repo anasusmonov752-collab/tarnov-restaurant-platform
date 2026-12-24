@@ -192,6 +192,13 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
         return;
       }
 
+      // TalentHub HR: kompyuterdan kirish (services/hrLogin)
+      if (/^hr_[0-9a-f]{24}$/.test(payload)) {
+        const r = await require('../services/hrLogin').onStart({ token: payload.slice(3), chatId, from: msg.from });
+        await tg.sendMessage(token, chatId, r.text, r.keyboard ? { reply_markup: { inline_keyboard: r.keyboard } } : {});
+        return;
+      }
+
       // Mijozning IKKINCHI odami (jamoa a'zosi, 2026-12-08): asosiy ulanish (tgChatId) uzilmaydi —
       // a'zo Client.tgTeam ga qo'shiladi, Mini App va bot uni ham shu mijoz deb taniydi (Client.chatQ)
       if (payload.startsWith('team_')) {
@@ -213,14 +220,15 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           await Client.updateMany({ 'tgTeam.chatId': me, _id: { $ne: cl._id } }, { $pull: { tgTeam: { chatId: me } } });
           cl.tgTeam.push({ chatId: me, username: (msg.from && msg.from.username) || '',
             name: [msg.from && msg.from.first_name, msg.from && msg.from.last_name].filter(Boolean).join(' ').slice(0, 80),
-            addedAt: new Date() });
+            addedAt: new Date(), role: cl.tgTeamRole === 'rek' ? 'rek' : '' });
         }
-        cl.tgTeamToken = '';                    // bir martalik
+        cl.tgTeamToken = ''; cl.tgTeamRole = '';                    // bir martalik
         await cl.save();
         const lang = langOf(cl, msg.from);
         await setMenu(token, chatId, lang, publicBase(req)).catch(e =>
           console.error('[TG] menyu tugmasi qo\'yilmadi:', e.message));
         await tg.sendMessage(token, chatId, welcomeText(cl, lang), langKb('lw:'));
+        if (cl.hr && cl.hr.on) await tg.sendMessage(token, chatId, T(lang, 'hrl.team', { u: publicBase(req) + '/hr.html' })).catch(() => {});
         if (!isMember) {
           const ag = await Restaurant.findOne({ id: cl.agencyId }, 'telegram').lean();
           if (ag && ag.telegram && ag.telegram.adminChatId) {
@@ -926,7 +934,7 @@ async function startSurvey(msg, chatId, ank, appBase) {
         T(L, 'ank.hookVac', { v: escHtml(vac.titleFor(v, L)), meta: meta ? '\n' + escHtml(meta) : '' }), '',
         T(L, 'ft.vKnown')
       ].join('\n').replace(/\n{3,}/g, '\n\n'), { parse_mode: 'HTML', reply_markup: { inline_keyboard: [
-        [{ text: T(L, 'ft.vApply1'), callback_data: 'ft:ap:' + v.id }],
+        [{ text: T(L, 'ft.vApply1'), callback_data: 'ft:ap:' + v.id + (ank.channel === 'hr' ? ':hr' : '') }],
         // Aniq joy bor bo'lsa — Telegram lokatsiyasi (o'zi kattalashtiriladi, yo'l topiladi)
         ...(vac.geoOf(v) ? [[{ text: T(L, 'cb.mapBtn'), callback_data: 'vl:' + v.id }]] : []),
         [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }]
@@ -1325,10 +1333,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

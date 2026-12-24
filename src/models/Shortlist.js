@@ -24,6 +24,7 @@ const ItemSchema = new mongoose.Schema({
   // Yangi bitim qoidasi (2026-12-23): ism ochiq, TELEFON faqat ishga olinganda (contactView.phoneOpen). Eski yozuvlarda
   // belgi yo'q — mijoz raqamni allaqachon ko'rgan, yopilmaydi
   phoneClosed: { type: Boolean, default: false },
+  own:         { type: Boolean, default: false },   // kompaniyaning o'z arizachisi: kredit yechilmaydi, telefon ochiq
   note:        { type: String, default: '' }
 }, { _id: false });
 

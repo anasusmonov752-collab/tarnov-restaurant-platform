@@ -29,9 +29,11 @@ async function state(client, now = new Date()) {
 }
 
 /** Bepul ochish yozuvi (bir element uchun bitta — unikal indeks). Qaytaradi: { balance } */
-async function revealFree({ agencyId, clientId, shortlistId, candidateId, balance }) {
+async function revealFree({ agencyId, clientId, shortlistId, candidateId, balance, note = 'VIP' }) {
   await CreditLedger.create({ id: uuidv4(), agencyId, clientId, delta: 0, reason: 'reveal', shortlistId, candidateId,
-    balanceAfter: balance || 0, note: 'VIP' });
+    balanceAfter: balance || 0, note })
+    // Qayta chaqirish (kelmagan yoki bekor qilingan): yozuv allaqachon bor, yechiladigan narsa yo'q
+    .catch(e => { if (e.code !== 11000) throw e; });
   return { balance: balance || 0 };
 }
 

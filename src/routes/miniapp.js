@@ -17,6 +17,7 @@ const SearchSession = require('../models/SearchSession');
 const Shortlist = require('../models/Shortlist');
 const initData = require('../services/tgInitData');
 const photoToken = require('../utils/photoToken');
+const hrLogin = require('../services/hrLogin');         // TalentHub HR (kompyuterdagi panel) kirishi
 const blobs = require('../services/blobs');
 const { steps: perfSteps } = require('../utils/perf');
 const anonymize = require('../services/anonymize');
@@ -111,6 +112,16 @@ const me = req => req.tgUid || (req.client && req.client.tgChatId) || '';
 
 const clientGuard = asyncHandler(async (req, res, next) => {
   const raw = req.get('X-Telegram-Init-Data') || (req.body && req.body.initData) || '';
+  // TalentHub HR (kompyuterdagi panel): Telegram o'rniga cookie, faqat o'z sarlavhasi bilan (services/hrLogin). Bir xil
+  // endpointlar — bir xil qoida. A'zolik va hr.on har so'rovda qayta tekshiriladi.
+  if (!raw && req.get(hrLogin.HEADER)) {
+    const s = await hrLogin.sessionOf((req.cookies || {})[hrLogin.COOKIE]);
+    const cl = s && await Client.findOne({ ...Client.chatQ(s.chatId), agencyId: s.agencyId, id: s.clientId, status: 'active', 'hr.on': true });
+    if (!cl) return res.status(401).json({ error: 'Qaytadan kiring', code: 'auth' });
+    res.set('X-Photo-Token', photoToken.sign(s.chatId));
+    req.client = cl; req.tgUid = s.chatId; req.hrWeb = true; req.lang = 'uz';
+    return next();
+  }
   const v = initData.verify(raw);
   if (!v.ok) {
     // Asl sabab (masalan 'Bot sozlanmagan' — server muammosi) logda qoladi
@@ -1213,6 +1224,9 @@ router.post('/shortlists/:id/items/:candidateId', clientGuard, asyncHandler(asyn
       interviewAt: b.interviewAt || null,
       appBase: publicBase(req)
     });
+    // TalentHub HR ishga chiqish kunini shu so'rovning o'zida yuboradi (0 | 1 | 2 kundan keyin)
+    if (b.state === 'hired' && [0, 1, 2].includes(b.start)) await placements.setStart({ agencyId: req.client.agencyId, clientId: req.client.id,
+      shortlistId: req.params.id, candidateId: req.params.candidateId, d: b.start });
 
     // Sizga xabar — mijoz qaror qilganini bilishingiz kerak
     try {
@@ -1691,7 +1705,8 @@ router.post('/applications/:id/interview', clientGuard, asyncHandler(async (req,
   if (!a) return res.status(404).json({ error: 'Ariza topilmadi' });
   if (a.state === 'shortlisted' || a.state === 'rejected') return res.status(400).json({ error: 'Bu ariza bo\'yicha qaror qabul qilingan' });
   const cand = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id phone jobStatus jobStatusAt tgChatId tgState').lean();
-  const el = applyReveal.eligibility(a, cand);
+  // O'z arizachisi: kompaniya uning raqamini baribir ko'radi, «TalentHub tekshiradi» bosqichi yo'q
+  const el = a.src === 'own' && cand && cand.jobStatus !== 'not_looking' ? { ok: true } : applyReveal.eligibility(a, cand);
   if (!el.ok) return res.status(400).json({ error: whyText(req.lang, el) });
   if (!interviews.reachable(cand)) return res.status(400).json({ error: 'Nomzod Telegramda emas — vaqtni telefonda kelishing', code: 'no_tg' });
 
@@ -2211,3 +2226,5 @@ router.post('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) =>
 
 module.exports = router;
 module.exports.applicationsFor = applicationsFor;
+// routes/hr — bitta kirish va bitta vakansiya qoidasi
+Object.assign(module.exports, { clientGuard, createVacancyFor, updateVacancyFor, vacancyCriteria, visibleApps });

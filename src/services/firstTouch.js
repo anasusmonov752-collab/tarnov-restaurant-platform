@@ -303,14 +303,14 @@ async function candidateInvite({ cand, lang, appBase }) {
 }
 
 /** Botdagi bir tugmali ariza — kabinet (routes/candidate apply) bilan bir xil shartlar */
-async function inviteApply({ cand, vacancyId, lang, appBase }) {
+async function inviteApply({ cand, vacancyId, lang, appBase, channel = '' }) {
   const v = await Vacancy.findOne({ agencyId: cand.restaurantId, id: vacancyId, status: 'open', listed: { $ne: false },
     ...(cand.isTest ? {} : { isTest: { $ne: true } }) }).lean();
   if (!v) return { alert: T(lang, 'ft.iClosed') };
   const validPhone = require('./applyReveal').validPhone;
   if (!String(cand.fullName || '').trim() || !cand.phone || !validPhone(cand.phone)) return { alert: T(lang, 'ft.iNoPhone') };
   try {
-    await require('./applications').submit({ cand, vacancy: v, appBase, via: 'bot' });
+    await require('./applications').submit({ cand, vacancy: v, appBase, via: 'bot', channel });
   } catch (e) {
     if (e.code === 11000) return { alert: T(lang, 'ft.iAlready') };
     throw e;
@@ -482,7 +482,7 @@ async function handleCallback({ data, chatId, appBase, from }) {
       if (adm) tg.sendMessage(tg.platformToken(), adm, `${cand.fullName || 'Nomzod'} — SMS havolasidan: hozir ish qidirmayapti`).catch(() => {});
       return { text: '✓', edit: T(lang, 'ft.iNoDone'), html: true };
     }
-    const r = await inviteApply({ cand, vacancyId: arg, lang, appBase });
+    const r = await inviteApply({ cand, vacancyId: arg.split(':')[0], lang, appBase, channel: arg.split(':')[1] || '' });
     if (r.alert) return { text: r.alert, alert: true };
     return { text: '✓', edit: r.edit, html: true };
   }

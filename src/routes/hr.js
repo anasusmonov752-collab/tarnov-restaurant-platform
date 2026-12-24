@@ -1,0 +1,223 @@
+// ── TALENTHUB HR (/hr.html) — kompyuterdagi panel ────────────
+// Nomzod bilan amallar (chaqirish, natija, ishga olish, rad etish, savol) Mini App endpointlaridan o'tadi: /api/ma/*, kirish —
+// cookie (services/hrLogin). Bu yerda faqat telefonda yo'q narsalar: kirish, umumiy holat, filial so'rovlari, mas'ul rekruter,
+// muddat, jamoa va maqsadlar.
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const { v4: uuidv4 } = require('uuid');
+const router = express.Router();
+const { asyncHandler } = require('../middleware/errorHandler');
+const ma = require('./miniapp');
+const hr = require('../services/hr');
+const login = require('../services/hrLogin');
+const tg = require('../services/telegram');
+const vac = require('../services/vacancy');
+const placements = require('../services/placements');
+const shortlistSvc = require('../services/shortlist');
+const Client = require('../models/Client');
+const Vacancy = require('../models/Vacancy');
+const Application = require('../models/Application');
+const Placement = require('../models/Placement');
+const HrRequest = require('../models/HrRequest');
+const relay = require('../services/botRelay');
+const { publicBase } = require('../utils/publicBase');
+const I18N = require('../../public/js/th-i18n');
+
+const KUN = 864e5;
+const lim = (max, windowMs = 60e3) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { error: 'Juda ko\'p so\'rov. Bir daqiqadan keyin urinib ko\'ring' } });
+const bad = (res, error, code = 400) => res.status(code).json({ error });
+const one = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// ══ Kirish ══
+router.post('/login', lim(10), asyncHandler(async (req, res) => {
+  if (!tg.isPlatformReady()) return bad(res, 'Bot sozlanmagan', 503);
+  res.json(await login.begin());
+}));
+router.get('/login/:key', lim(120), asyncHandler(async (req, res) => {
+  const r = await login.poll(String(req.params.key || ''));
+  if (r.cookie) res.cookie(login.COOKIE, r.cookie, login.cookieOpts(req));
+  res.json({ state: r.state });
+}));
+
+// Quyidagi hamma so'rov faqat panel cookie'si bilan: boshqa saytdagi forma sarlavha qo'sha olmaydi (CSRF)
+router.use(lim(240));
+router.use((req, res, next) => (req.get(login.HEADER) ? next() : bad(res, 'Qaytadan kiring', 401)));
+router.use(ma.clientGuard);
+router.use((req, res, next) => {
+  if (!req.hrWeb) return bad(res, 'Qaytadan kiring', 401);
+  req.men = hr.memberOf(req.client, req.tgUid);
+  return req.men ? next() : bad(res, 'Qaytadan kiring', 401);
+});
+const boss = (req, res, next) => (req.men.rol === 'hr' ? next() : bad(res, 'Buni faqat HR rahbari qila oladi', 403));
+
+router.post('/logout', asyncHandler(async (req, res) => {
+  await login.end((req.cookies || {})[login.COOKIE]);
+  res.clearCookie(login.COOKIE, { path: '/' }); res.json({ ok: true });
+}));
+
+// ══ Holat ══
+router.get('/state', asyncHandler(async (req, res) => {
+  const s = await hr.snapshot(req.client, req.tgUid, { appFilter: ma.visibleApps(req.client) });
+  s.bot = await tg.platformUsername();
+  res.json(s);
+}));
+
+/** So'rov (vakansiya): kompaniyaniki va shu odamga ruxsat etilgan bo'lsin */
+async function mine(req, res, id) {
+  const v = await Vacancy.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: String(id || '') });
+  if (!v) { bad(res, 'So\'rov topilmadi', 404); return null; }
+  if (req.men.rol === 'rek' && hr.ownerOf(req.client, v) !== req.men.id) { bad(res, 'Bu so\'rov boshqa rekruterda', 403); return null; }
+  return v;
+}
+
+router.get('/pool/:id', asyncHandler(async (req, res) => {
+  const v = await mine(req, res, req.params.id); if (!v) return;
+  if (v.status !== 'open') return res.json({ key: '', th: [], baza: [], nomzod: {} });
+  res.json(await hr.pool(req.client, v.toObject(), { criteriaOf: ma.vacancyCriteria, appFilter: ma.visibleApps(req.client) }));
+}));
+router.post('/pool/:id/hide', asyncHandler(async (req, res) => {
+  const v = await mine(req, res, req.params.id); if (!v) return;
+  const id = one((req.body || {}).candidateId, 60); if (!id) return bad(res, 'Nomzod topilmadi');
+  await Vacancy.updateOne({ _id: v._id }, { $addToSet: { 'hr.hidden': id } });
+  res.json({ ok: true });
+}));
+
+// ══ Filial so'rovlari ══
+const say = async (client, memberId, key, vars) => {
+  const m = hr.members(client).find(x => x.id === memberId); if (!m) return;
+  const L = I18N.resolve(client.lang, client.tgLang);
+  await tg.sendMessage(tg.platformToken(), m.chatId, I18N.t(L, key, vars)).catch(e => console.error('[HR] xabar ketmadi:', e.message));
+};
+const placeName = (client, id) => ((client.places || []).find(p => p.id === id) || {}).name || '';
+const reqName = (client, r) => `${r.soni} ta ${hr.KINDS[r.kind].toLowerCase()}${placeName(client, r.placeId) ? ', ' + placeName(client, r.placeId) : ''}`;
+const sana = d => { const t = new Date(+d + 5 * 3600e3); return `${t.getUTCDate()}-${I18N.t('uz', 'cb.months').split(',')[t.getUTCMonth()]}`; };
+const dueOf = x => { const d = x ? new Date(x) : null; return d && !isNaN(d) && d > new Date() && d < new Date(Date.now() + 366 * KUN) ? d : null; };
+
+router.post('/requests', asyncHandler(async (req, res) => {
+  const b = req.body || {}, c = req.client, n = parseInt(b.soni, 10), from = Number(b.from) || 0, to = Number(b.to) || 0;
+  if (!hr.KINDS[b.kind] || b.kind === 'boshqa') return bad(res, 'Lavozimni tanlang');
+  if ((c.places || []).length && !(c.places || []).some(p => p.id === b.placeId)) return bad(res, 'Filialni tanlang');
+  if (!(n >= 1 && n <= 50)) return bad(res, 'Odam soni 1 dan 50 gacha bo\'lsin');
+  if (!(from >= 5e5 && to >= from && to <= 1e8)) return bad(res, 'Maoshni to\'g\'ri kiriting');
+  if (b.due && !dueOf(b.due)) return bad(res, 'Muddat bugundan keyin bo\'lsin');
+  const r = await HrRequest.create({ id: uuidv4(), agencyId: c.agencyId, clientId: c.id, placeId: placeName(c, b.placeId) ? b.placeId : '', kind: b.kind, soni: n, salaryFrom: from, salaryTo: to,
+    minExp: Math.min(10, Math.max(0, parseInt(b.minExp, 10) || 0)), shift: ['kunduzgi', 'kechki', 'ikkalasi'].includes(b.shift) ? b.shift : '', due: dueOf(b.due), by: req.men.id, byName: req.men.nom });
+  if (req.men.rol === 'rek') for (const m of hr.members(c).filter(x => x.rol === 'hr')) await say(c, m.id, 'hrl.newReq', { t: reqName(c, r), n: req.men.nom, u: publicBase(req) + '/hr.html' });
+  res.json({ ok: true, id: 'r_' + r.id });
+}));
+
+const reqId = s => String(s || '').replace(/^r_/, '');
+router.post('/requests/:id/approve', boss, asyncHandler(async (req, res) => {
+  const c = req.client, now = new Date(), owner = String((req.body || {}).owner || '');
+  if (!hr.members(c).some(m => m.id === owner)) return bad(res, 'Rekruterni tanlang');
+  // Atomik: ikki rahbar bir vaqtda bossa, ikkita vakansiya ochilmaydi
+  const r = await HrRequest.findOneAndUpdate({ agencyId: c.agencyId, clientId: c.id, id: reqId(req.params.id), status: 'new' }, { $set: { status: 'busy' } }, { new: true }).lean();
+  if (!r) return bad(res, 'Bu so\'rov allaqachon ko\'rib chiqilgan');
+  let v;
+  try {
+    const p = (c.places || []).find(x => x.id === r.placeId);
+    v = await ma.createVacancyFor(c, { title: hr.KINDS[r.kind], role: hr.roleOfKind(r.kind), headcount: r.soni, salaryFrom: r.salaryFrom, salaryTo: r.salaryTo, minExp: r.minExp, shift: r.shift || undefined,
+      ...(p ? { location: p.name, ...(p.lat != null ? { geo: { lat: p.lat, lng: p.lng, address: p.address || '' } } : {}) } : {}) });
+    const log = [{ t: r.createdAt, by: r.byName, m: `So'rov yubordi: ${r.soni} ta ${hr.KINDS[r.kind].toLowerCase()}` }, { t: now, by: req.men.nom, m: 'Tasdiqladi' }];
+    await Vacancy.updateOne({ _id: v._id }, { $set: { placeId: r.placeId, 'hr.owner': owner, 'hr.due': r.due && r.due > now ? r.due : null, 'hr.at': now, 'hr.log': log } });
+  } catch (e) {
+    await HrRequest.updateOne({ id: r.id }, { $set: { status: 'new' } });
+    if (e.status) return bad(res, e.message, e.status); throw e;
+  }
+  await HrRequest.updateOne({ id: r.id }, { $set: { status: 'ok', vacancyId: v.id, decidedAt: now } });
+  const nom = hr.members(c).find(m => m.id === owner).nom;
+  if (r.by && r.by !== req.men.id) await say(c, r.by, 'hrl.reqOk', { t: reqName(c, r), n: nom });
+  if (owner !== req.men.id && owner !== r.by) await say(c, owner, 'hrl.reqYou', { t: reqName(c, r), u: publicBase(req) + '/hr.html' });
+  res.json({ ok: true, id: v.id });
+}));
+router.post('/requests/:id/return', boss, asyncHandler(async (req, res) => {
+  const c = req.client, reason = one((req.body || {}).reason, 200);
+  if (!reason) return bad(res, 'Sababini yozing');
+  const r = await HrRequest.findOneAndUpdate({ agencyId: c.agencyId, clientId: c.id, id: reqId(req.params.id), status: 'new' }, { $set: { status: 'back', reason, decidedAt: new Date() } }, { new: true }).lean();
+  if (!r) return bad(res, 'Bu so\'rov allaqachon ko\'rib chiqilgan');
+  if (r.by !== req.men.id) await say(c, r.by, 'hrl.reqBack', { t: reqName(c, r), r: reason });
+  res.json({ ok: true });
+}));
+
+// Ochiq so'rov: bitta so'rovda bitta amal { soni | due | owner | place | state }
+router.patch('/vacancies/:id', asyncHandler(async (req, res) => {
+  const v = await mine(req, res, req.params.id); if (!v) return;
+  const b = req.body || {}, c = req.client, now = new Date(), set = {}; let m = '', body = null, owner = '';
+  if (v.status === 'closed') return bad(res, 'So\'rov yopilgan');
+  if (b.soni !== undefined) {
+    const n = parseInt(b.soni, 10); if (!(n >= 1 && n <= 50)) return bad(res, 'Odam soni 1 dan 50 gacha bo\'lsin');
+    if (n === v.headcount) return res.json({ ok: true });
+    m = `O'rin soni ${v.headcount || 1} edi, ${n} bo'ldi`; body = { headcount: n };
+  } else if (b.due !== undefined) {
+    const d = dueOf(b.due); if (!d) return bad(res, 'Muddat bugundan keyin bo\'lsin');
+    set['hr.due'] = d; m = `Muddat ${sana(d)} qilib belgilandi`;
+  } else if (b.owner !== undefined) {
+    if (req.men.rol !== 'hr') return bad(res, 'Rekruterni faqat HR rahbari almashtiradi', 403);
+    const o = hr.members(c).find(x => x.id === b.owner); if (!o) return bad(res, 'Rekruterni tanlang');
+    set['hr.owner'] = o.id; m = `Endi ${o.nom} qidiradi`; owner = o.id;
+  } else if (b.place !== undefined) {
+    const nom = placeName(c, b.place); if (!nom) return bad(res, 'Filialni tanlang');
+    set.placeId = b.place; m = `Filial: ${nom}`;
+  } else if (b.state === 'paused' && v.status === 'open') { body = { status: 'paused' }; set['hr.pausedAt'] = now; m = 'Qidiruv to\'xtatildi'; }
+  else if (b.state === 'open' && v.status === 'paused') {
+    body = { status: 'open' }; m = 'Qidiruv davom etdi'; set['hr.pausedAt'] = null;
+    // To'xtagan kunlar muddatdan yeyilmaydi
+    if (v.hr && v.hr.due && v.hr.pausedAt) set['hr.due'] = new Date(+v.hr.due + (now - v.hr.pausedAt));
+  } else if (b.state === 'closed') { body = { status: 'closed' }; m = 'So\'rov yopildi'; }
+  else return bad(res, 'Amal noto\'g\'ri');
+  if (body) { try { await ma.updateVacancyFor(c, v.id, body, publicBase(req)); } catch (e) { if (e.status) return bad(res, e.message, e.status); throw e; } }
+  await Vacancy.updateOne({ _id: v._id }, { $set: set, $push: { 'hr.log': { $each: [{ t: now, by: req.men.nom, m }], $slice: -60 } } });
+  if (owner && owner !== req.men.id) await say(c, owner, 'hrl.reqYou', { t: `${v.headcount || 1} ta ${hr.KINDS[hr.kindOf(v.role, v.title)].toLowerCase()}${placeName(c, v.placeId) ? ', ' + placeName(c, v.placeId) : ''}`, u: publicBase(req) + '/hr.html' });
+  res.json({ ok: true });
+}));
+
+// ══ Nomzod: telefonda yo'q ikkita amal ══
+// Birinchi kuni keldimi. Yo'q — «ishga olindi» bekor bo'ladi (shortlist.undoHire): o'rin bo'shaydi, kredit qoidasi o'sha yerda
+router.post('/hires/:sl/:cid', asyncHandler(async (req, res) => {
+  const q = { agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: String(req.params.sl), candidateId: String(req.params.cid) };
+  const p = await Placement.findOne(q).lean();
+  if (p && !await mine(req, res, p.vacancyId)) return;
+  if ((req.body || {}).ha) { if (!p || !await placements.clientWorks(p)) return bad(res, 'Ishga olingan yozuv topilmadi', 404); return res.json({ ok: true }); }
+  try { await shortlistSvc.undoHire({ ...q, reason: 'no_show', appBase: publicBase(req) }); } catch (e) { return bad(res, e.message); }
+  res.json({ ok: true });
+}));
+// Xato rad etilgan ariza ro'yxatga qaytadi. Faqat kompaniyaning o'zi rad etgani: nomzod qaytarib olgan arizani tiriltirib bo'lmaydi
+router.post('/applications/:id/restore', asyncHandler(async (req, res) => {
+  const a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: String(req.params.id), ...ma.visibleApps(req.client) });
+  if (!a) return bad(res, 'Ariza topilmadi', 404);
+  const v = await mine(req, res, a.vacancyId); if (!v) return;
+  if (v.status !== 'open') return bad(res, 'So\'rov ochiq emas');
+  const r = await Application.updateOne({ _id: a._id, state: 'rejected', reason: { $in: ['exp', 'req', 'sched', 'salary', 'filled', 'other'] } }, { $set: { state: 'seen', reason: '', decidedAt: null, updatedAt: new Date() } });
+  if (!r.modifiedCount) return bad(res, 'Bu arizani qaytarib bo\'lmaydi');
+  res.json({ ok: true });
+}));
+
+// ══ Maqsadlar va jamoa ══
+router.put('/goals', boss, asyncHandler(async (req, res) => {
+  const b = req.body || {}, g = {};
+  for (const [k, hi] of [['muddat', 100], ['tez', 180], ['kelish', 100], ['javob', 99]]) { const n = Number(b[k]); if (!(n >= 1 && n <= hi)) return bad(res, 'Maqsadni to\'g\'ri kiriting'); g[k] = Math.round(n); }
+  await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $set: { 'hr.goals': g } });
+  res.json({ ok: true });
+}));
+router.post('/team/link', boss, asyncHandler(async (req, res) => {
+  const token = relay.makeToken();
+  await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $set: { tgTeamToken: token, tgTeamRole: (req.body || {}).rol === 'hr' ? '' : 'rek' } });
+  res.json({ link: tg.deepLink(await tg.platformUsername(), 'team_' + token) });
+}));
+const teammate = (req, res) => { const m = hr.members(req.client).find(x => x.id === req.params.id); if (!m || m.bosh) { bad(res, m ? 'Asosiy hisobni o\'zgartirib bo\'lmaydi' : 'Bu odam jamoada yo\'q'); return null; } return m; };
+router.patch('/team/:id', boss, asyncHandler(async (req, res) => {
+  const m = teammate(req, res); if (!m) return;
+  if (m.id === req.men.id) return bad(res, 'O\'z vazifangizni o\'zgartirib bo\'lmaydi');
+  await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id, 'tgTeam.chatId': m.chatId }, { $set: { 'tgTeam.$.role': (req.body || {}).rol === 'hr' ? '' : 'rek' } });
+  res.json({ ok: true });
+}));
+// Chiqarilgan odam darhol chiqib ketadi; uning ochiq so'rovlari HR rahbariga o'tadi (egasiz qolmaydi: hr.ownerOf)
+router.delete('/team/:id', boss, asyncHandler(async (req, res) => {
+  const m = teammate(req, res); if (!m) return;
+  if (m.id === req.men.id) return bad(res, 'O\'zingizni chiqarib bo\'lmaydi');
+  await Client.updateOne({ agencyId: req.client.agencyId, id: req.client.id }, { $pull: { tgTeam: { chatId: m.chatId } } });
+  await login.endFor(req.client.id, m.chatId);
+  res.json({ ok: true });
+}));
+
+module.exports = router;

@@ -258,13 +258,17 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
   const prev = (before && before.items && before.items[0]) || {};
   const prevState = prev.state || 'candidate_ok';
 
+  // Kompaniyaning o'z arizachisi (contactView.ownIds) — kredit yechilmaydi, telefon ham ochiq
+  const slOwner = await Shortlist.findOne({ agencyId, id: shortlistId }, 'clientId').lean();
+  const own = !!slOwner && (await contactView.ownIds({ agencyId, clientId: slOwner.clientId, candidateIds: [candidateId] })).has(candidateId);
+
   const claimed = await Shortlist.findOneAndUpdate(
     {
       agencyId, id: shortlistId,
       items: { $elemMatch: { candidateId, $or: [{ state: { $in: pipeline.REVEALABLE_STATES } },
         ...(again ? [{ state: 'refunded', reason: { $in: contactView.REINVITE } }] : [])] } }
     },
-    { $set: { 'items.$.state': 'revealed', 'items.$.revealedAt': now, 'items.$.phoneClosed': true,
+    { $set: { 'items.$.state': 'revealed', 'items.$.revealedAt': now, 'items.$.phoneClosed': !own, 'items.$.own': own,
       'items.$.reason': '', 'items.$.refundedAt': null, updatedAt: now } },
     { new: true }
   );
@@ -311,8 +315,9 @@ async function reveal({ agencyId, shortlistId, candidateId, appBase = '', viaApp
   try {
     // VIP (services/vip): shu oy "keldi" soni cap dan kam — ochish bepul (jurnalda delta 0)
     const cl0 = await Client.findOne({ agencyId, id: claimed.clientId }, 'id agencyId credits vip').lean();
-    const vs = await require('./vip').state(cl0);
-    const r = vs.free ? await require('./vip').revealFree({ agencyId, clientId: claimed.clientId, shortlistId, candidateId, balance: cl0.credits })
+    const vs = own ? null : await require('./vip').state(cl0);
+    const r = own ? await require('./vip').revealFree({ agencyId, clientId: claimed.clientId, shortlistId, candidateId, balance: cl0.credits, note: 'O\'z arizachisi' })
+      : vs.free ? await require('./vip').revealFree({ agencyId, clientId: claimed.clientId, shortlistId, candidateId, balance: cl0.credits })
       : await credits.chargeItem({ agencyId, clientId: claimed.clientId, shortlistId, candidateId });
     balance = r.balance;
   } catch (e) {

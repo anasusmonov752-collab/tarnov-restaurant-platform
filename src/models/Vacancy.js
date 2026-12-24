@@ -134,6 +134,18 @@ const VacancySchema = new mongoose.Schema({
   // Yangi mos nomzod chiqsa mijozga xabar berilsinmi
   autoNotify: { type: Boolean, default: true },
 
+  // Qaysi filialga (Client.places). Bo'sh — aytilmagan (services/hr joy nomidan taxmin qiladi, yozib qo'ymaydi)
+  placeId: { type: String, default: '' },
+  // TalentHub HR: kim qidiradi, qachongacha, tarixi. Nomzodga hech narsasi ko'rinmaydi
+  hr: {
+    owner:  { type: String, default: '' },         // a'zo id (services/hr memberId); bo'sh — HR rahbari
+    due:    { type: Date, default: null },
+    at:     { type: Date, default: null },         // tasdiqlangan payt — olinganlar shundan sanaladi
+    pausedAt: { type: Date, default: null },
+    hidden: { type: [String], default: [] },       // bazadan taklif qilingan, «mos emas» deyilgan nomzodlar
+    log:    { type: [{ _id: false, t: Date, by: String, m: String }], default: [] }
+  },
+
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
   closedAt:  { type: Date, default: null },

@@ -30,6 +30,7 @@ function publicClient(c) {
     team: (c.tgTeam || []).map(m => ({ chatId: m.chatId, username: m.username || '', name: m.name || '', addedAt: m.addedAt })),
     hasLogo: !!c.logo, logoAt: c.logoAt,    // logotipning o'zi alohida endpoint'da (GET /:id/logo)
     createdAt: c.createdAt, lastSeenAt: c.lastSeenAt, isTest: !!c.isTest, ivPhone: c.ivPhone || '',
+    hrOn: !!(c.hr && c.hr.on),
     vip: c.vip && c.vip.on ? { on: true, cap: c.vip.cap || 35 } : { on: false }
   };
 }
@@ -113,6 +114,8 @@ router.patch('/:id', guard, asyncHandler(async (req, res) => {
     const cap = Math.max(1, Math.min(1000, parseInt(b.vip.cap, 10) || (c.vip && c.vip.cap) || 35));
     c.vip = { on: !!b.vip.on, cap, since: b.vip.on ? ((c.vip && c.vip.since) || new Date()) : null };
   }
+  // TalentHub HR (kompyuterdagi panel) — faqat agentlik yoqadi
+  if (b.hrOn !== undefined) { c.set('hr.on', !!b.hrOn); if (b.hrOn && !(c.hr && c.hr.since)) c.set('hr.since', new Date()); }
   if (b.status !== undefined && VALID_STATUS.includes(b.status)) c.status = b.status;
   if (b.logo !== undefined) {
     const v = String(b.logo || '');
@@ -152,7 +155,7 @@ router.get('/:id/team-link', guard, asyncHandler(async (req, res) => {
   const c = await Client.findOne({ agencyId: req.user.restaurantId, id: req.params.id });
   if (!c) return res.status(404).json({ error: 'Mijoz topilmadi' });
   if (c.status !== 'active') return res.status(400).json({ error: 'Mijoz faol emas' });
-  c.tgTeamToken = relay.makeToken();
+  c.tgTeamToken = relay.makeToken(); c.tgTeamRole = '';
   await c.save();
   res.json({ link: tg.deepLink(await tg.platformUsername(), 'team_' + c.tgTeamToken) });
 }));

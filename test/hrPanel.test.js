@@ -1,0 +1,181 @@
+// TalentHub HR (kompyuterdagi panel, 2026-12-24): Telegram orqali kirish, holat, filial so'rovlari, rollar, o'z arizachisi bepul,
+// TalentHub nomzodi — kredit bilan. Haqiqiy HTTP: cookie va sarlavha bilan.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+
+let rs, srv, base, M = {}, sent = [], hook;
+const A = 'agHR', C = 'chr', H = 3600e3;
+const V1 = '11111111-1111-4111-8111-111111111111', V2 = '22222222-2222-4222-8222-222222222222';
+before(async () => {
+  const { MongoMemoryReplSet } = require('mongodb-memory-server');
+  rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+  await mongoose.connect(rs.getUri());
+  for (const n of ['Restaurant', 'Client', 'Vacancy', 'Candidate', 'Application', 'Shortlist', 'Interview', 'Placement', 'Ask', 'CreditLedger', 'SearchSession', 'HrSession', 'HrRequest', 'TestMode']) {
+    M[n] = require('../src/models/' + n); await M[n].syncIndexes();
+  }
+  const tg = require('../src/services/telegram');
+  tg.platformToken = () => 'x'; tg.platformSecret = () => 's'; tg.isPlatformReady = () => true; tg.platformUsername = async () => 'TalentHubUzBot';
+  tg.ensureWebhook = async () => ({ ok: true }); tg.setChatMenuButton = async () => ({});
+  tg.sendMessage = async (tok, chat, text, opts) => { sent.push({ chat: String(chat), text, opts }); return { message_id: sent.length }; };
+  for (const k of ['sendVenue', 'sendPhoto', 'sendLocation', 'editMessageText', 'answerCallbackQuery']) if (tg[k]) tg[k] = async () => ({ message_id: 1 });
+  const express = require('express'), app = express();
+  app.use(express.json()); app.use(require('cookie-parser')());
+  app.use('/api/ma', require('../src/routes/miniapp')); app.use('/api/hr', require('../src/routes/hr'));
+  app.use(require('../src/middleware/errorHandler').errorHandler);
+  srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); }); base = `http://127.0.0.1:${srv.address().port}`;
+  const t = require('../src/routes/telegram');
+  hook = t.stack.find(x => x.route && x.route.path === '/webhook/:secret').route.stack.slice(-1)[0].handle;
+
+  await M.Restaurant.create({ id: A, name: 'TalentHub', kind: 'agency', active: true, adminEmail: 'hr@test.uz', adminPassword: 'secret1', telegram: { adminChatId: '900' } });
+  await M.Client.create([
+    { id: C, agencyId: A, name: 'Sinov', contactName: 'Rahbar', status: 'active', tgChatId: '100', credits: 2, lang: 'uz', hr: { on: true, since: new Date(Date.now() - 30 * 864e5) },
+      places: [{ id: 'p1', name: 'Chilonzor', address: 'Bunyodkor 1', lat: 41.28, lng: 69.2 }, { id: 'p2', name: 'Yunusobod', address: '', lat: 41.36, lng: 69.28 }],
+      tgTeam: [{ chatId: '200', name: 'Rekruter Bir', role: 'rek' }] },
+    { id: 'yoq', agencyId: A, name: 'Yoqilmagan', status: 'active', tgChatId: '300' }
+  ]);
+  const v = (id, x) => ({ id, agencyId: A, clientId: C, title: 'Ofitsiant', role: 'ofitsiant', status: 'open', headcount: 2, salaryFrom: 4e6, salaryTo: 5e6, createdAt: new Date(Date.now() - 9 * 864e5), ...x });
+  await M.Vacancy.create([v(V1, { location: 'Chilonzor' }), v(V2, { location: 'Yunusobod', title: 'Oshpaz', role: 'oshpaz' })]);
+  const cand = (id, n, x) => ({ id, restaurantId: A, fullName: n, phone: '+99890111000' + id.slice(1), role: 'ofitsiant', source: 'anketa', tgChatId: '80' + id.slice(1), tgState: 'linked', jobStatus: 'active',
+    jobStatusAt: new Date(), consentAt: new Date(), phoneVerifiedAt: new Date(), age: 22, publicCode: 'A-' + id, ...x });
+  await M.Candidate.create([cand('k1', 'Ozodbek Tohirov', { workRaw: [{ role: 'ofitsiant', place: 'Tohirov kafesi, 901234567', mo: 14 }] }), cand('k2', 'Malika Saidova'), cand('k3', 'Jasur Olimov'), cand('k4', 'Nodir Bazayev'), cand('k5', 'Lola Kelmas')]);
+});
+after(async () => { if (srv) await new Promise(r => srv.close(r)); await mongoose.disconnect(); if (rs) await rs.stop(); });
+
+const http = async (jar, method, path, body, hdr = { 'X-TH-HR': '1' }) => {
+  const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(jar.c ? { Cookie: jar.c } : {}), ...hdr }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const sc = r.headers.get('set-cookie'); if (sc && /^hr=/.test(sc)) { jar.c = sc.split(';')[0]; jar.raw = sc; }
+  return { code: r.status, j: await r.json().catch(() => ({})) };
+};
+const upd = u => new Promise((res, rej) => hook({ params: { secret: 's' }, body: { update_id: Math.floor(Math.random() * 1e9), ...u }, get: x => (x === 'X-Telegram-Bot-Api-Secret-Token' ? 's' : 'test.local'), protocol: 'https', headers: {} },
+  { json() { return this; }, status() { return this; } }, e => (e ? rej(e) : res())).then(res, rej));
+const from = c => ({ id: +c, language_code: 'uz', first_name: 'Odam' });
+const say = (c, text) => upd({ message: { message_id: 5, chat: { id: +c, type: 'private' }, from: from(c), text } });
+const press = (c, data) => upd({ callback_query: { id: 'q', from: from(c), data, message: { message_id: 6, chat: { id: +c, type: 'private' } } } });
+async function enter(chat, wrong = false) {
+  const jar = {}, s = (await http(jar, 'POST', '/api/hr/login', {}, {})).j, token = /start=hr_([0-9a-f]{24})$/.exec(s.link)[1];
+  sent = []; await say(chat, '/start hr_' + token);
+  const kb = ((sent.find(x => x.chat === chat && x.opts && x.opts.reply_markup) || {}).opts || { reply_markup: {} }).reply_markup.inline_keyboard;
+  if (kb) { const b = kb[0].find(x => (x.text === String(s.num)) !== wrong); await press(chat, b.callback_data); }
+  return { jar, s, kb, st: (await http(jar, 'GET', '/api/hr/login/' + s.key, null, {})).j.state };
+}
+let bosh, rek;
+
+test('kirish: to\'g\'ri raqam — cookie; noto\'g\'ri raqam, yoqilmagan kompaniya va cookie\'siz so\'rov — yo\'q', async () => {
+  const w = await enter('100', true); assert.equal(w.st, 'no'); assert.ok(!w.jar.c);
+  const off = await enter('300'); assert.ok(!off.kb); assert.equal(off.st, 'wait'); assert.match(sent.find(x => x.chat === '300').text, /yoqilmagan/);
+  const none = await enter('999'); assert.ok(!none.kb);
+  const ok = await enter('100'); assert.equal(ok.st, 'on'); bosh = ok.jar; assert.match(bosh.raw, /HttpOnly/i); assert.match(bosh.raw, /SameSite=Lax/i);
+  assert.equal((await http({}, 'GET', '/api/hr/login/' + ok.s.key, null, {})).j.state, 'no', 'kalit bir martalik');
+  assert.equal((await http({}, 'GET', '/api/hr/state')).code, 401);
+  assert.equal((await http(bosh, 'GET', '/api/hr/state', null, {})).code, 401, 'sarlavhasiz (begona sayt) — yo\'q');
+  assert.equal((await http(bosh, 'GET', '/api/ma/places', null, {})).code, 401, 'Mini App yo\'li ham sarlavhasiz ochilmaydi');
+  assert.equal((await http(bosh, 'GET', '/api/ma/places')).code, 200);
+  rek = (await enter('200')).jar; assert.ok(rek.c);
+});
+
+const st = async j => (await http(j, 'GET', '/api/hr/state')).j;
+test('so\'rov: rekruter yozadi, HR rahbari tasdiqlaydi, vakansiya ochiladi va rekruterga biriktiriladi', async () => {
+  let s = await st(bosh); assert.equal(s.kim, 'hr'); assert.equal(s.zakaz[V1].f, 'p1', 'filial joy nomidan'); assert.equal(s.zakaz[V2].f, 'p2');
+  const rid = Object.values(s.rek).find(r => r.nom === 'Rekruter Bir').id;
+  assert.deepEqual(Object.keys((await st(rek)).zakaz), [], 'rekruter faqat o\'zinikini ko\'radi');
+  const due = new Date(Date.now() + 10 * 864e5);
+  assert.equal((await http(rek, 'POST', '/api/hr/requests', { placeId: 'p1', kind: 'yuvuvchi', soni: 0, from: 3e6, to: 4e6 })).code, 400);
+  assert.equal((await http(rek, 'POST', '/api/hr/requests', { kind: 'yuvuvchi', soni: 2, from: 3e6, to: 4e6 })).code, 400, 'filial shart');
+  sent = []; const r = await http(rek, 'POST', '/api/hr/requests', { placeId: 'p1', kind: 'yuvuvchi', soni: 2, from: 3e6, to: 4e6, due }); assert.equal(r.code, 200);
+  assert.ok(sent.find(x => x.chat === '100' && /2 ta idish yuvuvchi, Chilonzor/.test(x.text)));
+  assert.equal(await M.Vacancy.countDocuments({ clientId: C }), 2, 'tasdiqsiz vakansiya ochilmaydi');
+  assert.equal((await http(rek, 'POST', `/api/hr/requests/${r.j.id}/approve`, { owner: rid })).code, 403);
+  const two = await Promise.all([1, 2].map(() => http(bosh, 'POST', `/api/hr/requests/${r.j.id}/approve`, { owner: rid })));
+  assert.deepEqual(two.map(x => x.code).sort(), [200, 400], 'ikki marta bosilsa ham bitta vakansiya');
+  const id = two.find(x => x.code === 200).j.id, v = await M.Vacancy.findOne({ id }).lean(); assert.equal(v.placeId, 'p1'); assert.equal(v.headcount, 2); assert.equal(v.title, 'Idish yuvuvchi');
+  s = await st(rek); assert.deepEqual(Object.keys(s.zakaz), [id]); assert.equal(s.zakaz[id].l, 'yuvuvchi'); assert.equal(s.zakaz[id].muddat, +due); assert.equal(s.zakaz[id].iz.length, 2);
+  // Rekruter: o'zinikini o'zgartiradi, birovnikini va egasini — yo'q
+  assert.equal((await http(rek, 'PATCH', '/api/hr/vacancies/' + V1, { soni: 3 })).code, 403);
+  assert.equal((await http(rek, 'PATCH', '/api/hr/vacancies/' + id, { owner: s.men.id })).code, 403);
+  assert.equal((await http(rek, 'PATCH', '/api/hr/vacancies/' + id, { soni: 3 })).code, 200);
+  assert.equal((await http(rek, 'PATCH', '/api/hr/vacancies/' + id, { state: 'paused' })).code, 200);
+  assert.equal((await st(rek)).zakaz[id].holat, 'toxtagan');
+  assert.equal((await http(rek, 'PATCH', '/api/hr/vacancies/' + id, { state: 'open' })).code, 200);
+  s = (await st(rek)).zakaz[id]; assert.equal(s.holat, 'ochiq'); assert.equal(s.soni, 3); assert.equal(s.iz.length, 5);
+  // Qaytarish sababi bilan
+  const r2 = (await http(rek, 'POST', '/api/hr/requests', { placeId: 'p2', kind: 'oshpaz', soni: 1, from: 6e6, to: 8e6 })).j; sent = [];
+  assert.equal((await http(bosh, 'POST', `/api/hr/requests/${r2.id}/return`, {})).code, 400);
+  assert.equal((await http(bosh, 'POST', `/api/hr/requests/${r2.id}/return`, { reason: 'odam yetarli' })).code, 200);
+  assert.ok(sent.find(x => x.chat === '200' && /odam yetarli/.test(x.text)));
+});
+
+const submit = async (id, vid, channel) => require('../src/services/applications').submit({ cand: await M.Candidate.findOne({ id }), vacancy: await M.Vacancy.findOne({ id: vid }), appBase: 'https://x', channel, prescreen: false, quiet: true });
+const app = (s, n, z) => Object.values(s.ariza).find(a => a.n === n && a.z === z);
+const credits = async () => (await M.Client.findOne({ id: C }).lean()).credits;
+const at = h => new Date(Math.ceil((Date.now() + h * H) / 6e5) * 6e5).toISOString();
+
+test('o\'z havolasi bilan kelgan: ismi va telefoni ochiq, chaqirish bepul; TalentHub nomzodi yopiq va kreditli', async () => {
+  await submit('k1', V1, 'hr'); await submit('k2', V1, 'ig');
+  let s = await st(bosh); const o = app(s, 'k1', V1), t = app(s, 'k2', V1);
+  assert.equal(o.manba, 'havola'); assert.equal(s.nomzod.k1.ism, 'Ozodbek Tohirov'); assert.equal(s.nomzod.k1.tel, '901110001');
+  assert.equal(t.manba, 'th'); assert.equal(s.nomzod.k2.ism, ''); assert.equal(s.nomzod.k2.tel, ''); assert.ok(!JSON.stringify(s).includes('Saidova'), 'yopiq ism javobda umuman yo\'q');
+  // TalentHub orqali yozgan odam keyin kompaniya havolasidan kirsa ham TalentHub nomzodi bo'lib qoladi
+  await submit('k2', V2, 'hr'); assert.equal(app(await st(bosh), 'k2', V2).manba, 'th');
+
+  const iv = await http(bosh, 'POST', `/api/ma/applications/${o.id}/interview`, { mode: 'fixed', at: at(5), place: 'p1' }); assert.equal(iv.code, 200, JSON.stringify(iv.j)); assert.equal(await credits(), 2, 'o\'z arizachisi bepul');
+  const i2 = await http(bosh, 'POST', `/api/ma/applications/${t.id}/interview`, { mode: 'fixed', at: at(7), place: 'p1' }); assert.equal(i2.code, 200, JSON.stringify(i2.j)); assert.equal(await credits(), 1);
+  s = await st(bosh); const a = app(s, 'k1', V1), b = app(s, 'k2', V1);
+  assert.deepEqual([a.b, a.iv.h, a.kr, a.id === o.id], ['suhbat', 'belgilandi', 0, true]); assert.equal(b.kr, 1); assert.equal(s.nomzod.k2.ism, 'Malika Saidova', 'chaqirilgach ism ochiq'); assert.equal(s.nomzod.k2.tel, '', 'telefon — ishga olinganda');
+
+  // Bekor qilish: kredit qaytadi, o'zinikida qaytadigan narsa yo'q, ikkalasi ham qayta chaqirsa bo'ladi
+  for (const x of [a, b]) assert.equal((await http(bosh, 'POST', `/api/ma/interviews/${x.iv.id}/cancel`)).code, 200);
+  assert.equal(await credits(), 2); s = await st(bosh); assert.equal(app(s, 'k1', V1).b, 'qayta'); assert.equal(app(s, 'k2', V1).b, 'qayta');
+  for (const x of [a, b]) { const r = await http(bosh, 'POST', `/api/ma/shortlists/${x.sl}/items/${x.n}/interview`, { mode: 'fixed', at: at(5 + x.kr * 2), place: 'p1' }); assert.equal(r.code, 200, JSON.stringify(r.j)); }
+  assert.equal(await credits(), 1);
+});
+
+test('suhbat -> ishga olish -> birinchi kun; kelmagan va olinmagan uchun kredit qaytadi', async () => {
+  let s = await st(bosh); const a = app(s, 'k1', V1), b = app(s, 'k2', V1);
+  await M.Interview.updateMany({ id: { $in: [a.iv.id, b.iv.id] } }, { $set: { at: new Date(Date.now() - H) } });
+  assert.equal((await http(bosh, 'POST', `/api/ma/interviews/${b.iv.id}/outcome`, { came: false })).code, 200); assert.equal(await credits(), 2);
+  assert.equal((await http(bosh, 'POST', `/api/ma/interviews/${a.iv.id}/outcome`, { came: true })).code, 200);
+  s = await st(bosh); assert.equal(app(s, 'k1', V1).iv.h, 'keldi'); assert.deepEqual([app(s, 'k2', V1).b, app(s, 'k2', V1).iv.h], ['qayta', 'kelmadi']);
+  assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${a.sl}/items/k1`, { state: 'hired', start: 1 })).code, 200);
+  s = await st(bosh); let x = app(s, 'k1', V1); assert.equal(x.b, 'olindi'); assert.ok(x.chiqish > Date.now(), 'ertaga chiqadi'); assert.ok(!x.eski);
+  assert.equal((await http(bosh, 'POST', `/api/hr/hires/${a.sl}/k1`, { ha: true })).code, 200); assert.equal(app(await st(bosh), 'k1', V1).b, 'chiqdi');
+  assert.equal(await credits(), 2, 'o\'z arizachisi oxirigacha bepul');
+  // Kelmagan nomzodga oxirgi «yo'q»
+  assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${b.sl}/items/k2`, { state: 'not_fit', reason: 'no_show' })).code, 200); assert.equal(app(await st(bosh), 'k2', V1).b, 'rad'); assert.equal(await credits(), 2);
+});
+
+test('birinchi kuni kelmadi: o\'rin bo\'shaydi; rad etilgan ariza ro\'yxatga qaytadi', async () => {
+  await submit('k3', V1, 'hr'); let a = app(await st(bosh), 'k3', V1);
+  assert.equal((await http(bosh, 'POST', `/api/ma/applications/${a.id}/reject`, { reason: 'sched' })).code, 200); a = app(await st(bosh), 'k3', V1); assert.deepEqual([a.b, a.yop.sabab, a.qayt], ['rad', 'sched', true]);
+  assert.equal((await http(rek, 'POST', `/api/hr/applications/${a.id}/restore`)).code, 403, 'birovning so\'rovi');
+  assert.equal((await http(bosh, 'POST', `/api/hr/applications/${a.id}/restore`)).code, 200); assert.equal(app(await st(bosh), 'k3', V1).b, 'yangi');
+  assert.equal((await http(bosh, 'POST', `/api/ma/applications/${a.id}/interview`, { mode: 'fixed', at: at(9), place: 'p1' })).code, 200);
+  const sl = app(await st(bosh), 'k3', V1).sl;
+  assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${sl}/items/k3/came`)).code, 200); assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${sl}/items/k3`, { state: 'hired', start: 0 })).code, 200);
+  assert.equal((await http(bosh, 'POST', `/api/hr/hires/${sl}/k3`, { ha: false })).code, 200);
+  a = app(await st(bosh), 'k3', V1); assert.deepEqual([a.b, a.yop.sabab], ['rad', 'kelmadi']);
+});
+
+test('tayyor nomzodlar: bazadan, ismi yopiq; yashirilgani chiqmaydi; chaqirsa 1 kredit', async () => {
+  let p = (await http(bosh, 'GET', '/api/hr/pool/' + V1)).j; assert.deepEqual([...p.th].sort(), ['k4', 'k5'], 'shu so\'rovda bo\'lganlar chiqmaydi'); assert.equal(p.nomzod.k4.ism, ''); assert.ok(!JSON.stringify(p).includes('Bazayev'));
+  assert.equal((await http(rek, 'GET', '/api/hr/pool/' + V1)).code, 403);
+  await http(bosh, 'POST', `/api/hr/pool/${V1}/hide`, { candidateId: 'k5' }); p = (await http(bosh, 'GET', '/api/hr/pool/' + V1)).j; assert.deepEqual(p.th, ['k4']);
+  const r = await http(bosh, 'POST', `/api/ma/search/${p.key}/candidates/k4/interview`, { mode: 'fixed', at: at(11), place: 'p1' }); assert.equal(r.code, 200, JSON.stringify(r.j)); assert.equal(await credits(), 1);
+  const a = app(await st(bosh), 'k4', V1); assert.equal(a.b, 'suhbat'); assert.match(a.id, /^s_/); assert.equal(a.kr, 1, 'krediti yechilgan');
+  // Krediti yechilgan nomzod ishga olindi, lekin birinchi kuni chiqmadi: kredit hisobga qaytadi
+  assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${a.sl}/items/k4/came`)).code, 200); assert.equal((await http(bosh, 'POST', `/api/ma/shortlists/${a.sl}/items/k4`, { state: 'hired', start: 0 })).code, 200); assert.equal(await credits(), 1);
+  assert.equal((await http(bosh, 'POST', `/api/hr/hires/${a.sl}/k4`, { ha: false })).code, 200); assert.equal(await credits(), 2, 'ishga chiqmadi — kredit qaytdi'); const o = app(await st(bosh), 'k4', V1); assert.deepEqual([o.b, o.kr], ['rad', 0]);
+});
+
+test('jamoa: rekruter havolasi, rol almashadi, chiqarilgan odam darhol chiqib ketadi', async () => {
+  assert.equal((await http(rek, 'POST', '/api/hr/team/link', {})).code, 403); assert.equal((await http(rek, 'PUT', '/api/hr/goals', { muddat: 90, tez: 10, kelish: 70, javob: 4 })).code, 403);
+  assert.equal((await http(bosh, 'PUT', '/api/hr/goals', { muddat: 90, tez: 10, kelish: 70, javob: 4 })).code, 200); assert.equal((await st(bosh)).maqsad.tez, 10);
+  const l = (await http(bosh, 'POST', '/api/hr/team/link', { rol: 'rek' })).j.link; sent = []; await say('250', '/start ' + l.split('start=')[1]);
+  assert.ok(sent.find(x => x.chat === '250' && /hr\.html/.test(x.text)), 'panel manzili yuboriladi');
+  const yangi = (await enter('250')).jar; assert.notEqual((await st(yangi)).kim, 'hr');
+  const s = await st(bosh), id = Object.values(s.rek).find(r => !r.bosh && r.nom !== 'Rekruter Bir').id;
+  assert.equal((await http(bosh, 'PATCH', '/api/hr/team/' + id, { rol: 'hr' })).code, 200); assert.equal((await st(yangi)).kim, 'hr');
+  assert.equal((await http(bosh, 'DELETE', '/api/hr/team/' + s.men.id)).code, 400, 'asosiy hisob');
+  assert.equal((await http(bosh, 'DELETE', '/api/hr/team/' + id)).code, 200); assert.equal((await http(yangi, 'GET', '/api/hr/state')).code, 401);
+  assert.equal((await http(bosh, 'POST', '/api/hr/logout')).code, 200); assert.equal((await http(bosh, 'GET', '/api/hr/state')).code, 401);
+});

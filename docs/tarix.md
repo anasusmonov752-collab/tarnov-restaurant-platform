@@ -3609,7 +3609,7 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
-### HR paneli: saralash (2026-12-24, sinovda, jonlida emas)
+### HR paneli: saralash (2026-12-24, JONLI: `74271f2`, Anas: «Tuzatishlarni ham serverga chiqar»)
 
 - Ro'yxat tepasida shartlar (`public/hr/saralash.js`, `FG`): yoshi, tajribasi, tili, ish vaqti, talabaligi. Ma'lumoti yo'q odam «Yozilmagan» ostida turadi. Yashash joyi shart emas.
 - Bir nechtasini belgilab birdan: `POST /api/hr/bulk` {act: chaqir | rad | yashir, items: [[vakansiya, nomzod]]}. Chaqirish 30 kishigacha, qoidasi telefondagi bilan bitta (`miniapp.inviteApp/inviteBase`). Birida xato bo'lsa, qolgani davom etadi. Nomzodga bitta rad xabari, jamoaga bitta umumiy xabar.

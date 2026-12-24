@@ -111,7 +111,7 @@ const SM = { kunduzgi: 'kun', kechki: 'kech', ikkalasi: 'iki' };
 function reqOfVacancy(client, v) {
   const h = v.hr || {};
   return {
-    id: v.id, f: placeOf(client, v) || 'x', l: kindOf(v.role, v.title), nom: v.title || '', soni: v.headcount || 1, ...maoshOf(v),
+    id: v.id, f: placeOf(client, v) || 'x', l: kindOf(v.role, v.title), nom: v.title || '', joy: placeLabel(v.location) || '', soni: v.headcount || 1, ...maoshOf(v),
     taj: v.minExp || 0, rus: (v.languages || []).some(l => /^(ru|рус)/i.test(String(l).trim())) ? 1 : 0, sm: SM[v.shift] || 'iki', gr: v.schedule || '',
     yub: ms(v.createdAt), holat: v.status === 'closed' ? 'yopiq' : v.status === 'paused' ? 'toxtagan' : 'ochiq',
     rek: ownerOf(client, v), muddat: ms(h.due), tas: ms(h.at) || ms(v.createdAt), tox: ms(h.pausedAt), yopildi: v.status === 'closed' ? ms(v.closedAt) || ms(v.updatedAt) : null,
@@ -247,10 +247,10 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
     put(`s_${x.sl.id}_${c.id}`, x.sl.vacancyId, c, { ...x, iv, pl: plBy.get(key) });
   }
   const zakaz = {}, filial = {};
-  for (const p of client.places || []) filial[p.id] = { id: p.id, nom: p.name, tuman: p.address || p.name, geo: p.lat != null };
+  for (const p of client.places || []) filial[p.id] = { id: p.id, nom: p.name, tuman: p.address || p.name, geo: p.lat != null, lat: p.lat ?? null, lng: p.lng ?? null };
   for (const v of vacs) zakaz[v.id] = reqOfVacancy(client, v);
   for (const r of reqs) if (!rek || r.by === me.id) { const z = reqOfRequest(client, r); zakaz[z.id] = z; }
-  if (Object.values(zakaz).some(z => z.f === 'x')) filial.x = { id: 'x', nom: 'Filialsiz', tuman: '', geo: false };
+  if (Object.values(zakaz).some(z => z.f === 'x')) filial.x = { id: 'x', nom: 'Umumiy vakansiyalar', tuman: '', geo: false };
   const M = members(client);
   return {
     nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),

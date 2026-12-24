@@ -196,3 +196,15 @@ test('jamoa: rekruter havolasi, rol almashadi, chiqarilgan odam darhol chiqib ke
   assert.equal((await http(bosh, 'DELETE', '/api/hr/team/' + id)).code, 200); assert.equal((await http(yangi, 'GET', '/api/hr/state')).code, 401);
   assert.equal((await http(bosh, 'POST', '/api/hr/logout')).code, 200); assert.equal((await http(bosh, 'GET', '/api/hr/state')).code, 401);
 });
+test('xarita: filial nuqtasi va vakansiya joyi holatda; plitka faqat kirganga, begona joyga 404, manba yiqilsa 502', async () => {
+  const xarita = require('../src/services/xarita'), asl = xarita.plitka, { jar } = await enter('100');
+  const s = (await http(jar, 'GET', '/api/hr/state')).j, f = s.filial.p1 || Object.values(s.filial).find(x => x.id === 'p1');
+  assert.equal(f.lat, 41.28); assert.equal(f.lng, 69.2); assert.ok(Object.values(s.zakaz).some(z => z.joy === 'Chilonzor'));
+  xarita.plitka = async () => require('zlib').gzipSync('{"y":{}}');
+  try {
+    assert.equal((await http(jar, 'GET', '/api/hr/map/14/11349/6128')).code, 200);
+    assert.equal((await http(jar, 'GET', '/api/hr/map/14/8192/5461')).code, 404);
+    assert.equal((await http({}, 'GET', '/api/hr/map/14/11349/6128')).code, 401);
+    xarita.plitka = async () => { throw new Error('yo\'q'); }; assert.equal((await http(jar, 'GET', '/api/hr/map/14/11349/6128')).code, 502);
+  } finally { xarita.plitka = asl; }
+});

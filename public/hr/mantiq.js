@@ -33,7 +33,7 @@ const M = (() => {
     // Bitta odam uchun bir vaqtda bitta to'lov: boshqa so'rovdagi suhbati davom etayotgan bo'lsa, yana yechilmaydi (shortlist.reveal)
     tolov = (S, a) => a.manba === 'th' && !a.kr && !S.bepul && !L(S.ariza).some(x => x.n === a.n && x.kr && x.b === 'suhbat');
   // Moslik: faqat aniq ma'lumot bilan. Yashash joyi baholanmaydi
-  const ball = (S, a) => { const z = S.zakaz[a.z], n = S.nomzod[a.n], t = tajL(n, z.l), mos = (h, y) => h == null ? 0 : h ? 1 : y ?? -1; return 100 * (mos(!z.taj ? null : t >= z.taj * 12) * 2 + mos(z.rus ? n.rus >= 2 : null) + mos(!n.sm ? null : z.sm === 'iki' || n.sm === 'iki' || n.sm === z.sm) + mos(!n.maosh || !z.maosh ? null : n.maosh <= z.maosh[1], 0) + mos(a.bot?.shart == null ? null : a.bot.shart)) + Math.min(60, t); };
+  const ball = (S, a) => { const z = S.zakaz[a.z], n = S.nomzod[a.n], t = tajL(n, z.l), mos = (h, y) => h == null ? 0 : h ? 1 : y ?? -1; return 100 * (mos(!z.taj ? null : t >= z.taj * 12) * 2 + mos(z.rus ? n.rus >= 2 : null) + mos(!n.sm ? null : z.sm === 'iki' || n.sm === 'iki' || n.sm === z.sm) + mos(!n.maosh || !z.maosh ? null : n.maosh <= z.maosh[1], 0) + mos(a.bot?.shart == null ? null : a.bot.shart)) + Math.min(150, t * 12.5) + Math.min(50, t / 2); };
   const kutish = (S, a) => a.b === 'yangi' ? a.t.ariza : a.b === 'suhbat' ? a.iv.at || a.iv.yub : a.b === 'qayta' ? a.t.qayta : a.b === 'olindi' ? a.chiqish : a.t.ariza;
   const band = (S, f, t, o) => L(S.ariza).some(a => a !== o && a.b === 'suhbat' && a.iv.h === 'belgilandi' && S.zakaz[a.z].f === f && Math.abs(a.iv.at - t) < 30 * MIN);
 
@@ -87,5 +87,5 @@ const M = (() => {
     zJoy(S, d) { const z = S.zakaz[d.z]; z.f = d.f; ziz(S, z, `Filial: ${S.filial[d.f].nom}`); },
     zSoni(S, d) { const z = S.zakaz[d.z], n = sanoq(S, z); if (d.soni < Math.max(1, n.band)) X(`${n.band} kishi allaqachon olingan, bundan kam bo‘lmaydi.`); ziz(S, z, `O‘rin soni ${z.soni} edi, ${d.soni} bo‘ldi`); z.soni = d.soni; },
   };
-  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajL, tajJ, yopiqN, tolov, ball, kutish, band, kpi, maqsadda, yol, A };
+  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajL, tajJ, yopiqN, tolov, ball, kutish, band, kpi, maqsadda, yol, A };
 })();

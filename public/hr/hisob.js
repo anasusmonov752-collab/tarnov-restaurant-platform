@@ -1,5 +1,5 @@
 // Hisob: kredit sotib olish. Narx, muddat va to'lov yo'li serverdan (telefondagi ilova bilan bitta endpointlar), bu yerda faqat ko'rinishi.
-// Paket — bino: nechta deraza bo'lsa, shuncha nomzod. To'lov tasdiqlansa, derazalar yonadi.
+// Paketda nechta nuqta bo'lsa, shuncha nomzod (xaritadagi kabi). To'lov tasdiqlansa, nuqtalar yonadi.
 let HS = null;
 const HK = { base: 3, pro: 5, max: 6 }, HU = { card: ['Kartaga o‘tkazma', 'Bank ilovangizdan'], payme: ['Payme', 'Kredit darhol tushadi'], click: ['Click', 'Kredit darhol tushadi'], uzum: ['Uzum Bank', 'Kredit darhol tushadi'], invoice: ['Hisob-faktura', 'Kompaniya hisobidan'] };
 const bino = (p, y = '') => `<i class="bn2 ${y}" style="--u:${HK[p.key] || 5}" aria-hidden="true">${Array.from({ length: p.contacts }, (_, i) => `<i style="--d:${i}"></i>`).join('')}</i>`;
@@ -51,7 +51,7 @@ const hisA = async (yol, tana) => { const h = HS; try { const r = await sorov('P
 // ── Tarix ──
 const HT = { olindi: 'Kredit olindi', chaq: 'Suhbatga chaqirildi', qaytdi: 'Kredit qaytdi', muddat: 'Muddati tugadi', sovga: 'Sovg‘a kredit', pulqaytdi: 'To‘lov qaytarildi', qosh: 'Kredit qo‘shildi', ayir: 'Kredit ayirildi' };
 Object.assign(O_, {
-  kredit: (s, e) => { if (S.bepul) return pop(e, '<div class="pm"><b>Chaqirish cheklanmagan</b><p>Tarifingizda TalentHub nomzodlarini kreditsiz chaqirasiz.</p></div>'); if (hrmi()) { yopP(); return hisobO(s); } pop(e, `<div class="pm"><b>${s ? 'Kredit tugagan' : `Hisobda ${S.kredit} kredit`}</b><p>TalentHub nomzodi suhbatga chaqirilganda 1 kredit ketadi. Kelmasa yoki olmasangiz, qaytadi.</p><p>O‘zingizga yozganlar uchun kredit kerak emas.</p>${S.kredit < 3 ? tug('Rahbarga aytish', 'hAyt', 'o') : ''}</div>`); },
+  kredit: (s, e) => { if (S.bepul) return pop(e, '<div class="pm"><b>VIP tarif</b><p>TalentHub nomzodlarini xohlagancha chaqirasiz, kredit yechilmaydi.</p></div>'); if (hrmi()) { yopP(); return hisobO(s); } pop(e, `<div class="pm"><b>${s ? 'Kredit tugagan' : `Hisobda ${S.kredit} kredit`}</b><p>TalentHub nomzodi suhbatga chaqirilganda 1 kredit ketadi. Kelmasa yoki olmasangiz, qaytadi.</p><p>O‘zingizga yozganlar uchun kredit kerak emas.</p>${S.kredit < 3 ? tug('Rahbarga aytish', 'hAyt', 'o') : ''}</div>`); },
   hAyt: async () => { yopP(); const r = await togri(() => sorov('POST', '/api/hr/credits/ask')); if (r) ayt(r.oldin ? 'Rahbarga bugun aytilgan' : 'HR rahbariga Telegramda yozildi'); },
   hNus: k => { const o = HS.o; nusxaOl({ karta: o.card.number, summa: String(o.amount), kod: o.code }[k], 'Nusxa olindi'); },
   hBor: async (_, e) => { e.disabled = true; const r = await hisA(`/api/ma/orders/${E(HS.o.id)}/claim`); if (r) { HS.o = { ...HS.o, ...r, card: HS.o.card }; hisT(); } else e.disabled = false; },

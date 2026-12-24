@@ -2,6 +2,7 @@
 // Nomzod bilan amallar (chaqirish, natija, ishga olish, rad etish, savol) Mini App endpointlaridan o'tadi: /api/ma/*, kirish —
 // cookie (services/hrLogin). Bu yerda faqat telefonda yo'q narsalar: kirish, umumiy holat, filial so'rovlari, mas'ul rekruter,
 // muddat, jamoa va maqsadlar.
+const zlib = require('zlib');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { v4: uuidv4 } = require('uuid');
@@ -12,6 +13,7 @@ const hr = require('../services/hr');
 const login = require('../services/hrLogin');
 const tg = require('../services/telegram');
 const vac = require('../services/vacancy');
+const xarita = require('../services/xarita');
 const placements = require('../services/placements');
 const shortlistSvc = require('../services/shortlist');
 const credits = require('../services/credits');
@@ -43,7 +45,9 @@ router.get('/login/:key', lim(120), asyncHandler(async (req, res) => {
 }));
 
 // Quyidagi hamma so'rov faqat panel cookie'si bilan: boshqa saytdagi forma sarlavha qo'sha olmaydi (CSRF)
-router.use(lim(240));
+// Xarita bo'laklari alohida hisobda: bitta ochilishda 24–35 tasi so'raladi, ish so'rovlarini siqib qo'ymasin
+const limIsh = lim(240), limXar = lim(900);
+router.use((req, res, next) => (req.path.startsWith('/map/') ? limXar : limIsh)(req, res, next));
 router.use((req, res, next) => (req.get(login.HEADER) ? next() : bad(res, 'Qaytadan kiring', 401)));
 router.use(ma.clientGuard);
 router.use((req, res, next) => {
@@ -63,6 +67,16 @@ router.get('/state', asyncHandler(async (req, res) => {
   const s = await hr.snapshot(req.client, req.tgUid, { appFilter: ma.visibleApps(req.client) });
   s.bot = await tg.platformUsername();
   res.json(s);
+}));
+
+// Xarita plitkasi (services/xarita): o'zgarmaydi hisob, brauzer bir oy saqlaydi. Ulanmasa — panel xaritasiz ham ishlaydi
+router.get('/map/:z/:x/:y', asyncHandler(async (req, res) => {
+  const [z, x, y] = [req.params.z, req.params.x, req.params.y].map(Number);
+  if (!xarita.togri(z, x, y)) return bad(res, 'Bunday joy yo\'q', 404);
+  let b; try { b = await xarita.plitka(z, x, y); } catch (e) { console.error('[HR] xarita:', e.message); return bad(res, 'Xarita ochilmadi', 502); }
+  res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=2592000, immutable', Vary: 'Accept-Encoding' });
+  if (!/\bgzip\b/.test(req.get('accept-encoding') || '')) return res.send(zlib.gunzipSync(b));
+  res.set('Content-Encoding', 'gzip').send(b);
 }));
 
 /** So'rov (vakansiya): kompaniyaniki va shu odamga ruxsat etilgan bo'lsin */

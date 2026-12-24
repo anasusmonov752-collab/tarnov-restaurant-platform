@@ -3608,3 +3608,17 @@ Filial rahbari kompyuterga o'tirmaydi: `services/hrBranch.js`, sahifa `/filial.h
 statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirishsiz 401, bot navbati 0. Hech qaysi kompaniyada yoqilmagan (`hr.on` = 0).
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
+
+### HR paneli v5: xarita, Suhbatlar, filial ichi (2026-12-24)
+
+Anas v4 dagi shahar va xonalarni «juda o'yinga o'xshab qoldi» dedi, namunadan keyin: «Xarita yoqdi. Bugun sahifasi ham yoqdi». `shahar.js`, `shahar-bosh.js`
+o'chirildi, `qavat.js` -> `filial.js`. `hr/rasm/` QOLDI: uni filial rahbarining telefon sahifasi (`filial.html`) ishlatadi.
+
+- **Filiallar (bosh sahifa)** — `public/hr/xarita.js`: haqiqiy ko'chalar, filial pinida bo'sh o'rin soni, nuqta — nomzod (TUMAN bo'yicha, uy manzili emas),
+  o'ngda «Sizni kutyapti» navbati. Vakansiyada nomi bor, filiallar ro'yxatida yo'q joylar «xaritaga qo'shish» bo'lib taklif qilinadi.
+- **Xarita manbasi** — OpenFreeMap (bepul, kalitsiz). Brauzer bizdan so'raydi (`/api/hr/map/:z/:x/:y`, `services/xarita.js` protobufni o'zi ochadi),
+  filial manzili begonaga ketmaydi. Ekranda «OpenStreetMap» yozuvi SHART. Limiti alohida (900/daq): bitta ochilish 24–35 bo'lak so'raydi.
+- **Suhbatlar** — `suhbat.js`: kun soatlar bo'yicha, bir vaqtdagilar alohida qatorda, natijasi yozilmagan eskilari tepada.
+- **Filial ichi** — mahalla xaritasi, vakansiya o'z nomi bilan, yo'l: yozgan -> suhbat -> ishga olingan -> bo'sh o'rin. Ro'yxat boshida shartga rozi bo'lganlar.
+- Tekshirildi: 549/549, brauzerda bosib (Tarnov'ga o'xshash 420 arizali sinov kompaniyasi, bo'sh kompaniya, rekruter, kredit sotib olish). **Jonliga CHIQMAGAN.**
+- Saboq: test baza papkalari (`%TEMP%/mongo-mem-*`) yiqilganda qolib ketadi va C: to'lsa HAMMA test «fassert» bilan yiqiladi — avval diskni tekshiring.

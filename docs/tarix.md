@@ -3616,6 +3616,13 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
+### HR paneli: So'rovlar — navbat, kitob safning o'zida (2026-12-25, Anas: «Yangisini chiqar»)
+- `navbat.js`: har ochiq so'rov oldida javob kutayotganlar surati bilan saf turadi. Bosilsa sahifa almashmaydi (`#/sorovlar/<id>`): kamera yaqinlashadi, oldingi surat kitob muqovasiga aylanadi. Varaqlasa saf yuradi, saralasa qisqaradi.
+- Yangi so'rov tasdiqlashga (`devor.js`), to'xtatilgani va to'lgani filial sahifasiga ochiladi. Tor oyna yoki WebGL2 yo'q bo'lsa avvalgi sahifalar.
+- Bir odam bir nechta ishga yozgan bo'lsa, old 8 qatorda yuzi takrorlanmaydi («N kun» yozuvi baribir eng uzoq kutganniki).
+- Suratlar oltitadan, oldingilari birinchi yuklanadi (`rasmO`): Tarnovda bir kirishda ~170 ta surat, ~11 MB.
+- Kitobda: bir bosishda chaqirish yoki rad etish, saralangan hammasiga birdan javob.
+
 ### HR paneli: har bo'limning o'z ko'rinishi (2026-12-25, JONLI: `705294a`, Anas: «Ha, chiqar»)
 - Nomzodlar — jurnal (`jurnal.js`): muqova, chap betda portret, o'ngda rezyume, varaq ag'dariladi. Suhbatlar — osmon (`osmon.js`), So'rovlar — kartalar devori (`devor.js`), Natijalar — iplar (`ip.js`). Umumiy qismi `dunyo.js`, `dunyo.css`.
 - Oyna tor (≤1000 px yoki balandligi ≤560) bo'lsa avvalgi sahifalar ishlaydi; WebGL2 ochilmasa osmon, devor va iplar ham avvalgisiga qaytadi.

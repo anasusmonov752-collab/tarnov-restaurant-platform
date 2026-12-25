@@ -73,7 +73,7 @@ function ikki(z) { const T_ = tarkib(z); tanT(z); const e = $('.vq'), y = e && e
 // Varaq doim oynaning pastigacha: javob tugmalari ko'rinib turadi, sahifa surilsa varaq kattalashadi
 function boyi() { const e = $('.vq'); if (!e) return; const t = Math.max(0, $('.ik').getBoundingClientRect().top); e.style.height = Math.max(360, innerHeight - t) + 'px'; }
 let boyK = 0; addEventListener('scroll', () => { if (boyK || !$('.ik')) return; boyK = requestAnimationFrame(() => { boyK = 0; boyi(); if ($('.cho2 [data-o=yana]')?.getBoundingClientRect().top < innerHeight + 200) O_.yana1(); }); }, { passive: true }); addEventListener('resize', boyi);
-const ikkiMi = () => !!$('.ik') && st.yol[0] === 'filial';
+const ikkiMi = () => !!$('.ik') && (st.yol[0] === 'filial' || st.yol[0] === 'sorovlar' && !!st.yol[1]);
 // Ko'rilgani nomzodga ham, telefondagi ilovaga ham ma'lum bo'ladi
 function korildi(a) { if (!a.ap || a.kor) return; a.kor = true; const o = T.xom && Object.values(T.xom.ariza).find(x => x.ap === a.ap); if (o) o.kor = true; sorov('POST', `/api/ma/applications/${E(a.ap)}/seen`).catch(() => { }); }
 function tanla(id, sur) {

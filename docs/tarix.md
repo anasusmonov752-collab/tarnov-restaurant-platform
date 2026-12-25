@@ -3710,4 +3710,4 @@ Anas jonli paneldan ikki surat yubordi: tugmalar pastga tushib qolgan, saralash 
 - Har holatda bitta savol va bitta asosiy tugma (`javobQ`). Yangi amal: boshqa ishga o'tkazish (mavjud `/api/ma/applications/:id/move`).
 - Saralash: hamma shart va tartib bitta oynada, sonlari darhol, tanlangani ro'yxat tepasida, bittalab olib tashlanadi.
 - Rezyume: asosiy ma'lumot surat ostida, o'ng betda tajriba va javob. Yo'l-yo'lakay: xarita tugmalari past ekranda panelni yopardi, soat belgisi yonidagi odam bosilmasdi.
-- Tekshirildi: 1920x953, 1704x810, 1536x729, 1366x641, 1280x593 (ismlari yopilgan Tarnov ma'lumotida); 560 ta test. JONLIGA CHIQMAGAN, ruxsat kutilyapti.
+- Tekshirildi: 1920x953, 1704x810, 1536x729, 1366x641, 1280x593 (ismlari yopilgan Tarnov ma'lumotida); 560 ta test. Jonli: `9dd8359` (2026-12-25), fayllar serverdagi bilan bir xil.

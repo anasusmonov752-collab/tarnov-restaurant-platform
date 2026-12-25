@@ -2919,7 +2919,7 @@ function drawChats(){
       + '<div class="ch-av' + (ag ? ' ag' : '') + '" data-nozoom>' + (ag ? AG_IC : coAvatar(c)) + '</div>'
       + '<div class="ch-mid"><div class="ch-top"><span class="ch-name">' + esc(nm) + '</span>'
       + (ag ? VF : '') + '</div>'
-      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'candidate' ? t('qd.siz', { x: c.subtitle || '' }) : c.subtitle || c.lastMsgText || '') + '</div>' + I1.belgi(c) + '</div>'
+      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'candidate' ? t('qd.siz', { x: c.subtitle || '' }) : (/^Yordam chati — /.test(c.subtitle) ? t('chat.helpPrompt') : c.subtitle) || c.lastMsgText || '') + '</div>' + I1.belgi(c) + '</div>'
       + '<div class="ch-right"><span class="ch-time">' + (c.lastMsgFrom ? tmOf(c.lastMsgAt) : '') + '</span>'
       + (c.unread ? '<span class="ch-badge">' + c.unread + '</span>' : '') + '</div></div>';
   }).join('') + (CHATS.some(c => !c.pinned) ? '' : `<div class="ch-bosh"><b>${esc(t('qd.xatYoq'))}</b><p>${esc(t(APPS.some(a => !a.final) ? 'qd.xatKut' : 'qd.xatIsh'))}</p>${APPS.some(a => !a.final) ? '' : `<button type="button" class="btn" data-ishga>${esc(t('ank.goJobs'))}</button>`}</div>`);

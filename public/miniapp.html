@@ -3723,7 +3723,7 @@ function vacForm(v, preset){
     </section>
 
     <section class="vfs" data-s="2">
-      <div class="vfq" style="margin-top:0">${esc(t('vf.pv'))}</div>
+      <div class="vfq" style="margin-top:10px">${esc(t('vf.pv'))}</div>
       <div class="vfpv" id="fPv"></div>
       <div class="vfq">${esc(t('bh.qosh'))}</div>
       ${BH.qator('fVn', t('form.venue'), `<input class="vfi" id="fVn" maxlength="80" value="${esc(d.venue)}" placeholder="${esc(t('form.venuePh'))}">`)}
@@ -6541,7 +6541,7 @@ function drawChats(){
       + '<div class="ch-av' + (ag ? ' ag' : '') + '" data-nozoom>' + (ag ? AG_IC : avatarHtml(c)) + '</div>'
       + '<div class="ch-mid"><div class="ch-top"><span class="ch-name">' + esc(nm) + '</span>'
       + (ag ? VF : '') + '</div>'
-      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'client' ? t('qd.siz', { x: c.subtitle || '' }) : c.subtitle || c.lastMsgText || '') + '</div>' + BH.belgi(c) + '</div>'
+      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'client' ? t('qd.siz', { x: c.subtitle || '' }) : (/^Yordam chati — /.test(c.subtitle) ? t('chat.helpPrompt') : c.subtitle) || c.lastMsgText || '') + '</div>' + BH.belgi(c) + '</div>'
       + '<div class="ch-right"><span class="ch-time">' + (c.lastMsgFrom ? tmOf(c.lastMsgAt) : '') + '</span>'
       + (c.unread ? '<span class="ch-badge">' + c.unread + '</span>' : '') + '</div></div>';
   }).join('');

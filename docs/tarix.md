@@ -3734,3 +3734,15 @@ Anas: «web saytimiz kreativ, mini app o'rta holatda qolib ketdi», keyin chizil
 - **Nega oraliq, bitta soat emas**: vaqtni o'zi tanlagan 11 nomzoddan 8 tasi kelgan, tayyor vaqt berilgan 40 tadan 9 tasi. Tortilganda 3 ta vaqt ketadi, 5 soniya ichida qaytarish mumkin, ilova yopilsa darhol yuboriladi.
 - Test topgan xato: `partiesOf` nomzodning uyini olmasdi, yo'l vaqti hech qachon hisoblanmasdi. Yangi test: `test/yol.test.js`.
 - Tekshirildi: 360, 393, 430 px, yorug' va qorong'i, o'zbekcha va ruscha; yangi ekranlardagi tugmalar bosib chiqildi.
+
+## Mini App: har qadam yangicha (2026-12-25, `mini-har-qadam`)
+
+Anas: «Har bir qadam, har bir detalni yangicha g'oya bilan o'zgartir. Faqat mantiqli bo'lsin». Jonliga chiqarish — uning ruxsati bilan.
+
+- **Nomzod.** Anketada javob berilgan sari o'z kartasi to'ladi (`public/js/th-karta.js`), ochiq ishlar soni ko'rinadi (`services/ochiqIsh`).
+  Ariza — o'sha karta yuboriladi. Ishga olingach «Birinchi kun»: soat, manzil, kiyim, nima olish (`services/birinchiKun`), «Yaxshi / Muammo bor».
+- **Restoran.** Vakansiyada bo'sh joylar stul-stul turadi; shart yozilganda bazada necha kishi mosligi va qaysi shart ko'p odamni chiqarayotgani
+  ko'rinadi (`POST /vacancies/count`). Suhbatdan keyin surat ish kuniga tortiladi (`public/js/th-ishga.js`). «Birinchi hafta»: chiqdimi, ishlayaptimi, ketdi —
+  veb-panel bilan bitta mantiq (`services/ishgaOldi`). Joylar to'lsa, vakansiyani yopish taklif qilinadi.
+- **Eski xato:** vakansiya formasining pastki tugmasi 8 px kesilib turardi — tuzatildi.
+- Testlar: `test/birinchihafta.test.js` (7 ta), jami 589 ta.

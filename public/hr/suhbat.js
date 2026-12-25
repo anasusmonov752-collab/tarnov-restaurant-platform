@@ -5,17 +5,17 @@ const sHol = a => a.b === 'suhbat' ? (a.iv.h === 'keldi' ? ['sor', 'Keldi, qaror
 const HAFT = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
 
 // ── Kunning ishlari ──
-const IG = { qaror: 'Keldi, qaror kutyapti', keldi: 'Kelganini belgilang', jav: 'Javob bermagan', jav1: 'Ertangi suhbatga javob bermagan', vaqt: 'Hali vaqt tanlamagan' }, IKOP = 6; st.ikop = {};
+const IG = { qaror: 'Keldi, qaror kutyapti', keldi: 'Kelganini belgilang', chiq: 'Ishga chiqdimi?', jav: 'Javob bermagan', jav1: 'Ertangi suhbatga javob bermagan', vaqt: 'Hali vaqt tanlamagan' }, IKOP = 6; st.ikop = {};
 const sorT = a => a.iv.yq ? '' : a.iv.sor > a.iv.yub + 6e4 ? `${bos(qachon(a.iv.sor))} da yana so‘ralgan` : `${bos(qachon(a.iv.yub))} da chaqirilgan`;
 const javT = a => a.iv.yq ? '<em class="yq">Xabar yetib bormadi</em>' : `<em>${a.iv.kor ? 'Taklifni ko‘rgan' : 'Taklifni ochmagan'}<small>${sorT(a)}</small></em>`;
 function ishQator(a, k) {
   const z = zk(a), jav = ['jav', 'jav1', 'vaqt'].includes(k), b = qadam(a, z)[1];
-  return `<li data-k="${a.id}"><button type="button" class="kr2" data-o="och:${a.id}">${yuz(a)}<span><b>${esc(ismi(a))}</b><small>${esc([lavN(z), a.iv.at && qachon(a.iv.at)].filter(Boolean).join(', '))}</small></span></button>${jav ? javT(a) : `<em>${k === 'keldi' ? ['Javob bermagan edi', '«Boraman» degan', '«Yo‘ldaman» degan', 'Yetib keldim degan'][a.iv.yol ? a.iv.yol + 1 : a.iv.ha] : `${{ yes: 'Filial rahbariga yoqdi', no: 'Filialga to‘g‘ri kelmadi' }[a.iv.br] || taj(a)}<small>${esc([joyQ(odm(a)), a.iv.br && taj(a)].filter(Boolean).join(', '))}</small>`}</em>`}<span class="xt">${jav ? tug('Vaqtini o‘zgartirish', `chaqir:${a.id}`, 'jim') : (b || '').replace('class="b o"', 'class="b och"')}</span></li>`;
+  return `<li data-k="${a.id}"><button type="button" class="kr2" data-o="och:${a.id}">${yuz(a)}<span><b>${esc(ismi(a))}</b><small>${esc([lavN(z), a.iv?.at && qachon(a.iv.at)].filter(Boolean).join(', '))}</small></span></button>${jav ? javT(a) : `<em>${k === 'keldi' ? ['Javob bermagan edi', '«Boraman» degan', '«Yo‘ldaman» degan', 'Yetib keldim degan'][a.iv.yol ? a.iv.yol + 1 : a.iv.ha] : `${{ yes: 'Filial rahbariga yoqdi', no: 'Filialga to‘g‘ri kelmadi' }[a.iv?.br] || taj(a)}<small>${esc([joyQ(odm(a)), a.iv?.br && taj(a)].filter(Boolean).join(', '))}</small>`}</em>`}<span class="xt">${jav ? tug('Vaqtini o‘zgartirish', `chaqir:${a.id}`, 'jim') : (b || '').replace('class="b o"', 'class="b och"')}</span></li>`;
 }
 function ishlar(A, T_, k) {
   const G = [], q = (n, Q) => Q.length && G.push([n, Q]), kel = A.filter(a => k ? sKun(a) === k : sKun(a) <= 0), t = (a, b) => a.iv.at - b.iv.at;
   q('qaror', kel.filter(a => a.b === 'suhbat' && a.iv.h === 'keldi').sort(t)); q('keldi', kel.filter(keldiK).sort(t)); q('jav', A.filter(a => sKun(a) === k && M.javobsiz(S, a)).sort(t));
-  if (!k) { q('jav1', A.filter(a => sKun(a) === 1 && M.javobsiz(S, a)).sort(t)); q('vaqt', T_); }
+  if (!k) { q('chiq', L(S.ariza).filter(a => a.b === 'olindi' && farq(a.chiqish) <= 0 && oz(zk(a))).sort((a, b) => a.chiqish - b.chiqish)); q('jav1', A.filter(a => sKun(a) === 1 && M.javobsiz(S, a)).sort(t)); q('vaqt', T_); }
   return G;
 }
 const tun_ = () => { const s = new Date(S.hozir + M.TZ).getUTCHours(); return s < 9 || s >= 21; };

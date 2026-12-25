@@ -3616,6 +3616,12 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
+### HR paneli: xarita bo'sh ochilardi, qotardi (2026-12-25, Anas ekrani; hali JONLI EMAS)
+
+- **Bo'sh xarita:** Tarnovga uzoqroq filiallar (Sergeli, Istirohat, Keles) qo'shilgach, kamera hisobi (`shahar.js` `sig1`) orqada qolgan filialni «−9999» deb o'rtachaga qo'shib, xaritadan chiqib ketardi. Endi hamma filial sig'adigan eng yaqin masofa bo'linib qidiriladi. Sinov: 720 ta tasodifiy joylashuv (1–30 filial, 34 km gacha), hammasi ekranda; eski kodda ~30% yiqilardi.
+- **Qotish:** bitta kadr Iris Xe'da 28–50 ms edi. Endi: orqa devor va bir pikselga yetmaydigan uy chizilmaydi (`MAY`, `YIR`), tumandan narisi tashlanadi, bo'lak hisobi Worker'da (`ISH`), harakatda sifat darajasi video karta vaqtidan tanlanadi (`DAR`, `sifatG`), to'xtaganda to'liq sifat. G'ildirak mayin, qo'yib yuborilsa sirpanib to'xtaydi. O'lchov: surish va g'ildirakda 16,7 ms (60 kadr/s).
+- Saboq: rAF oralig'i video karta sekinligini ko'rsatmasligi mumkin — `readPixels` bilan o'lchang. Xaritani YAQIN va UZOQ filiallar bilan sinang.
+
 ### HR paneli: «Suhbatlar» kuchaytirildi (2026-12-25, JONLI: `45beb26`, Anas: «Ha, chiqar»)
 
 Sabab — Tarnov soni: «boraman» degan 33 kishidan 17 tasi kelgan, javob bermagan 32 tadan 4 tasi. Vaqt chizig'i qoldi, pastiga kunning ishlari qo'shildi (`public/hr/suhbat.js`).

@@ -44,11 +44,13 @@ function varaqQ(old, orqa, y) { // y=1: o'ngdan chapga (keyingisi), -1: chapdan 
     const e = document.createElement('div'); e.className = 'lb'; e.style.cssText = `width:${w + .6}px;height:${H}px;left:${i ? y * w : y > 0 ? 0 : -w}px;transform-origin:${y > 0 ? 0 : 100}% 50%`; const yu = (h, sinf, x) => { const f = document.createElement('div'); f.className = 'lf ' + sinf; const c = document.createElement('div'); c.className = 'jbt ' + h.s; c.style.cssText = `width:${W}px;height:${H}px;left:${-x}px`; c.innerHTML = h.h; f.append(c, document.createElement('i')); e.append(f); return f; };
     const f1 = yu(old, 'ol', y > 0 ? i * w : W - (i + 1) * w), f2 = yu(orqa, 'or', y > 0 ? W - (i + 1) * w : i * w); ota.append(e); ota = e; Q.push([e, f1.lastChild, f2.lastChild]);
   }
-  for (const e of lv.querySelectorAll('button,a,[tabindex]')) e.tabIndex = -1; J.append(lv); return { lv, Q, y, W };
+  for (const e of lv.querySelectorAll('button,a,[tabindex]')) e.tabIndex = -1; J.append(lv); return { lv, Q, y, W, hash: location.hash };
 }
 function varaqH(V, t) { const { Q, y, lv } = V, b = -180 * t, eg = -78 * Math.sin(2 * Math.PI * t) * (1 - .25 * t), d = eg / (JB - 1); let s = b - eg * .38; Q.forEach(([e, a, o], i) => { const r = i ? d : s; if (i) s += d; e.style.transform = `rotateY(${(y * r).toFixed(2)}deg)`; const k = Math.sin(Math.min(180, Math.max(0, -s)) * Math.PI / 180); a.style.opacity = (k * .3).toFixed(3); o.style.opacity = (k * .34).toFixed(3); }); lv.parentNode.style.setProperty('--sy', Math.sin(Math.PI * t).toFixed(3)); }
-function varaqT() { const V = JU.L; if (!V) return; JU.L = null; cancelAnimationFrame(V.raf); V.lv.remove(); V.tugat?.(); }
-function varaqla(V, t0, t1, ms, tugat) { V.tugat = tugat; JU.L = V; const b = performance.now(); const qad = n => { if (!V.lv.isConnected) { if (JU.L === V) JU.L = null; return; } const u = Math.min(1, (n - b) / ms), k = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; varaqH(V, t0 + (t1 - t0) * Math.max(0, k)); if (u < 1) V.raf = requestAnimationFrame(qad); else varaqT(); }; varaqH(V, t0); V.raf = requestAnimationFrame(qad); }
+function varaqT() { const V = JU.L; if (!V) return; JU.L = null; cancelAnimationFrame(V.raf); V.lv.remove(); V.tugat?.(); if (JU.kut) { JU.kut = 0; chiz(); } }
+// Fonda ma'lumot yangilansa, varaq tushguncha kutadi
+const chizE_ = chiz; chiz = yangi => { if (!yangi && JU.L?.lv.isConnected && JU.L.hash === location.hash) { JU.kut = 1; return; } JU.kut = 0; chizE_(yangi); };
+function varaqla(V, t0, t1, ms, tugat) { V.tugat = tugat; JU.L = V; const b = performance.now(); const qad = n => { if (!V.lv.isConnected) { if (JU.L === V) JU.L = null; JU.kut = 0; return; } const u = Math.min(1, (n - b) / ms), k = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; varaqH(V, t0 + (t1 - t0) * Math.max(0, k)); if (u < 1) V.raf = requestAnimationFrame(qad); else varaqT(); }; varaqH(V, t0); V.raf = requestAnimationFrame(qad); }
 const betQ = (e, s) => ({ s, h: e.innerHTML }), kel_ = id => { const i = st.tartib.indexOf(id); for (const k of [i + 1, i - 1]) { const a = st.tartib[k] && arz(st.tartib[k]), n = a && odm(a); if (n?.rasm && RT) new Image().src = `/api/ma/candidates/${E(n.id)}/photo?t=${E(RT)}`; } };
 
 tanla = (id, sur) => {
@@ -64,7 +66,7 @@ O_.tan = id => tanla(id, true); addEventListener('resize', varaqT);
 document.addEventListener('pointerdown', e => {
   const q = e.target.closest?.('.qir'); if (!q || e.button) return; varaqT(); const J = $('.ju'), y = q.classList.contains('o') ? 1 : -1, id = st.tartib[st.tartib.indexOf(st.tan) + y], a = id && arz(id); if (!a || !J) return; e.preventDefault(); kel_(st.tan);
   const nc = J.querySelector('.jbt.c'), no = J.querySelector('.jbt.o'), C = betQ(nc, 'c'), O = betQ(no, 'o'), YC = { s: 'c', h: betCh(a) }, YO = { s: 'o', h: betO(a) }, V = varaqQ(y > 0 ? O : C, y > 0 ? YC : YO, y), r = J.getBoundingClientRect(), mk = r.left + r.width / 2, x0 = e.clientX; let t = .02, sur = 0; if (y > 0) no.innerHTML = YO.h; else nc.innerHTML = YC.h; varaqH(V, t); q.classList.add('ush');
-  const qayt = () => { if (y > 0) no.innerHTML = O.h; else nc.innerHTML = C.h; }, mv = v => { if (Math.abs(v.clientX - x0) > 5) sur = 1; if (!sur) return; t = tor_(Math.acos(tor_((v.clientX - mk) / V.W * y, -1, 1)) / Math.PI, .02, .98); if (V.lv.isConnected) varaqH(V, t); };
+  const qayt = () => { if (y > 0) no.innerHTML = O.h; else nc.innerHTML = C.h; }; V.tugat = qayt; JU.L = V; const mv = v => { if (Math.abs(v.clientX - x0) > 5) sur = 1; if (!sur) return; t = tor_(Math.acos(tor_((v.clientX - mk) / V.W * y, -1, 1)) / Math.PI, .02, .98); if (V.lv.isConnected) varaqH(V, t); };
   const up = v => { for (const [k, f] of [['pointermove', mv], ['pointerup', up], ['pointercancel', up]]) removeEventListener(k, f); q.classList.remove('ush'); if (!V.lv.isConnected) return; const ha = v.type === 'pointerup' && (!sur || t > .4); if (sekin_) t = ha ? 1 : 0; varaqla(V, t, ha ? 1 : 0, Math.max(160, 820 * Math.abs((ha ? 1 : 0) - t)), ha ? () => ESKI_.tanla(id, true) : qayt); };
   for (const [k, f] of [['pointermove', mv], ['pointerup', up], ['pointercancel', up]]) addEventListener(k, f);
 });

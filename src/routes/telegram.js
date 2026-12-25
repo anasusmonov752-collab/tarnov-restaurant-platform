@@ -1003,8 +1003,16 @@ async function sendScreen(token, chatId, scr) {
     try { return await tg.sendLocalPhoto(token, chatId, scr.photo, scr.text, extra); }
     catch (e) { console.warn('[TG] rasm yuborilmadi:', e.message); }
   }
-  return tg.sendMessage(token, chatId, scr.text, extra);
+  try { return await tg.sendMessage(token, chatId, scr.text, extra); }
+  catch (e) {
+    // Telegram matnni rad etdi (400) — odam bo'sh ekranda qolmasin: bezaksiz matn, o'sha tugmalar
+    if (e.code !== 400) throw e;
+    console.error('[TG] birinchi ekran rad etildi:', e.message);
+    const { parse_mode, ...plain } = extra;
+    return tg.sendMessage(token, chatId, plainText(scr.text), plain);
+  }
 }
+const plainText = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 async function firstScreen({ lang, from, agencyId, v, closed, r, appBase }) {
   const ft = require('../services/firstTouch');

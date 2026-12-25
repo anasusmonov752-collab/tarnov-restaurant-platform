@@ -35,16 +35,23 @@ async function call(token, method, payload, opts = {}) {
   }
 }
 
+// Emoji va bezakli harflar (𝑨𝒍𝒊) ikki bo'lakdan iborat. Matn yoki ism slice() bilan kesilganda yarmi qolsa, Telegram
+// butun xabarni rad etadi: "text must be encoded in UTF-8" — odam /start bosib JAVOBSIZ qolardi (2026-12-25, jonli).
+// Shuning uchun yarim belgi shu yerda — har bir so'rovda, bitta joyda — olib tashlanadi.
+const HALF = /\p{Surrogate}/gu;
+const whole = s => s.replace(HALF, '');
+const wholeJson = v => JSON.stringify(v, (k, x) => (typeof x === 'string' ? whole(x) : x));
+
 // file — {field, name, type, data: Buffer}: fayl bilan (multipart) yuborish; qolgan
 // maydonlar forma qatori bo'ladi (obyektlar — JSON). Har urinishda forma qaytadan yig'iladi.
 function requestInit(payload, file) {
   if (!file) {
-    return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) };
+    return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: wholeJson(payload || {}) };
   }
   const fd = new FormData();
   for (const [k, v] of Object.entries(payload || {})) {
     if (v === undefined || v === null) continue;
-    fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    fd.append(k, typeof v === 'object' ? wholeJson(v) : whole(String(v)));
   }
   fd.append(file.field, new Blob([file.data], { type: file.type }), file.name);
   return { method: 'POST', body: fd };

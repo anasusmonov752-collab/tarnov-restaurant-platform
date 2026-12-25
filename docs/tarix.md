@@ -3689,3 +3689,15 @@ Anas: sahnalar (xarita, osmon, saf) zo'r, lekin tugmalar va ichki oynalar begona
 - **Suhbatlar** — `iqQ`: bitta odam to'liq ma'lumoti bilan, javobdan keyin keyingisi chiqadi; kun va sabab panel ichida; «Ishga chiqdimi?» guruhi qo'shildi.
 - **So'rov qo'shish** — `talab.js`: butun so'rov bitta gap, har so'zi bosiladi; mos odamlar soni kompaniyaning o'z arizalaridan hisoblanadi.
 - Tekshirildi: 552/552, brauzerda 960–1920 px, Tarnov holati faqat o'qib, ism va telefon yashirilgan holda.
+- Jonli: `a594665` (2026-12-25), 25 fayl serverdagi bilan bir xil. Chiqqandan keyin topildi: `kq` klassi kirish oynasi va kartalar devorida bir xil edi,
+  kirish yozuvi sarlavhani yopib qo'ygan. Kirish oynasi endi `kir-iz` / `kir-son`.
+
+## Bot /start ga jim qolishi (2026-12-25)
+
+Anas: «bot ishlamayapti deyapti ko'pchilik», skrinshotda uchta /start javobsiz. Uchalasi ham serverga yetib kelgan.
+- **Sabab** — ism 30 belgida `slice` bilan kesiladi; emoji yoki bezakli harf (𝑨) ikki bo'lakli, yarmi qolsa Telegram xabarni rad etadi:
+  «text must be encoded in UTF-8». Rasmli ham, zaxira matnli ham bir xil yiqilardi. 30 kunda shunday 5 odam, 4 tasi hech narsa qila olmagan.
+- **Tuzatish** — `services/telegram.js` `wholeJson`: yarim belgi har so'rovda bitta joyda olib tashlanadi. `sendScreen`: Telegram bezakli matnni 400 bilan
+  rad etsa, o'sha matn bezaksiz ketadi. Test: `test/botIsm.test.js` (eski kodda 3 tasi yiqiladi).
+- Tekshirildi va sog'lom: webhook, Telegram ulanishi (25 so'rovda 0 xato), Mini App manzili. Oddiy ismli odamlarning uzilishi har kungidek (8–9%).
+- Ochiq: Gemini 503 bo'lsa nomzod javobni ~45 s kutadi; bot ovozi VoiceLab krediti tugagani uchun ketmaydi (matn ketadi).

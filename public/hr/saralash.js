@@ -56,7 +56,7 @@ const kopY = (act, Q, x) => { const z = st.z.id, items = Q.map(a => [z, a.n]), n
 const radB = (S_, k) => S_.map(s => `<button type="button" data-o="${k}:${s}">${M.RAD[s]}</button>`).join('');
 Object.assign(O_, {
   flt: (k, e) => { pop(e, fltP(k)); chapga(e); }, fltT: () => { st.flt[st.z.id] = {}; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); },
-  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : [...Q, v]; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); $('#pop')._e = $(`[data-o="flt:${k}"]`); popQ(fltP(k)); chapga($('#pop')._e); $(`[data-o="fltB:${q}"]`)?.focus(); },
+  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : [...Q, v]; if (st.tan && !saralaQ(st.xomQ || [], st.z).some(a => a.id === st.tan)) st.tan = ''; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); $('#pop')._e = $(`[data-o="flt:${k}"]`); popQ(fltP(k)); chapga($('#pop')._e); $(`[data-o="fltB:${q}"]`)?.focus(); },
   bel: id => { st.bel.has(id) ? st.bel.delete(id) : st.bel.add(id); belCh(); }, belT: () => { st.bel.clear(); belCh(); },
   belH: () => { if (belHam()) st.bel.clear(); else for (const id of korQ()) st.bel.add(id); belCh(); }, belHam: () => { st.bel = new Set(belK(st.tartib)); belCh(); },
   belO: id => { st.bel.delete(id); belCh(); chaqirO(); }, belCh: () => { st.jadO = false; chaqirO(); },

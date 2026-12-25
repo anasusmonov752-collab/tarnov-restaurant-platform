@@ -55,6 +55,8 @@ const InterviewSchema = new mongoose.Schema({
   scheduledAt: { type: Date, default: null },
   confirmedAt: { type: Date, default: null },
   onWayAt:     { type: Date, default: null },
+  // Taxminiy yetish vaqti (services/yol): at — qachon yetadi, on — qachon o'lchandi, src — gps | home. Nuqta YOZILMAYDI
+  eta: { at: { type: Date, default: null }, on: { type: Date, default: null }, src: { type: String, default: '' } },
   dayAt:       { type: Date, default: null },        // ertalabki / kechki "kuchdami?" xabari (2026-12-22)
   arrivedAt:   { type: Date, default: null },        // nomzod joyida "Yetib keldim" bosdi (2026-12-22)
   declinedAt:  { type: Date, default: null },

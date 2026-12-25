@@ -42,6 +42,8 @@ async function stats(agencyId, { role, location = '' } = {}) {
     role,
     n: wants.length,
     median: ok ? quantile(wants, 0.5) : null,
+    // "Maoshni torting" (2026-12-25): shu maoshga nechta odam rozi. 100 mingga yaxlitlangan qiymat va soni; kamida 10 ta yozuv
+    want: wants.length >= MIN_N * 2 ? [...wants.reduce((m, x) => { const k = Math.round(x / 1e5) * 1e5; return m.set(k, (m.get(k) || 0) + 1); }, new Map())] : null,
     p25: ok ? quantile(wants, 0.25) : null,
     p75: ok ? quantile(wants, 0.75) : null,
     active: active.length,

@@ -1,6 +1,6 @@
 // ── UYIDAN ISH JOYIGACHA NECHA KM (2026-12-22, Anas: "juda uzoq, juda yaqin degan savolga aniq raqam bilan javob") ──
 // Nomzod xaritada yashaydigan HUDUDINI belgilaydi (doira, Candidate.home — markazi, ~100 m aniqlikda), ish beruvchi —
-// ish joyini (Vacancy.geo yoki Client.places). Masofa — TO'G'RI CHIZIQDA: yo'l vaqti emas, uni taxmin qilmaymiz.
+// ish joyini (Vacancy.geo yoki Client.places). Masofa — TO'G'RI CHIZIQDA: yo'l vaqti emas (taxminiy yo'l vaqti faqat suhbat kunida — services/yol).
 // MAXFIYLIK: ish beruvchiga faqat butun km chiqadi, nuqta hech qachon (anonymize oq ro'yxatida 'home' yo'q).
 const { inUz } = require('../utils/mapLink');
 

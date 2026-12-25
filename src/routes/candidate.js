@@ -36,6 +36,7 @@ const appLife = require('../services/appLife');
 const interviews = require('../services/interviews');
 const Interview = require('../models/Interview');
 const distance = require('../services/distance');
+const yol = require('../services/yol');
 const profileStyle = require('../services/profileStyle');
 const survey = require('../services/survey');
 const I18N = require('../../public/js/th-i18n');
@@ -490,6 +491,7 @@ router.get('/vacancies', guestGuard, asyncHandler(async (req, res) => {
   const pop = Object.fromEntries(popRows.map(x => [x._id, x.n]));
   const ms = require('../services/matchScore');
   const cand = c.toObject ? c.toObject() : c;
+  const tez = await yol.replyDays(c.restaurantId, cids);
   const TOP = vac.topIds(rows);                 // TOP status — lavozim bo'yicha cheklov bilan (vacancy.topIds)
   const out = rows.map(v => {
     const m = ms.forCandidate(cand, v);         // "Sizga mos" — yagona qoida (services/matchScore.forCandidate)
@@ -501,6 +503,8 @@ router.get('/vacancies', guestGuard, asyncHandler(async (req, res) => {
       popular: pop[v.id] || 0,
       km: (distance.nearest(cand, distance.pointsOf(v, byId[v.clientId])) || {}).km || null,       // uyidan necha km
       hasPoint: distance.pointsOf(v, byId[v.clientId]).length > 0,
+      pt: mapPoint(cand, v, byId[v.clientId], openSet),            // "Uyingizdan" xaritasi
+      reply: tez[v.clientId] || 0,                                  // restoran odatda necha kunda javob beradi
       match: m.match, matchWhy: m.why, matchScore: m.score,
       // Asosiy mijoz (faol, sinov emas — hozir Tarnov): Anas, 2026-11-29 "Tarnov vakansiyalarini ajratib qo'y,
       // ko'proq ariza yig'aylik — u yagona haqiqiy mijoz". Ro'yxat tepasida alohida blok.
@@ -588,6 +592,7 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
   for (const iv of ivs) if (!ivBySl[iv.shortlistId]) ivBySl[iv.shortlistId] = iv;
   const ivClients = await Client.find({ agencyId: c.restaurantId, id: { $in: [...new Set(ivs.map(i => i.clientId))] } }, 'id name').lean();
   const ivClName = Object.fromEntries(ivClients.map(x => [x.id, x.name]));
+  const tez = await yol.replyDays(c.restaurantId, [...new Set(rows.map(r => r.clientId).filter(Boolean))]);
 
   res.json(rows.map(a => {
     const v = vById[a.vacancyId];
@@ -618,8 +623,10 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
         place: ivClName[iv.clientId] || '', address: iv.address || '',
         // Ish joyi alohida qatorda (services/workPlace) — botdagi matn bilan bir xil
         lines: iv.workKind ? require('../services/workPlace').lines(iv, req.lang, I18N.t, I18N.place) : [],
-        map: iv.address ? interviews.mapUrl(iv.address) : ''
+        map: iv.address ? interviews.mapUrl(iv.address) : '',
+        placeName: iv.placeName || '', geo: iv.geo && iv.geo.lat != null ? { lat: iv.geo.lat, lng: iv.geo.lng } : null, ...yol.forCandidate(iv, c)
       } : null,
+      reply: life.final ? 0 : tez[a.clientId] || 0, decided: a.state === 'shortlisted' || a.state === 'rejected',
       message: a.message,
       createdAt: a.createdAt,
       vacancy: vv
@@ -627,6 +634,18 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
   }));
 }));
 
+// Xaritadagi nuqta: uyiga eng yaqin ish joyi. Kontakti ochilmagan ish beruvchi — ~1 km aniqlikda (nomi yashirin, joyi ham aniq chiqmaydi)
+function mapPoint(cand, v, cl, openSet) {
+  const L = distance.pointsOf(v, cl); if (!L.length) return null;
+  const uy = distance.has(cand.home) ? cand.home : null;
+  const p = uy ? L.slice().sort((a, b) => distance.kmBetween(uy, a) - distance.kmBetween(uy, b))[0] : L[0];
+  const k = (v.geo && v.geo.lat != null) || (cl && (cl.showName || openSet.has(cl.id))) ? 1e3 : 1e2, r = x => Math.round(x * k) / k;
+  return { lat: r(p.lat), lng: r(p.lng), n: L.length };
+}
+// Suhbat joyida kim kutadi: shu filial rahbari (services/hrBranch), bo'lmasa — hech kim aytilmaydi
+async function kimKutadi(cl, iv) {
+  try { return ((await require('../services/hrBranch').askers(cl, iv))[0] || {}).nom || ''; } catch (e) { return ''; }
+}
 // Botdagi tekshiruv: nechta savol qolgan (ovozli tanishuv — ixtiyoriy, alohida)
 function screenPending(scr) {
   const step = scr && scr.step;
@@ -684,7 +703,8 @@ router.get('/interviews/:id', guard, asyncHandler(async (req, res) => {
   // Ish joyi tanlangan bo'lsa km faqat O'SHA joydan (boshqa filialdan o'lchangan raqam chalg'itadi)
   const km = near && (!iv.workName || iv.workKind === 'area' || distance.samePlace(near.name, iv.workName)) ? near.km : null;
   res.json({
-    id: iv.id, live, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt, dur: interviews.prefsOf(cl).dur,
+    id: iv.id, live, status: iv.status, at: iv.at, confirmed: !!iv.confirmedAt, onWay: !!iv.onWayAt, arrived: iv.candSaid === 'went',
+    placeName: iv.placeName || '', waits: await kimKutadi(cl, iv), ...yol.forCandidate(iv, c), dur: interviews.prefsOf(cl).dur,
     slots: live && iv.status === 'offered' ? (iv.slots || []).map((d, i) => ({ i, at: d })).filter(s => new Date(s.at).getTime() > Date.now() + 30 * 6e4) : [],
     client: (cl && cl.name) || '', clientId: iv.clientId, phone: (cl && cl.ivPhone) || '',
     work: { kind: iv.workKind || '', name: I18N.place(iv.workName || '', req.lang) }, km,
@@ -692,6 +712,18 @@ router.get('/interviews/:id', guard, asyncHandler(async (req, res) => {
     map: iv.address ? interviews.mapUrl(iv.address) : '',
     vacancy: v ? vac.forCandidate(v, cl, req.lang) : null
   });
+}));
+
+// ── Necha daqiqada yetadi (2026-12-25, services/yol) ── Telefon joylashuvi FAQAT nomzod tugmani bosganda keladi, nuqta
+// yozilmaydi: shu zahoti daqiqaga aylanadi. "Yo'lga chiqdim" deganidan keyin va suhbat yaqinida ishlaydi
+router.post('/interviews/:id/loc', guard, asyncHandler(async (req, res) => {
+  const c = req.cand, now = new Date();
+  const iv = await Interview.findOne({ agencyId: c.restaurantId, candidateId: c.id, id: String(req.params.id), status: { $in: ['scheduled', 'confirmed'] }, candSaid: '', onWayAt: { $ne: null } }).lean();
+  if (!iv || !iv.at || Math.abs(new Date(iv.at) - now) > 6 * 36e5) return res.status(409).json({ error: I18N.t(req.lang, 'cb.ivStale'), code: 'stale' });
+  const r = yol.etaFromPoint(iv, req.body, now);
+  if (!r) return res.status(400).json({ error: I18N.t(req.lang, 'yl.noEta'), code: 'far' });
+  await Interview.updateOne({ _id: iv._id, candSaid: '' }, { $set: { eta: r.eta, updatedAt: now } });
+  res.json({ ok: true, near: r.near, eta: r.eta });
 }));
 
 // ── Suhbatga javob (botdagi tugmalar bilan BIR XIL yo'l — services/interviews) ──

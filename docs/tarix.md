@@ -3721,3 +3721,16 @@ Anas uchta surat yubordi: vaqt tanlash oynasi rezyumeni yopib qo'ygan, tugmalar 
 - Vaqt, sabab, kun va savol rezyume betining o'zida tanlanadi, ustiga oyna ochilmaydi. Xabar endi kim va nega saqlanmaganini aytadi.
 - Surat: joyiga mos bo'lmasa kesilmaydi, qolgan joyni shu suratning xira nusxasi to'ldiradi (`jurnal.js`, `.but`). Past ekranda surat chapda bo'yiga (`jyn`).
 - Tekshirildi: Tarnov nusxasida 24 holat, 54 bosish, namunada (kreditli) 20 holat, 43 bosish: 0 xato; to'liq testlar 561, 0 xato. Tugma faqat rad etilganlarda yo'q.
+
+Jonli: `e9d6b22` (2026-12-25).
+
+## Mini App: to'qqizta yangi ekran (2026-12-25, `mini-kreativ`)
+
+Anas: «web saytimiz kreativ, mini app o'rta holatda qolib ketdi», keyin chizilgan olti g'oyaga: «hammasini bajarsang bo'ladi, yana g'oyalar qilib, ularni ham chiqar».
+- **Nomzod** (`js/th-nomzod.js`): «Uyingizdan» (uy atrofidagi doira va ichidagi ishlar), «Bir kuningiz» (jadval osmon rangida, kunlik pul, uydan chiqish), «Shu bino» (suhbat kuni: qachon chiqish, qancha qoldi, yo'l, yaqinlariga yuborish), javob vaqti o'qi.
+- **Mijoz** (`js/th-mijoz.js`): «Kim yo'lda», «Yuzma-yuz» (Kartalar ko'rinishining yangi kartasi), suratni bosib turib vaqtga tortish, «Maoshni torting» (vakansiya formasi), har kredit kimga ketgani surati bilan (Hisob).
+- **Umumiy** (`js/th-dunyo.js`, `css/th-dunyo.css`, `public/xarita/`): rasmlar HR panelidagi 3D shahardan tayyor olingan, telefon 3D chizmaydi. Yangi filialning surati yo'q bo'lsa, o'sha joyning tungi xaritasi chiqadi; suratni `scripts/xarita-filial.mjs` yasaydi.
+- **Joylashuv** (`services/yol`): nuqta bazaga yozilmaydi, faqat `Interview.eta` (taxminiy yetish vaqti). Mijoz faqat daqiqani ko'radi. Ekrandagi yo'nalish haqiqiy emas, aylana vaqtni bildiradi.
+- **Nega oraliq, bitta soat emas**: vaqtni o'zi tanlagan 11 nomzoddan 8 tasi kelgan, tayyor vaqt berilgan 40 tadan 9 tasi. Tortilganda 3 ta vaqt ketadi, 5 soniya ichida qaytarish mumkin, ilova yopilsa darhol yuboriladi.
+- Test topgan xato: `partiesOf` nomzodning uyini olmasdi, yo'l vaqti hech qachon hisoblanmasdi. Yangi test: `test/yol.test.js`.
+- Tekshirildi: 360, 393, 430 px, yorug' va qorong'i, o'zbekcha va ruscha; yangi ekranlardagi tugmalar bosib chiqildi.

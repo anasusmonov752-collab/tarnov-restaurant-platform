@@ -9,7 +9,9 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=58"></script>
+<script src="/js/th-i18n.js?v=60"></script>
+<script src="/js/th-dunyo.js?v=1"></script>  <!-- tungi shahar, yo'l va kun (DN) -->
+<script src="/js/th-mijoz.js?v=1"></script>  <!-- Kim yo'lda, yuzma-yuz, vaqtga tortish, maosh, kredit (MJ) -->
 <script src="/js/th-roles.js?v=1"></script>  <!-- lavozim belgisi va rangi -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
@@ -2028,6 +2030,7 @@ textarea.vfi{line-height:1.45;min-height:64px}
 .aq-i small{display:block;margin-top:4px;font-size:13.5px;color:var(--blue)}
 textarea.plc-in{resize:none;display:block}
 </style>
+<link rel="stylesheet" href="/css/th-dunyo.css?v=1">
 <link rel="stylesheet" href="/css/th-sahna-m.css?v=2">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
 </head>
 <body class="sh-pg" data-pg="tTD">
@@ -3254,7 +3257,7 @@ function syncBack(){
       const inChat = !$('cv').classList.contains('hide');
       const inOf = CD_OF && !$('cabMode').classList.contains('hide') && !$('vAP').classList.contains('hide');
       const inStory = !!(window.thStories && thStories.isOpen());
-      if (MAP_PICK || inStory || $('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf) TG.BackButton.show(); else TG.BackButton.hide();
+      if (MAP_PICK || inStory || $('sheet').classList.contains('on') || inDetail || inVac || inChat || inOf || DN.ochiq()) TG.BackButton.show(); else TG.BackButton.hide();
     }
   } catch(e){}
 }
@@ -3319,6 +3322,7 @@ function onTgBack(){
   if (!$('cv').classList.contains('hide')) { closeChatView(); return; }
   if (!$('searchMode').classList.contains('hide') && cur >= 0) { renderList(); return; }
   if (!$('cabMode').classList.contains('hide') && $('cx').classList.contains('on')) { closeCand(); return; }
+  if (DN.ochiq()) { DN.qayt(); return; }                                   // Kim yo'lda
   if (MQ) { closeMq(); return; }
   if (!$('cabMode').classList.contains('hide') && $('sx').classList.contains('on')) { closeSx(); return; }
   if (!$('cabMode').classList.contains('hide') && $('hx').classList.contains('on')) { closeHr(); return; }
@@ -3664,13 +3668,14 @@ async function showOnboard(){
 
 // ── Maosh va bozor maslahati (server: services/market) ──
 // Faqat oylik maoshda solishtiriladi; 5 tadan kam ma'lumot bo'lsa o'rtacha yo'q.
-async function marketHint(el, role, offer, period){
+async function marketHint(el, role, offer, period, tort){
   if (!el) return;
   if (!role || role === 'boshqa') { el.innerHTML = ''; return; }
   let m;
   try { m = await api('/api/ma/market?role=' + encodeURIComponent(role) + '&offer=' + (period && period !== 'month' ? 0 : offer)); }
   catch(e){ el.innerHTML = ''; return; }
   if (!m.ok) { el.innerHTML = ''; return; }
+  if (tort && m.want && (!period || period === 'month')) { MJ.maosh(el, role, m, offer, tort); return; }
   const parts = [];
   if (m.median) parts.push(t('mk.median', { r: t('role.' + role), s: fmtMln(m.median), a: fmtMln(m.p25), b: fmtMln(m.p75) }));
   if (m.active) parts.push(t('mk.active', { n: m.active }) + (m.nearby ? ' · ' + t('mk.nearby', { n: m.nearby }) : ''));
@@ -3769,7 +3774,9 @@ function vacForm(v, preset){
   // Maosh: yozganda "4 000 000" ko'rinishi; maslahat (services/market)
   let mkT = null;
   const mk = () => { clearTimeout(mkT); mkT = setTimeout(() => marketHint($('fMk'), $('fRo').value,
-    num($('fSt')) || num($('fSf')), $('fSp').value), 350); };
+    num($('fSt')) || num($('fSf')), $('fSp').value, v => {
+      if (num($('fSt'))) { $('fSt').value = fmtSum(v); if (num($('fSf')) > v) $('fSf').value = fmtSum(v); } else $('fSf').value = fmtSum(v);
+      pv(); }), 350); };
   ['fSf', 'fSt'].forEach(id => $(id).oninput = e => { const n = num(e.target); e.target.value = n ? fmtSum(n) : ''; mk(); pv(); });
   // Nomzod ko'radigan karta: sarlavha, maosh, joy, afzalliklar
   function pv(){
@@ -4839,13 +4846,14 @@ function renderToday(){
 
   // Kun tartibi: natija so'ralganlar, navbatdagi suhbat, hafta jadvali (suhbat bo'lsa — sahifa tepasida)
   const ivRows = all.filter(r => r.k === 'sl' && r.seg === 'iv');
-  const ask = ivs.filter(r => r.it.iv.canAnswer);
+  // Hozir yetib kelgan odam «Kim yo'lda» kartasida — bir savol ikki joyda so'ralmaydi; 2 soatdan keyin shu yerda
+  const ask = ivs.filter(r => r.it.iv.canAnswer && !(MJ.holat(r.it.iv).k === 'keldi' && Date.now() - new Date(r.it.iv.at) < 2 * 36e5));
   const up = ivRows.map(r => [r, ivAt(r)])
     .filter(([r, d]) => d && d.getTime() > Date.now() - 15 * 60e3 && !(r.it.iv && r.it.iv.canAnswer)).sort((a, b) => a[1] - b[1]);
   const tbd = ivRows.filter(r => !ivAt(r));
   const askHtml = ask.length ? `<div class="bx td-ask"><div class="td-ask-h"><span class="td-ask-i">${NX_IC.cal}</span>
       <span><b>${esc(t('td.askT', { n: ask.length }))}</b><small>${esc(t('td.askS'))}</small></span></div>${ask.map(ivRow3).join('')}</div>` : '';
-  const ivBlock = askHtml + (up.length ? nextIvHtml(up[0][0]) : '') + (up.length || tbd.length ? weekHtml(up, tbd) : '')
+  const ivBlock = askHtml + MJ.yolKarta() + (up.length ? nextIvHtml(up[0][0]) : '') + (up.length || tbd.length ? weekHtml(up, tbd) : '')
     + (!ask.length && !up.length && !tbd.length && calls.length
       ? `<button class="td-nudge" data-go="work"><span class="td-ask-i">${NX_IC.cal}</span><span><b>${esc(t('td.ivNone'))}</b>
           <small>${esc(t('td.ivNudge', { n: calls.length }))}</small></span>${NX_IC.go}</button>` : '');
@@ -4861,6 +4869,7 @@ function renderToday(){
   setAppsDot(wait.length);
   wireSxEntry(root);
   wireRows(root);
+  const yk = MJ.yolUla(root);
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     const g = b.dataset.go;
     if (g === 'acc') return pickTab('tHS');
@@ -4872,7 +4881,7 @@ function renderToday(){
   root.querySelectorAll('[data-tdv]').forEach(b => b.onclick = () => { haptic('sel'); CD_VAC = b.dataset.tdv; CD_SEG = 'new'; pickTab('tAP'); });
   root.querySelectorAll('[data-wch]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic(); openChatWith(b.dataset.wch); });
   if (TD_TIMER) clearInterval(TD_TIMER);
-  TD_TIMER = up.length ? setInterval(() => { if (!$('vTD').classList.contains('hide') && !document.hidden) tdTick(); }, 30e3) : null;
+  TD_TIMER = up.length || yk ? setInterval(() => { if (!$('vTD').classList.contains('hide') && !document.hidden) { tdTick(); MJ.kartaYangi(); } }, 30e3) : null;
 }
 
 // ── NOMZOD SAHIFASI ──
@@ -5292,6 +5301,7 @@ function openMq(keys){
 }
 function closeMq(){
   const dirty = MQ && MQ.dirty;
+  MJ.yubor();                                            // qaytarish kutilayotgan taklif — hozir ketadi
   MQ = null;
   const el = $('mqv'); if (el) { el.classList.remove('on'); el.innerHTML = ''; }
   if (!['vx', 'cx', 'sx', 'hx'].some(id => $(id).classList.contains('on'))) document.body.classList.remove('vp-lock');
@@ -5308,32 +5318,45 @@ function mqGo(d){
 // Barmoq bilan surish: karta barmoqqa ergashadi; yuqoriga 90 px dan ko'p — chiqib ketadi va keyingisi pastdan keladi,
 // pastga — oldingisi. Kam surilsa — joyiga qaytadi. Ish joylari ro'yxati ichida surish — ro'yxatni suradi.
 function mqDrag(card){
-  let y0 = null, dy = 0, moved = false, id = null;
+  let y0 = null, dy = 0, moved = false, id = null, x0 = 0, bos = null, T = null;
+  const bosma = () => { clearTimeout(bos); bos = null; };
+  // Karta qo'lda turganda kelgan ma'lumot — qo'yib yuborilgach chiziladi
+  const qayta = () => { if (!MQ) return; MQ.ush = false; if (MQ.qayta) { MQ.qayta = false; setTimeout(() => { if (MQ && !MQ.ush) mqDraw(); }, 60); } };
+  card.addEventListener('contextmenu', e => e.preventDefault());
   card.addEventListener('pointerdown', e => {
     if (e.button > 0 || (e.target.closest && e.target.closest('button,a'))) return;
     const jl = e.target.closest && e.target.closest('.mq-jobs');
     if (jl && jl.scrollHeight > jl.clientHeight + 2) return;
-    y0 = e.clientY; dy = 0; moved = false; id = e.pointerId;
+    y0 = e.clientY; x0 = e.clientX; dy = 0; moved = false; id = e.pointerId;
+    // Bosib turish — vaqtga tortish (MJ.tort)
+    if (MQ) MQ.ush = true;
+    bosma(); bos = setTimeout(() => { const r = MQ && ROW_BY[MQ.keys[MQ.i]]; if (y0 == null || moved || !card.isConnected) return;
+      card.classList.remove('drag'); T = MJ.tort(card, r, x0, y0); if (T) { try { card.setPointerCapture(id); } catch(_){} } else { y0 = null; qayta(); } }, 380);
     card.classList.remove('up', 'down', 'hint', 'snap'); card.classList.add('drag');
   });
   card.addEventListener('pointermove', e => {
     if (y0 == null || e.pointerId !== id) return;
+    if (T) { T.sur(e.clientX, e.clientY); return; }
     dy = e.clientY - y0;
+    if (Math.abs(dy) > 8 || Math.abs(e.clientX - x0) > 8) bosma();
     if (!moved && Math.abs(dy) > 8) { moved = true; try { card.setPointerCapture(id); } catch(_){} }
     if (!moved) return;
     const d = dy < 0 ? dy : dy * .45;
     card.style.transform = `translateY(${d}px) scale(${1 - Math.min(.06, Math.abs(d) / 2400)}) rotate(${d / 90}deg)`;
   });
   const end = e => {
-    if (y0 == null || (e && e.pointerId !== id)) return;
+    bosma(); if (y0 == null || (e && e.pointerId !== id)) return;
+    if (T) { const q = T; T = null; y0 = null; if (MQ) MQ.ush = false; card.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+      e.type === 'pointerup' ? q.qoy() : q.tashla(); qayta(); return; }
     y0 = null; card.classList.remove('drag');
-    if (!moved) { card.style.transform = ''; return; }
+    if (!moved) { card.style.transform = ''; qayta(); return; }
     // bosish (rasm oynasi) ishga tushmasin — bu surish edi
     card.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
     const want = dy < -90 ? 1 : dy > 90 ? -1 : 0;
     const live = MQ ? MQ.keys.filter(mqLive) : [], pos = MQ ? live.indexOf(MQ.keys[MQ.i]) : -1;
     const can = want === 1 ? pos < live.length - 1 : want === -1 ? pos > 0 : false;
-    if (!can) { card.classList.add('snap'); card.style.transform = ''; return; }
+    if (!can) { card.classList.add('snap'); card.style.transform = ''; setTimeout(qayta, 300); return; }
+    if (MQ) MQ.ush = MQ.qayta = false;
     card.classList.add('out');
     card.style.transform = want === 1 ? 'translateY(-115%) scale(.92) rotate(-4deg)' : 'translateY(115%) scale(.92) rotate(4deg)';
     card.style.opacity = '0';
@@ -5385,6 +5408,7 @@ function mqTimeline(rz){
 }
 function mqDraw(){
   const el = $('mqv'); if (!MQ || !el) return;
+  if (MQ.ush) { MQ.qayta = true; return; }               // karta qo'lda (vaqtga tortish) — qo'yib yuborilganda chiziladi
   if (!mqLive(MQ.keys[MQ.i])) {
     const n = MQ.keys.findIndex((k, j) => j >= MQ.i && mqLive(k));
     MQ.i = n >= 0 ? n : MQ.keys.findIndex(mqLive);
@@ -5405,28 +5429,16 @@ function mqDraw(){
   const inst = it.instant && !MANAGED, realApp = !it.offer && !MANAGED;
   const dir = MQ.dir || 'up'; MQ.dir = '';
   let hint = false; try { const n = +(localStorage.getItem('th_mq_hint') || 0); if (n < 3 && pos === 1) { hint = true; localStorage.setItem('th_mq_hint', n + 1); } } catch(_){}
-  // Bosh yozuv — yoshi (rasm yonida), keyin tajribasi; ma'lumoti yo'q katak ko'rsatilmaydi
-  const facts = [[t('mq.salary'), rz && salNice(rz.salaryExpectation)], [t('mq.k.start'), rz && start], [t('d.shift'), rz && rz.shift ? shiftL(rz.shift) : ''],
-    [t('mq.study'), edu ? eduTx : '']].filter(x => x[1]);
   const tags = [rz && rz.voice ? t('mq.voiceB') : '', it.video ? t('mq.videoB') : ''].filter(Boolean);
+  let tip = false; try { const n = +(localStorage.getItem('th_vt_hint') || 0); if (!hint && n < 4 && MJ.tortsa(r)) { tip = true; localStorage.setItem('th_vt_hint', n + 1); } } catch(_){}
   el.innerHTML = `<div class="mq-st">
     <div class="mc-top"><button class="mc-ib" id="mqX" aria-label="${esc(t('mq.back'))}">${MQ_IC.x}</button>
       <div class="mc-hd"><b>${esc(r.vac || '')}</b><small>${esc(t('mq.pos', { a: pos, b: live.length }))}</small></div>
       <button class="mc-ib" id="mqP" ${pos < 2 ? 'disabled' : ''} aria-label="${esc(t('mq.prev'))}">${MQ_IC.up}</button><button class="mc-ib" id="mqN" ${pos >= live.length ? 'disabled' : ''} aria-label="${esc(t('mq.next'))}">${MQ_IC.dn}</button></div>
     <div class="mc-pr"><i style="width:${(pos / live.length * 100).toFixed(1)}%"></i></div>
-    <div class="mc-stack${live.length - pos > 1 ? ' b2' : live.length > pos ? ' b1' : ''}">
-      <div class="mq-card ${hint ? 'hint' : dir}" id="mqCard">${isTop(r) ? `<span class="mc-bd">${esc(t('td.best'))}</span>` : ''}
-        <div class="mc-id"><span class="mc-ph">${c.hasPhoto ? `<img decoding="async" src="${candPhoto(r.cid)}" alt="">` : w.avatar}</span>
-          <div class="mc-nm">${roleChip(c.role, c.roleText || r.vac || w.sub || '')}
-            ${w.open ? `<b class="nm">${esc(String(w.title || '').trim())}</b>` : ''}
-            ${c.age ? `<div class="mc-age${w.open ? ' s' : ''}"><b>${c.age}</b><span>${esc(t('mq.age'))}</span></div>` : ''}
-            <small>${esc([placeShort(c.location), t('mq.applied', { t: shortAgo(r.at) })].filter(Boolean).join(' · '))}</small></div></div>
-        ${ckHtml(it.checks, 4)}
-        ${facts.length ? `<div class="rz-kv mc-kv">${facts.map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}
-        ${mqTimeline(rz)}
-        <button class="mc-rz" id="mqRz">${esc([t('mq.full'), ...tags].join(' · '))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
-      </div>
-      ${hint ? `<div class="mc-tip">${MQ_IC.up}${esc(t('mq.swipeHint'))}</div>` : ''}
+    <div class="mc-stack${hint || tip ? ' tp' : ''}${live.length - pos > 1 ? ' b2' : live.length > pos ? ' b1' : ''}">
+      ${MJ.yuzma({ r, c, w, it, rz, study: edu ? eduTx : '', start, dir, hint, tags })}
+      ${hint ? `<div class="mc-tip">${MQ_IC.up}${esc(t('mq.swipeHint'))}</div>` : tip ? `<div class="mc-tip t">${esc(t('vt.tip'))}</div>` : ''}
     </div>
     <div class="mc-dock">
       <button class="s" data-rej="${esc(it.id)}"${realApp ? ` data-rr="1" data-rv="${esc(r.vac || '')}"` : ''}>${esc(t(MANAGED ? 'ap.no' : 'ap.reject'))}</button>
@@ -6170,7 +6182,9 @@ async function drawHistory(){
   box.innerHTML = `<div class="ac-empty">${esc(t('common.loading'))}</div>`;
   try {
     const rows = await api('/api/ma/credits');
+    if (!PEOPLE_AT) await loadPeople().catch(() => {});
     if (HS_HIST !== 'cr' || !$('hsHist')) return;
+    if (rows.length && MJ.kreditlar(box, rows)) return;        // har kredit — bir odam, surati bilan
     if (!rows.length) { box.innerHTML = `<div class="ac-empty">${esc(t('cr.none'))}</div>`; return; }
     box.innerHTML = rows.map(r => `<div class="ac-row ac-h"><span class="ac-dl ${r.delta > 0 ? 'p' : 'm'}">${r.delta > 0 ? '+' : ''}${r.delta}</span>
       <span class="ac-rt"><b>${esc(crReason(r.reason))}</b><small>${esc(dt(r.createdAt))}${r.note ? ' · ' + esc(r.note) : ''}</small></span>

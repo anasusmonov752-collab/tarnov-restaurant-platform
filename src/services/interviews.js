@@ -16,6 +16,7 @@
 
 const crypto = require('crypto');
 const Interview = require('../models/Interview');
+const yol = require('./yol');
 const Shortlist = require('../models/Shortlist');
 const Client = require('../models/Client');
 const Candidate = require('../models/Candidate');
@@ -157,7 +158,7 @@ async function adminSay(agencyId, text) {
 async function partiesOf(iv) {
   const [client, cand] = await Promise.all([
     Client.findOne({ agencyId: iv.agencyId, id: iv.clientId }).lean(),
-    Candidate.findOne({ restaurantId: iv.agencyId, id: iv.candidateId }, 'id fullName publicCode tgChatId tgState lang tgLang').lean()
+    Candidate.findOne({ restaurantId: iv.agencyId, id: iv.candidateId }, 'id fullName publicCode tgChatId tgState lang tgLang home').lean()
   ]);
   return { client: client || {}, cand: cand || {} };
 }
@@ -250,6 +251,8 @@ function fullView(iv, client, lang, now = new Date()) {
 // Tasdiqlagan nomzod tugmalari (2026-12-22): "Yo'ldaman" faqat suhbat yaqinida, "Bora olmayman" doim qo'l ostida —
 // ilgari reja o'zgarsa keyingi eslatmagacha aytadigan joy yo'q edi, odam shunchaki kelmasdi
 const WAY = 4 * H;
+// Uyi xaritada bo'lsa — qachon chiqish kerakligi (taxminan, services/yol); o'tib ketgan vaqt aytilmaydi
+const chiqish = (iv, cand, lang) => { const w = yol.forCandidate(iv, cand).way; return w && w.leave > new Date() ? '\n' + T(lang, 'ivx.kLeave', { t: timeOf(w.leave), n: w.min }) : ''; };
 const nearIv = (iv, now) => iv.at && new Date(iv.at).getTime() - now.getTime() <= WAY;
 const okRows = (iv, lang, now = new Date()) => [
   ...(nearIv(iv, now) ? [[{ text: T(lang, 'ivx.kOnWay'), callback_data: cb('w', iv) }]] : []),
@@ -805,8 +808,8 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date(), fr
     if (op === 'w') {                                   // yo'ldaman
       if (!['scheduled', 'confirmed'].includes(iv.status)) return { ok: false, text: T(Lk, 'ivx.kStale'), alert: true };
       if (!nearIv(iv, now)) return { ok: false, text: T(Lk, 'ivx.kWayEarly'), alert: true };
-      const first = !iv.onWayAt;
-      await Interview.updateOne({ _id: iv._id }, { $set: { onWayAt: iv.onWayAt || now, status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
+      const first = !iv.onWayAt, eta = first ? yol.etaFromHome(iv, cand, now) : null;
+      await Interview.updateOne({ _id: iv._id }, { $set: { onWayAt: iv.onWayAt || now, ...(eta ? { eta } : {}), status: 'confirmed', confirmedAt: iv.confirmedAt || now, updatedAt: now } });
       const ch = await chargeDeferred(iv, appBase);          // "Yo'ldaman" — "Boraman"siz ham qabul
       if (ch.charged) await markItem(iv, iv.at);
       if (first) await send(client.tgChatId, T(Lc, 'ivx.cOnWay', { n: ch.ok ? nm : nmC }));
@@ -885,7 +888,7 @@ async function reoffer(iv, client, cand, now, again, { quiet = false } = {}) {
   if (!slots.length) return false;
   const up = await Interview.findOneAndUpdate({ _id: iv._id, status: { $in: ACTIVE } },
     { $set: { status: 'offered', slots, at: null, scheduledAt: null, confirmedAt: null, offeredAt: now,
-      offerRemindAt: null, r24At: null, r2At: null, warnAt: null, dayAt: null, nudgeAt: null, escalatedAt: null, onWayAt: null, updatedAt: now } }, { new: true }).lean();
+      offerRemindAt: null, r24At: null, r2At: null, warnAt: null, dayAt: null, nudgeAt: null, escalatedAt: null, onWayAt: null, 'eta.at': null, updatedAt: now } }, { new: true }).lean();
   if (!up) return false;
   const lang = langCa(cand);
   const sv = slotsView(up, client, lang, { again, now });
@@ -1139,7 +1142,7 @@ async function tick(now = new Date(), { appBase = process.env.APP_URL || '' } = 
     const rows = up.status === 'confirmed'
       ? [[{ text: T(L, 'ivx.kOnWay'), callback_data: cb('w', up) }], [{ text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]]
       : [[{ text: T(L, 'ivx.kYes'), callback_data: cb('y', up) }, { text: T(L, 'ivx.kNo'), callback_data: cb('n', up) }]];
-    if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR2', { t: timeOf(up.at) }), '', placeLines(up, client, L)].join('\n'), kb(withMap(rows, up, L)));
+    if (reachable(cand)) await send(cand.tgChatId, [T(L, 'ivx.kR2', { t: timeOf(up.at) }) + chiqish(up, cand, L), '', placeLines(up, client, L)].join('\n'), kb(withMap(rows, up, L)));
     if (reachable(cand)) await pin(cand, up, client);
     out.r2++;
   }
@@ -1239,6 +1242,8 @@ function view(iv) {
   return { id: iv.id, status: iv.status, mode: iv.mode, at: iv.at, offeredAt: iv.offeredAt || iv.createdAt || null, slots: (iv.slots || []).length,
     deliveredAt: iv.deliveredAt || null, deliverFail: !!iv.deliverFail, seenAt: iv.seenAt || null, escalatedAt: iv.escalatedAt || null,
     confirmed: !!iv.confirmedAt, onWay: !!iv.onWayAt, clientSaid: iv.clientSaid || '', candSaid: iv.candSaid || '',
+    // Kim yo'lda (services/yol): mijozga faqat taxminiy yetish vaqti va suhbat joyi (o'z filiali) — nomzodning joyi emas
+    eta: iv.eta && iv.eta.at ? { at: iv.eta.at } : null, placeName: iv.placeName || '', geo: iv.geo && iv.geo.lat != null ? { lat: iv.geo.lat, lng: iv.geo.lng } : null,
     refunded: !!iv.refundedAt, address: iv.address || '', workName: iv.workName || '', workKind: iv.workKind || '',
     // Kechiktirilgan, hali yechilmagan: nomzod qabul qilmagan (kontakt yopiq, kredit band) — Mini App "javob kutilmoqda"
     pendingCharge: !!iv.deferred && !iv.chargedAt, chargeError: iv.deferred && !iv.chargedAt ? (iv.chargeError || '') : '',

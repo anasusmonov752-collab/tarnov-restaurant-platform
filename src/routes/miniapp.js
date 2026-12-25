@@ -1196,6 +1196,14 @@ router.post('/shortlists/:id/items/:candidateId/interview', clientGuard, asyncHa
   }
 }));
 
+// ── Kim yo'lda (2026-12-25): bugungi suhbatlar holati, yengil so'rov (ekran ochiq turganda takrorlanadi) ──
+router.get('/way', clientGuard, asyncHandler(async (req, res) => {
+  const t = Date.now();
+  const L = await Interview.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: { $in: ['scheduled', 'confirmed', 'done', 'noshow', 'conflict'] },
+    at: { $gte: new Date(t - 12 * 36e5), $lte: new Date(t + 24 * 36e5) } }).sort({ at: 1 }).limit(60).lean();
+  res.json(Object.fromEntries(L.map(iv => [iv.id, interviews.view(iv)])));
+}));
+
 router.post('/interviews/:id/cancel', clientGuard, asyncHandler(async (req, res) => {
   try { res.json({ ok: true, iv: await interviews.cancel({ agencyId: req.client.agencyId, clientId: req.client.id, id: req.params.id }) }); }
   catch (e) { res.status(400).json({ error: e.message }); }
@@ -1861,7 +1869,7 @@ router.post('/applications/:id/:action', clientGuard, asyncHandler(async (req, r
 router.get('/credits', clientGuard, asyncHandler(async (req, res) => {
   const rows = await credits.history(req.client.agencyId, req.client.id, 100);
   res.json(rows.map(r => ({
-    delta: r.delta, reason: r.reason, balanceAfter: r.balanceAfter,
+    delta: r.delta, reason: r.reason, balanceAfter: r.balanceAfter, cand: r.candidateId || '', sl: r.shortlistId || '',
     note: r.note, createdAt: r.createdAt
   })));
 }));

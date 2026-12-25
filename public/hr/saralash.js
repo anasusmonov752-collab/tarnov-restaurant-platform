@@ -7,22 +7,25 @@ const FG = {
   // Til va ish vaqti: ikkitasi tanlansa, ikkalasi ham to'g'ri kelishi kerak
   til: ['Tili', n => n.rus != null || n.til.length, [['a', 'Rus tilida gaplashadi', n => n.rus >= 2], ['b', 'Rus tilida erkin gaplashadi', n => n.rus >= 3], ['c', 'Ingliz tilini biladi', n => n.til.some(t => /ingliz|англ|english/i.test(t))]], true],
   vaqt: ['Ish vaqti', n => n.sm, [['a', 'Kunduzi ishlaydi', n => n.sm === 'kun' || n.sm === 'iki'], ['b', 'Kechqurun ishlaydi', n => n.sm === 'kech' || n.sm === 'iki']], true],
-  tal: ['Talabaligi', n => n.talaba, [['a', 'Talaba emas', n => n.talaba === 'yoq'], ['b', 'Kechki talaba', n => n.talaba === 'kech'], ['c', 'Sirtqi talaba', n => n.talaba === 'sirt'], ['d', 'Kunduzgi talaba', n => n.talaba === 'kun']]],
-  // Eskirgan ariza egasini chaqirib bo'lmaydi: Tarnovda har uchinchisi shunday. Shart faqat shundaylar bor ro'yxatda chiqadi
-  hol: ['Arizasi', () => true, [['a', 'Chaqirish mumkin', (n, t, z, a) => !a.chq], ['b', 'Eskirgan', (n, t, z, a) => a.chq === 'old'], ['c', 'Boshqa sabab bilan chaqirib bo‘lmaydi', (n, t, z, a) => a.chq && a.chq !== 'old']]]
+  tal: ['Talabaligi', n => n.talaba, [['a', 'Talaba emas', n => n.talaba === 'yoq'], ['b', 'Kechki talaba', n => n.talaba === 'kech'], ['c', 'Sirtqi talaba', n => n.talaba === 'sirt'], ['d', 'Kunduzgi talaba', n => n.talaba === 'kun']]]
 };
-const fltK = Q => Object.keys(FG).filter(k => k !== 'hol' || st.rj === 'k' && Q.some(a => a.chq));
-// Shartlar oynasi tugmaning chap chetidan ochiladi: natija ro'yxatini kamroq yopadi
-const chapga = e => { const p = $('#pop'); if (!p.hidden && e) p.style.left = Math.min(e.getBoundingClientRect().left, innerWidth - p.offsetWidth - 12) + 'px'; };
-st.flt = {}; st.bel = new Set();
-const fltZ = z => st.flt[z.id] ||= {}, fltBor = z => Object.entries(fltZ(z)).some(([k, q]) => q.length && (k !== 'hol' || st.rj === 'k'));
+st.flt = {}; st.bel = new Set(); IC.srl = I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>');
+const fltZ = z => st.flt[z.id] ||= {}, fltBor = z => Object.values(fltZ(z)).some(q => q.length);
 function mosG(k, q, a, z) { if (!q?.length) return true; const [, bor_, V, hamma] = FG[k], n = odm(a), t = M.tajZ(n, z), B = V.filter(v => q.includes(v[0])), bil = !!bor_(n, t); return !bil ? q.includes('0') : !!B.length && B[hamma ? 'every' : 'some'](v => v[2](n, t, z, a)); }
-const saralaQ = (Q, z, siz) => { const F = fltZ(z), K = Object.keys(FG).filter(k => k !== siz && F[k]?.length && (k !== 'hol' || st.rj === 'k')); return K.length ? Q.filter(a => K.every(k => mosG(k, F[k], a, z))) : Q; };
-const fltM = m => typeof m === 'function' ? m(st.z) : m;
-const fltT = (k, q) => { const V = FG[k][2].filter(v => q.includes(v[0])).map(v => fltM(v[1])); return !q.length ? FG[k][0] : V.length === 1 ? V[0] : V.length ? `${FG[k][0]}: ${V.length} xil` : `${FG[k][0]} yozilmagan`; };
-const fltQ = (z, Q, q) => `<div class="fl"><div role="group" aria-label="Shartlar">${fltK(Q).map(k => { const F = fltZ(z)[k] || []; return `<button type="button" data-o="flt:${k}" class="${F.length ? 'on' : ''}" aria-haspopup="true">${esc(fltT(k, F))}${IC.ong}</button>`; }).join('')}${fltBor(z) ? tug('Tozalash', 'fltT', 'jim') : ''}</div>${q.length > 1 ? tug(belHT(), 'belH', 'jim') : ''}</div>`;
-function fltP(k) { const z = st.z, F = fltZ(z)[k] || [], Q = saralaQ(st.xomQ || [], z, k), S_ = [...FG[k][2], ['0', k === 'taj' ? 'Muddati yozilmagan' : 'Yozilmagan']].map(v => [v[0], fltM(v[1]), Q.filter(a => mosG(k, [v[0]], a, z)).length]), mx = Math.max(1, ...S_.map(x => x[2]));
-  return `<div class="fp" role="group" aria-label="${FG[k][0]}">${S_.filter(x => !(x[0] === '0' || x[0] === 'y' || k === 'hol') || x[2] || F.includes(x[0])).map(([v, t, s]) => `<button type="button" data-o="fltB:${k}:${v}" class="${F.includes(v) ? 'on' : ''}" aria-pressed="${F.includes(v)}" ${s || F.includes(v) ? '' : 'disabled'} style="--u:${(s / mx * 100).toFixed(1)}%"><i>${F.includes(v) ? IC.ok : ''}</i><span>${t}</span><b>${s}</b></button>`).join('')}</div>`; }
+const saralaQ = (Q, z, siz) => { const F = fltZ(z), K = Object.keys(FG).filter(k => k !== siz && F[k]?.length); return K.length ? Q.filter(a => K.every(k => mosG(k, F[k], a, z))) : Q.slice(); };
+const fltM = m => typeof m === 'function' ? m(st.z) : m, SRT = [['mos', 'Eng moslari'], ['yangi', 'Eng yangilari'], ['kut', 'Eng uzoq kutganlari']], yozmT = k => k === 'taj' ? 'Muddati yozilmagan' : 'Yozilmagan';
+// Ro'yxat tepasida bitta tugma va tanlangan shartlar: shart ustiga bosilsa, olib tashlanadi
+function srlT(z, T_) {
+  const F = fltZ(z), C = Object.keys(FG).flatMap(k => (F[k] || []).map(v => [k, v, v === '0' ? `${FG[k][0]} yozilmagan` : fltM(FG[k][2].find(x => x[0] === v)[1])]));
+  return `<div class="srt"><button type="button" class="srb ${st.srl ? 'on' : ''}" data-o="srl" aria-expanded="${!!st.srl}">${IC.srl}Saralash</button>${C.map(([k, v, t]) => `<button type="button" class="chp" data-o="fltB:${k}:${v}" aria-label="${esc(t)}, olib tashlash">${esc(t)}${IC.x}</button>`).join('')}${C.length ? '' : `<span>${T_.man === 'yoz' ? SRT.find(x => x[0] === st.srt)[1] : 'Eng moslari'} tepada</span>`}</div>`;
+}
+// Hamma shart bitta varaqda, yonida ro'yxat jonli o'zgaradi. Soni — shu shart qo'shilsa, nechta odam qolishi
+function srlQ(z) {
+  const X = st.xomQ || [], F = fltZ(z), n = saralaQ(X, z).length, qat = (nom, h) => `<div class="srq"><h3>${nom}</h3><div>${h}</div></div>`;
+  return `<div class="srl" role="group" aria-label="Saralash"><header><h2>Kimlarni ko‘rsatamiz?</h2><button type="button" class="ib" data-o="srl" aria-label="Yopish">${IC.x}</button></header><div class="srg">${['taj', 'yosh', 'til', 'vaqt', 'tal'].map(k => { const Q = saralaQ(X, z, k), f = F[k] || []; return qat(FG[k][0], [...FG[k][2].map(v => [v[0], fltM(v[1])]), ['0', yozmT(k)]].map(([v, t]) => { const on = f.includes(v), s = Q.filter(a => mosG(k, FG[k][3] && v !== '0' && !on ? [...f.filter(x => x !== '0'), v] : [v], a, z)).length; return !on && !s && (v === '0' || v === 'y') ? '' : `<button type="button" data-o="fltB:${k}:${v}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${s || on ? '' : 'disabled'}>${t}<b>${s}</b></button>`; }).join('')); }).join('')}${st.manH === 'yoz' ? qat('Tartibi', SRT.map(([k, t]) => `<button type="button" data-o="srt:${k}" class="${st.srt === k ? 'on' : ''}" aria-pressed="${st.srt === k}">${t}</button>`).join('')) : ''}</div><footer>${tug(n ? `${n} kishini ko‘rsatish` : 'Hech kim to‘g‘ri kelmadi', 'srl', 'o')}<p>Jami ${X.length} kishi</p>${fltBor(z) || st.srt !== 'mos' ? tug('Tozalash', 'fltT', 'jim') : ''}</footer></div>`;
+}
+// Kartali ko'rinishda o'ng tomon yo'q: varaq oynada ochiladi
+const srlCh = o => { chiz(); if (!$('.ik') && st.srl) oyna(srlQ(st.z), 'sro'); if (o) (o.startsWith('fltB') && $(`.srl [data-o="${o}"]`) || $('.srb'))?.focus({ preventScroll: true }); };
 
 // ── Bir odam — bitta karta: boshqa arizalari ham shu kartada ──
 const boshQ = a => M.boshqa(S, a).filter(x => S.zakaz[x.z] && oz(zk(x)) && zk(x).holat !== 'yangi'), HOL = a => a.b === 'yangi' ? 'Javob kutyapti' : a.b === 'suhbat' ? a.iv.at ? `Suhbat ${qachon(a.iv.at)}` : 'Suhbatga chaqirilgan' : a.b === 'qayta' ? 'Suhbat bo‘lmagan' : a.b === 'olindi' ? 'Ishga olingan' : a.b === 'chiqdi' ? 'Ishlayapti' : a.yop?.sabab !== 'other' && M.RADA[a.yop?.sabab] || 'Rad etilgan';
@@ -55,8 +58,8 @@ const KUTK = 20000;
 const kopY = (act, Q, x) => { const z = st.z.id, items = Q.map(a => [z, a.n]), nom = Object.fromEntries(Q.map(a => [a.n, ismK(a)])); const B_ = act === 'chaqir' ? [items] : Array.from({ length: Math.ceil(items.length / 300) }, (_, i) => items.slice(i * 300, i * 300 + 300)); return async () => { const r = { xato: [] }, bir = async items => r.xato.push(...(await sorov('POST', '/api/hr/bulk', { act, items, key: POOL[z]?.key || '', ...x })).xato); if (T.yopil) await Promise.all(B_.map(bir)); else for (const b of B_) await bir(b); if (r.xato.length) throw Error(r.xato.length === 1 ? `${nom[r.xato[0].n] || 'Bir kishi'}: ${r.xato[0].m}` : `${r.xato.length} kishida bajarilmadi. ${r.xato[0].m}`); }; };
 const radB = (S_, k) => S_.map(s => `<button type="button" data-o="${k}:${s}">${M.RAD[s]}</button>`).join('');
 Object.assign(O_, {
-  flt: (k, e) => { pop(e, fltP(k)); chapga(e); }, fltT: () => { st.flt[st.z.id] = {}; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); },
-  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : [...Q, v]; if (st.tan && !saralaQ(st.xomQ || [], st.z).some(a => a.id === st.tan)) st.tan = ''; st.kop = 0; st.jav = null; st.tanI = -1; chiz(); $('#pop')._e = $(`[data-o="flt:${k}"]`); popQ(fltP(k)); chapga($('#pop')._e); $(`[data-o="fltB:${q}"]`)?.focus(); },
+  srl: () => { if (!$('#ov').hidden) { st.srl = 0; yopO(); return chiz(); } st.srl = st.srl ? 0 : 1; srlCh(); }, srt: k => { st.srt = k; st.kop = 0; srlCh(); $(`.srl [data-o="srt:${k}"]`)?.focus({ preventScroll: true }); }, fltT: () => { st.flt[st.z.id] = {}; st.srt = 'mos'; st.kop = 0; st.jav = null; st.tanI = -1; srlCh(); },
+  fltB: q => { const [k, v] = q.split(':'), F = fltZ(st.z), Q = F[k] || []; F[k] = Q.includes(v) ? Q.filter(x => x !== v) : v === '0' ? ['0'] : [...Q.filter(x => x !== '0' || !FG[k][3]), v]; if (st.tan && !saralaQ(st.xomQ || [], st.z).some(a => a.id === st.tan)) st.tan = ''; st.kop = 0; st.jav = null; st.tanI = -1; srlCh('fltB:' + q); },
   bel: id => { st.bel.has(id) ? st.bel.delete(id) : st.bel.add(id); belCh(); }, belT: () => { st.bel.clear(); belCh(); },
   belH: () => { if (belHam()) st.bel.clear(); else for (const id of korQ()) st.bel.add(id); belCh(); }, belHam: () => { st.bel = new Set(belK(st.tartib)); belCh(); },
   belO: id => { st.bel.delete(id); belCh(); chaqirO(); }, belCh: () => { st.jadO = false; chaqirO(); },

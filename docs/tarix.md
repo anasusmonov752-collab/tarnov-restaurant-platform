@@ -3701,3 +3701,13 @@ Anas: «bot ishlamayapti deyapti ko'pchilik», skrinshotda uchta /start javobsiz
   rad etsa, o'sha matn bezaksiz ketadi. Test: `test/botIsm.test.js` (eski kodda 3 tasi yiqiladi).
 - Tekshirildi va sog'lom: webhook, Telegram ulanishi (25 so'rovda 0 xato), Mini App manzili. Oddiy ismli odamlarning uzilishi har kungidek (8–9%).
 - Ochiq: Gemini 503 bo'lsa nomzod javobni ~45 s kutadi; bot ovozi VoiceLab krediti tugagani uchun ketmaydi (matn ketadi).
+
+## HR panel: olti bo'lim, bitta saralash oynasi, kesilmaydigan tugmalar (2026-12-25, `hr-bosqichlar`)
+
+Anas jonli paneldan ikki surat yubordi: tugmalar pastga tushib qolgan, saralash noqulay, telefondagi ilovada kelishilgan mantiq yo'q. Avvalgi bot tuzatishi (`6ede8fb`) shu kuni jonliga chiqqan.
+- Sabablar: `.dn{min-height:600px}` va qat'iy balandlikdagi qaror paneli past ekranda tugmalarni kesgan; «suhbatda» deb jarayondagi, suhbatdagi va kelmagan odam bitta sanalgan; saralash soniga arizasi eskirganlar qo'shilgan (252 dan 204 chiqqan).
+- Bo'limlar endi telefondagidek: Yangi, Jarayonda, Suhbatlar, Qayta ishlash, Ishga olindi, Rad etilganlar. Qoida `M.bosqich` va `M.nega` da (`mantiq.js`), `miniapp.html` dagi `slSeg`/`rwWhy` bilan bir xilligini test tekshiradi. Holatga `iv.sb`, `iv.esk` qo'shildi.
+- Har holatda bitta savol va bitta asosiy tugma (`javobQ`). Yangi amal: boshqa ishga o'tkazish (mavjud `/api/ma/applications/:id/move`).
+- Saralash: hamma shart va tartib bitta oynada, sonlari darhol, tanlangani ro'yxat tepasida, bittalab olib tashlanadi.
+- Rezyume: asosiy ma'lumot surat ostida, o'ng betda tajriba va javob. Yo'l-yo'lakay: xarita tugmalari past ekranda panelni yopardi, soat belgisi yonidagi odam bosilmasdi.
+- Tekshirildi: 1920x953, 1704x810, 1536x729, 1366x641, 1280x593 (ismlari yopilgan Tarnov ma'lumotida); 560 ta test. JONLIGA CHIQMAGAN, ruxsat kutilyapti.

@@ -180,7 +180,7 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
   if (iv) {
     t.chaq = ms(iv.offeredAt);
     a.iv = { id: iv.id, h: iv.status === 'offered' ? 'taklif' : iv.status === 'done' ? 'keldi' : iv.status === 'noshow' || iv.status === 'conflict' ? 'kelmadi' : FAOL_IV.includes(iv.status) ? 'belgilandi' : 'bekor',
-      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.confirmedAt || iv.status === 'confirmed' ? 1 : 0, kor: iv.seenAt ? 1 : 0, yq: iv.deliverFail ? 1 : 0, sor: interviews.lastMsg(iv), yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0, br: iv.brSay || '' };
+      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.confirmedAt || iv.status === 'confirmed' ? 1 : 0, kor: iv.seenAt ? 1 : 0, yq: iv.deliverFail ? 1 : 0, sor: interviews.lastMsg(iv), yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0, br: iv.brSay || '', sb: iv.status, esk: iv.escalatedAt ? 1 : 0 };
     if (a.iv.h === 'keldi') t.keldi = ms(iv.at);
   } else if (it.interviewAt) a.iv = { id: '', h: 'belgilandi', at: ms(it.interviewAt), yub: ms(it.revealedAt), ha: 1 };
   if (it.state === 'hired') {

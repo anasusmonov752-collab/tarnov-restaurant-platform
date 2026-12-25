@@ -48,6 +48,12 @@ const M = (() => {
   const kutish = (S, a) => a.b === 'yangi' ? a.t.ariza : a.b === 'suhbat' ? a.iv.at || a.iv.yub : a.b === 'qayta' ? a.t.qayta : a.b === 'olindi' ? a.chiqish : a.t.ariza;
   const band = (S, f, t, o) => L(S.ariza).some(a => a !== o && a.b === 'suhbat' && a.iv.h === 'belgilandi' && (S.zakaz[a.z].f === f || !!a.iv.f && a.iv.f === f) && Math.abs(a.iv.at - t) < 30 * MIN);
 
+  // ── Mini ilovadagi olti bo'lim: qoidasi miniapp.html dagi slSeg va rwWhy bilan bir xil ──
+  const BOSQ = [['yoz', 'Yangi'], ['jar', 'Jarayonda'], ['suh', 'Suhbatlar'], ['qayta', 'Qayta ishlash'], ['ol', 'Ishga olindi'], ['rad', 'Rad etilganlar']];
+  const QAYTA = { conflict: '«Bordim» degan, siz «kelmadi» belgilagansiz', fail: 'Xabar yetmadi, qo‘ng‘iroq qiling', unseen: 'Taklifni ochmagan, qo‘ng‘iroq qiling', noreply: 'Taklifni ko‘rgan, javob bermagan', declined: 'Bora olmasligini aytgan', expired: 'Taklifga javob bermagan', noshow: 'Suhbatga kelmagan' };
+  const nega = (S, a) => { const v = a.iv; if (!v) return ''; if (a.b === 'qayta') return ['conflict', 'declined', 'expired'].includes(v.sb) ? v.sb : v.h === 'kelmadi' ? 'noshow' : ''; if (!javobsiz(S, a)) return ''; return v.yq ? 'fail' : v.esk ? v.kor ? 'noreply' : 'unseen' : ''; };
+  const bosqich = (S, a) => a.b === 'yangi' ? 'yoz' : a.b === 'rad' ? 'rad' : ['olindi', 'chiqdi'].includes(a.b) ? 'ol' : nega(S, a) ? 'qayta' : a.b === 'suhbat' ? 'suh' : 'jar';
+
   // ── Suhbatga kelish ──
   const javobsiz = (S, a) => a.b === 'suhbat' && !a.iv.ha && !a.iv.yol && (a.iv.h === 'taklif' || a.iv.h === 'belgilandi' && a.iv.at > S.hozir);
   // Yana so'rash mumkinmi (qoidasi — interviews.reask): kunduzi, oxirgi xabardan 3 soat keyin, suhbatgacha yarim soatdan ko'p
@@ -87,9 +93,11 @@ const M = (() => {
     qosh(S, v) { const id = `${v.z}~${v.n}`; if (S.ariza[id]) return id; const a = S.ariza[id] = { ...structuredClone(v), id, t: { ariza: S.hozir }, ap: '', sl: '' }; (S.zAr[v.z] ||= []).push(a); (S.nAr[v.n] ||= []).push(a); return id; },
     chaqir(S, d) { const a = S.ariza[d.a], z = S.zakaz[a.z]; faol(z); if (a.b === 'yangi' && a.chq) X(`${CHQ[a.chq]}, chaqirib bo‘lmaydi.`); if (['olindi', 'chiqdi', 'rad'].includes(a.b) || a.b === 'suhbat' && a.iv.h === 'keldi') X('Bu nomzodni hozir chaqirib bo‘lmaydi.'); joyBor(S, z); if (d.t < S.hozir + 30 * MIN) X('Suhbat kamida yarim soatdan keyin bo‘lsin.'); if (band(S, z.f, d.t, a) || d.f && band(S, d.f, d.t, a)) X('Bu vaqtda shu filialda boshqa suhbat bor.');
       if (tolov(S, a)) { if (S.kredit < 1) X('Kredit tugagan'); S.kredit--; a.kr = 1; } tegdi(S, a); a.b = 'suhbat'; a.t.chaq ??= S.hozir; a.iv = { id: '', f: d.f || '', h: 'belgilandi', at: d.t, yub: S.hozir, ha: 0, yol: 0 }; },
-    ivBek(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Bekor qiladigan suhbat yo‘q.'); if (!a.iv.at || a.iv.at - S.hozir > 2 * SOAT) qaytar(S, a); a.b = 'qayta'; a.t.qayta = S.hozir; a.iv.h = 'bekor'; },
+    // Ariza boshqa so'rovga o'tadi: nomzodga bot yozadi (miniapp.js /applications/:id/move)
+    kochir(S, d) { const a = S.ariza[d.a], z = S.zakaz[d.z], id = `${d.z}~${a.n}`; if (a.b !== 'yangi' || !a.ap) X('Faqat yangi arizani o‘tkazsa bo‘ladi.'); faol(z); if (S.ariza[id]) X('Nomzod bu ishga allaqachon yozgan.'); S.zAr[a.z] = S.zAr[a.z].filter(x => x !== a); delete S.ariza[a.id]; a.id = id; a.z = d.z; S.ariza[id] = a; (S.zAr[d.z] ||= []).push(a); },
+    ivBek(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Bekor qiladigan suhbat yo‘q.'); if (!a.iv.at || a.iv.at - S.hozir > 2 * SOAT) qaytar(S, a); a.b = 'qayta'; a.t.qayta = S.hozir; a.iv.h = 'bekor'; a.iv.sb = 'cancelled'; },
     sora(S, d) { const a = S.ariza[d.a]; if (!sorasa(S, a)) X('Yaqinda so‘ralgan, javobini kuting.'); a.iv.sor = S.hozir; },
-    natija(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Natija allaqachon yozilgan.'); a.iv.at = Math.min(a.iv.at || S.hozir, S.hozir); if (d.keldi) { a.iv.h = 'keldi'; a.t.keldi = S.hozir; } else { a.iv.h = 'kelmadi'; a.b = 'qayta'; a.t.qayta = S.hozir; qaytar(S, a); } },
+    natija(S, d) { const a = S.ariza[d.a]; if (a.b !== 'suhbat' || a.iv.h === 'keldi') X('Natija allaqachon yozilgan.'); a.iv.at = Math.min(a.iv.at || S.hozir, S.hozir); if (d.keldi) { a.iv.h = 'keldi'; a.t.keldi = S.hozir; } else { a.iv.h = 'kelmadi'; a.iv.sb = 'noshow'; a.b = 'qayta'; a.t.qayta = S.hozir; qaytar(S, a); } },
     ol(S, d) { const a = S.ariza[d.a], z = S.zakaz[a.z]; faol(z); if (a.b !== 'suhbat' || a.iv.h !== 'keldi') X('Avval suhbat natijasini yozing.'); joyBor(S, z); a.t.olindi = S.hozir; a.b = 'olindi'; a.chiqish = M.kunB(S.hozir) + d.kun * KUN + 9 * SOAT; },
     chiqdi(S, d) { const a = S.ariza[d.a]; if (a.b !== 'olindi') X('Nomzod ishga olinmagan.'); if (d.ha) { a.b = 'chiqdi'; a.t.chiqdi = S.hozir; } else { a.b = 'rad'; a.yop = { t: S.hozir, sabab: 'kelmadi', oldin: 'olindi' }; delete a.t.olindi; qaytar(S, a); } },
     rad(S, d) { const a = S.ariza[d.a]; if (['rad', 'chiqdi', 'olindi'].includes(a.b)) X('Bu nomzod bo‘yicha qaror qilingan.'); a.yop = { t: S.hozir, sabab: d.sabab, oldin: a.b }; tegdi(S, a); a.qayt = a.b === 'yangi'; a.b = 'rad'; qaytar(S, a); },
@@ -106,5 +114,5 @@ const M = (() => {
     zJoy(S, d) { const z = S.zakaz[d.z]; z.f = d.f; ziz(S, z, `Filial: ${S.filial[d.f].nom}`); },
     zSoni(S, d) { const z = S.zakaz[d.z], n = sanoq(S, z); if (d.soni < Math.max(1, n.band)) X(`${n.band} kishi allaqachon olingan, bundan kam bo‘lmaydi.`); ziz(S, z, `O‘rin soni ${z.soni} edi, ${d.soni} bo‘ldi`); z.soni = d.soni; },
   };
-  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajZ, ishN, yaqT, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, javobsiz, sorasa, keladi, kpi, maqsadda, yol, A };
+  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajZ, ishN, yaqT, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, javobsiz, sorasa, BOSQ, QAYTA, nega, bosqich, keladi, kpi, maqsadda, yol, A };
 })();

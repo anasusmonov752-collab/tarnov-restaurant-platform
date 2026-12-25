@@ -40,6 +40,7 @@ async function poolOl(z) { const p = POOL[z.id]; if (p?.ish || p && Date.now() -
 const E = encodeURIComponent, SL = r => `/api/ma/shortlists/${E(r.sl)}/items/${E(r.n)}`, SLR = { exp: 'experience', req: 'language', salary: 'salary_ask', kelmadi: 'no_show' };
 const Y = {
   chaqir: (z, n, t, f) => { const b = { mode: 'fixed', at: new Date(t).toISOString(), place: f }; return async () => { const r = await topil(z, n); return sorov('POST', r?.sl ? SL(r) + '/interview' : r?.ap ? `/api/ma/applications/${E(r.ap)}/interview` : `/api/ma/search/${POOL[z].key}/candidates/${E(n)}/interview`, b); }; },
+  kochir: (z, n, z2) => async () => sorov('POST', `/api/ma/applications/${E((await topil(z, n)).ap)}/move`, { vacancyId: z2 }),
   ivBek: (z, n) => async () => { const r = await topil(z, n); return sorov('POST', `/api/ma/interviews/${E(r.iv.id)}/cancel`); },
   // Hali serverga yetmagan yoki shu orada javob bergan odam so'ralmaydi
   sora: Q => async () => { const ids = []; for (const [z, n] of Q) { const r = await topil(z, n); if (r?.iv?.id && !r.iv.ha) ids.push(r.iv.id); } if (!ids.length) return; const r = await sorov('POST', '/api/hr/interviews/ask', { ids }); if (r.xato.length) throw Error(r.xato.length === 1 ? `${S.nomzod[r.xato[0].n]?.ism?.split(' ')[0] || 'Bir kishi'}: ${r.xato[0].m}` : `${r.xato.length} kishidan so‘ralmadi. ${r.xato[0].m}`); },

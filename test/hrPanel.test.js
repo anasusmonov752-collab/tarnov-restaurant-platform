@@ -267,3 +267,18 @@ test('tajriba: aynan shu ish, yaqin ish va boshqa ish aralashmaydi; xato va kiri
   assert.deepEqual(T(z('boshqa', 'Recruiter'), ish('', 'HR yordamchisi', 5), ish('operator', 'Call operator')), [true, 5, false, 0]); assert.deepEqual(T(z('boshqa', 'Kuryer'), ish('', 'laborant')), [false, 0, false, 0]);
   assert.equal(M_.yaqT(z('ofitsiant', 'Ranner')), 'Ofitsiant bo‘lib ishlagan'); assert.equal(M_.ishN({ l: 'boshqa', s: 'b:laboran', lav: 'laborant' }), 'laborant');
 });
+
+// Panel va telefondagi ilova bir odamni bitta bo'limda ko'rsatsin: qoida ikki faylda yozilgan, ajralib ketmasin
+test('bo\'limlar: panel bilan telefondagi ilova bir xil bo\'lim va bir xil sababni aytadi', () => {
+  const fs = require('fs'), path = require('path'), oq = f => fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), M_ = new Function(oq('hr/mantiq.js') + ';return M')(), mini = oq('miniapp.html');
+  const i = mini.indexOf('const rwWhy = it =>'), j = mini.indexOf('const candOf = r', i); assert.ok(i > 0 && j > i); const { rwWhy, slSeg } = new Function('IV_LIVE', mini.slice(i, j) + ';return { rwWhy, slSeg }')(['offered', 'scheduled', 'confirmed']);
+  const S_ = { hozir: Date.UTC(2026, 11, 25, 9) }, kel = S_.hozir + 864e5, otg = S_.hozir - 36e5, JUFT = { work: 'jar', iv: 'suh', rw: 'qayta', hired: 'ol', arch: 'rad' };
+  const h = { offered: 'taklif', scheduled: 'belgilandi', confirmed: 'belgilandi', done: 'keldi', noshow: 'kelmadi', conflict: 'kelmadi', declined: 'bekor', expired: 'bekor', cancelled: 'bekor' };
+  const Q = [{ b: 'tanlov', it: { stage: 'review' } }, { b: 'olindi', it: { stage: 'hired' } }, { b: 'chiqdi', it: { stage: 'hired' } }, { b: 'rad', it: { stage: 'not_fit' } }];
+  for (const sb of Object.keys(h)) for (const at of [kel, otg]) for (const [kor, esk, yq] of [[0, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1]]) {
+    if (['offered', 'scheduled', 'confirmed'].includes(sb) ? sb === 'offered' && at === otg : esk || yq) continue; const ha = sb === 'confirmed' ? 1 : 0, ket = ['noshow', 'conflict', 'declined', 'expired', 'cancelled'].includes(sb);
+    Q.push({ b: ket ? 'qayta' : 'suhbat', iv: { h: h[sb], sb, at: sb === 'offered' ? 0 : at, ha, kor, esk, yq }, it: { stage: 'interview', again: sb === 'cancelled', noShow: sb === 'noshow', iv: { status: sb, confirmed: !!ha, canAnswer: sb !== 'offered' && at < S_.hozir, deliverFail: !!yq, escalatedAt: esk ? 1 : null, seenAt: kor ? 1 : null } } });
+  }
+  assert.ok(Q.length > 20); for (const { it, ...a } of Q) { assert.equal(M_.bosqich(S_, a), JUFT[slSeg(it)], JSON.stringify(a)); assert.equal(M_.nega(S_, a), rwWhy(it), JSON.stringify(a)); }
+  assert.deepEqual(M_.BOSQ.map(x => x[1]), ['Yangi', 'Jarayonda', 'Suhbatlar', 'Qayta ishlash', 'Ishga olindi', 'Rad etilganlar']);
+});

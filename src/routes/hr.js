@@ -23,6 +23,7 @@ const Vacancy = require('../models/Vacancy');
 const Application = require('../models/Application');
 const Placement = require('../models/Placement');
 const Candidate = require('../models/Candidate');
+const Interview = require('../models/Interview');
 const interviews = require('../services/interviews');
 const appLife = require('../services/appLife');
 const HrRequest = require('../models/HrRequest');
@@ -140,6 +141,18 @@ router.post('/bulk', asyncHandler(async (req, res) => {
   }
   res.json({ ok, xato });
   if (ok) await interviews.adminSay(agencyId, `📅 ${c.name}: ${ok} kishi birdan suhbatga chaqirildi — ${[...new Set(Object.values(V).map(v => v.title))].join(', ')}`).catch(() => {});
+}));
+
+// Javob bermagan nomzodlardan yana so'rash. Qoidasi — interviews.reask; birida bo'lmasa, qolganiga ketadi
+router.post('/interviews/ask', asyncHandler(async (req, res) => {
+  const c = req.client, ids = [...new Set((Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(String))];
+  if (!ids.length || ids.length > 30) return bad(res, 'Bir martada 30 kishigacha');
+  const R = await Interview.find({ agencyId: c.agencyId, clientId: c.id, id: { $in: ids } }, 'id vacancyId candidateId').lean();
+  if (R.length !== ids.length) return bad(res, 'Suhbat topilmadi', 404);
+  for (const z of new Set(R.map(x => x.vacancyId))) if (!await mine(req, res, z)) return;
+  const xato = []; let ok = 0;
+  for (const x of R) try { await interviews.reask({ agencyId: c.agencyId, clientId: c.id, id: x.id }); ok++; } catch (e) { if (!e.status) console.error('[HR] qayta so\'rash:', e.message); xato.push({ n: x.candidateId, m: e.status ? e.message : 'Yuborilmadi' }); }
+  res.json({ ok, xato });
 }));
 
 // ══ Filial so'rovlari ══

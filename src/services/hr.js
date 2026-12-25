@@ -24,6 +24,7 @@ const HrRequest = require('../models/HrRequest');
 const SearchSession = require('../models/SearchSession');
 const credits = require('./credits');
 const contactView = require('./contactView');
+const interviews = require('./interviews');
 const matchScore = require('./matchScore');
 const candidateSearch = require('./candidateSearch');
 const distance = require('./distance');
@@ -179,7 +180,7 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
   if (iv) {
     t.chaq = ms(iv.offeredAt);
     a.iv = { id: iv.id, h: iv.status === 'offered' ? 'taklif' : iv.status === 'done' ? 'keldi' : iv.status === 'noshow' || iv.status === 'conflict' ? 'kelmadi' : FAOL_IV.includes(iv.status) ? 'belgilandi' : 'bekor',
-      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.status === 'confirmed' ? 1 : 0, yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0, br: iv.brSay || '' };
+      at: ms(iv.at), yub: ms(iv.offeredAt), slot: (iv.slots || []).map(ms), ha: iv.confirmedAt || iv.status === 'confirmed' ? 1 : 0, kor: iv.seenAt ? 1 : 0, yq: iv.deliverFail ? 1 : 0, sor: interviews.lastMsg(iv), yol: iv.arrivedAt ? 2 : iv.onWayAt ? 1 : 0, br: iv.brSay || '' };
     if (a.iv.h === 'keldi') t.keldi = ms(iv.at);
   } else if (it.interviewAt) a.iv = { id: '', h: 'belgilandi', at: ms(it.interviewAt), yub: ms(it.revealedAt), ha: 1 };
   if (it.state === 'hired') {
@@ -213,12 +214,13 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
     HrRequest.find({ agencyId, clientId, status: { $in: ['new', 'busy', 'back'] }, createdAt: { $gte: since } }).lean()
   ]);
   const vacs = rek ? vacsAll.filter(v => ownerOf(client, v) === me.id) : vacsAll, vids = vacs.map(v => v.id);
-  const [apps, sls, ivs, pls, vip] = await Promise.all([
+  const [apps, sls, ivs, pls, vip, kelish] = await Promise.all([
     Application.find({ agencyId, clientId, ...appFilter, vacancyId: { $in: vids }, $or: [{ createdAt: { $gte: since } }, { state: { $in: ['new', 'seen'] } }] }).lean(),
     Shortlist.find({ agencyId, clientId, vacancyId: { $in: vids } }).lean(),
     Interview.find({ agencyId, clientId, vacancyId: { $in: vids } }).sort({ createdAt: 1 }).lean(),
     Placement.find({ agencyId, clientId, vacancyId: { $in: vids } }).lean(),
-    require('./vip').state(client.toObject ? client.toObject() : client)
+    require('./vip').state(client.toObject ? client.toObject() : client),
+    interviews.kelish(agencyId, clientId, now)
   ]);
   const ids = [...new Set(apps.map(a => a.candidateId).concat(sls.flatMap(s => (s.items || []).map(i => i.candidateId))))];
   const [cands, owns, pairs, asks, tolan] = await Promise.all([
@@ -269,8 +271,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   if (Object.values(zakaz).some(z => z.f === 'x')) filial.x = { id: 'x', nom: 'Umumiy vakansiyalar', tuman: '', geo: false };
   const M = members(client);
   return {
-    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: require('./interviews').prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
-    bot: '', zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
+    nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: interviews.prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
+    kelish, bot: '', zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
   };

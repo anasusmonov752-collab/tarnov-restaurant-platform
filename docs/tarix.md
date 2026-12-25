@@ -3616,6 +3616,15 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
+### HR paneli: «Suhbatlar» kuchaytirildi (2026-12-25, Anas: «Ha, boshla»; hali JONLI EMAS)
+
+Sabab — Tarnov soni: «boraman» degan 33 kishidan 17 tasi kelgan, javob bermagan 32 tadan 4 tasi. Vaqt chizig'i qoldi, pastiga kunning ishlari qo'shildi (`public/hr/suhbat.js`).
+- Guruhlar: keldi, qaror kutyapti / kelganini belgilang / javob bermagan / ertangi suhbatga javob bermagan (bugun ko'rinadi) / hali vaqt tanlamagan. Har biri shu joyda bosiladi.
+- «Yana so'rash»: `POST /api/hr/interviews/ask {ids}` -> `interviews.reask`. Kunduzi 9–21, oxirgi xabardan 3 soat keyin, suhbatgacha 30 daqiqadan ko'p. Bot o'zi ham bir marta eslatadi (tick 2b), bu — qo'lda qo'shimchasi.
+- «Odam chaqirish»: ish tanlanadi, 4–7 nomzod va eng yaqin bo'sh vaqt bilan bitta tugma; oyna yopilmaydi, keyingi odamga keyingi vaqt. Qoidasi eski `chaqir1` bilan bitta.
+- «Odatda bunday 6 kishidan 2 tasi keladi»: kompaniyaning 180 kunlik tarixidan (`interviews.kelish`), kamida 20 suhbat va 5 kishi bo'lsa. Tarnovning o'tgan 8 kunida sinalgan: o'rtacha xato 0,64 kishi. «So'ralgan paytdagi holat» bo'yicha aniqroq hisob ham sinaldi, yaxshi chiqmadi (0,76).
+- **Tuzatildi:** vaqtni o'zi tanlagan nomzod (`scheduled` + `confirmedAt`) panelda «javobi yo'q» edi. Endi `iv.ha`.
+
 ### HR paneli: 3D shahar «Filiallar» bo'limida (2026-12-25, JONLI: `a3d4d1e`, Anas: «Ha, chiqar»)
 
 Anas: «Filiallar bo'limida menimcha shahar yaxshi ideya edi». `public/hr/shahar.js` (`S3`, WebGL2, kutubxonasiz): haqiqiy uylar, ko'chalar, suv (OSM plitkalari, `/api/hr/map/14/…`).

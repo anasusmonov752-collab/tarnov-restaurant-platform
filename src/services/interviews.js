@@ -546,6 +546,46 @@ async function remindNow({ agencyId, id, now = new Date() }) {
   return { ok: true, delivered: !!r };
 }
 
+/** Nomzodga suhbat bo'yicha oxirgi xabar qachon ketgan. r24At yaqinda belgilangan suhbatda xabarsiz ham qo'yiladi (tick 3) — u sanalmaydi */
+const lastMsg = iv => Math.max(0, ...[iv.offeredAt, iv.nudgeAt, iv.offerRemindAt, iv.r2At,
+  iv.at && iv.scheduledAt && new Date(iv.at) - new Date(iv.scheduledAt) >= 25 * H ? iv.r24At : null].filter(Boolean).map(d => new Date(d).getTime()));
+const REASK = 3 * H;             // bitta nomzodga ikki xabar orasi: bot eslatmasi ham, rekruter bosgani ham sanaladi
+
+/**
+ * HR paneli: javob bermagan nomzoddan yana so'rash (2026-12-25). Matni — remindNow bilan bitta; farqi — kompaniyaning o'z suhbati,
+ * faqat kunduzi, oxirgi xabardan kamida 3 soat keyin. nudgeAt atomik olinadi: ikki rekruter birga bossa, bitta xabar ketadi.
+ */
+async function reask({ agencyId, clientId, id, now = new Date() }) {
+  const no = m => { throw Object.assign(new Error(m), { status: 400 }); };
+  if (!daytime(now)) no('Tunda xabar yuborilmaydi. 9:00 dan keyin so\'rang');
+  const iv = await Interview.findOne({ agencyId, clientId, id }).lean();
+  if (!iv || !['scheduled', 'offered'].includes(iv.status) || iv.confirmedAt) no('Nomzod javob berib bo\'lgan');
+  if (iv.at && new Date(iv.at).getTime() < now.getTime() + 30 * MIN) no('Suhbatga oz qoldi, endi so\'rab bo\'lmaydi');
+  if (now.getTime() - lastMsg(iv) < REASK) no('Yaqinda so\'ralgan, javobini kuting');
+  const up = await claim({ _id: iv._id, status: iv.status, confirmedAt: null, nudgeAt: iv.nudgeAt || null }, { nudgeAt: now, ...(iv.status === 'offered' ? { offerRemindAt: now } : {}) });
+  if (!up) no('Yaqinda so\'ralgan, javobini kuting');
+  // Taklif qilingan vaqtlar o'tib ketgan bo'lsa — yangilari (tick 2 bilan bir xil), 24 soatlik muddat cho'zilmaydi
+  if (up.status === 'offered' && !up.slots.some(s => new Date(s).getTime() >= now.getTime() + H)) {
+    const { client, cand } = await partiesOf(up);
+    if (!reachable(cand) || !await reoffer(up, client, cand, now, true)) no('Xabar yetib bormadi');
+    await Interview.updateOne({ _id: up._id }, { $set: { offerRemindAt: now, nudgeAt: now, offeredAt: up.offeredAt } });
+    return { ok: true };
+  }
+  let r; try { r = await remindNow({ agencyId, id, now }); } catch (e) { no('Xabar yetib bormadi'); }
+  if (!r.delivered) no('Xabar yetib bormadi');
+  return { ok: true };
+}
+
+/**
+ * Suhbatga kelish ulushi — kompaniyaning o'z tarixidan: [kelgan, jami]. ha — «Boraman» degan yoki vaqtni o'zi tanlagan,
+ * yol — «Yo'ldaman» bosgan (ular ha ichida ham bor), yoq — javob bermagan. Ziddiyatli va bekor bo'lgani kirmaydi.
+ */
+async function kelish(agencyId, clientId, now = new Date()) {
+  const R = await Interview.find({ agencyId, clientId, status: { $in: ['done', 'noshow'] }, at: { $gte: new Date(now - 180 * 24 * H) } }, 'status confirmedAt onWayAt').lean();
+  const k = Q => [Q.filter(x => x.status === 'done').length, Q.length];
+  return { ha: k(R.filter(x => x.confirmedAt)), yol: k(R.filter(x => x.onWayAt)), yoq: k(R.filter(x => !x.confirmedAt)) };
+}
+
 /** Mijoz bekor qiladi */
 async function cancel({ agencyId, clientId, id, now = new Date() }) {
   const iv = await Interview.findOneAndUpdate({ agencyId, clientId, id, status: { $in: ACTIVE } },
@@ -1227,6 +1267,6 @@ async function showCurrent({ agencyId, candidateId, now = new Date() }) {
 const currentOf = (agencyId, candidateId, now = new Date()) => Interview.findOne({ agencyId, candidateId, status: { $in: ACTIVE }, candSaid: '',
   $or: [{ at: null }, { at: { $gt: new Date(now.getTime() - H) } }] }).sort({ at: 1, createdAt: -1 }).lean();
 
-module.exports = { adminSay, showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { adminSay, showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, reask, lastMsg, kelish, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   chargeDeferred,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

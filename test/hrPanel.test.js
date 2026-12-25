@@ -192,6 +192,28 @@ test('birdan: chaqirish va rad etish — har kim telefondagi qoidadan o\'tadi, x
   await M.Vacancy.deleteMany({ id: { $in: [V3, V4] } }); for (const n of ['Application', 'Shortlist', 'Interview']) await M[n].deleteMany({ vacancyId: { $in: [V3, V4] } }); await M.Candidate.deleteMany({ id: /^m0/ });
 });
 
+test('suhbatlar: vaqtni o\'zi tanlagan — rozi; yana so\'rash qoidasi va kelish ulushi', async () => {
+  const V5 = '55555555-5555-4555-8555-555555555555', svc = require('../src/services/interviews'), kun = Math.floor((Date.now() + 5 * H) / (24 * H)) * 24 * H - 5 * H + 48 * H, T = h => new Date(kun + h * H);
+  await M.Vacancy.create({ id: V5, agencyId: A, clientId: C, title: 'Kassir', role: 'kassir', status: 'open', headcount: 3, salaryFrom: 4e6, salaryTo: 5e6 });
+  const ids = ['s01', 's02', 's03', 's04'];
+  await M.Candidate.create(ids.map((id, i) => ({ id, restaurantId: A, fullName: 'Suhbat ' + id, phone: '+9989011170' + id.slice(1), role: 'ofitsiant', source: 'anketa', tgChatId: i === 3 ? '' : '82' + id.slice(1), tgState: i === 3 ? 'none' : 'linked', jobStatus: 'active', publicCode: 'A-' + id })));
+  await M.Shortlist.create({ id: 'slS', agencyId: A, clientId: C, vacancyId: V5, status: 'in_progress', items: ids.map(candidateId => ({ candidateId, state: 'interview', revealedAt: new Date() })) });
+  const iv = (id, n, x) => ({ id, agencyId: A, clientId: C, candidateId: n, shortlistId: 'slS', vacancyId: V5, mode: 'fixed', status: 'scheduled', at: T(34), offeredAt: T(6), scheduledAt: T(6), ...x });
+  await M.Interview.create([iv('iS1', 's01', { mode: 'pick', confirmedAt: T(7) }), iv('iS2', 's02', { seenAt: T(7) }), iv('iS3', 's03', { offeredAt: T(11) }), iv('iS4', 's04')]);
+  const s = await st(bosh), a = n => app(s, n, V5).iv; assert.deepEqual(['s01', 's02'].map(n => [a(n).h, a(n).ha, a(n).kor]), [['belgilandi', 1, 0], ['belgilandi', 0, 1]], 'vaqtni o\'zi tanlagan — «javobi yo\'q» emas');
+  const ask = (id, h) => svc.reask({ agencyId: A, clientId: C, id, now: T(h) }), yoq = (p, re) => assert.rejects(p, e => e.status === 400 && re.test(e.message));
+  sent = []; await yoq(ask('iS2', 7.9), /Tunda/); await yoq(ask('iS1', 12), /javob berib/); await yoq(ask('iS3', 12), /Yaqinda/); await yoq(ask('iS4', 12), /yetib bormadi/); await yoq(svc.reask({ agencyId: A, clientId: 'yoq', id: 'iS2', now: T(12) }), /javob berib/); assert.equal(sent.length, 0);
+  // Ikki rekruter birga bossa ham — bitta xabar
+  const r = await Promise.allSettled([ask('iS2', 12), ask('iS2', 12)]); assert.deepEqual(r.map(x => x.status).sort(), ['fulfilled', 'rejected']); assert.deepEqual(sent.map(x => x.chat), ['8202']); await yoq(ask('iS2', 14), /Yaqinda/); await ask('iS2', 15.1); assert.equal(sent.length, 2);
+  await M.Interview.updateOne({ id: 'iS3' }, { $set: { at: T(12.4), offeredAt: T(6) } }); await yoq(ask('iS3', 12), /oz qoldi/);
+  // Tanlanadigan vaqtlari o'tib ketgan taklif — yangi vaqtlar bilan, 24 soatlik muddati cho'zilmaydi
+  await M.Interview.updateOne({ id: 'iS3' }, { $set: { status: 'offered', at: null, slots: [T(9)] } }); await ask('iS3', 12); const o = await M.Interview.findOne({ id: 'iS3' }).lean(); assert.equal(+o.offeredAt, +T(6)); assert.ok(o.slots.every(x => x > T(12))); assert.equal(sent.at(-1).chat, '8203');
+  const u = (j, b) => http(j, 'POST', '/api/hr/interviews/ask', b); assert.equal((await u({}, { ids: ['iS2'] })).code, 401); assert.equal((await u(rek, { ids: ['iS2'] })).code, 403); assert.equal((await u(bosh, { ids: [] })).code, 400); assert.equal((await u(bosh, { ids: ['iS2', 'begona'] })).code, 404); const q = await u(bosh, { ids: ['iS1'] }); assert.equal(q.code, 200); assert.equal(q.j.ok, 0); assert.equal(q.j.xato[0].n, 's01');
+  const k0 = (await st(bosh)).kelish; await M.Interview.updateOne({ id: 'iS1' }, { $set: { status: 'done', onWayAt: new Date(), at: new Date() } }); await M.Interview.updateOne({ id: 'iS4' }, { $set: { status: 'noshow', at: new Date() } });
+  const k1 = (await st(bosh)).kelish; assert.deepEqual([k1.ha, k1.yol, k1.yoq], [[k0.ha[0] + 1, k0.ha[1] + 1], [k0.yol[0] + 1, k0.yol[1] + 1], [k0.yoq[0], k0.yoq[1] + 1]]);
+  await M.Vacancy.deleteMany({ id: V5 }); for (const n of ['Shortlist', 'Interview']) await M[n].deleteMany({ vacancyId: V5 }); await M.Candidate.deleteMany({ id: { $in: ids } });
+});
+
 test('kredit: HR rahbari oladi, rekruter ololmaydi; tarix; rekruter rahbarga kuniga bir marta yozadi', async () => {
   const cp = require('../src/services/cardPay'), billing = require('../src/services/billing'), P = require('../src/data/plans').PLANS, was = await credits();
   await cp.setCard(A, { number: '8600000000000000', holder: 'Sinov Karta' });

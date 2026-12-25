@@ -202,6 +202,16 @@ async function clientWorks(p, now = new Date()) {
   return !!r.matchedCount;
 }
 
+/** Nomzod: birinchi kun yaxshi / muammo bor — bot ('pl:kg', 'pl:kp') va kabinet bitta qoida */
+async function candSays(p, ok, now = new Date()) {
+  if (ok) { await Placement.updateOne({ _id: p._id }, { $set: { candOk: now, updatedAt: now } }); return; }
+  const first = !p.problemAt;
+  await Placement.updateOne({ _id: p._id }, { $set: { problemAt: now, updatedAt: now } });
+  if (!first) return;
+  const { client, cand } = await partiesOf(p);
+  await adminSay(p.agencyId, `⚠️ ${nameOf(cand)} (${cand.phone || '—'}) ${client.name}dagi ishida «muammo bor» dedi — qo'ng'iroq qilib, ushlab qoling.`);
+}
+
 /** Bot tugmasi — {ok, text, alert?, edit?} (iv/ps bilan bir xil shakl) */
 async function handleCallback({ data, chatId, appBase = '', now = new Date() }) {
   const m = CB_RE.exec(String(data || ''));
@@ -235,7 +245,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   // Ketgan bo'lsa ham "ish haqi to'landimi?" javobi qabul qilinadi (3 kun ichida bo'shatilganda so'raladi)
   if (p.status === 'left' && !['py', 'pq', 'pn'].includes(op)) return { ok: true, text: '✓', edit: T(Lk, 'pl.kLeftOk') };
   if (op === 'kg') {
-    await Placement.updateOne({ _id: p._id }, { $set: { candOk: now, updatedAt: now } });
+    await candSays(p, true, now);
     // 7/30-kunda — maosh va shartlar haqida bitta savol (ish beruvchi reytingi, services/employerRating)
     if (step !== '1') return { ok: true, text: '👍', edit: T(Lk, 'pl.kGoodOk') + '\n\n' + T(Lk, 'pl.payQ'), keyboard: [[
       { text: T(Lk, 'pl.payY'), callback_data: cb('py', p, step) }, { text: T(Lk, 'pl.payQq'), callback_data: cb('pq', p, step) }],
@@ -250,9 +260,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
     return { ok: true, text: '✓', edit: T(Lk, 'pl.payThanks') };
   }
   if (op === 'kp') {
-    const first = !p.problemAt;
-    await Placement.updateOne({ _id: p._id }, { $set: { problemAt: now, updatedAt: now } });
-    if (first) await adminSay(p.agencyId, `⚠️ ${n} (${cand.phone || '—'}) ${client.name}dagi ishida «muammo bor» dedi — qo'ng'iroq qilib, ushlab qoling.`);
+    await candSays(p, false, now);
     return { ok: true, text: '✓', edit: T(Lk, 'pl.kProblemOk') };
   }
   // kl — ketdim
@@ -310,8 +318,10 @@ async function forItems(agencyId, clientId, pairs, now = new Date()) {
   if (!pairs.length) return {};
   const rows = await Placement.find({ agencyId, clientId, shortlistId: { $in: [...new Set(pairs.map(x => x[0]))] } }).lean();
   return Object.fromEntries(rows.map(p => [p.shortlistId + ':' + p.candidateId,
-    { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt }]));
+    { status: p.status, days: Math.max(1, Math.floor(((p.leftAt || now) - new Date(p.hiredAt)) / DAY) + 1), replaced: !!p.replacedAt,
+      // «Birinchi hafta» (mini app): nechanchi ish kuni, kim nima degan, kunni hali o'zgartirsa bo'ladimi
+      kun: require('./birinchiKun').nechanchi(p.hiredAt, +now), at: p.hiredAt, ok: p.clientOk || null, muammo: !!p.problemAt && !(p.candOk && p.candOk > p.problemAt), kunOz: p.status === 'active' && !p.d1At }]));
 }
 
-module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS, setStart, clientWorks,
+module.exports = { cancel, create, markLeft, handleCallback, tick, forItems, rewardReferrer, CB_RE, GUARANTEE_DAYS, setStart, clientWorks, candSays,
   adminSayPub: adminSay };

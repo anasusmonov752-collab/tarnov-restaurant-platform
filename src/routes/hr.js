@@ -14,14 +14,11 @@ const login = require('../services/hrLogin');
 const tg = require('../services/telegram');
 const vac = require('../services/vacancy');
 const xarita = require('../services/xarita');
-const placements = require('../services/placements');
-const shortlistSvc = require('../services/shortlist');
 const credits = require('../services/credits');
 const Shortlist = require('../models/Shortlist');
 const Client = require('../models/Client');
 const Vacancy = require('../models/Vacancy');
 const Application = require('../models/Application');
-const Placement = require('../models/Placement');
 const Candidate = require('../models/Candidate');
 const Interview = require('../models/Interview');
 const interviews = require('../services/interviews');
@@ -252,13 +249,8 @@ router.post('/hires/:sl/:cid', asyncHandler(async (req, res) => {
   const q = { agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: String(req.params.sl), candidateId: String(req.params.cid) }, b = req.body || {}, yoq = () => bad(res, 'Ishga olingan yozuv topilmadi', 404);
   const sl = await Shortlist.findOne({ agencyId: q.agencyId, clientId: q.clientId, id: q.shortlistId, 'items.candidateId': q.candidateId }, 'vacancyId').lean(); if (!sl) return yoq();
   if (sl.vacancyId && !await mine(req, res, sl.vacancyId)) return;
-  const p = await Placement.findOne(q).lean();
-  if (b.ha === true) { if (!p || !await placements.clientWorks(p)) return yoq(); return res.json({ ok: true }); }
-  if (b.d !== undefined) { if (![0, 1, 2].includes(b.d) || !await placements.setStart({ ...q, d: b.d })) return bad(res, 'Chiqish kunini endi o\'zgartirib bo\'lmaydi'); return res.json({ ok: true }); }
-  // Kredit yechilmagan bo'lsa (o'z arizachisi), kafolat krediti ham berilmaydi
-  if (b.ketdi === true) { if (!p) return yoq(); await placements.markLeft(p, 'client', { appBase: publicBase(req), kafolat: await credits.isPaid(q) }); return res.json({ ok: true }); }
-  if (b.ha !== false) return bad(res, 'Amal noto\'g\'ri');
-  try { await shortlistSvc.undoHire({ ...q, reason: String(b.reason || 'no_show'), appBase: publicBase(req) }); } catch (e) { return bad(res, e.message); }
+  const r = await require('../services/ishgaOldi').ayt(q, b, publicBase(req));      // mini app bilan bitta qoida
+  if (r.err) return r.yoq ? yoq() : bad(res, r.err);
   res.json({ ok: true });
 }));
 // Xato rad etilgan ariza ro'yxatga qaytadi. Faqat kompaniyaning o'zi rad etgani: nomzod qaytarib olgan arizani tiriltirib bo'lmaydi

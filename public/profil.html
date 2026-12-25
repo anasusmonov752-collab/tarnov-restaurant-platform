@@ -7,11 +7,14 @@
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <link rel="stylesheet" href="/css/th-dunyo.css?v=1">
 <link rel="stylesheet" href="/css/th-sahna.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) — sahifadagi eski uslub ustidan -->
+<link rel="stylesheet" href="/css/th-qadam.css?v=1">
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=60"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=61"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-dunyo.js?v=1"></script>  <!-- tungi shahar, ish kuni, yo'l vaqti -->
+<script src="/js/th-karta.js?v=1"></script>  <!-- nomzod kartasi: restoran ko'radigan ko'rinish -->
+<script src="/js/th-ish1.js?v=1"></script>  <!-- ariza kartasi, birinchi kun, yozishma tepasi -->
 <script src="/js/th-nomzod.js?v=1"></script>  <!-- Uyingizdan, Bir kuningiz, Shu bino -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- vakansiyaning aniq joyi xaritada -->
 <script src="/js/th-roles.js?v=1"></script>  <!-- lavozim ikonkasi va neon rangi -->
@@ -202,7 +205,7 @@ body{font-family:var(--th-font);
 .co-vc{border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px}
 .cv-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .cv-who.tap{cursor:pointer}
-.cv-who.tap .ch-last::after{content:' · kompaniya ›';color:var(--blue)}
+.cv-who.tap .ch-last::after{content:attr(data-after);color:var(--blue)}
 
 /* ── Tab paneli: "suyuq shisha" ──
    Namuna — iOS Liquid Glass. Haqiqiy sinish (ortidagini egib ko'rsatish)
@@ -1107,10 +1110,12 @@ body.guest .tabs,body.guest #vpSave{display:none!important}
       </div>
     </div>
   </div>
+  <div id="cvTop"></div>
   <div class="cv-b" id="cvBody"></div>
+  <div class="cq" id="cvQ"></div>
   <div class="cv-f">
     <input id="cvIn" data-tph="cb.msgPh" placeholder="Xabar yozing…" autocomplete="off" maxlength="2000">
-    <button class="cv-send" id="cvSend">&#10148;</button>
+    <button class="cv-send" id="cvSend" aria-label="Yuborish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   </div>
 </div>
 
@@ -1316,18 +1321,10 @@ function render(p){
       <div class="sb">${esc(sub) || esc(t('cb.fill'))}</div>
     </div>
 
-    ${cm.percent < 100 ? `<div class="card"><div class="pad">
-      <b style="font-size:15.5px">${esc(t('cb.pct', { p: cm.percent }))}</b>
-      <div class="prog"><i style="width:${cm.percent}%"></i></div>
-      <div class="gaps">${cm.missing.map(k =>
-        `<button class="gap" data-e="${SECTION_OF[k] || 'main'}">${esc(I18N.D.uz["cb.miss." + k] ? t("cb.miss." + k) : k)}</button>`).join('')}</div>
-      <div class="need">${esc(t('cb.gapsHint'))}</div>
-    </div></div>` : ''}
-
-    ${st.picked || st.opened ? `<div class="stats">
-      <div class="stat"><b>${st.picked}</b><span>${nl2br(t('cb.statPicked'))}</span></div>
-      <div class="stat"><b>${st.opened}</b><span>${nl2br(t('cb.statOpened'))}</span></div>
-    </div>` : `<div class="card"><div class="pad need">${esc(t('cb.statsEmpty'))}</div></div>`}
+    <div class="pkr"><h2>${esc(t('qd.koradi'))}</h2>${I1.kartam()}
+      ${cm.missing.length ? `<div class="gaps">${cm.missing.filter(k => k !== 'photo').map(k =>
+        `<button class="gap" data-e="${SECTION_OF[k] || 'main'}">${esc(I18N.D.uz["cb.miss." + k] ? t("cb.miss." + k) : k)}</button>`).join('')}</div>` : ''}
+      ${st.picked || st.opened ? `<p class="pk-s">${esc(t('qd.tanladi', { a: st.picked, b: st.opened }))}</p>` : ''}</div>
 
     ${videoCard(p)}
 
@@ -1397,6 +1394,7 @@ function render(p){
   wireVideoCard();
   if ($('bStyle')) $('bStyle').onclick = () => openStyle();
   if ($('bPhoto')) $('bPhoto').onclick = () => openSheet('photo');
+  I1.ula(document.querySelector('#app .pkr'));
 
   const more = $('skMore'), less = $('skLess');
   if (more) more.onclick = () => { skillsOpen = true;  haptic(); render(P); };
@@ -1781,7 +1779,7 @@ function pickPhoto(){
 
 // Oyna ichida qadam bo'lsa — "orqaga" avval shu qadamni qaytaradi
 let shBack = null;
-function closeSheet(){ shBack = null; $('sheet').classList.remove('on'); $('shB').innerHTML = ''; }
+function closeSheet(){ shBack = null; $('sheet').classList.remove('on'); $('shB').innerHTML = ''; I1.yopildi(); }
 $('shX').onclick = closeSheet;
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 
@@ -2180,25 +2178,18 @@ function startGuest(me){
 
 function openApply(v){
   if (GUEST) return guestApply(v);
-  const p = P || {};
-  const row = (ok, label, val, opt) => `<div class="ck-r"><i class="${ok ? 'y' : opt ? 'o' : 'n'}">${ok ? '✓' : opt ? '–' : '!'}</i>${label}
-    <span class="v">${esc(val || t(opt ? 'cb.opt' : 'cb.none'))}</span></div>`;
-  const hasName = !!String(p.fullName || '').trim(), hasPhone = !!String(p.phone || '').trim();
-  const ready = hasName && hasPhone;
+  const p = P || {}, d = I1.malumot(), Y = I1.yoq(d);
+  const ready = !!String(p.fullName || '').trim() && !!String(p.phone || '').trim();
+  // Restoran arizalar ro'yxatida aynan shu kartani ko'radi (2026-12-25): bo'sh joyi bosiladi, to'ldirib shu yerga qaytadi
   showSheet(t('cb.apT'), `
-    <div class="ap-v"><b>${esc(v.title)}</b><span>${esc([v.venue, placeOf(v)].filter(Boolean).join(' · '))}</span>
-      ${v.salaryText ? `<div style="font-weight:700;color:var(--blue);margin-top:4px">${salLine(v)}</div>` : ''}</div>
-    <div class="vd-sec">${esc(t('cb.apSees'))}</div>
-    <div class="ck-l">
-      ${row(hasName, esc(t('cb.apName')), p.fullName)}
-      ${row(hasPhone, esc(t('cb.fPhone')), p.phone)}
-      ${row(!!(p.desiredPosition || p.role), esc(t('cb.fPos')), p.desiredPosition, true)}
-      ${row(!!p.experienceYears, esc(t('cb.fExp')), p.experienceYears ? t('cb.yrs', { n: p.experienceYears }) : '', true)}
-      ${row(!!p.hasPhoto, esc(t('cb.photo')), p.hasPhoto ? t('cb.has') : '', true)}
-    </div>
+    <div class="af-v">${thRoles.neon(v.role)}<span><b>${esc(v.title)}</b><small>${esc([v.employer || v.venue, placeOf(v)].filter(Boolean).join(', '))}</small></span></div>
+    <div class="af-k">${esc(t('qd.koradi'))}</div>
+    ${I1.kartam()}
+    <p class="af-i">${esc(t(Y.includes('photo') ? 'qd.rasmsiz' : 'qd.ismYopiq'))}</p>
     ${ready ? '' : fail(t('cb.apNeed'), t('cb.fillProfile'))}
     <div id="apEr"></div>
-    <button class="btn" id="apGo" style="margin-top:12px" ${ready ? '' : 'disabled'}>${esc(t('cb.apSend'))}</button>`);
+    <button class="btn" id="apGo" ${ready ? '' : 'disabled'}>${esc(t('cb.apSend'))}</button>`);
+  I1.ula($('shB'), () => openApply(v));
   if ($('apFix')) $('apFix').onclick = () => { closeSheet(); pickTab('tP'); };
   $('apGo').onclick = () => sendApply(v);
 }
@@ -2238,17 +2229,7 @@ async function sendApply(v){
 }
 
 function applied(v){
-  showSheet(t('cb.sent'), `<div class="ap-ok">
-    <div class="ic">✓</div>
-    <h3>${esc(t('cb.sent'))}</h3>
-    <p>${esc(v.title)}${v.venue ? ' · ' + esc(v.venue) : ''}</p>
-    <div class="nx">
-      <div><b>1</b>${esc(t('cb.nx1'))}</div>
-      <div><b>2</b>${esc(t('cb.nx2'))}</div>
-      <div><b>3</b>${esc(t('cb.nx3'))}</div>
-    </div>
-    <button class="btn" id="okA">${esc(t('cb.tabA'))}</button>
-    <button class="btn2" id="okJ">${esc(t('cb.otherJobs'))}</button></div>`);
+  showSheet('', I1.yuborildi(v));
   $('okA').onclick = () => { closeSheet(); pickTab('tA'); };
   $('okJ').onclick = () => closeSheet();
 }
@@ -2493,7 +2474,7 @@ function jobsHeadHtml(n){
 const jobsInList = () => !!(JF.role || JF.mos || JF.all || JF.saved);
 
 // Bugungi suhbat — ish o'rinlari tepasida: vaqt, qachon chiqish (js/th-nomzod.js)
-function drawBugun(){ const b = $('jBugun'); if (!b) return; const L = NZ.bugungi(); b.innerHTML = L.map(NZ.suhbatKarta).join(''); NZ.skUla(b, L); }
+function drawBugun(){ const b = $('jBugun'); if (!b) return; const L = NZ.bugungi(); b.innerHTML = I1.hammasi().map(I1.karta).join('') + L.map(NZ.suhbatKarta).join(''); NZ.skUla(b, L); I1.kartaUla(b); }
 async function loadJobs(){
   try{
     const rows = await api('/api/cand/vacancies' + (GLANG ? '?lang=' + GLANG : ''));
@@ -2651,6 +2632,7 @@ function ivDayBtn(iv){
 // Yaqin suhbati bor karta doim ochiq: vaqt, manzil va tugma bosmasdan ko'rinsin
 const ivUp = a => { const iv = a.interview; return !a.final && !!(iv && iv.at && iv.status !== 'offered' && new Date(iv.at).getTime() > Date.now() - 4 * 36e5); };
 function appStatus(a){
+  if (a.birinchi) return I1.karta(a.birinchi);
   const iv = a.interview;
   const place = iv && (iv.place || iv.address)
     ? `<div class="aa">${(iv.lines || []).length ? [iv.place, ...iv.lines.map(x => x.replace(/^[^\p{L}]+/u, ''))].filter(Boolean).map(esc).join('<br>') : esc([iv.place, iv.address].filter(Boolean).join(' · '))}${iv.map ? ` · <a data-map="${esc(iv.map)}">${esc(t('cb.aIvMap'))}</a>` : ''}</div>` : '';
@@ -2712,7 +2694,7 @@ function appCard(a, i){
     ? `<div class="aq" data-bot="${esc(a.id)}"><span>${esc(a.screen.voice ? t('cb.aVoice') : t('cb.aScreen', { n: a.screen.left }))}</span><b>${esc(t('cb.aAnswer'))}</b></div>` : '';
   const hist = (a.steps || []).length > 1
     ? `<div class="ah" hidden>${a.steps.map(s => `<span>${esc(t('cb.h.' + s.key))}${s.at ? ' ' + esc(hAt(s.at)) : ''}</span>`).join('')}</div>` : '';
-  const open = appNeeds(a) || ivUp(a) || APP_OPEN.has(a.id);
+  const open = appNeeds(a) || ivUp(a) || !!a.birinchi || APP_OPEN.has(a.id);
   const [tone, line] = appLine(a);
   return `<div class="jb ac ${open ? 'open' : ''}" data-ai="${i}">
     <div class="ach" data-tog="${esc(a.id)}">${thRoles.neon(v && v.role)}<div class="ti">${v ? esc(v.title) : esc(t('cb.vDeleted'))}</div>
@@ -2740,7 +2722,8 @@ async function loadApps(){
 function drawApps(){
   const rows = APPS;
   if (!rows.length) { $('appList').innerHTML = `<div class="msg">${nl2br(t('cb.noApps'))}</div>`; drawSimilar(); return; }
-  const act = rows.filter(a => !a.final), done = rows.filter(a => a.final);
+  // Ishga olingan — birinchi hafta «Faol»da turadi: qachon va nima bilan borishi shu yerda
+  const act = rows.filter(a => !a.final || a.birinchi), done = rows.filter(a => a.final && !a.birinchi);
   if (!done.length) APP_SEG = 'act';
   else if (!act.length) APP_SEG = 'done';
   const list = APP_SEG === 'act' ? act : done;
@@ -2798,7 +2781,7 @@ async function ivAct(id, op, slot){
 
 function wireApps(){
   const box = $('appList');
-  NZ.skUla(box, APPS.map(a => a.interview).filter(Boolean));
+  NZ.skUla(box, APPS.map(a => a.interview).filter(Boolean)); I1.kartaUla(box);
   box.querySelectorAll('[data-seg]').forEach(el => el.onclick = () => { APP_SEG = el.dataset.seg; haptic(); drawApps(); });
   box.querySelectorAll('[data-hr]').forEach(el => el.onclick = ev => { ev.stopPropagation(); haptic(); openSupport(); });
   // "Javob berish" (2026-11-28, nomzod: "bossam kirmayapti"): botning o'z chatiga havola Mini App
@@ -2935,11 +2918,12 @@ function drawChats(){
     return '<div class="ch-row" data-i="' + i + '">'
       + '<div class="ch-av' + (ag ? ' ag' : '') + '" data-nozoom>' + (ag ? AG_IC : coAvatar(c)) + '</div>'
       + '<div class="ch-mid"><div class="ch-top"><span class="ch-name">' + esc(nm) + '</span>'
-      + (ag ? VF + '<span class="ch-pin">&#128204;</span>' : '') + '</div>'
-      + '<div class="ch-last">' + esc(c.subtitle || c.lastMsgText || '') + '</div></div>'
+      + (ag ? VF : '') + '</div>'
+      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'candidate' ? t('qd.siz', { x: c.subtitle || '' }) : c.subtitle || c.lastMsgText || '') + '</div>' + I1.belgi(c) + '</div>'
       + '<div class="ch-right"><span class="ch-time">' + (c.lastMsgFrom ? tmOf(c.lastMsgAt) : '') + '</span>'
       + (c.unread ? '<span class="ch-badge">' + c.unread + '</span>' : '') + '</div></div>';
-  }).join('');
+  }).join('') + (CHATS.some(c => !c.pinned) ? '' : `<div class="ch-bosh"><b>${esc(t('qd.xatYoq'))}</b><p>${esc(t(APPS.some(a => !a.final) ? 'qd.xatKut' : 'qd.xatIsh'))}</p>${APPS.some(a => !a.final) ? '' : `<button type="button" class="btn" data-ishga>${esc(t('ank.goJobs'))}</button>`}</div>`);
+  const ishga = box.querySelector('[data-ishga]'); if (ishga) ishga.onclick = () => pickTab('tJ');
   box.querySelectorAll('.ch-row').forEach(el => {
     el.onclick = () => openChat(CHATS[+el.dataset.i]);
   });
@@ -2959,11 +2943,13 @@ async function openChat(c){
   const ag = !!c.pinned;
   $('cvName').textContent = c.title || '—';
   $('cvVf').innerHTML = ag ? VF : '';
-  $('cvSub').textContent = ag ? t('cb.support') : (c.subtitle || '');
+  $('cvSub').textContent = ag ? t('cb.support') : '';
+  I1.suhbat(c);
   $('cvAv').innerHTML = ag ? AG_IC : coAvatar(c);
   $('cvAv').className = 'ch-av' + (ag ? ' ag' : '');
   // Mijoz nomini bosish — kompaniya va vakansiya (faqat kontakt ochiq bo'lsa)
   const tap = !ag && c.open && c.clientId;
+  $('cvSub').dataset.after = t('qd.joyHaq');
   $('cvWho').classList.toggle('tap', !!tap);
   $('cvWho').onclick = tap ? () => showCompany(c.clientId) : null;
   $('cvBody').innerHTML = '<div class="ch-empty">' + esc(t('cb.loading')) + '</div>';
@@ -3032,7 +3018,7 @@ async function sendMsg(){
   try {
     await api('/api/cand/chats/' + encodeURIComponent(CUR.id) + '/messages',
       { method:'POST', body: JSON.stringify({ text: txt }) });
-    inp.value = '';
+    inp.value = ''; $('cvQ').hidden = false;
     await reloadMsgs();
     $('cvBody').scrollTop = $('cvBody').scrollHeight;     // o'z xabari — doim ko'rinsin
     loadChats();

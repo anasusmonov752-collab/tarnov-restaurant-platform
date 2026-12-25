@@ -7,8 +7,10 @@
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="/css/th-sahna.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) -->
-<script src="/js/th-i18n.js?v=60"></script>
+<link rel="stylesheet" href="/css/th-qadam.css?v=1">
+<script src="/js/th-i18n.js?v=61"></script>
 <script src="/js/th-roles.js?v=1"></script>
+<script src="/js/th-karta.js?v=1"></script>  <!-- nomzod kartasi: ish beruvchi ko'radigan ko'rinish -->
 <script src="/js/th-cam.js?v=1" defer></script>  <!-- selfi: kamera sahifa ichida -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- yashaydigan hudud: xaritadagi doira -->
 <style>
@@ -359,6 +361,36 @@ function renderLang(){
   });
 }
 
+// Kirish ekrani: hozir ochiq ishlar — lavozimi va soni (haqiqiy; 3 tadan kam bo'lsa ko'rsatilmaydi)
+function ishlarHtml(){
+  const o = S.ochiq || {}, R = (o.roles || []).filter(x => x.role !== 'boshqa');
+  if (!(o.n >= 3) || !R.length) return `<div class="st-eye">${esc(t('ank.introEye'))}</div>`;
+  return `<div class="st-eye">${esc(t('qd.kirN', { n: o.n }))}</div><div class="ak-i k${R.length}" style="--k:${R.length}">${R.map(x => `<span>${thRoles.neon(x.role)}<b>${x.n}</b>${esc(t('role.' + x.role).split(' ')[0])}</span>`).join('')}</div>`;
+}
+
+// ── Jonli karta: har javob nomzodning kartasiga tushadi, yonida — shu javoblarga mos ochiq ishlar soni ──
+let MOS = 0, AK_OLD = {}, mosSeq = 0;
+const yoshi = () => { const b = S.answers.birthDate; if (!b) return 0; const d = new Date(b + 'T00:00:00'), n = new Date(); return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0); };
+const javob = id => { const q = Q.find(x => x.id === id), o = q && (q.options || []).find(x => x.key === S.answers[id]); return o ? L(o) : ''; };
+function kartam(){
+  const a = S.answers || {}, role = S.presetRole || a.role || '';
+  return { rasm: S.hasPhoto ? S._photoUrl || '' : '', bor: !!S.hasPhoto, role, lav: role ? t('role.' + role) : '', taj: NK.tajAnk(a.lastJob), yosh: yoshi(), joy: a.location === 'viloyat' ? '' : javob('location'),
+    bel: [a.startWhen === 'now' ? t('qd.darhol') : '', a.study === 'no' ? t('qd.talabaE') : '', ['fluent', 'medium'].includes(a.russian) ? t('qd.rus') : ''] };
+}
+async function mosYangi(){
+  const n = ++mosSeq;
+  try { const r = await api('/mos'); if (n !== mosSeq) return; MOS = r.n || 0; akChiz(); } catch(e){}
+}
+function akChiz(){
+  let el = document.getElementById('ak'); const d = kartam(), ism = String(S.answers.fullName || '').trim().split(/\s+/)[0];
+  if (!d.role && !ism) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'ak'; el.className = 'ak'; $('top').appendChild(el); }
+  const b = [ism || d.lav, d.yosh ? t('fact.age', { n: d.yosh }) : ''].filter(Boolean).join(', '), s = [ism ? d.lav : '', ism && Array.isArray(S.answers.lastJob) ? '' : d.taj, d.joy].filter(Boolean).join(', ');
+  const y = (k, v) => { const o = AK_OLD[k]; AK_OLD[k] = v; return o !== undefined && o !== v && v ? ' yangi' : ''; };
+  el.innerHTML = `<span class="ak-p${d.bor ? ' bor' : ''}">${d.rasm ? `<img src="${esc(d.rasm)}" alt="">` : NK.YUZ}</span><span class="ak-t"><b class="${y('b', b)}">${esc(b)}</b>${s ? `<small class="${y('s', s)}">${esc(s)}</small>` : ''}</span>${MOS ? `<span class="ak-n${y('n', MOS)}"><b>${MOS}</b>${esc(t('qd.mos', { n: MOS }))}</span>` : ''}`;
+  stage();
+}
+
 function renderIntro(){
   document.documentElement.lang = LANG;
   hideNav();
@@ -369,9 +401,9 @@ function renderIntro(){
   $('main').innerHTML = `<div class="st">
     <div class="st-top"><button class="st-lang" id="stLang" type="button">${other === 'uz' ? 'O\'zbekcha' : 'Русский'}</button></div>
     <img class="st-logo" src="/img/talenthub-mark.svg?v=3" alt=""><div class="st-nm">TalentHub</div>
-    <div class="st-eye">${esc(t('ank.introEye'))}</div>
-    <h1>${esc(t('ank.introH'))}</h1>
-    <p>${esc(t('ank.introP'))}</p>
+    ${v ? '' : ishlarHtml()}
+    <h1>${esc(t('qd.kirH'))}</h1>
+    <p>${esc(t('qd.kirP'))}</p>
     ${v ? `<div class="st-tile"><span>${esc(t('ank.forVacancy', { v: '' }).replace(/[:\s]+$/, ''))}</span><b>${esc(L(v.title))}</b>${L(v.salary) ? `<i>${esc(L(v.salary))}</i>` : ''}</div>` : ''}
   </div>`;
   showBar(t('ank.start'), true, () => {
@@ -460,6 +492,7 @@ function renderQ(){
   const left = vis.length - pos - 1;
   $('stp').textContent = left === 0 ? t('ank.lastQ') : left <= 3 ? t('ank.left', { n: left }) : '';
   $('bBack').disabled = nextShown(idx, -1) < 0;
+  akChiz(); if (!MOS && !mosSeq) mosYangi();
   try { if (TG && TG.BackButton) TG.BackButton.show(); } catch(e){}
   window.scrollTo(0, 0);
 
@@ -467,7 +500,7 @@ function renderQ(){
   const head = `<div class="qh">${resumed ? `<div class="hint" style="margin:0 0 12px">${esc(t('ank.resumed'))}</div>` : ''}${S.vacancy && idx === 0 ? `<div class="vac">${esc(L(S.vacancy.title))}</div>` : ''}
     ${q.sec ? `<div class="secl">${esc(t('ank.sec.' + q.sec))}</div>` : ''}
     <div class="q${L(q.text).length > 46 ? ' lg' : ''}">${esc(L(q.text))}</div>
-    ${q.type !== 'consent' && L(q.hint) ? `<div class="hint">${esc(L(q.hint))}</div>` : ''}</div>`;
+    ${q.type === 'photo' ? `<div class="hint">${esc(t('qd.rasmH'))}</div>` : q.type !== 'consent' && L(q.hint) ? `<div class="hint">${esc(L(q.hint))}</div>` : ''}</div>`;
   let body = '';
   if (q.type === 'choice') {
     const grid = q.options.length > 6;            // tumanlar — ikki ustun
@@ -493,13 +526,14 @@ function renderQ(){
   } else if (q.type === 'contact') {
     body = contactHtml();
   } else if (q.type === 'photo') {
-    body = `<div class="ph" id="fPh">${S.hasPhoto && S._photoUrl ? `<img src="${S._photoUrl}" alt="">` : '&#128100;'}</div>
+    // O'z kartasi — ish beruvchi ko'radigan ko'rinishda: yuzsiz turgani so'zsiz tushunarli (2026-12-25: 67 kishi shu qadamda to'xtagan)
+    body = `<div class="ak-r"><div id="fPh">${NK.karta(kartam(), { tur: 'katta' })}</div>
       <input type="file" id="fFile" accept="image/*" class="hide">
       <div class="hint" id="fPhS" role="status"></div>
-      ${S.hasPhoto ? `<button class="share" id="bPick" style="margin-top:16px">${esc(t('ank.photoChange'))}</button>`
+      ${S.hasPhoto ? `<button class="share alt" id="bPick">${NK.IC.gal}${esc(t('ank.photoChange'))}</button>`
         : (camFirst() ? ['bCam', 'bPick'] : ['bPick', 'bCam']).map((id, i) =>
-          `<button class="share${i ? ' alt' : ''}" id="${id}" style="margin-top:${i ? 10 : 16}px">${esc(t(id === 'bCam' ? 'ank.photoCam' : 'ank.photoBtn'))}</button>`).join('')}
-      ${S.hasPhoto ? '' : `<div class="hint" id="fPhR" style="margin-top:12px;text-align:center">${esc(t('ank.photoResume'))}</div>`}`;
+          `<button class="share${i ? ' alt' : ''}" id="${id}">${id === 'bCam' ? NK.IC.cam : NK.IC.gal}${esc(t(id === 'bCam' ? 'ank.photoCam' : 'ank.photoBtn'))}</button>`).join('')}
+      ${S.hasPhoto ? '' : `<div class="hint" id="fPhR">${esc(t('ank.photoResume'))}</div>`}</div>`;
   } else if (q.type === 'consent') {
     body = `<div class="cons">${esc(L(q.hint))}</div>
       <label class="chk"><input type="checkbox" id="fChk" ${draft.value === true ? 'checked' : ''}>${esc(t('ank.consentChk'))}</label>`;
@@ -557,7 +591,7 @@ function wireQ(q){
       // Tanlov — darhol keyingisiga (ortiqcha bosish yo'q)
       setTimeout(() => save(q), 160);
     });
-    showBar(nextTxt, !!draft.value, () => save(q));
+    if (draft.value) showBar(nextTxt, true, () => save(q)); else barYoq();
   } else if (q.type === 'date') {
     const read = () => {
       const d = $('fD').value, m = $('fM').value, y = $('fY').value;
@@ -605,7 +639,7 @@ function wireQ(q){
     $('bPick').onclick = () => pick(false);
     if ($('bCam')) $('bCam').onclick = selfie;
     $('fFile').onchange = () => pickPhoto(q);
-    showBar(nextTxt, S.hasPhoto, () => save(q));
+    if (S.hasPhoto) showBar(nextTxt, true, () => save(q)); else barYoq();
   } else if (q.type === 'consent') {
     $('fChk').onchange = () => { draft.value = $('fChk').checked; $('bNext').disabled = !draft.value; };
     showBar(nextTxt, draft.value === true, () => save(q));
@@ -668,7 +702,7 @@ function drawWork(){
       draft.value = 'none'; haptic(); drawWork();
       setTimeout(() => save(q), 220);                 // tanlov ko'rinsin, keyin keyingi savol
     };
-    if (none) bar(nextLabel(), () => save(q)); else showBar(nextLabel(), false, () => {});
+    if (none) bar(nextLabel(), () => save(q)); else barYoq();
     return;
   }
   $('wk').innerHTML = `<div class="w-hint">${esc(t('ank.w.cardsHint'))}</div>` +
@@ -955,7 +989,7 @@ async function putPhoto(q, data, next){
   if (Q[idx] !== q) return;
   const here = () => Q[idx] === q && $('fPh');
   const lock = on => ['bPick', 'bCam'].forEach(id => { if ($(id)) $(id).disabled = on; });
-  $('fPh').innerHTML = `<img src="${data}" alt="">`;
+  $('fPh').innerHTML = NK.karta(Object.assign(kartam(), { rasm: data }), { tur: 'katta' });
   $('err').textContent = ''; $('fPhS').textContent = t('ank.photoSend');
   $('bNext').disabled = true; lock(true);
   let bad = null;
@@ -1003,6 +1037,7 @@ async function saveNow(q, b){
       else if (q.type !== 'photo') S.answers[q.id] = value;
     }
     S.step = q.id;
+    if (!['photo', 'consent', 'contact', 'text', 'longtext'].includes(q.type)) mosYangi();
     // Oxirgi KO'RINADIGAN savol — yuborish. Ilgari faqat Q.length-1 tekshirilardi:
     // oxirgi savol yashirin bo'lsa (yoki to'ldirish rejimida) go(1) jim qolardi.
     const nx = nextShown(idx, 1);
@@ -1064,23 +1099,24 @@ function renderDone(r, already){
   const next = (r && r.next) || 'jobs';
   const n = r && r.matches, all = r && r.jobs;
   const go = () => { location.replace('/profil.html#' + next); };
-  // Raqam oltin va katta — "sizga mos 5 ta ish" ko'zga birinchi tushsin
-  const big = (key, k) => esc(t(key, { n: '\u0000' })).replace('\u0000', `<b class="gold">${k}</b>`);
-  $('main').innerHTML = `<div class="st st-done">
-    <div class="st-ok">&#10003;</div>
-    <h1>${esc(already ? t('ank.already') : t('ank.doneH'))}</h1>
+  // Qo'lida nima qolgani ko'rinadi: tayyor kartasi va unga mos ishlar soni
+  const big = (key, k) => esc(t(key, { n: '\u0000' })).replace('\u0000', `<b>${k}</b>`), d = kartam();
+  $('main').innerHTML = `<div class="st ak-y">
+    <h1>${esc(already ? t('ank.already') : t('qd.tayH'))}</h1>
+    ${d.role ? NK.karta(d, { tur: 'katta' }) : ''}
     ${r && r.applied && r.vacancyTitle ? `<div class="st-tile"><b>${esc(t('ank.doneApplied', { v: r.vacancyTitle }))}</b></div>`
       : r && r.appliedN > 1 ? `<div class="st-tile"><b>${esc(t('ank.doneAppliedN', { n: r.appliedN }))}</b></div>` : ''}
-    ${r && r.applied ? '' : n ? `<div class="st-num">${big('ank.matches', n)}</div>` : all ? `<div class="st-num">${big('ank.jobsAll', all)}</div>` : ''}
-    <p>${esc(t('ank.going'))}</p>
+    ${r && r.applied ? '' : n ? `<div class="ak-s">${big('qd.tayN', n)}</div>` : all ? `<div class="ak-s">${big('qd.tayA', all)}</div>` : ''}
   </div>`;
   showBar(next === 'apps' ? t('ank.goApps') : t('ank.goJobs'), true, go);
-  setTimeout(go, already ? 700 : 2200);
+  setTimeout(go, already ? 900 : 6000);          // tugmasi ko'rinib turibdi; shoshiltirmaydi, lekin yo'lda ham qolmaydi
 }
 
 // TalentHub belgisi (story va bot avatari bilan bir xil)
 // Belgi — bitta fayl: public/img/talenthub-mark.svg
 
+// Bosib bo'lmaydigan tugma ko'rsatilmaydi: javobning o'zi keyingi savolga o'tkazadi
+function barYoq(){ $('bNext').onclick = null; $('bNext').disabled = true; $('bSkip').classList.add('hide'); $('bar').classList.add('hide'); }
 function showBar(txt, enabled, fn){
   $('bar').classList.remove('hide');
   const b = $('bNext');

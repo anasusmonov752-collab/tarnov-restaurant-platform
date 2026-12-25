@@ -1284,6 +1284,13 @@ router.post('/shortlists/:id/items/:candidateId/start', clientGuard, asyncHandle
   res.json({ ok: true, at });
 }));
 
+// «Birinchi hafta»: ishda / chiqmadi / ketdi / kuni o'zgardi — HR paneli bilan bitta qoida (services/ishgaOldi)
+router.post('/hires/:sl/:cid', clientGuard, asyncHandler(async (req, res) => {
+  const r = await require('../services/ishgaOldi').ayt({ agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: String(req.params.sl), candidateId: String(req.params.cid) }, req.body || {}, publicBase(req));
+  if (r.err) return res.status(r.yoq ? 404 : 400).json({ error: r.err });
+  res.json({ ok: true });
+}));
+
 router.post('/shortlists/:id/items/:candidateId/undo-hire', clientGuard, asyncHandler(async (req, res) => {
   const reason = String((req.body || {}).reason || 'other');
   try {
@@ -1314,6 +1321,21 @@ router.get('/vacancies', clientGuard, asyncHandler(async (req, res) => {
   // Voronka raqamlari — mijozga "N tanlov" emas, natija kerak
   const fun = await funnelFor(req.client.agencyId, req.client.id, rows, visibleApps(req.client));
   res.json(rows.map(v => vac.full(v, { funnel: fun[v.id] }, req.lang)));
+}));
+
+// ── Vakansiya formasi: shu shartlarda necha kishi qoladi va qaysi shart eng ko'p odamni chiqarib tashlayapti ──
+// Qat'iy sanoq (yumshatishsiz): forma ochiq turganda javob rostini aytsin
+router.post('/vacancies/count', clientGuard, asyncHandler(async (req, res) => {
+  const b = req.body || {}, role = String(b.role || '');
+  if (!isValidRole(role)) return res.json({ n: null });
+  const v = b.id ? await Vacancy.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, id: String(b.id) }, 'languages isTest').lean() : null;
+  const num = x => Math.max(0, parseInt(String(x || '').replace(/\D/g, ''), 10) || 0), oy = !b.salaryPeriod || b.salaryPeriod === 'month';
+  const cr = vacancyCriteria({ role, minExp: num(b.minExp), shift: String(b.shift || ''), salaryTo: oy ? num(b.salaryTo) || num(b.salaryFrom) : 0, languages: (v && v.languages) || [], isTest: !!(v && v.isTest) });
+  const sana = k => candidateSearch.countFor(k ? Object.assign({}, cr, { [k]: null }) : cr, req.client.agencyId);
+  const K = [cr.minExp ? 'minExp' : '', cr.shift ? 'shift' : '', cr.maxSalary ? 'maxSalary' : ''].filter(Boolean);
+  const [n, ...q] = await Promise.all([sana(), ...K.map(k => sana(k))]);
+  const kes = K.map((k, i) => ({ k, n: q[i] - n })).filter(x => x.n > 0).sort((x, y) => y.n - x.n)[0] || null;
+  res.json({ n, kes });
 }));
 
 // ── Vakansiya sahifasi: shablon + voronka + shu vakansiyaning nomzodlari ──
@@ -1989,6 +2011,10 @@ router.get('/chats', clientGuard, asyncHandler(async (req, res) => {
   ]) : [[], []];
   const by = Object.fromEntries(cands.map(c => [c.id, c]));
   const open = new Set(pairs.map(p => p.candidateId));
+  // Yozishma tepasida: suhbat qachon va qayerda yoki ishga olingani
+  const [ivs, pls] = ids.length ? await Promise.all([
+    Interview.find({ agencyId, clientId: req.client.id, candidateId: { $in: ids }, status: { $in: interviews.ACTIVE.filter(s => s !== 'offered') }, at: { $gte: new Date(Date.now() - 4 * 36e5) } }, 'id candidateId at address placeName').sort({ at: 1 }).lean(),
+    require('../models/Placement').find({ agencyId, clientId: req.client.id, candidateId: { $in: ids }, status: 'active', hiredAt: { $gte: new Date(Date.now() - 8 * 864e5) } }, 'candidateId shortlistId').lean()]) : [[], []];
 
   res.json(rows.map(r => {
     // Qadalgan agentlik: xabar bo'lmasa taklif matni — mijoz tilida
@@ -2002,6 +2028,8 @@ router.get('/chats', clientGuard, asyncHandler(async (req, res) => {
       subtitle: r.lastMsgText || c.desiredPosition || '',
       position: c.desiredPosition || '',
       open: isOpen,
+      iv: isOpen ? (x => x ? { at: x.at, joy: x.placeName || x.address || '' } : null)(ivs.find(x => x.candidateId === r.candidateId)) : null,
+      ish: isOpen && pls.some(x => x.candidateId === r.candidateId),
       hasPhoto: isOpen && !!c.hasPhoto
     });
   }));

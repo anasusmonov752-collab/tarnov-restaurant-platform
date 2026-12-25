@@ -2,7 +2,6 @@
 // Ikki yo'l bitta joydan: anketa.html (routes/anketa /submit) va ovozli
 // anketa (services/voiceIntake). Biri xabar yuborib, ikkinchisi unutmasin.
 
-const Vacancy = require('../models/Vacancy');
 const Restaurant = require('../models/Restaurant');
 const tg = require('./telegram');
 const vac = require('./vacancy');
@@ -15,14 +14,9 @@ const I18N = require('../../public/js/th-i18n');
  */
 async function afterFinalize(r, out, { appBase, lang, via = 'anketa' }) {
   const c = out.candidate;
-  // Ochiq ishlar soni — nomzod kabineti ro'yxati qoidasi bilan bir xil (routes/candidate /vacancies)
-  const fresh = new Date(Date.now() - vac.STALE_DAYS * 864e5);
-  const vq = { agencyId: r.agencyId, status: 'open', listed: { $ne: false }, confirmedAt: { $gte: fresh } };
-  if (!r.isTest) vq.isTest = { $ne: true };               // sinov vakansiyasi — faqat sinov nomzodiga
-  const [jobs, matches] = await Promise.all([
-    Vacancy.countDocuments(vq),
-    c.role && c.role !== 'boshqa' ? Vacancy.countDocuments(Object.assign({ role: c.role }, vq)) : 0
-  ]);
+  // Ochiq va mos ishlar soni — kabinetdagi ro'yxat va «Sizga mos» bilan bir xil qoida (services/ochiqIsh)
+  const ochiq = await require('./ochiqIsh').ochiq(r.agencyId, r.isTest);
+  const jobs = ochiq.length, matches = require('./ochiqIsh').mosSoni(ochiq, c.toObject ? c.toObject() : c);
   // ariza(lar) bo'lsa — "Arizalarim"; e'lon avto-arizasi (survey.AUTO_APPLY) — "Ish o'rinlari" (Anas, 2026-12-07)
   const next = out.applied && !out.auto ? 'apps' : 'jobs';
 

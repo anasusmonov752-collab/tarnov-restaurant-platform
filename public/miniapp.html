@@ -9,9 +9,10 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=60"></script>
+<script src="/js/th-i18n.js?v=61"></script>
 <script src="/js/th-dunyo.js?v=1"></script>  <!-- tungi shahar, yo'l va kun (DN) -->
 <script src="/js/th-mijoz.js?v=1"></script>  <!-- Kim yo'lda, yuzma-yuz, vaqtga tortish, maosh, kredit (MJ) -->
+<script src="/js/th-ishga.js?v=1"></script>  <!-- o'rinlar, ishga olasizmi, birinchi hafta (BH) -->
 <script src="/js/th-roles.js?v=1"></script>  <!-- lavozim belgisi va rangi -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- ish joyini xaritada belgilash -->
 <script src="/js/th-stories.js?v=2"></script>  <!-- nomzod videotanishuvlari (Instagram kabi story) -->
@@ -2032,6 +2033,7 @@ textarea.plc-in{resize:none;display:block}
 </style>
 <link rel="stylesheet" href="/css/th-dunyo.css?v=1">
 <link rel="stylesheet" href="/css/th-sahna-m.css?v=2">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
+<link rel="stylesheet" href="/css/th-qadam.css?v=1">
 </head>
 <body class="sh-pg" data-pg="tTD">
 
@@ -2108,10 +2110,12 @@ textarea.plc-in{resize:none;display:block}
         </div>
       </div>
     </div>
+    <div id="cvTop"></div>
     <div class="cv-b" id="cvBody"></div>
+    <div class="cq" id="cvQ"></div>
     <div class="cv-f">
       <input id="cvIn" placeholder="Xabar yozing…" data-tp="chat.placeholder" autocomplete="off" maxlength="2000">
-      <button class="cv-send" id="cvSend">&#10148;</button>
+      <button class="cv-send" id="cvSend" aria-label="Yuborish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
     </div>
   </div>
 
@@ -3122,19 +3126,6 @@ async function decide(slId, candId, body){
     { method:'POST', body: JSON.stringify(body) });
   try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
   loadMe();
-  if (body && body.state === 'hired') setTimeout(() => startSheet(slId, candId), 60);   // ishga chiqish kuni (kafolat shundan)
-}
-
-// Ishga chiqish kuni (2026-12-15): kafolat (3 kun / shef-povar, menejer — 14) va 1-kun savoli shu kundan. Bot bilan bir qoida.
-function startSheet(slId, candId){
-  openSheet(t('st.startT'), `<div class="hint" style="margin:2px 0 12px">${esc(t('st.startD'))}</div>
-    <div style="display:flex;gap:8px">${[0, 1, 2].map(d => `<button class="btn${d ? ' ghost' : ''}" data-sd="${d}" style="flex:1">${esc(t('ivx.cStart' + d))}</button>`).join('')}</div>`);
-  $('shB').querySelectorAll('[data-sd]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    try { await api(`/api/ma/shortlists/${encodeURIComponent(slId)}/items/${encodeURIComponent(candId)}/start`,
-      { method: 'POST', body: JSON.stringify({ d: +b.dataset.sd }) }); haptic(); closeSheet(); }
-    catch(e){ showMsg(e.message); b.disabled = false; }
-  });
 }
 
 // Suhbat oynasini nomzod bilan to'g'ridan-to'g'ri ochish
@@ -3194,12 +3185,7 @@ function wireCards(root, refresh){
     if (it) stSheet(it, refresh);
   });
   // Ishga olindi — butun tizimning yakuniy ko'rsatkichi
-  root.querySelectorAll('[data-hire]').forEach(b => b.onclick = async () => {
-    if (!(await askConfirm(t('hire.confirm')))) return;
-    b.disabled = true;
-    try { await decide(b.dataset.sl, b.dataset.hire, { state:'hired' }); refresh(); }
-    catch(e){ showMsg(e.message); b.disabled = false; }
-  });
+  root.querySelectorAll('[data-hire]').forEach(b => b.onclick = () => { haptic(); BH.qaror(ROW_BY['sl:' + b.dataset.sl + ':' + b.dataset.hire], refresh); });
 
   // Mos kelmadi — sabab bilan, aks holda keyingi qidiruv yaxshilanmaydi
   root.querySelectorAll('[data-nf]').forEach(b => b.onclick = () => {
@@ -3339,16 +3325,6 @@ let VACS = [], showClosed = false;
 
 const daysAgo = s => Math.max(0, Math.floor((Date.now() - new Date(s).getTime()) / 864e5));
 
-function funnelHtml(f){
-  f = f || {};
-  return `<div class="vk-fn">
-    <div class="hot"><b>${f.mos == null ? '—' : f.mos}</b><span>${esc(t('fn.mos'))}</span></div>
-    <div><b>${f.picked || 0}</b><span>${esc(t('fn.picked'))}</span></div>
-    <div><b>${f.contact || 0}</b><span>${esc(t('fn.contact'))}</span></div>
-    <div class="win"><b>${f.hired || 0}</b><span>${esc(t('fn.hired'))}</span></div>
-  </div>`;
-}
-
 // Arizalar — vakansiya ichiga kirmasdan ko'rinadigan joyda. Yangi bo'lsa
 // yashil belgi; hammasi ko'rilgan bo'lsa — oddiy havola.
 function appsBtn(id, f){
@@ -3371,14 +3347,13 @@ function vacCardHtml(v){
   // Ko'pi bilan 3 ta fakt — satr ikkiga bo'linmasin
   const facts = [
     !active ? t('vac.closed') : v.status === 'paused' ? t('vac.paused') : !v.listed ? t('vac.private') : '',
-    f.hired ? t('vc.hired', { n: f.hired }) : '',
-    f.apps && !f.appsNew ? t('apps.all', { n: f.apps }) : '',
-    f.mos ? t('vc.mos', { n: f.mos }) : '',
-    f.contact ? t('vc.contacts', { n: f.contact }) : ''
+    !active && f.hired ? t('vc.hired', { n: f.hired }) : '',
+    f.apps && !f.appsNew ? t('apps.all', { n: f.apps }) : ''
   ].filter(Boolean).slice(0, 3).join(' · ');
   return `<div class="vj ${active ? '' : 'closed'}" data-vk="${esc(v.id)}" role="button">
     <div class="vj-h">${thRoles.neon(v.role)}<div><b>${esc(v.title)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}</div></div>
     ${salHtml(salBig(v), 'vj-s')}
+    ${active ? BH.orinlar(v) : ''}
     ${f.appsNew || facts ? `<div class="vj-f">${f.appsNew ? `<button class="vj-new" data-apps="${esc(v.id)}">${esc(t('apps.new', { n: f.appsNew }))}</button>` : ''}${facts ? `<span>${esc(facts)}</span>` : ''}</div>` : ''}
     ${ask ? `<div class="vj-ask"><span>${esc(t('vac.stillOpen'))}</span><button class="vk-yes" data-conf="${esc(v.id)}">${esc(t('common.yes'))}</button></div>` : ''}
   </div>`;
@@ -3386,7 +3361,7 @@ function vacCardHtml(v){
 
 function renderVacs(){
   if (!VACS.length) {
-    $('vcList').innerHTML = `<div class="msg">${t('vac.empty')}</div>`;
+    $('vcList').innerHTML = `<div class="ch-bosh"><b>${esc(t('bh.e.vacT'))}</b><p>${esc(t('bh.e.vacD'))}</p></div>`;
     return;
   }
   const act = VACS.filter(v => v.status !== 'closed'), cl = VACS.filter(v => v.status === 'closed');
@@ -3414,7 +3389,7 @@ function renderVacs(){
 }
 
 async function loadVacancies(){
-  try { VACS = await api('/api/ma/vacancies'); renderVacs(); }
+  try { VACS = await api('/api/ma/vacancies'); BH.vacKeldi(); renderVacs(); if (!PEOPLE_AT && VACS.length) loadPeople().then(renderVacs).catch(() => {}); }   // o'rinlarda yuzlar
   catch(e){ $('vcList').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
 }
 
@@ -3489,7 +3464,7 @@ async function showVacancy(id){
     ${v.hook ? `<div class="vp-hook">${esc(v.hook)}</div>` : ''}
     <div id="vxMk"></div>
     ${v.channelUrl ? `<button class="vp-chn" data-chn="${esc(v.channelUrl)}"><span>${esc(t('jp.mPosted'))}${v.alertedN ? ' · ' + esc(t('jp.mAlerted', { n: v.alertedN })) : ''}</span><b>${esc(t('jp.mSee'))}</b></button>` : ''}
-    <div class="vp-sec vx-fn">${funnelHtml(f)}${f.appsNew && v.status === 'open' ? `<button class="vk-apps calm" id="vxM2"><span>${esc(t('vac.matches'))}</span>›</button>` : appsBtn(v.id, f)}</div>
+    <div class="vp-sec vx-fn">${v.status === 'closed' ? '' : BH.orinlar(v, true)}${BH.tolgan(v) ? `<button class="vk-apps calm" id="vxYop"><span>${esc(t('m.close'))}</span>›</button>` : ''}${f.appsNew && v.status === 'open' ? `<button class="vk-apps calm" id="vxM2"><span>${esc(t('vac.matches'))}</span>›</button>` : appsBtn(v.id, f)}</div>
     <div class="vx-sh"><h3>${esc(t('vd.cands', { n: d.items.length }))}</h3></div>
     <div id="vdItems">${d.items.length ? vxRowsHtml(d.items)
       : `<div class="vp-sec vx-none">${esc(t('vd.none'))}</div>`}</div>
@@ -3503,6 +3478,8 @@ async function showVacancy(id){
 
   wireRows($('vdItems'));
   $('vxBody').querySelectorAll('[data-apps]').forEach(b => b.onclick = () => showApps(id));
+  if ($('vxYop')) $('vxYop').onclick = async () => { if (!(await askConfirm(t('m.closeConfirm')))) return; $('vxYop').disabled = true;
+    try { await api('/api/ma/vacancies/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) }); haptic(); loadVacancies(); showVacancy(id); } catch(e){ showMsg(e.message); $('vxYop').disabled = false; } };
   $('vdMenu').onclick = () => vacMenu(id, v);
   marketHint($('vxMk'), v.role, v.salaryTo || v.salaryFrom || 0, v.salaryPeriod);
   // Kanaldagi e'lon (services/jobPost) — Telegram o'zida ochadi
@@ -3746,18 +3723,18 @@ function vacForm(v, preset){
     </section>
 
     <section class="vfs" data-s="2">
-      <div class="hint" style="margin:0 0 4px">${esc(t('vf.descOpt'))} ${esc(t('form.descHint'))}</div>
-      <label class="vfq" for="fVn">${esc(t('form.venue'))}</label><input class="vfi" id="fVn" maxlength="80" value="${esc(d.venue)}" placeholder="${esc(t('form.venuePh'))}">
-      <label class="vfq" for="fLm">${esc(t('form.lm'))}</label><input class="vfi" id="fLm" maxlength="80" value="${esc(d.landmark)}" placeholder="${esc(t('form.lmPh'))}">
-      <label class="vfq" for="fHk">${esc(t('form.hook'))}</label><input class="vfi" id="fHk" maxlength="160" value="${esc(d.hook)}" placeholder="${esc(t('form.hookPh'))}">
-      <label class="vfq" for="fDu">${esc(t('form.du'))} <small>${esc(t('form.linesHint'))}</small></label><textarea class="vfi" id="fDu" rows="3">${esc((d.duties || []).join('\n'))}</textarea>
-      <label class="vfq" for="fRq">${esc(t('form.rq'))} <small>${esc(t('form.linesHint'))}</small></label><textarea class="vfi" id="fRq" rows="3">${esc((d.requirements || []).join('\n'))}</textarea>
-      <label class="vfq" for="fCo">${esc(t('form.co'))}</label><textarea class="vfi" id="fCo" rows="2" placeholder="${esc(t('form.coPh2'))}">${esc(d.conditions)}</textarea>
-      <div class="vfq">${esc(t('vf.pv'))}</div>
+      <div class="vfq" style="margin-top:0">${esc(t('vf.pv'))}</div>
       <div class="vfpv" id="fPv"></div>
+      <div class="vfq">${esc(t('bh.qosh'))}</div>
+      ${BH.qator('fVn', t('form.venue'), `<input class="vfi" id="fVn" maxlength="80" value="${esc(d.venue)}" placeholder="${esc(t('form.venuePh'))}">`)}
+      ${BH.qator('fLm', t('form.lm'), `<input class="vfi" id="fLm" maxlength="80" value="${esc(d.landmark)}" placeholder="${esc(t('form.lmPh'))}">`)}
+      ${BH.qator('fHk', t('form.hook'), `<input class="vfi" id="fHk" maxlength="160" value="${esc(d.hook)}" placeholder="${esc(t('form.hookPh'))}">`)}
+      ${BH.qator('fDu', t('form.du'), `<small>${esc(t('form.linesHint'))}</small><textarea class="vfi" id="fDu" rows="3">${esc((d.duties || []).join('\n'))}</textarea>`)}
+      ${BH.qator('fRq', t('form.rq'), `<small>${esc(t('form.linesHint'))}</small><textarea class="vfi" id="fRq" rows="3">${esc((d.requirements || []).join('\n'))}</textarea>`)}
+      ${BH.qator('fCo', t('form.co'), `<textarea class="vfi" id="fCo" rows="2" placeholder="${esc(t('form.coPh2'))}">${esc(d.conditions)}</textarea>`)}
     </section>
 
-    <div class="vff"><button class="btn s" id="fBack">${esc(t('vf.back'))}</button><button class="btn" id="fSave">${esc(t('vf.next'))}</button></div>`);
+    <div class="vff"><div id="fHs"></div><button class="btn s" id="fBack">${esc(t('vf.back'))}</button><button class="btn" id="fSave">${esc(t('vf.next'))}</button></div>`);
 
   const root = $('shB');
   let step = 0;
@@ -3788,8 +3765,15 @@ function vacForm(v, preset){
       ${[$('fVn').value.trim(), $('fLm').value.trim()].filter(Boolean).length ? `<span>${esc([$('fVn').value.trim(), $('fLm').value.trim()].filter(Boolean).join(', '))}</span>` : ''}
       ${$('fHk').value.trim() ? `<span class="h">${esc($('fHk').value.trim())}</span>` : ''}
       ${perks.length ? `<span class="p">${perks.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}`;
+    hs();
   }
   ['fVn', 'fLm', 'fHk'].forEach(id => $(id).addEventListener('input', pv));
+  BH.qatorlar(root);
+  // Shu shartlarda bazada necha kishi qoladi; tugma — eng ko'p odamni chiqarib tashlayotgan shart
+  const hs = () => BH.hisob($('fHs'), { id: v ? v.id : '', role: $('fRo').value, minExp: $('fEx').value, shift: $('fSh').value === 'ikkalasi' ? '' : $('fSh').value,
+    salaryFrom: num($('fSf')), salaryTo: num($('fSt')), salaryPeriod: $('fSp').value }, k => {
+    if (k === 'maxSalary') { if (valid(0)) { go(1); $('fMk').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
+    go(0); const g = root.querySelector(`.vfc[data-for="${k === 'minExp' ? 'fEx' : 'fSh'}"] [data-v=""]`); if (g) { g.click(); g.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 
   root.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => {
     root.querySelectorAll('[data-ro]').forEach(x => x.classList.toggle('on', x === b));
@@ -3831,7 +3815,7 @@ function vacForm(v, preset){
     go(s);
   });
   $('fBack').onclick = () => go(Math.max(0, step - 1));
-  syncT(); mk(); go(0);
+  syncT(); mk(); go(0); hs();
 
   $('fSave').onclick = async () => {
     if (!valid(0)) { go(0); return; }
@@ -4225,12 +4209,13 @@ function stSheet(it, refresh){
     if ($('stSave')) $('stSave').onclick = async () => {
       if (sel < 0) return;
       if (sel === 1) { ivSheet(it, refresh); return; }
+      if (sel !== 2) { closeSheet(); BH.qaror(ROW_BY['sl:' + it.shortlistId + ':' + it.candidateId], refresh); return; }
       const b = $('stSave'); b.disabled = true;
       try {
-        if (sel === 2) {
+        {
           await api(`/api/ma/shortlists/${encodeURIComponent(it.shortlistId)}/items/${encodeURIComponent(it.candidateId)}/came`, { method: 'POST' });
           try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch(e){}
-        } else await decide(it.shortlistId, it.candidateId, { state: 'hired' });
+        }
         closeSheet(); refresh();
       } catch(e){ showMsg(e.message); b.disabled = false; }
     };
@@ -4476,7 +4461,9 @@ function renderCands(){
   if (CD_OF) { renderOffers(ofRows); return; }
   const byNew = CD_SEG === 'new' && CD_SORT === 'new';
   const segAll = rows.filter(r => r.seg === CD_SEG);
-  const list = segAll.filter(r => CD_SEG !== 'new' || cdPass(r)).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
+  // Birinchi haftadagilar — alohida karta, ro'yxatda takrorlanmaydi
+  const haftaH = CD_SEG === 'hired' ? BH.hafta(segAll) : '';
+  const list = segAll.filter(r => (CD_SEG !== 'new' || cdPass(r)) && !(CD_SEG === 'hired' && BH.haftada(r))).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     // Suhbatlar: natija so'ralganlar tepada, keyin eng yaqin suhbat
     : CD_SEG === 'rw' ? (a, b) => new Date((b.it.iv && (b.it.iv.at || b.it.iv.offeredAt)) || b.at) - new Date((a.it.iv && (a.it.iv.at || a.it.iv.offeredAt)) || a.at)
@@ -4505,10 +4492,11 @@ function renderCands(){
     // Filtr hammasini yashirdi — sababini aytamiz va bitta bosishda tozalaymiz (bo'sh ekran "nomzod yo'q" deb o'qilmasin)
     + (CD_SEG === 'new' && !list.length && segAll.length ? `<div class="msg3">${esc(t('cdf.empty', { n: segAll.length }))}
         <br><button class="cdf-x" data-cdf="reset">${esc(t('cdf.reset'))}</button></div>` : '')
+    + (haftaH ? `<div class="gh3"><span>${esc(t('bh.hafta'))}</span></div>${haftaH}` : '')
     + (list.length
       ? groups.map(g => `${!one || g.title ? `<div class="gh3"><span>${esc(g.label || g.title || t('cd.fromSearch'))}</span><span>${g.rows.length}</span></div>` : '<div style="height:14px"></div>'}
           ${CD_SEG === 'new' ? `<div class="rcs">${g.rows.map(rcHtml).join('')}</div>` : CD_SEG === 'work' ? `<div class="rcs">${g.rows.map(wkCard).join('')}</div>` : CD_SEG === 'iv' ? `<div class="rcs">${g.rows.map(ivCard).join('')}</div>` : CD_SEG === 'rw' ? `<div class="rcs">${g.rows.map(rwCard).join('')}</div>` : `<div class="bx">${g.rows.map(r => rowHtml3(r, { noRole: true })).join('')}</div>`}`).join('')
-      : ofRows.length && CD_SEG === 'new' ? '' : `<div class="msg3">${esc(t(CD_SEG === 'new' ? 'cd.emptyNew' : CD_SEG === 'iv' ? 'cd.emptyIv' : CD_SEG === 'rw' ? 'cd.emptyRw' : 'cd.empty'))}</div>`)
+      : ofRows.length && CD_SEG === 'new' ? '' : (CD_SEG === 'hired' && haftaH ? '' : BH.boshE(CD_SEG, cnt)))
     + (CD_SEG === 'new' && ofRows.length ? ofCtaHtml(ofRows, !list.length) : '');
 
   wireCdMode();
@@ -4546,11 +4534,8 @@ function renderCands(){
     const r = ROW_BY[b.dataset.kst]; if (r) stSheet(r.it, loadCands); });
   $('apList').querySelectorAll('[data-knf]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic();
     const r = ROW_BY[b.dataset.knf]; if (r) nfSheet(r.it, loadCands); });
-  $('apList').querySelectorAll('[data-khire]').forEach(b => b.onclick = async e => { e.stopPropagation();
-    const r = ROW_BY[b.dataset.khire]; if (!r || !(await askConfirm(t('hire.confirm')))) return;
-    b.disabled = true;
-    try { await decide(r.it.shortlistId, r.it.candidateId, { state: 'hired' }); loadCands(); }
-    catch(err){ showMsg(err.message); b.disabled = false; } });
+  $('apList').querySelectorAll('[data-khire]').forEach(b => b.onclick = e => { e.stopPropagation(); haptic(); BH.qaror(ROW_BY[b.dataset.khire], loadCands); });
+  BH.haftaUla($('apList'), loadCands); BH.boshUla($('apList'));
   if (CD_SEG === 'new') drawCandStories(list);
   if (openKey) showCand(openKey);
 }
@@ -4862,13 +4847,13 @@ function renderToday(){
 
   $('tdBody').innerHTML = glanceHtml(wait.length, up.length + tbd.length) + sxEntryHtml() + ivBlock + hero
     + vacProgressHtml(all)   // 2026-12-06 (Anas): "Qo'ng'iroq qiling" o'rniga — har vakansiya qayerda (qo'ng'iroqlar Nomzodlar -> Jarayonda)
-    + (hired.length ? sec(t('td.hired'), hired.slice(0, 3).map(rowHtml3).join(''), hired.length > 3 ? 'hired' : '') : '')
+    + (hired.some(BH.haftada) ? `<div class="gh3"><span>${esc(t('bh.hafta'))}</span><button data-go="hired">${esc(t('td.all'))}</button></div>${BH.hafta(hired)}` : '')
     + bal;
 
   const root = $('tdBody');
   setAppsDot(wait.length);
   wireSxEntry(root);
-  wireRows(root);
+  wireRows(root); BH.haftaUla(root, loadToday);
   const yk = MJ.yolUla(root);
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     const g = b.dataset.go;
@@ -5205,12 +5190,7 @@ async function showCand(key){
       if (CX_KEY === key) { if (b.dataset.came && ROW_BY[key]) showCand(key); else closeCand(); }
     } catch(e){ showMsg(e.message); foot.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
   });
-  foot.querySelectorAll('[data-hire]').forEach(b => b.onclick = async () => {
-    if (!(await askConfirm(t('hire.confirm')))) return;
-    b.disabled = true;
-    try { await decide(b.dataset.sl, b.dataset.hire, { state: 'hired' }); closeCand(); loadCab(); }
-    catch(e){ showMsg(e.message); b.disabled = false; }
-  });
+  foot.querySelectorAll('[data-hire]').forEach(b => b.onclick = () => { haptic(); BH.qaror(ROW_BY['sl:' + b.dataset.sl + ':' + b.dataset.hire], loadCab); });
 
   // Rezyume: o'zi haqida, ish tajribasi, ma'lumotlar (kontaktgacha anonim — server)
   let rz;
@@ -6109,7 +6089,7 @@ function renderAccount(){
     ${heroHtml(d)}
     ${pendingHtml(d)}
     ${guaranteeCard(d.guarantee)}
-    ${c.trialAvailable ? `<div class="ac-card ac-trial"><div><b>🎁 ${esc(t('pl.trialT'))}</b><span>${esc(t('pl.trialD'))}</span></div>
+    ${c.trialAvailable ? `<div class="ac-card ac-trial"><div><b>${esc(t('pl.trialT'))}</b><span>${esc(t('pl.trialD'))}</span></div>
       <button class="btn" id="hsTrial">${esc(t('pl.trialBtn'))}</button></div>` : ''}
     ${ar.available ? `<div class="ac-list">${rowHtml('auto', AIC.refresh, '#34C759', t('pl.auto'), ar.masked ? '•••• ' + String(ar.masked).slice(-4) : t('ac.autoD'), t(ar.on ? 'ac.autoOn' : 'ac.autoOff'))}</div>` : ''}
     <div class="ac-sec"><h3>${esc(t('ac.svc'))}</h3></div>
@@ -6552,14 +6532,16 @@ function drawChats(){
   const box = $('chatList');
   setDot(CHATS.reduce((s, c) => s + (c.unread || 0), 0));
   if (!CHATS.length){ box.innerHTML = '<div class="ch-empty">' + esc(t('chat.none')) + '</div>'; return; }
-  box.innerHTML = CHATS.map((c, i) => {
+  // Javobingizni kutayotganlar — birinchi
+  const kut = CHATS.filter(BH.javobsiz).length, T = CHATS.map((c, i) => [c, i]).sort((a, b) => BH.javobsiz(b[0]) - BH.javobsiz(a[0]) || a[1] - b[1]);
+  box.innerHTML = (kut ? `<div class="ch-bl">${esc(t('bh.kutyapti', { n: kut }))}</div>` : '') + T.map(([c, i], q) => {
     const ag = !!c.pinned;
     const nm = c.title || '—';
-    return '<div class="ch-row" data-i="' + i + '">'
+    return (kut && q === kut ? '<div class="ch-bl">' + esc(t('bh.qolgan')) + '</div>' : '') + '<div class="ch-row" data-i="' + i + '">'
       + '<div class="ch-av' + (ag ? ' ag' : '') + '" data-nozoom>' + (ag ? AG_IC : avatarHtml(c)) + '</div>'
       + '<div class="ch-mid"><div class="ch-top"><span class="ch-name">' + esc(nm) + '</span>'
       + (ag ? VF : '') + '</div>'
-      + '<div class="ch-last">' + esc(c.subtitle || c.lastMsgText || '') + '</div></div>'
+      + '<div class="ch-last">' + esc(c.lastMsgFrom === 'client' ? t('qd.siz', { x: c.subtitle || '' }) : c.subtitle || c.lastMsgText || '') + '</div>' + BH.belgi(c) + '</div>'
       + '<div class="ch-right"><span class="ch-time">' + (c.lastMsgFrom ? tmOf(c.lastMsgAt) : '') + '</span>'
       + (c.unread ? '<span class="ch-badge">' + c.unread + '</span>' : '') + '</div></div>';
   }).join('');
@@ -6584,6 +6566,7 @@ async function openChat(c){
   // Nomzod suhbatida ostki qator — lavozimi (oxirgi xabar emas): sarlavha
   // "kim bilan gaplashyapman" ga javob beradi
   $('cvSub').textContent = ag ? t('chat.agency') : (c.position || c.subtitle || '');
+  BH.suhbat(c);
   $('cvSub').dataset.after = t('chat.resumeLink');     // CSS ::after — " · rezyume ›"
   $('cvAv').innerHTML = ag ? AG_IC : avatarHtml(c);
   $('cvAv').className = 'ch-av' + (ag ? ' ag' : '');
@@ -6666,7 +6649,7 @@ async function sendMsg(){
   try {
     await api('/api/ma/chats/' + encodeURIComponent(CUR.id) + '/messages',
       { method:'POST', body: JSON.stringify({ text: txt }) });
-    inp.value = '';
+    inp.value = ''; $('cvQ').hidden = false;
     await reloadMsgs();
     $('cvBody').scrollTop = $('cvBody').scrollHeight;     // o'z xabari — doim ko'rinsin
     loadChats();

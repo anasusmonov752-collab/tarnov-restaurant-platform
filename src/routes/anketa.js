@@ -19,6 +19,7 @@ const survey = require('../services/survey');
 const { publicBase } = require('../utils/publicBase');
 const I18N = require('../../public/js/th-i18n');
 
+const ochiqIsh = require('../services/ochiqIsh');
 const { track } = require('../services/track');
 const router = express.Router();
 
@@ -73,8 +74,11 @@ router.get('/:rid', guard, asyncHandler(async (req, res) => {
   if (r.status !== 'done') track('open', { agencyId: r.agencyId, tgUserId: r.tgUserId, rid: r.id,
     channel: r.channel, name: req.tgUser && req.tgUser.first_name, isTest: r.isTest });
   const answers = Object.assign({}, r.answers || {});
+  const ochiq = r.status === 'done' ? [] : await ochiqIsh.ochiq(r.agencyId, r.isTest);
   res.json({
     status: r.status,
+    // Kirish ekrani: hozir ochiq ishlar (haqiqiy son)
+    ochiq: ochiqIsh.lavozimlar(ochiq),
     lang: r.lang || '',
     tgLang: I18N.fromTelegram(req.tgUser.language_code),
     answers,
@@ -150,6 +154,14 @@ router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
   r.updatedAt = new Date();
   await r.save();
   res.json({ ok: true });
+}));
+
+// Shu paytgacha bergan javoblariga mos ochiq ishlar soni — anketadagi jonli karta
+router.get('/:rid/mos', guard, asyncHandler(async (req, res) => {
+  const r = req.resp, { s, presetRole } = await contextOf(r);
+  if (!s) return fail(res, 404, 'notFound');
+  const f = survey.toFields(r.answers || {}, s, presetRole);
+  res.json({ n: f.role && f.role !== 'boshqa' ? ochiqIsh.mosSoni(await ochiqIsh.ochiq(r.agencyId, r.isTest), f) : 0 });
 }));
 
 // Nomzod galereya yoki tizim kamerasini ochyapti (ilova shu paytda yopilib qolishi mumkin — th-cam.js izohi).

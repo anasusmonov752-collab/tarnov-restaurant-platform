@@ -37,6 +37,7 @@ const interviews = require('../services/interviews');
 const Interview = require('../models/Interview');
 const distance = require('../services/distance');
 const yol = require('../services/yol');
+const birinchiKun = require('../services/birinchiKun');
 const profileStyle = require('../services/profileStyle');
 const survey = require('../services/survey');
 const I18N = require('../../public/js/th-i18n');
@@ -593,6 +594,7 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
   const ivClients = await Client.find({ agencyId: c.restaurantId, id: { $in: [...new Set(ivs.map(i => i.clientId))] } }, 'id name').lean();
   const ivClName = Object.fromEntries(ivClients.map(x => [x.id, x.name]));
   const tez = await yol.replyDays(c.restaurantId, [...new Set(rows.map(r => r.clientId).filter(Boolean))]);
+  const bir = await birinchiKun.forCandidate(c);                  // ishga olingan: birinchi kun va hafta
 
   res.json(rows.map(a => {
     const v = vById[a.vacancyId];
@@ -626,6 +628,7 @@ router.get('/applications', guard, asyncHandler(async (req, res) => {
         map: iv.address ? interviews.mapUrl(iv.address) : '',
         placeName: iv.placeName || '', geo: iv.geo && iv.geo.lat != null ? { lat: iv.geo.lat, lng: iv.geo.lng } : null, ...yol.forCandidate(iv, c)
       } : null,
+      birinchi: (life.stage === 'hired' && bir[a.shortlistId]) || null,
       reply: life.final ? 0 : tez[a.clientId] || 0, decided: a.state === 'shortlisted' || a.state === 'rejected',
       message: a.message,
       createdAt: a.createdAt,
@@ -785,6 +788,9 @@ router.get('/chats', guard, asyncHandler(async (req, res) => {
     ? await contactView.openPairs({ agencyId, candidateId: req.cand.id })
     : [];
   const open = new Set(pairs.map(p => p.clientId));
+  // Suhbat tepasida: qachon va qayerda (yozishmani titkilamasin)
+  const ivs = ids.length ? await Interview.find({ agencyId, candidateId: req.cand.id, clientId: { $in: ids }, status: { $in: interviews.ACTIVE }, at: { $gte: new Date(Date.now() - 4 * 36e5) } }, 'id clientId at status address placeName').sort({ at: 1 }).lean() : [];
+  const bir = ids.length ? Object.values(await birinchiKun.forCandidate(req.cand)) : [];
 
   res.json(rows.map(r => {
     if (!r.clientId) return r;
@@ -793,6 +799,8 @@ router.get('/chats', guard, asyncHandler(async (req, res) => {
       title: c.name || I18N.t(req.lang, 'cb.employer'),
       subtitle: r.lastMsgText || c.location || '',
       open: open.has(r.clientId),
+      iv: (iv => iv ? { id: iv.id, at: iv.at, joy: iv.placeName || iv.address || '' } : null)(ivs.find(x => x.clientId === r.clientId && x.status !== 'offered')),
+      ish: !!bir.find(x => x.clientId === r.clientId),
       // Logotip faqat ochiq kontaktda (endpoint ham shuni tekshiradi)
       hasLogo: open.has(r.clientId) && !!c.logoAt, logoAt: open.has(r.clientId) ? c.logoAt : null
     });
@@ -844,6 +852,15 @@ router.get('/companies/:clientId', guard, asyncHandler(async (req, res) => {
       closed: v.status === 'closed'
     }))
   });
+}));
+
+// Birinchi kun qanday o'tdi: { ok: true|false } — botdagi savol bilan bitta qoida (placements.candSays)
+router.post('/hires/:id', guard, asyncHandler(async (req, res) => {
+  const p = await require('../models/Placement').findOne({ agencyId: req.cand.restaurantId, candidateId: req.cand.id, id: String(req.params.id), status: 'active' }).lean();
+  if (!p || typeof (req.body || {}).ok !== 'boolean') return res.status(404).json({ error: 'Topilmadi' });
+  if (birinchiKun.nechanchi(p.hiredAt) < 1) return res.status(409).json({ error: 'Ish kuni hali boshlanmagan' });
+  await require('../services/placements').candSays(p, req.body.ok);
+  res.json({ ok: true });
 }));
 
 // ── O'qilmaganlar soni — pastki paneldagi belgi uchun ──

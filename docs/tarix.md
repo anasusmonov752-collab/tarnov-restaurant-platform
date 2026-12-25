@@ -3616,7 +3616,7 @@ statik fayllar 200, `/api/hr/state`, `/api/filial/state`, `/api/ma/plans` kirish
 Haqiqiy Telegram, haqiqiy kompaniya va haqiqiy to'lov bilan HALI SINALMAGAN. Eslatma: botdagi sinov rejimi (`tm:candidate`) Tarnov'ni Telegramdan uzib
 turadi — yoqishdan oldin «haqiqiy mijoz» rejimiga o'tish kerak. Manzil hali vaqtinchalik trycloudflare — mijozga sotishdan oldin doimiy domen kerak.
 
-### HR paneli: «Suhbatlar» kuchaytirildi (2026-12-25, Anas: «Ha, boshla»; hali JONLI EMAS)
+### HR paneli: «Suhbatlar» kuchaytirildi (2026-12-25, JONLI: `45beb26`, Anas: «Ha, chiqar»)
 
 Sabab — Tarnov soni: «boraman» degan 33 kishidan 17 tasi kelgan, javob bermagan 32 tadan 4 tasi. Vaqt chizig'i qoldi, pastiga kunning ishlari qo'shildi (`public/hr/suhbat.js`).
 - Guruhlar: keldi, qaror kutyapti / kelganini belgilang / javob bermagan / ertangi suhbatga javob bermagan (bugun ko'rinadi) / hali vaqt tanlamagan. Har biri shu joyda bosiladi.

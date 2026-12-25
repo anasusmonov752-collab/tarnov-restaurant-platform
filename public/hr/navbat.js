@@ -1,7 +1,7 @@
 // So'rovlar: navbat. Har so'rov oldida unga yozib, javob kutayotgan odamlar o'z surati bilan saf tortadi: eng ko'p kutgani eng oldinda.
 // Safni bossangiz sahifa almashmaydi: kamera yoniga boradi, oldingi surat turgan joyida kitob muqovasiga aylanadi (kitob — jurnal.js).
 // Saf kitobning orqasida qoladi: varaqlasangiz yuradi, saralasangiz qisqaradi, javob olgani undan chiqadi.
-const NB = { Q: [], K: new Map(), slot: new Map(), bosh: [], fok: '', f: 0, v: 0, bk: 0, yur: 0, yr: 0, G: [], kat: null, sur: 0, ust: -1, kir: 0, oxir: 0, R: 20 }, DEVS = SAH.sorovlar, NBS = 250, NBQ = 1.6, NBZ = 8;
+const NB = { Q: [], K: new Map(), slot: new Map(), bosh: [], fok: '', f: 0, v: 0, bk: 0, yur: 0, yr: 0, G: [], kat: null, sur: 0, ust: -1, kir: 0, oxir: 0, R: null }, DEVS = SAH.sorovlar, NBS = 250, NBQ = 1.6, NBZ = 8;
 const NAV_F = `uniform vec2 R; uniform float d,F,y0,ch,cx,cz,z0; uniform int n; uniform vec4 L[40]; out vec4 o; float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 osm(vec2 p,float W){ float y=(y0-p.y),g=exp(-max(0.,y)/150.),m=exp(-pow((p.x-W*.5)/(W*.42),2.)); return mix(vec3(.035,.022,.10),vec3(.30,.17,.62),g*(.35+.65*m))+vec3(.75,.36,.45)*exp(-max(0.,y)/26.)*.34*m; }
 vec3 shah(vec2 p,float W){ vec3 c=osm(p,W); float y=y0-p.y,m=exp(-pow((p.x-W*.5)/(W*.40),2.)); for(int k=0;k<3;k++){ float s=11.+7.*float(k); vec2 q=vec2(p.x-W*.5+cx*(3.+5.*float(k)),y)/s+float(k)*17.; vec2 i=floor(q),f=fract(q)-.5; float a=h1(i),b=h1(i+9.1),Y=(i.y-float(k)*17.+.5)*s; vec2 e=f-vec2(a-.5,b-.5)*.6; float yq=step(.62+.30*smoothstep(0.,34.,Y),h1(i+3.7))*step(0.,Y); c+=yq*mix(vec3(1.,.70,.40),vec3(.70,.58,1.),b)*exp(-dot(e,e)*s*s*.42)*(.20+.55*a)*exp(-max(0.,Y)/20.)*(.25+.75*m); } return c; }

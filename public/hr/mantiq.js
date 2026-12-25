@@ -75,8 +75,8 @@ const M = (() => {
     return { v: q.length ? q.filter(x => x.ok).length / q.length * 100 : null, q: q.sort((a, b) => a.ok - b.ok) };
   }
   const maqsadda = (S, k, v) => v == null || S.maqsad[k] == null ? null : KP[k].yaxshi > 0 ? v >= S.maqsad[k] : v <= S.maqsad[k];
-  // Davrda kelgan odamlar qayergacha yetgani
-  const yetgan = (a, k) => k === 'ariza' || a.t[k] != null, yol = (S, o, man) => { const A = ayir(S, o).filter(a => a.t.ariza >= o.d[0] && a.t.ariza < o.d[1] && (!man || a.manba === man)); return ['ariza', 'chaq', 'keldi', 'chiqdi'].map(k => ({ k, n: new Set(A.filter(a => yetgan(a, k)).map(a => a.n)).size })); };
+  // Davrda yozgan yoki ishga chiqqan odamlar qayergacha yetgani (oldinroq yozib, shu davrda ishga chiqqani ham kiradi)
+  const yetgan = (a, k) => k === 'ariza' || a.t[k] != null, ichD = (t, d) => t != null && t >= d[0] && t < d[1], yol = (S, o, man) => { const A = ayir(S, o).filter(a => (ichD(a.t.ariza, o.d) || ichD(a.t.chiqdi, o.d)) && (!man || a.manba === man)); return ['ariza', 'chaq', 'keldi', 'chiqdi'].map(k => ({ k, n: new Set(A.filter(a => yetgan(a, k)).map(a => a.n)).size })); };
 
   // ── Amallar (ekrandagi nusxasi) ──
   const faol = z => { if (z.holat === 'toxtagan') X('Qidiruv to‘xtatilgan. Avval uni davom ettiring.'); if (z.holat !== 'ochiq') X('Bu so‘rov ochiq emas.'); };

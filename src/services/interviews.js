@@ -601,6 +601,8 @@ async function cancel({ agencyId, clientId, id, now = new Date() }) {
   // Eski tartibda ochilgan (telefoni ko'rilgan) kontaktda vaqt tanlanmagan taklif bekor qilinsa — qaytmaydi.
   const { it: item } = await itemOf(agencyId, iv.shortlistId, iv.candidateId);
   if (early && charged && (iv.at || (item && (item.phoneClosed || item.own)))) {
+    // Eski tartibdagi nomzod ham «Qayta ishlash»da qoladi, arxivga tushib ketmaydi: telefoni yopiladi, qayta chaqirsa bo'ladi
+    if (item && !item.own && !item.phoneClosed) await require('../models/Shortlist').updateOne({ agencyId, id: iv.shortlistId, 'items.candidateId': iv.candidateId }, { $set: { 'items.$.phoneClosed': true } });
     await require('./shortlist').refund({ agencyId, shortlistId: iv.shortlistId, candidateId: iv.candidateId, reason: 'client_cancel' })
       .catch(e => console.error('[IV] bekor — kredit qaytmadi:', e.message));
   }

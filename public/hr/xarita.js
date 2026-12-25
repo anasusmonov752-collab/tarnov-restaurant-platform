@@ -113,7 +113,7 @@ SAH[''] = yangi => {
 Object.assign(O_, { kir: id => { const f = X_.d3 && $('#xar') && uchF().find(f => f.id === id); if (!f) return bor('filial/' + id); $('#xar').classList.add('ket'); S3.bor2(f, () => bor('filial/' + id)); }, kat: k => kattaL(+k), qayt: () => S3.qayt(), tur: () => { S3.almash(); chiz(true); },
   // Kutayotgan savolga shu yerning o'zida javob
   jav: (id, e) => { const a = S.ariza[id]; if (a.b === 'suhbat' && a.iv.h === 'keldi') return pop(e, `<div class="pv"><b>${esc(ismK(a))} ishga olinadimi?</b><button type="button" data-o="olK:${id}">Ha, ishga olish</button><button type="button" data-o="radK:${id}">Yo‘q</button><button type="button" class="t" data-o="och:${id}">Ma’lumotini ko‘rish</button></div>`); const k = a.b === 'olindi' ? 'chiqdi' : 'natija', [h, y] = a.b === 'olindi' ? ['Ha, ishga chiqdi', 'Chiqmadi'] : ['Ha, keldi', 'Kelmadi']; pop(e, `<div class="pv"><b>${esc(ismK(a))} ${a.b === 'olindi' ? 'ishga chiqdimi' : 'suhbatga keldimi'}?</b><button type="button" data-o="${k}:1:${id}">${h}</button><button type="button" data-o="${k}:0:${id}">${y}</button></div>`); },
-  olK: id => { const e = $('#pop')._e; yopP(); O_.ol(id, e); }, radK: id => { const e = $('#pop')._e; yopP(); O_.rad(id, e); },
+  olK: id => O_.ol(id), radK: id => O_.rad(id),
   kutH: () => oyna(`${bosh('Natijangizni kutyapti', 'Javob bersangiz, bo‘sh o‘rinlar soni to‘g‘ri bo‘ladi')}<ul class="kl">${navbat().map(a => kutQ(a)).join('')}</ul>`, 's'),
 });
 addEventListener('resize', () => { if (!S) return; if (X_.c?.isConnected) { sigdir(); if (X_.d3) S3.olcham($('#xar'), [X_.chek, X_.tor]); xarYan(); } else if (['filial', 'suhbatlar', 'sorovlar'].includes(st.yol[0])) chiz(true); });

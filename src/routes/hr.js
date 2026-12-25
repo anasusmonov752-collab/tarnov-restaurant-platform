@@ -245,13 +245,20 @@ router.patch('/vacancies/:id', asyncHandler(async (req, res) => {
 }));
 
 // ══ Nomzod: telefonda yo'q ikkita amal ══
-// Birinchi kuni keldimi. Yo'q — «ishga olindi» bekor bo'ladi (shortlist.undoHire): o'rin bo'shaydi, kredit qoidasi o'sha yerda
+// Ishga olingandan keyin nima bo'ldi. Bitta amal:
+//   { ha: true } — ishga chiqdi | { ha: false, reason } — aslida olinmadi yoki chiqmadi («ishga olindi» bekor: o'rin bo'shaydi,
+//   kredit qoidasi shortlist.undoHire da) | { ketdi: true } — ishlab, ketdi | { d: 0|1|2 } — chiqish kuni o'zgardi
 router.post('/hires/:sl/:cid', asyncHandler(async (req, res) => {
-  const q = { agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: String(req.params.sl), candidateId: String(req.params.cid) };
+  const q = { agencyId: req.client.agencyId, clientId: req.client.id, shortlistId: String(req.params.sl), candidateId: String(req.params.cid) }, b = req.body || {}, yoq = () => bad(res, 'Ishga olingan yozuv topilmadi', 404);
+  const sl = await Shortlist.findOne({ agencyId: q.agencyId, clientId: q.clientId, id: q.shortlistId, 'items.candidateId': q.candidateId }, 'vacancyId').lean(); if (!sl) return yoq();
+  if (sl.vacancyId && !await mine(req, res, sl.vacancyId)) return;
   const p = await Placement.findOne(q).lean();
-  if (p && !await mine(req, res, p.vacancyId)) return;
-  if ((req.body || {}).ha) { if (!p || !await placements.clientWorks(p)) return bad(res, 'Ishga olingan yozuv topilmadi', 404); return res.json({ ok: true }); }
-  try { await shortlistSvc.undoHire({ ...q, reason: 'no_show', appBase: publicBase(req) }); } catch (e) { return bad(res, e.message); }
+  if (b.ha === true) { if (!p || !await placements.clientWorks(p)) return yoq(); return res.json({ ok: true }); }
+  if (b.d !== undefined) { if (![0, 1, 2].includes(b.d) || !await placements.setStart({ ...q, d: b.d })) return bad(res, 'Chiqish kunini endi o\'zgartirib bo\'lmaydi'); return res.json({ ok: true }); }
+  // Kredit yechilmagan bo'lsa (o'z arizachisi), kafolat krediti ham berilmaydi
+  if (b.ketdi === true) { if (!p) return yoq(); await placements.markLeft(p, 'client', { appBase: publicBase(req), kafolat: await credits.isPaid(q) }); return res.json({ ok: true }); }
+  if (b.ha !== false) return bad(res, 'Amal noto\'g\'ri');
+  try { await shortlistSvc.undoHire({ ...q, reason: String(b.reason || 'no_show'), appBase: publicBase(req) }); } catch (e) { return bad(res, e.message); }
   res.json({ ok: true });
 }));
 // Xato rad etilgan ariza ro'yxatga qaytadi. Faqat kompaniyaning o'zi rad etgani: nomzod qaytarib olgan arizani tiriltirib bo'lmaydi

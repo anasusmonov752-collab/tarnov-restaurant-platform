@@ -167,6 +167,27 @@ test('tayyor nomzodlar: bazadan, ismi yopiq; yashirilgani chiqmaydi; chaqirsa 1 
   assert.equal((await http(bosh, 'POST', `/api/hr/hires/${a.sl}/k4`, { ha: false })).code, 200); assert.equal(await credits(), 2, 'ishga chiqmadi — kredit qaytdi'); const o = app(await st(bosh), 'k4', V1); assert.deepEqual([o.b, o.kr], ['rad', 0]);
 });
 
+test('ishga olingandan keyin va Telegramda yo\'q odam: har holatda yo\'l bor', async () => {
+  const V6 = '66666666-6666-4666-8666-666666666660', K = 864e5, ids = ['h01', 'h02', 'h03', 'h04', 'h05'], old = k => new Date(Date.now() - k * K), kr = await credits();
+  await M.Vacancy.create({ id: V6, agencyId: A, clientId: C, title: 'Kassir', role: 'kassir', status: 'open', headcount: 9, salaryFrom: 4e6, salaryTo: 5e6 });
+  await M.Candidate.create(ids.map((id, i) => ({ id, restaurantId: A, fullName: 'Holat ' + id, phone: '+9989011160' + id.slice(1), role: 'kassir', source: 'anketa', tgChatId: i === 3 ? '' : '83' + id.slice(1), tgState: i === 3 ? 'none' : 'linked', jobStatus: 'active', publicCode: 'A-' + id })));
+  await M.Shortlist.create({ id: 'slH', agencyId: A, clientId: C, vacancyId: V6, status: 'in_progress', items: [{ candidateId: 'h01', state: 'hired', revealedAt: old(20), decidedAt: old(18) }, { candidateId: 'h02', state: 'hired', revealedAt: old(20), decidedAt: old(18) },
+    { candidateId: 'h03', state: 'selected' }, { candidateId: 'h04', state: 'revealed', revealedAt: old(1) }, { candidateId: 'h05', state: 'hired', revealedAt: old(1), decidedAt: new Date() }] });
+  const pl = (candidateId, x) => ({ id: 'pl' + candidateId, agencyId: A, clientId: C, candidateId, shortlistId: 'slH', vacancyId: V6, hiredAt: old(18), ...x }); await M.Placement.create([pl('h01'), pl('h02', { clientOk: old(17) }), pl('h05', { hiredAt: new Date(Date.now() + 5 * H) })]);
+  const ish = (n, b, j = bosh) => http(j, 'POST', `/api/hr/hires/slH/${n}`, b), h = async n => app(await st(bosh), n, V6);
+  assert.deepEqual([(await h('h01')).bq, (await h('h02')).bq, (await h('h02')).b, (await h('h05')).kunO], [1, 0, 'chiqdi', 1]);
+  assert.equal((await ish('h01', { ha: false }, rek)).code, 403, 'birovning so\'rovi'); assert.equal((await ish('h01', {})).code, 400);
+  assert.equal((await ish('h01', { ha: false, reason: 'cand_refused' })).code, 200, '18 kun oldin olingan, lekin chiqmagan'); assert.deepEqual([(await h('h01')).b, (await h('h01')).yop.sabab], ['rad', 'nomzod']);
+  assert.equal((await ish('h02', { ha: false, reason: 'other' })).code, 400, 'ishlagani tasdiqlangan'); assert.equal((await ish('h02', { ketdi: true })).code, 200); assert.equal((await h('h02')).yop.sabab, 'ketdi');
+  assert.equal((await ish('h05', { d: 2 })).code, 200); assert.ok((await h('h05')).chiqish > Date.now() + K); assert.equal((await ish('h05', { d: 9 })).code, 400);
+  assert.equal((await ish('h05', { ha: true })).code, 200); assert.equal((await ish('h05', { ketdi: true })).code, 200); assert.equal(await credits(), kr, 'krediti yechilmagan odam ketsa, kafolat krediti berilmaydi');
+  // Chaqirilmagan nomzod ham rad etiladi; Telegramda yo'q odamga vaqt qo'lda qo'yiladi va o'zgartiriladi
+  assert.equal((await http(bosh, 'POST', '/api/ma/shortlists/slH/items/h03', { state: 'not_fit', reason: 'other' })).code, 200); assert.equal((await h('h03')).b, 'rad');
+  assert.deepEqual([(await h('h04')).chq, (await h('h04')).qol], ['no_tg', 1]);
+  for (const s of [30, 50]) { assert.equal((await http(bosh, 'POST', '/api/ma/shortlists/slH/items/h04', { state: 'interview', interviewAt: at(s) })).code, 200); const x = await h('h04'); assert.deepEqual([x.b, x.iv.at], ['suhbat', +new Date(at(s))]); }
+  await M.Vacancy.deleteMany({ id: V6 }); for (const n of ['Shortlist', 'Placement']) await M[n].deleteMany({ vacancyId: V6 }); await M.Candidate.deleteMany({ id: /^h0/ });
+});
+
 test('birdan: chaqirish va rad etish — har kim telefondagi qoidadan o\'tadi, xato bo\'lsa qolgani to\'xtamaydi, nomzodga bitta xabar', async () => {
   const cand = (id, x) => ({ id, restaurantId: A, fullName: 'Birdan ' + id, phone: '+9989011190' + id.slice(1), role: 'ofitsiant', source: 'anketa', tgChatId: '81' + id.slice(1), tgState: 'linked', jobStatus: 'active', jobStatusAt: new Date(), consentAt: new Date(), phoneVerifiedAt: new Date(), age: 22, publicCode: 'A-' + id, ...x });
   const V3 = '33333333-3333-4333-8333-333333333333', V4 = '44444444-4444-4444-8444-444444444444', ar = (n, v, x) => ({ id: 'ba-' + n + v[0], agencyId: A, clientId: C, candidateId: n, vacancyId: v, state: 'new', src: 'own', createdAt: new Date(), ...x });

@@ -143,7 +143,8 @@ async function ask(p, step) {
  * Ketdi. 30 kun ichida bo'lsa — kafolat: vakansiya qayta, +1 kredit.
  * @returns {boolean} kafolat ishga tushdimi
  */
-async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new Date() } = {}) {
+/** @param kafolat false — kredit yechilmagan (kompaniyaning o'z arizachisi): almashtirish krediti berilmaydi */
+async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new Date(), kafolat = true } = {}) {
   const up = await Placement.findOneAndUpdate({ _id: p._id, status: { $ne: 'left' } },
     { $set: { status: 'left', leftAt: now, leftBy: by, updatedAt: now } }, { new: true }).lean();
   if (!up) return false;
@@ -153,7 +154,7 @@ async function markLeft(p, by, { appBase = process.env.APP_URL || '', now = new 
   const { client, cand } = await partiesOf(up);
   const gDays = await guaranteeOf(up);                    // 3 (ommaviy) yoki 14 (shef-povar, menejer)
   const within = now.getTime() - new Date(up.hiredAt).getTime() <= gDays * DAY;
-  if (!within || !guaranteeOn()) {
+  if (!within || !guaranteeOn() || !kafolat) {
     await adminSay(p.agencyId, `ℹ️ ${client.name}: ${nameOf(cand)} ketdi (${Math.floor((now - new Date(up.hiredAt)) / DAY)} kun).`);
     return false;
   }

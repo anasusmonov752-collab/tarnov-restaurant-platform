@@ -191,14 +191,19 @@ test('undoHire: holat not_fit, kuzatuv o\'chadi, nomzod yana faol, paket ketgan 
   assert.match(toCand[0].text, /xato/);
 });
 
-test('undoHire: boshqa mijoz, ishga olinmagan yoki 14 kundan eski — rad etiladi', async () => {
+test('undoHire: boshqa mijoz, ishga olinmagan yoki muddati o\'tgan — rad etiladi; ishga chiqqani tasdiqlanmagan bo\'lsa muddat 90 kun', async () => {
   await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }));
   await sl.setClientState({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', state: 'hired' });
   await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'boshqa', candidateId: 'k1', reason: 'other' }));
   await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'yolg\'on' }));
   await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.decidedAt': new Date(Date.now() - 15 * DAY) } });
-  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }));
+  await M.Placement.updateOne({}, { $set: { clientOk: new Date() } });
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }), /14 kundan/);
+  await M.Placement.updateOne({}, { $set: { clientOk: null } }); await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.decidedAt': new Date(Date.now() - 91 * DAY) } });
+  await assert.rejects(sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'other' }), /90 kundan/);
   assert.equal(await M.Placement.countDocuments({}), 1);
+  await M.Shortlist.updateOne({ id: 's1' }, { $set: { 'items.0.decidedAt': new Date(Date.now() - 18 * DAY) } });
+  await sl.undoHire({ agencyId: A, shortlistId: 's1', clientId: 'cl1', candidateId: 'k1', reason: 'no_show' }); assert.equal(await M.Placement.countDocuments({}), 0);
 });
 
 test('ishga chiqish kuni (setStart): ertaga 09:00; 1-kun so\'rovi ketgandan keyin o\'zgarmaydi', async () => {

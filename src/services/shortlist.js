@@ -106,9 +106,12 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
     set['items.$.decidedAt'] = now;
   }
 
+  // Telegramda yo'q odamning qo'lda qo'yilgan vaqtini yana qo'lda o'zgartirish mumkin (Telegramdagisiniki — interviews.offer)
+  const qayta = state === 'interview' && !require('./interviews').reachable(await Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'tgChatId tgState').lean());
   // Oldingi holat: kontakt ochilgan yoki suhbat belgilangan bo'lishi
   // kerak. 'hired'/'not_fit' esa yakuniy — qayta o'zgartirilmaydi.
-  const allowedFrom = state === 'interview' ? ['revealed'] : ['revealed', 'interview'];
+  // Mijoz hali ochilmagan (tanlab qo'yilgan, chaqirilmagan) nomzodni ham rad eta oladi: kredit yechilmagan (2026-12-25)
+  const allowedFrom = state === 'interview' ? ['revealed'].concat(qayta ? ['interview'] : []) : ['revealed', 'interview'].concat(state === 'not_fit' && clientId ? pipeline.REVEALABLE_STATES : []);
   // clientId berilmasa — agentlik belgilayapti (mijoz telefonda aytgan,
   // Mini App'da bosmagan). Ilgari natijani faqat mijoz qo'ya olardi va
   // ko'p tanlov "kontakt ochilgan"da qotib qolardi (2026-10-20 audit).
@@ -127,6 +130,7 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
   await syncKanban(agencyId, candidateId, state);
   // Qaror suhbat natijasidan oldin bosilgan bo'lsa — suhbat ham yakunlanadi: "keldimi?" deb qayta so'ralmaydi, kelgusi
   // vaqti bekor bo'ladi (nomzod rad xabarini oladi). "Keldi" — 3 kundan keyin nomzoddan "ishga olishdimi?" so'raladi.
+  if (qayta) await require('../models/Interview').updateMany({ agencyId, shortlistId, candidateId, status: { $in: ['offered', 'scheduled', 'confirmed'] } }, { $set: { status: 'cancelled', updatedAt: now } });
   if (state !== 'interview') {
     const Iv = require('../models/Interview'), q = { agencyId, shortlistId, candidateId };
     await Iv.updateMany({ ...q, status: { $in: ['scheduled', 'confirmed'] }, at: { $lte: now } },
@@ -174,21 +178,25 @@ async function setClientState({ agencyId, shortlistId, clientId, candidateId, st
 }
 
 // ── "Ishga oldim" xato bosilgan — bekor qilish (2026-12-06) ──
-// Faqat 'hired' va 14 kun ichida (xato tuzatish; undan keyin — "Ketdi", placements.markLeft). Aslida nima bo'lgani —
+// Faqat 'hired' va undoDays ichida: 14 kun, hech kim tasdiqlamagan bo'lsa 90 (xato tuzatish; undan keyin — "Ketdi", placements.markLeft). Aslida nima bo'lgani —
 // mijoz sababi (CLIENT_REASONS: no_show, other...). Kanban 'hired' dan qaytadi (isForward orqaga yurmaydi — shu yerda
 // to'g'ridan-to'g'ri), nomzod yana "faol ish qidirmoqda". Rad xabari: paket ketgan bo'lsa — tuzatish xabarining o'zi
 // yetadi (ikki xabar emas); paket ketmagan va sabab "kelmadi" emas — oddiy yumshoq rad (setClientState bilan bir xil).
-const UNDO_DAYS = 14;
+// Ishga chiqqani hech kim tomonidan tasdiqlanmagan bo'lsa (na mijoz, na nomzod) — 14 kun emas, 90: odam ishga kelmagan, mijoz
+// buni kechroq belgilayapti va undan boshqa yo'l yo'q edi (2026-12-25)
+const UNDO_DAYS = 14, UNDO_DAYS_YOQ = 90;
+const undoDays = pl => pl && (pl.clientOk || pl.candOk) ? UNDO_DAYS : UNDO_DAYS_YOQ;
+const canUndo = (it, pl, now = new Date()) => it.state === 'hired' && !!it.decidedAt && now - new Date(it.decidedAt) <= undoDays(pl) * 864e5;
 async function undoHire({ agencyId, shortlistId, clientId, candidateId, reason = 'other', appBase = process.env.APP_URL || '' }) {
   if (!pipeline.CLIENT_REASON_KEYS.includes(reason)) throw new Error('Sabab noto\'g\'ri');
   const now = new Date();
-  const pl = await require('../models/Placement').findOne({ agencyId, shortlistId, candidateId }, 'hiredAt status replacedAt').lean();
+  const pl = await require('../models/Placement').findOne({ agencyId, shortlistId, candidateId }, 'hiredAt status replacedAt clientOk candOk').lean(), kun = undoDays(pl);
   const filter = { agencyId, id: shortlistId,
-    items: { $elemMatch: { candidateId, state: 'hired', decidedAt: { $gte: new Date(now.getTime() - UNDO_DAYS * 864e5) } } } };
+    items: { $elemMatch: { candidateId, state: 'hired', decidedAt: { $gte: new Date(now.getTime() - kun * 864e5) } } } };
   if (clientId) filter.clientId = clientId;
   const sl = await Shortlist.findOneAndUpdate(filter,
     { $set: { 'items.$.state': 'not_fit', 'items.$.reason': reason, 'items.$.decidedAt': now, updatedAt: now } }, { new: true });
-  if (!sl) throw new Error('Bu nomzod ishga olingan holatda emas yoki ' + UNDO_DAYS + ' kundan oshgan');
+  if (!sl) throw new Error('Bu nomzod ishga olingan holatda emas yoki ' + kun + ' kundan oshgan');
   const c = await Candidate.findOne({ restaurantId: agencyId, id: candidateId }).lean();
   if (c && c.status === 'hired') {
     await Candidate.updateOne({ restaurantId: agencyId, id: candidateId }, { $set: {
@@ -203,7 +211,7 @@ async function undoHire({ agencyId, shortlistId, clientId, candidateId, reason =
     else await require('./placements').adminSayPub(agencyId,
       `⚠️ ${(c && (c.fullName || c.publicCode)) || '—'}: mijoz «ishga oldim»ni 3 kundan keyin bekor qildi — kredit avtomatik QAYTMADI. Nomzoddan so'rang, rost bo'lsa panelda qaytaring.`).catch(() => {});
   }
-  if (!r.packSent && reason !== 'no_show' && c) {
+  if (!r.packSent && !['no_show', 'cand_refused'].includes(reason) && c) {
     try {
       const vacancy = sl.vacancyId
         ? await require('../models/Vacancy').findOne({ agencyId, id: sl.vacancyId }, 'id title role shift ru').lean() : null;
@@ -560,7 +568,7 @@ function cbKeyboard(shortlistId, candidateId) {
 }
 
 module.exports = {
-  setItemState, setClientState, undoHire, reveal, refund, giveBack, notifyClient, notifyCandidate,
+  setItemState, setClientState, undoHire, canUndo, reveal, refund, giveBack, notifyClient, notifyCandidate,
   MANUAL_STATES, isManualState,
   cbData, parseCb, cbKeyboard
 };

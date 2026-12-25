@@ -3711,3 +3711,13 @@ Anas jonli paneldan ikki surat yubordi: tugmalar pastga tushib qolgan, saralash 
 - Saralash: hamma shart va tartib bitta oynada, sonlari darhol, tanlangani ro'yxat tepasida, bittalab olib tashlanadi.
 - Rezyume: asosiy ma'lumot surat ostida, o'ng betda tajriba va javob. Yo'l-yo'lakay: xarita tugmalari past ekranda panelni yopardi, soat belgisi yonidagi odam bosilmasdi.
 - Tekshirildi: 1920x953, 1704x810, 1536x729, 1366x641, 1280x593 (ismlari yopilgan Tarnov ma'lumotida); 560 ta test. Jonli: `9dd8359` (2026-12-25), fayllar serverdagi bilan bir xil.
+
+## HR panel: har holatdagi har tugma ishlaydi (2026-12-25, `hr-tugmalar`)
+
+Anas uchta surat yubordi: vaqt tanlash oynasi rezyumeni yopib qo'ygan, tugmalar xato beradi, suratda yuz kesilgan, ishga olingan odamni ortga qaytarib bo'lmaydi.
+- Usul: Tarnovning ismsiz nusxasida har xil holatdagi har tugma sichqoncha bilan bosildi (oldin faqat namunada sinalgan). 59 bosishdan 8 tasi yiqildi.
+- Server: `not_fit` hali ochilmagan nomzodga ham qo'yiladi; Telegramda yo'q odamga vaqt qo'lda belgilanadi; ishga olish 14 kun, ikkala tomon tasdiqlamagan bo'lsa 90 kun ichida qaytariladi (`undoDays`); suhbat bekor bo'lsa odam «Qayta ishlash»da qoladi.
+- Yangi yo'llar: ishlayotgan odamga «Ishdan ketdi» / «Ishga olinmadi», ertaga chiqadiganga «Kunini o'zgartirish», to'xtagan so'rovda «Davom ettirish», to'lganida «Yana 1 o'rin qo'shish» (`yurQ`, `javob.js`).
+- Vaqt, sabab, kun va savol rezyume betining o'zida tanlanadi, ustiga oyna ochilmaydi. Xabar endi kim va nega saqlanmaganini aytadi.
+- Surat: joyiga mos bo'lmasa kesilmaydi, qolgan joyni shu suratning xira nusxasi to'ldiradi (`jurnal.js`, `.but`). Past ekranda surat chapda bo'yiga (`jyn`).
+- Tekshirildi: Tarnov nusxasida 24 holat, 54 bosish, namunada (kreditli) 20 holat, 43 bosish: 0 xato; to'liq testlar 561, 0 xato. Tugma faqat rad etilganlarda yo'q.

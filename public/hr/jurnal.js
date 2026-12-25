@@ -1,6 +1,10 @@
 // Nomzodlar — jurnal: chap betda odamning portreti, o'ngda rezyumesi. Keyingi nomzodga varaq ag'darib o'tiladi.
 // Muqovani rekruter o'zi ochadi (Anas: hech kim o'zi ochilmasin). Tor oynada avvalgi bitta varaq ishlaydi (tanlash.js).
 const ESKI_ = { varaq, bosh0, tanla, boyi }, JU = { w: 0, L: null }, JB = 10;
+// Chap betdagi portret: surat butun ko'rinadi, chetlari o'zining xira nusxasi bilan to'ladi (yuzning yarmi kesilib qolmasin)
+const rasmB = a => { const n = odm(a); if (!n.rasm || !RT) return rasmJ(a); const u = `/api/ma/candidates/${E(n.id)}/photo?t=${E(RT)}`; return `<i class="jrf" style="background-image:url('${u}')"></i>${rasmJ(a).replace('<img ', '<img class="but" ')}`; };
+// O'lchami joyiga deyarli mos bo'lsa, butun joyni egallaydi: chetida ingichka yo'l qolmaydi
+document.addEventListener('load', e => { const i = e.target; if (!i.classList?.contains('but') || !i.clientHeight) return; const r = i.naturalWidth / i.naturalHeight * i.clientHeight / i.clientWidth; const k = Math.min(r, 1 / r), t = k > .84; i.classList.toggle('tol', t); i.classList.toggle('kx1', !t && r > 1); i.classList.toggle('kx2', !t && r < 1); i.style.setProperty('--m', ((1 - k) * 50).toFixed(1) + '%'); }, true);
 const rasmJ = a => { const n = odm(a); return n.rasm && RT ? `<img src="/api/ma/candidates/${E(n.id)}/photo?t=${E(RT)}" data-sil="${silE(n, 1)}" decoding="sync" alt="">` : `<img src="${silE(n, 1)}" decoding="sync" alt="">`; };
 
 // ── Chap bet: portret, ismi, yoshi va asosiy ma'lumotlari ──
@@ -8,7 +12,7 @@ function betCh(a, xabar) {
   const n = odm(a), z = zk(a), yangi = a.b === 'yangi', yop = M.yopiqN(S, a), bosh_ = n.ism || (n.yosh ? `${n.yosh} yosh` : n.tuman || 'Nomzod');
   const E_ = mosE(n, z), dl = [['Yashaydi', n.tuman], ['Talaba', TAL[n.talaba]], ['Tillar', n.til.length ? bos(n.til.join(', ').toLowerCase()) : ''], ['Maosh', n.maosh ? maosh(n) : 'Kelishiladi'], ['Ish vaqti', M.SMENA[n.sm]], ['Ishga chiqishi', (CHIQ[a.bot?.chiq || n.chiq] || 'Kelishiladi').replace(' chiqadi', '')]];
   const hol = xabar || (!yangi ? a.b === 'rad' ? M.RADA[a.yop.sabab] || 'Rad etilgan' : qadam(a, z)[0] : a.bot.shart === 1 ? 'Shartga rozi' : a.bot.shart === 0 ? 'Shartga rozi emas' : '');
-  return `<div class="jr ${xabar ? 'xb' : ''}">${rasmJ(a)}${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}</div><div class="ji"><h2>${esc(bosh_)}</h2><p>${n.ism ? n.yosh ? `<b>${n.yosh} yosh</b>` : 'Yoshi yozilmagan' : ''}<span>${yop ? `${IC.qulf}Ismi chaqirganda ochiladi` : !n.tel ? `${IC.qulf}Telefoni ishga olinganda ochiladi` : `<a href="tel:+998${n.tel}">${telK(n.tel)}</a>`}</span></p>${yangi && a.ap && yozKun(a) > 6 ? `<p class="kt7">${yozKun(a)} kundan beri kutyapti</p>` : ''}<dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl></div>`;
+  return `<div class="jr ${xabar ? 'xb' : ''}">${rasmB(a)}${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}</div><div class="ji"><h2>${esc(bosh_)}</h2><p>${n.ism ? n.yosh ? `<b>${n.yosh} yosh</b>` : 'Yoshi yozilmagan' : ''}<span>${yop ? `${IC.qulf}Ismi chaqirganda ochiladi` : !n.tel ? `${IC.qulf}Telefoni ishga olinganda ochiladi` : `<a href="tel:+998${n.tel}">${telK(n.tel)}</a>`}</span></p>${yangi && a.ap && yozKun(a) > 6 ? `<p class="kt7">${yozKun(a)} kundan beri kutyapti</p>` : ''}<dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl></div>`;
 }
 // ── O'ng bet: shartlari, tajribasi, javob tugmalari. betT — rezyumening o'zi, nomzod oynasida ham shu (karta.js) ──
 function betT(a, z) {
@@ -41,7 +45,8 @@ varaq = a => keng_() ? jurnal(betCh(a), betO(a)) : ESKI_.varaq(a);
 bosh0 = (z, T_) => { if (!keng_() || !T_.q.length && !st.jav) return ESKI_.bosh0(z, T_); const J = st.jav && betJ(z); return J ? jurnal(...J, 'jv_') : T_.q.length ? jurnal(...muqova(z, T_), 'mqb') : ESKI_.bosh0(z, T_); };
 // Varaqlar qalinligi: chapda o'tilganlari, o'ngda qolganlari
 function qalin() { const e = $('.ju'); if (!e) return; const n = st.tartib.length, i = Math.max(0, st.tartib.indexOf(st.tan)), k = Math.min(16, 3 + n * .12); e.style.setProperty('--c', (n ? 2 + k * i / n : 2).toFixed(1) + 'px'); e.style.setProperty('--o', (n ? 2 + k * (1 - (i + 1) / n) : 2).toFixed(1) + 'px'); }
-boyi = () => { ESKI_.boyi(); $('.vq')?.classList.toggle('jmg', !!$('.ju,.srl,.vq0')); qalin(); };
+// Bet keng va past bo'lsa, surat chapda bo'yiga turadi (jyn), baland bo'lsa — tepada
+boyi = () => { ESKI_.boyi(); const J_ = $('.ju'); if (J_) J_.classList.toggle('jyn', J_.clientHeight / J_.clientWidth * 2 < .95); $('.vq')?.classList.toggle('jmg', !!$('.ju,.srl,.vq0')); qalin(); };
 
 // ── Varaq: qog'oz bo'laklarga bo'lingan, har bo'lak oldingisiga nisbatan biroz buriladi — shuning uchun egilib ag'dariladi ──
 function varaqQ(old, orqa, y) { // y=1: o'ngdan chapga (keyingisi), -1: chapdan o'ngga

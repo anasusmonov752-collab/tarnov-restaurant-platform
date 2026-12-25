@@ -25,6 +25,7 @@ const SearchSession = require('../models/SearchSession');
 const credits = require('./credits');
 const contactView = require('./contactView');
 const interviews = require('./interviews');
+const shortlistSvc = require('./shortlist');
 const matchScore = require('./matchScore');
 const candidateSearch = require('./candidateSearch');
 const distance = require('./distance');
@@ -177,6 +178,9 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
   }
   // Qaytadigan kredit bormi — faqat jurnaldan: boshqa so'rovda to'langan yoki VIP bepul ochgan bo'lsa, yo'q
   a.kr = paid && !it.refundedAt && it.phoneClosed ? 1 : 0;
+  // Telegramda yo'q odamga vaqt qo'lda qo'yiladi: oldingi suhbati tugagan bo'lsa, yangi vaqti o'shandan muhim
+  if (iv && it.state === 'interview' && it.interviewAt && !FAOL_IV.includes(iv.status) && iv.status !== 'done' && new Date(it.interviewAt) > new Date(iv.at || iv.updatedAt)) iv = null;
+  if (['revealed', 'interview'].includes(it.state)) a.och = 1;                  // qayta chaqirish yangi kredit yechmaydi
   if (iv) {
     t.chaq = ms(iv.offeredAt);
     a.iv = { id: iv.id, h: iv.status === 'offered' ? 'taklif' : iv.status === 'done' ? 'keldi' : iv.status === 'noshow' || iv.status === 'conflict' ? 'kelmadi' : FAOL_IV.includes(iv.status) ? 'belgilandi' : 'bekor',
@@ -186,6 +190,7 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
   if (it.state === 'hired') {
     t.olindi = ms(it.decidedAt); t.keldi = t.keldi || t.olindi; t.chaq = t.chaq || t.olindi;
     a.chiqish = pl ? ms(pl.hiredAt) : t.olindi;
+    a.bq = shortlistSvc.canUndo(it, pl) ? 1 : 0; a.kt = pl ? 1 : 0; a.kunO = pl && pl.status === 'active' && !pl.d1At ? 1 : 0;
     if (pl && pl.status === 'left') { t.chiqdi = a.chiqish; return rad('ketdi', pl.leftAt, 'chiqdi'); }
     if (!pl || pl.clientOk || pl.candOk || pl.status === 'done') { a.b = 'chiqdi'; t.chiqdi = a.chiqish; } else a.b = 'olindi';
     return a;
@@ -245,6 +250,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
       savol: A.filter(q => q.status === 'sent').length, kor: !x.app || x.app.state !== 'new' });
     // Chaqirib bo'lmasligi oldindan ko'rinadi (qoidasi — routes/miniapp inviteApp), aks holda rekruter faqat bosgandan keyin bilardi
     if (x.app && a.b === 'yangi') { const q = x.app.src === 'own' ? (c.jobStatus === 'not_looking' ? 'not_looking' : '') : require('./applyReveal').eligibility(x.app, c).code || '', k = q || (askSvc.reachable(c) ? '' : 'no_tg'); if (k) a.chq = k; }
+    // Tanlovdagi odam Telegramda bo'lmasa, vaqti qo'lda qo'yiladi (qol), nomzodga TalentHub qo'ng'iroq qilib aytadi
+    else if ((['tanlov', 'qayta'].includes(a.b) || a.b === 'suhbat' && a.iv.h !== 'keldi') && !askSvc.reachable(c)) { a.chq = 'no_tg'; a.qol = ['revealed', 'interview'].includes(x.it.state) || contactView.reinvitable(x.it) ? 1 : 0; }
     if (a.iv && x.iv) a.iv.f = ivPlace(client, v, x.iv);
     if (x.pl) a.pl = x.pl.id;
     // Panel yoqilishidan (yoki so'rov tasdiqlanishidan) oldin olingan odam hozirgi bo'sh o'ringa sanalmaydi

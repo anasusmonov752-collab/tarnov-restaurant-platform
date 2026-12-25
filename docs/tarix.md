@@ -3679,3 +3679,13 @@ o'chirildi, `qavat.js` -> `filial.js`. `hr/rasm/` QOLDI: uni filial rahbarining 
 - **JONLI: `1c4ed40`, 2026-12-24 20:00** (Anas: «Ha, chiqar»), CI o'tdi. Jonli fayllar Tarnov holati bilan (ism va telefon yashirilib, faqat o'qib) brauzerda ochildi:
   13 vakansiya, 1257 ariza, 5 sahifa xatosiz; xarita serverda ochildi; API kirishsiz 401. Haqiqiy kirish bilan tugmalar jonlida BOSILMAGAN.
 - Saboq: test baza papkalari (`%TEMP%/mongo-mem-*`) yiqilganda qolib ketadi va C: to'lsa HAMMA test «fassert» bilan yiqiladi — avval diskni tekshiring.
+
+## TalentHub HR — ish joylari (2026-12-25)
+
+Anas: sahnalar (xarita, osmon, saf) zo'r, lekin tugmalar va ichki oynalar begona uslubda, nomzod kartasi buzilgan. Fonlarga tegilmadi.
+- **Uslub** — `public/hr/ish.css` (uslub.css va dunyo.css dan KEYIN ulanadi): to'q panel, har oynada bitta oq asosiy tugma, oq qog'oz faqat rezyumeda,
+  to'q sariq faqat kechikish va shartga mos kelmaslik.
+- **Nomzod oynasi** — `karta.js`. Buzilish sababi: `.rz` klassi ikki CSS faylda band edi; yangi klass nomini ikkalasidan ham qidiring.
+- **Suhbatlar** — `iqQ`: bitta odam to'liq ma'lumoti bilan, javobdan keyin keyingisi chiqadi; kun va sabab panel ichida; «Ishga chiqdimi?» guruhi qo'shildi.
+- **So'rov qo'shish** — `talab.js`: butun so'rov bitta gap, har so'zi bosiladi; mos odamlar soni kompaniyaning o'z arizalaridan hisoblanadi.
+- Tekshirildi: 552/552, brauzerda 960–1920 px, Tarnov holati faqat o'qib, ism va telefon yashirilgan holda.

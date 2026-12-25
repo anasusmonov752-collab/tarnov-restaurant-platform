@@ -9,19 +9,24 @@ function betCh(a, xabar) {
   const hol = xabar || (!yangi ? a.b === 'rad' ? M.RADA[a.yop.sabab] || 'Rad etilgan' : qadam(a, z)[0] : a.bot.shart === 1 ? 'Shartga rozi' : a.bot.shart === 0 ? 'Shartga rozi emas' : '');
   return `<div class="jr ${xabar ? 'xb' : ''}">${rasmJ(a)}${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}</div><div class="ji"><h2>${esc(bosh_)}</h2><p>${n.ism ? n.yosh ? `<b>${n.yosh} yosh</b>` : 'Yoshi yozilmagan' : ''}<span>${yop ? `${IC.qulf}Ismi chaqirganda ochiladi` : !n.tel ? `${IC.qulf}Telefoni ishga olinganda ochiladi` : `<a href="tel:+998${n.tel}">${telK(n.tel)}</a>`}</span></p>${yangi && a.ap && yozKun(a) > 6 ? `<p class="kt7">${yozKun(a)} kundan beri kutyapti</p>` : ''}</div>`;
 }
-// ── O'ng bet: shartlari, tajribasi, javob tugmalari ──
-function betO(a) {
-  const n = odm(a), z = zk(a), E_ = mosE(n, z), i = st.tartib.indexOf(a.id), t = M.tajZ(n, z), mx = Math.max(1, ...n.ish.map(x => x.oy || 0)), shu = x => M.tajZ({ ish: [x] }, z).bor;
+// ── O'ng bet: shartlari, tajribasi, javob tugmalari. betT — rezyumening o'zi, nomzod oynasida ham shu (karta.js) ──
+function betT(a, z) {
+  const n = odm(a), E_ = mosE(n, z), t = M.tajZ(n, z), mx = Math.max(1, ...n.ish.map(x => x.oy || 0)), shu = x => M.tajZ({ ish: [x] }, z).bor;
   const dl = [['Yashaydi', n.tuman], ['Talaba', TAL[n.talaba]], ['Tillar', n.til.length ? bos(n.til.join(', ').toLowerCase()) : ''], ['Maosh', n.maosh ? maosh(n) : 'Kelishiladi'], ['Ish vaqti', M.SMENA[n.sm]], ['Ishga chiqishi', (CHIQ[a.bot?.chiq || n.chiq] || 'Kelishiladi').replace(' chiqadi', '')]];
   const ish = n.ish.slice().sort((x, y) => shu(y) - shu(x) || (y.oy || 0) - (x.oy || 0));
-  return `<nav class="jn"><button type="button" class="ib" data-o="qad:-1" aria-label="Oldingi nomzod" ${i > 0 ? '' : 'disabled'}>${IC.chap}</button><span>${i >= 0 ? `${i + 1} / ${st.tartib.length}` : ''}</span><button type="button" class="ib" data-o="qad:1" aria-label="Keyingi nomzod" ${i >= 0 && i < st.tartib.length - 1 ? '' : 'disabled'}>${IC.ong}</button><button type="button" class="ib yo_" data-o="tanY" aria-label="Yopish">${IC.x}</button></nav><div class="vqi">
-<dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl>
-<h3>Tajribasi${z.taj && t.oy < z.taj * 12 ? `<small>${z.taj} yil kerak</small>` : ''}</h3>${ish.length ? `<ul class="tj">${ish.map(x => `<li class="${shu(x) ? 'k' : ''}"><i style="width:${x.oy ? Math.max(3, x.oy / mx * 100).toFixed(1) : 0}%"></i><div><b>${esc(M.ishN(x))}</b><span>${esc(x.joy)}</span></div><em>${x.oy ? M.oyT(x.oy) : esc(x.t || 'Muddati yozilmagan')}</em></li>`).join('')}</ul>` : '<p class="tjy">Hali ishlamagan</p>'}${boshR(a)}${a.chat.length ? `<h3>Yozishma</h3><div class="rx">${a.chat.slice(-4).map(c => `<p class="${c.kim}">${esc(c.m)}</p>`).join('')}</div>` : ''}</div>${z.holat === 'ochiq' ? javobQ(a, z) : ''}`;
+  return `<dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl>
+<h3>Tajribasi${z.taj && t.oy < z.taj * 12 ? `<small>${z.taj} yil kerak</small>` : ''}</h3>${ish.length ? `<ul class="tj">${ish.map(x => `<li class="${shu(x) ? 'k' : ''}"><i style="width:${x.oy ? Math.max(3, x.oy / mx * 100).toFixed(1) : 0}%"></i><div><b>${esc(M.ishN(x))}</b><span>${esc(x.joy)}</span></div><em>${x.oy ? M.oyT(x.oy) : esc(x.t || 'Muddati yozilmagan')}</em></li>`).join('')}</ul>` : '<p class="tjy">Hali ishlamagan</p>'}${boshR(a)}${a.chat.length ? `<h3>Yozishma</h3><div class="rx">${a.chat.slice(-4).map(c => `<p class="${c.kim}">${esc(c.m)}</p>`).join('')}</div>` : ''}`;
+}
+function betO(a) {
+  const z = zk(a), i = st.tartib.indexOf(a.id), yb = a.b === 'yangi', Q = st.tartib.filter(k => (arz(k)?.b === 'yangi') === yb), i2 = Q.indexOf(a.id);
+  return `<nav class="jn"><button type="button" class="ib" data-o="qad:-1" aria-label="Oldingi nomzod" ${i > 0 ? '' : 'disabled'}>${IC.chap}</button><span>${i2 >= 0 ? `${i2 + 1} / ${Q.length}` : ''}</span><button type="button" class="ib" data-o="qad:1" aria-label="Keyingi nomzod" ${i >= 0 && i < st.tartib.length - 1 ? '' : 'disabled'}>${IC.ong}</button><button type="button" class="ib yo_" data-o="tanY" aria-label="Yopish">${IC.x}</button></nav><div class="vqi">
+${betT(a, z)}</div>${z.holat === 'ochiq' ? javobQ(a, z) : ''}`;
 }
 // ── Muqova: vakansiya, nechta odam kutyapti va ularning yuzlari ──
 function muqova(z, T_) {
   const q = T_.q, yozB = st.bosq === 'yoz', roz = yozB ? q.filter(a => guruh(a) === 'roz').length : 0, n = q.length - (T_.H || 0), Y_ = q.filter(a => odm(a).rasm).concat(q.filter(a => !odm(a).rasm)).slice(0, 9);
-  return `<div class="mq"><div class="mqy" data-o="tan:${q[0].id}" style="--n:${Math.min(3, Math.ceil(Math.sqrt(Y_.length)))}" aria-hidden="true">${Y_.map(rasmJ).join('')}</div><h2>${esc(lavN(z))}</h2><p>${!yozB ? `${q.length} kishi` : T_.man === 'yoz' ? T_.flt ? `${n} kishi to‘g‘ri keldi` : `${n - q.filter(a => guruh(a) === 'band').length} kishi javobingizni kutyapti` : `${n} kishi shu ishga mos`}${roz ? `<span>${roz} tasi shartga rozi</span>` : ''}</p>${tug('Ochish', `tan:${q[0].id}`, 'o')}</div>`;
+  const b0 = (yozB && q.find(a => a.b === 'yangi') || q[0]).id; // muqovada yozilgan odamlarning birinchisi, safda ham shu oldinda
+  return `<div class="mq"><div class="mqy" data-o="tan:${b0}" style="--n:${Math.min(3, Math.ceil(Math.sqrt(Y_.length)))}" aria-hidden="true">${Y_.map(rasmJ).join('')}</div><h2>${esc(lavN(z))}</h2><p>${!yozB ? `${q.length} kishi` : T_.man === 'yoz' ? T_.flt ? `${n} kishi to‘g‘ri keldi` : `${n - q.filter(a => guruh(a) === 'band').length} kishi javobingizni kutyapti` : `${n} kishi shu ishga mos`}${roz ? `<span>${roz} tasi shartga rozi</span>` : ''}</p>${tug('Ochish', `tan:${b0}`, 'o')}</div>`;
 }
 // Javob berilgach: chapda o'sha odam, o'ngda keyingisi
 function betJ(z) {

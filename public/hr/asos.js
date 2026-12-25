@@ -9,7 +9,9 @@ const farq = t => Math.round((M.kunB(t) - M.kunB(S.hozir)) / M.KUN), kunT = t =>
 const da = s => /[a-z]$/i.test(s) ? s + 'da' : s + ' filialida', loc = z => S.filial[z.f] || { id: 'x', nom: 'Umumiy vakansiyalar' };
 
 // ── Nomzod. Rasmi yo'q odamga birovning yuzi qo'yilmaydi: siluet ──
-const virt = {}, arz = id => String(id)[0] === 'n' ? virt[id] : S.ariza[id], odm = a => S.nomzod[a.n], zk = a => S.zakaz[a.z], lavN = z => z.nom || M.LAV[z.l], joyN = z => z.f === 'x' ? z.joy || 'Filiali tanlanmagan' : loc(z).nom, zNom = z => z.f === 'x' ? lavN(z) : `${lavN(z)}, ${loc(z).nom}`;
+// «Официант / Ofitsiant» — ikki tilda yozilgan nomdan o'zbekchasi olinadi
+const lotin = s => { const Q = String(s).split(' / '); return Q.length > 1 && Q.find(x => /[a-z]/i.test(x)) || s; };
+const virt = {}, arz = id => String(id)[0] === 'n' ? virt[id] : S.ariza[id], odm = a => S.nomzod[a.n], zk = a => S.zakaz[a.z], lavN = z => z.nom ? lotin(z.nom) : M.LAV[z.l], joyN = z => z.f === 'x' ? z.joy || 'Filiali tanlanmagan' : loc(z).nom, zNom = z => z.f === 'x' ? lavN(z) : `${lavN(z)}, ${loc(z).nom}`;
 const ismQ = a => (odm(a).ism || lavN(zk(a))).split(' ')[0], ismi = a => M.yopiqN(S, a) ? `${lavN(zk(a))}${odm(a).yosh ? `, ${odm(a).yosh} yosh` : ''}` : odm(a).ism, ismK = a => M.yopiqN(S, a) ? joyQ(odm(a)) || lavN(zk(a)) : ismQ(a);
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 // Ikki xil siluet: katta kartada bosh va yelka ko'rinadi (tepasi kesiladi), kichik doirada — yaqinroq

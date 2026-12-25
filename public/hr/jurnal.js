@@ -7,7 +7,7 @@ const rasmJ = a => { const n = odm(a); return n.rasm && RT ? `<img src="/api/ma/
 function betCh(a, xabar) {
   const n = odm(a), z = zk(a), yangi = a.b === 'yangi', yop = M.yopiqN(S, a), bosh_ = n.ism || (n.yosh ? `${n.yosh} yosh` : n.tuman || 'Nomzod');
   const hol = xabar || (!yangi ? a.b === 'rad' ? M.RADA[a.yop.sabab] || 'Rad etilgan' : qadam(a, z)[0] : a.bot.shart === 1 ? 'Shartga rozi' : a.bot.shart === 0 ? 'Shartga rozi emas' : '');
-  return `<div class="jr ${xabar ? 'xb' : ''}">${rasmJ(a)}${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}</div><div class="ji"><h2>${esc(bosh_)}</h2><p>${n.ism ? n.yosh ? `<b>${n.yosh} yosh</b>` : 'Yoshi yozilmagan' : ''}<span>${yop ? `${IC.qulf}Ismi chaqirganda ochiladi` : !n.tel ? `${IC.qulf}Telefoni ishga olinganda ochiladi` : `<a href="tel:+998${n.tel}">${telK(n.tel)}</a>`}</span></p></div>`;
+  return `<div class="jr ${xabar ? 'xb' : ''}">${rasmJ(a)}${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}</div><div class="ji"><h2>${esc(bosh_)}</h2><p>${n.ism ? n.yosh ? `<b>${n.yosh} yosh</b>` : 'Yoshi yozilmagan' : ''}<span>${yop ? `${IC.qulf}Ismi chaqirganda ochiladi` : !n.tel ? `${IC.qulf}Telefoni ishga olinganda ochiladi` : `<a href="tel:+998${n.tel}">${telK(n.tel)}</a>`}</span></p>${yangi && a.ap && yozKun(a) > 6 ? `<p class="kt7">${yozKun(a)} kundan beri kutyapti</p>` : ''}</div>`;
 }
 // ── O'ng bet: shartlari, tajribasi, javob tugmalari ──
 function betO(a) {

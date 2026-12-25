@@ -32,8 +32,8 @@ function tarkib(z) {
 function chap(z, T_) {
   const q = T_.q, kor = q.slice(0, st.kor), son_ = {}; for (const a of q) { const g = guruh(a); son_[g] = (son_[g] || 0) + 1; } let old = null;
   const Y_ = kor.map(a => { const g = guruh(a), s = g !== old && GN[g] ? `<li class="gh ${['qaror', 'keldi', 'chiq'].includes(g) ? 'sh' : ''}"><h3>${GN[g]}</h3><span>${son_[g]}</span></li>` : ''; old = g; return s + satr(a, z); }).join('');
-  const yozB = st.bosq === 'yoz', bel = yozB && korQ().length > 1;
-  return `<div class="cht">${yozB ? `<div class="sg" role="group" aria-label="Qayerdan">${[['yoz', 'Yozganlar'], ['th', 'TalentHub'], ['baza', 'O‘z bazangiz']].map(([k, t]) => `<button type="button" data-o="man:${k}" class="${T_.man === k ? 'on' : ''}" aria-pressed="${T_.man === k}">${t}<b>${T_.kut && k !== 'yoz' ? '' : k === 'yoz' ? kutZ(z) : T_.G[k].length}</b></button>`).join('')}</div>` : `<div class="cho"><h2>${st.bosq === 'suh' ? 'Suhbat bosqichida' : 'Ishga olinganlar'}</h2>${tug('Yozganlarga qaytish', 'bosq:yoz', 'jim')}</div>`}${T_.xom.length > 1 ? fltQ(z, T_.xom, []) : ''}</div>
+  const yozB = st.bosq === 'yoz', bel = yozB && korQ().length > 1, hm = yozB && T_.flt && T_.man === 'yoz' ? belK(st.tartib) : [], hmE = hm.filter(id => arz(id).chq).length;
+  return `<div class="cht">${yozB ? `<div class="sg" role="group" aria-label="Qayerdan">${[['yoz', 'Yozganlar'], ['th', 'TalentHub'], ['baza', 'O‘z bazangiz']].map(([k, t]) => `<button type="button" data-o="man:${k}" class="${T_.man === k ? 'on' : ''}" aria-pressed="${T_.man === k}">${t}<b>${T_.kut && k !== 'yoz' ? '' : k === 'yoz' ? kutZ(z) : T_.G[k].length}</b></button>`).join('')}</div>` : `<div class="cho"><h2>${st.bosq === 'suh' ? 'Suhbat bosqichida' : 'Ishga olinganlar'}</h2>${tug('Yozganlarga qaytish', 'bosq:yoz', 'jim')}</div>`}${T_.xom.length > 1 ? fltQ(z, T_.xom, []) : ''}${hm.length > 1 ? `<div class="hm"><b>${hm.length} kishi to‘g‘ri keldi${hmE ? `<small>${hmE} tasini hozir chaqirib bo‘lmaydi</small>` : ''}</b>${hmE === hm.length ? '' : tug('Hammasini chaqirish', 'hamCh', 'och')}${tug('Hammasini rad etish', 'hamR', 'jim')}</div>` : ''}</div>
 ${q.length ? `<ul class="qr2">${Y_}</ul>` : `<p class="cy">${!yozB ? st.bosq === 'suh' ? 'Hali hech kim chaqirilmagan' : 'Hali hech kim ishga olinmagan' : T_.kutM ? 'Mos nomzodlar qidirilyapti…' : T_.flt ? 'Bunday odam yo‘q. Shartlardan birini olib tashlang.' : `${BOSHN[T_.man]}. ${BOSHI[T_.man]}`}</p>`}<div class="cho2">${q.length > st.kor ? tug(`Yana ${Math.min(BOLAK, q.length - st.kor)} kishi`, 'yana', 'och') : ''}${bel ? tug(belHT(), 'belH', 'jim') : ''}</div>`;
 }
 
@@ -51,9 +51,9 @@ function varaq(a) {
 // Pastki qator: suhbat vaqti bitta bosishda. Manzil ko'rinib turadi: nomzodga aynan shu joy yoziladi
 function javobQ(a, z) {
   const id = a.id, yangi = a.b === 'yangi', bosh_ = yangi && !a.chq, kr = bosh_ && M.tolov(S, a), V = bosh_ ? joyV(z) : [], v = V.find(x => x[0] === joyI(z, a));
-  const asos = bosh_ ? `<span class="sz">Suhbatga</span>${tezV(z, a).map((t, i) => tug(bos(qachon(t)), `chaqir1:${id}:${t}`, i ? 'och' : 'o')).join('')}${tug('Boshqa vaqt', `taqv:${id}`, 'och')}` : amalQ(a, z);
-  const yon_ = `${n_tg(a) ? tug('Savol berish', `savol:${id}`, 'jim') : ''}${yangi ? tug('To‘g‘ri kelmaydi', `rad:${id}`, 'jim q') : ''}${a.b === 'rad' && a.qayt ? tug('Qaytarish', `radQ:${id}`, 'och') : ''}`;
-  if (!asos && !yon_) return ''; return `<footer><div>${asos}</div><div class="yn">${yon_}</div>${bosh_ ? `<p>${v ? `Manzil: ${esc(v[1])}${V.length > 1 ? `<button type="button" data-o="joyP:${id}">O‘zgartirish</button>` : ''}` : '<span class="yq">Suhbat manzili yozilmagan. Avval filial qo‘shing.</span>'}${kr ? '<span>1 kredit yechiladi, kelmasa yoki olinmasa qaytadi</span>' : ''}</p>` : ''}</footer>`;
+  const T = bosh_ ? tezV(z, a) : [], savol = n_tg(a) ? tug('Savol berish', `savol:${id}`, 'jim') : '';
+  const asos = bosh_ ? `${T.length ? `<button type="button" class="b o ch1" data-o="chaqir1:${id}:${T[0]}"><b>Suhbatga chaqirish</b><small>${bos(qachon(T[0]))}</small></button>` : tug('Vaqt tanlash', `taqv:${id}`, 'o')}` : amalQ(a, z), rad = yangi ? tug(radN(id), `rad:${id}`, 'och rd') : a.b === 'rad' && a.qayt ? tug('Qaytarish', `radQ:${id}`, 'och') : '';
+  if (!asos && !rad && !savol) return ''; return `<footer><div class="as1">${asos}${rad}</div><p>${bosh_ ? v ? `<span>Manzil: ${esc(v[1])}${V.length > 1 ? `<button type="button" data-o="joyP:${id}">O‘zgartirish</button>` : ''}</span>` : '<span class="yq">Suhbat manzili yozilmagan. Avval filial qo‘shing.</span>' : ''}${kr ? '<span>1 kredit yechiladi, kelmasa yoki olinmasa qaytadi</span>' : ''}<span class="yo2">${T.length ? tug('Boshqa vaqt', `taqv:${id}`, 'jim') : ''}${savol}</span></p></footer>`;
 }
 const n_tg = a => odm(a).tg && !['rad', 'chiqdi', 'olindi'].includes(a.b);
 function bosh0(z, T_) {
@@ -86,6 +86,8 @@ Object.assign(O_, {
   qad: d => { const Q = st.tartib, i = Q.indexOf(st.tan), j = i < 0 ? st.jav ? Math.min(st.jav.i, Q.length - 1) : 0 : i + +d; if (Q[j]) tanla(Q[j], true); },
   yana1: () => { st.kop++; const y = scrollY; chiz(); scrollTo(0, y); },
   chaqir1: (q, e) => { const id = q.split(':')[0]; if (M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); O_.chaqirT(q); },
+  // Saralangan odamlarning hammasiga birdan javob: belgilash bilan bir xil oyna va tasdiq
+  hamCh: () => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belCh(); }, hamR: (_, e) => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belR('', e); },
   taqv: (id, e) => { if (M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); const p = $('#pop'); if (!p.hidden && p._e === e) return yopP(); pop(e, ' '); O_.taqvim(id); },
   joyP: (id, e) => { const p = $('#pop'); if (!p.hidden && p._e === e) return yopP(); pop(e, ' '); O_.joyM(id); }
 });

@@ -1,0 +1,14 @@
+/* Nomzodlarni saralash oynasi va tanlangan shartlar (2026-12-26). Ranglar th-sahna-m.css tokenlaridan: ko'rinish o'zgarmaydi */
+.hm-c{ display:flex; gap:8px; margin:12px -12px 0; padding:0 12px; overflow-x:auto; scrollbar-width:none; }
+.hm-c::-webkit-scrollbar{ display:none; }
+.hm-c button{ flex:none; display:flex; align-items:center; gap:7px; min-height:44px; padding:0 11px 0 15px; border:0; border-radius:14px; background:var(--v); color:var(--cd); font:700 15px var(--th-font); cursor:pointer; }
+.hm-c svg{ width:15px; height:15px; opacity:.7; }
+.hm-fg{ margin-top:22px; }
+.hm-fg h3{ margin:0 0 10px; font-size:17px; font-weight:700; color:var(--tx); }
+.hm-fg > div{ display:flex; flex-wrap:wrap; gap:8px; }
+.hm-fg button{ display:flex; align-items:center; gap:8px; min-height:46px; padding:0 14px; border:0; border-radius:14px; background:var(--vs); color:var(--tx); font:650 15.5px var(--th-font); cursor:pointer; }
+.hm-fg button b{ font-weight:700; color:var(--mt); font-variant-numeric:tabular-nums; }
+.hm-fg button.on{ background:var(--v); color:var(--cd); } .hm-fg button.on b{ color:inherit; opacity:.82; }
+.hm-fg button:disabled{ opacity:.4; cursor:default; }
+.hm-ff{ position:sticky; bottom:0; z-index:2; display:flex; gap:9px; margin:22px -16px -22px; padding:12px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--cd); box-shadow:0 -1px 0 var(--ln); }
+.hm-ff .btn{ flex:1; padding-left:10px; padding-right:10px; } .hm-ff .btn.s{ flex:0 0 auto; padding:0 18px; }

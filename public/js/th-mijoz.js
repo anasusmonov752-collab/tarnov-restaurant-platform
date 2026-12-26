@@ -83,7 +83,7 @@ const MJ = (() => {
   const tilT = l => { const m = /^\s*([^—–-]+?)\s*(?:[—–-].*)?$/.exec(String(l)); const s = (m ? m[1] : String(l)).trim(); return /^(узб|uzb|o.zb)/i.test(s) ? t('yz.uzb') : /^(рус|rus)/i.test(s) ? t('yz.rus') : /^(англ|ingl|engl)/i.test(s) ? t('yz.eng') : s; };
   function yuzma({ r, c, w, it, rz, study, start, dir, hint, tags }) {
     const js = ((rz && rz.workHistory) || []).filter(x => x && (x.position || x.company)).map(x => ({ n: x.company || x.position, mo: mqMonths(x.period), d: x.period || '' })), tot = js.reduce((a, j) => a + j.mo, 0);
-    const taj = !rz ? '…' : !js.length ? t('mq.noExpH') : tot ? mqFmt(tot) + (js.some(j => /[–-]/.test(j.d)) ? '+' : '') : t('mq.noDur');
+    const taj = !rz ? '…' : !js.length ? mqBosh(rz, it) : tot ? mqFmt(tot) + (js.some(j => /[–-]/.test(j.d)) ? '+' : '') : t('mq.noDur');
     const joylar = js.map(j => [j.n, j.mo ? mqFmt(j.mo) : ''].filter(Boolean).join(' ')).join(', ');
     const til = [...new Set(((rz && rz.languages && rz.languages.length ? rz.languages : c.languages) || []).map(tilT))].join(', ');
     const F = [[t('d.langs'), til], [t('mq.study'), study], [t('mq.salary'), rz && salNice(rz.salaryExpectation)], [t('mq.k.start'), rz && start], [t('d.shift'), rz && rz.shift ? shiftL(rz.shift) : '']].filter(x => x[1]);

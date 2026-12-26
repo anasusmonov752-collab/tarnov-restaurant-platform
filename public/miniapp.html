@@ -9,9 +9,10 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>window.thViewerHostBack = true;</script>  <!-- orqaga tugmasi zanjiri onTgBack'da (rasm oynasi) -->
 <script src="/js/th-viewer.js?v=2" defer></script>
-<script src="/js/th-i18n.js?v=61"></script>
+<script src="/js/th-i18n.js?v=62"></script>
 <script src="/js/th-dunyo.js?v=1"></script>  <!-- tungi shahar, yo'l va kun (DN) -->
-<script src="/js/th-mijoz.js?v=1"></script>  <!-- Kim yo'lda, yuzma-yuz, vaqtga tortish, maosh, kredit (MJ) -->
+<script src="/js/th-saralash.js?v=1"></script>  <!-- nomzodlarni saralash shartlari (SR) -->
+<script src="/js/th-mijoz.js?v=2"></script>  <!-- Kim yo'lda, yuzma-yuz, vaqtga tortish, maosh, kredit (MJ) -->
 <script src="/js/th-ishga.js?v=1"></script>  <!-- o'rinlar, ishga olasizmi, birinchi hafta (BH) -->
 <script src="/js/th-roles.js?v=1"></script>  <!-- lavozim belgisi va rangi -->
 <script src="/js/th-map.js?v=3" defer></script>  <!-- ish joyini xaritada belgilash -->
@@ -2034,6 +2035,7 @@ textarea.plc-in{resize:none;display:block}
 <link rel="stylesheet" href="/css/th-dunyo.css?v=1">
 <link rel="stylesheet" href="/css/th-sahna-m.css?v=2">  <!-- «Sahna» ko'rinishi (2026-12-23) — yuqoridagi eski uslub ustidan -->
 <link rel="stylesheet" href="/css/th-qadam.css?v=1">
+<link rel="stylesheet" href="/css/th-saralash.css?v=1">
 </head>
 <body class="sh-pg" data-pg="tTD">
 
@@ -4092,27 +4094,24 @@ const fitG = r => { const f = r.it && r.it.fit; return !f ? 1 : isTop(r) ? 0 : F
 const byScore = (a, b) => (fitG(a) - fitG(b)) || ((!!b.it.rec) - (!!a.it.rec)) || ((!!b.it.video) - (!!a.it.video))
   || (((b.it.fit || {}).n || 0) - ((a.it.fit || {}).n || 0)) || (((b.it.fit || {}).mo || 0) - ((a.it.fit || {}).mo || 0)) || (new Date(b.at) - new Date(a.at));
 // Filtrlar ("Yangi" bo'limi): daraja B va ⭐, tez chiqadi (anketa yoki arizadagi javob), smena
-let CD_F = { lv: false, now: false, sh: '' };
-const cdPass = r => {
-  const c = candOf(r) || {}, it = r.it || {};
-  if (CD_F.lv && lvRank(c) > 1) return false;
-  if (CD_F.now && !(['now', 'w1'].includes(c.startWhen) || (it.screen && ['now', 'week'].includes(it.screen.start)))) return false;
-  if (CD_F.sh && !(c.shift === CD_F.sh || c.shift === 'ikkalasi')) return false;
-  return true;
-};
+let CD_F = { lv: false, now: false };                // + taj, yosh, til, vaqt, tal — tanlangan shartlar (js/th-saralash.js)
+const cdLv = r => lvRank(candOf(r) || {}) <= 1, cdNow = r => { const c = candOf(r) || {}, it = r.it || {}; return ['now', 'w1'].includes(c.startWhen) || !!(it.screen && ['now', 'week'].includes(it.screen.start)); };
+const cdPass0 = r => (!CD_F.lv || cdLv(r)) && (!CD_F.now || cdNow(r)), cdPass = r => cdPass0(r) && SR.mos(r, CD_F);
 // Saralash va filtr — bitta tugma va bitta oyna (2026-12-22): ilgari ro'yxat ustida uchta alohida qator edi
-let CD_LEFT = 0;
-const cdOnN = () => (CD_F.lv ? 1 : 0) + (CD_F.now ? 1 : 0) + (CD_F.sh ? 1 : 0);
+let CD_LEFT = 0, CD_ALL = [];
+const cdOnN = () => (CD_F.lv ? 1 : 0) + (CD_F.now ? 1 : 0) + SR.tanlangan(CD_F).length;
 const cdToolHtml = () => { const n = cdOnN();
   return `<button class="cdt-b${n || CD_SORT === 'new' ? ' on' : ''}" id="cdTool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>${esc(t('cdf.btn'))}</span>${n ? `<b>${n}</b>` : ''}</button>`; };
 function cdSheet(){
-  const chip = (k, l) => { const on = k.startsWith('sh:') ? CD_F.sh === k.slice(3) : CD_F[k]; return `<button type="button" class="${on ? 'on' : ''}" data-cdf="${k}">${esc(l)}</button>`; };
+  const chip = (k, l, f) => { const on = CD_F[k]; if (!on && !CD_ALL.some(f)) return ''; const n = CD_ALL.filter(r => f(r) && SR.mos(r, CD_F) && (k === 'lv' ? !CD_F.now || cdNow(r) : !CD_F.lv || cdLv(r))).length;
+    return `<button type="button" class="${on ? 'on' : ''}" data-cdf="${k}" aria-pressed="${!!on}"${n || on ? '' : ' disabled'}>${esc(l)}<b>${n}</b></button>`; };
+  const tepa = $('sheet').classList.contains('on') && $('cdGo') ? document.querySelector('.sh').scrollTop : 0;
   openSheet(t('cdf.title'), `<div class="vfq">${esc(t('cdf.sort'))}</div>
     <div class="srt3">${['fit', 'new'].map(k => `<button type="button" class="${CD_SORT === k ? 'on' : ''}" data-srt="${k}">${esc(t('cd.srt.' + k))}</button>`).join('')}</div>
-    <div class="vfq">${esc(t('cdf.only'))}</div>
-    <div class="cdf-g">${chip('lv', t('cdf.lv'))}${chip('now', t('cdf.now'))}${chip('sh:kunduzgi', t('cdf.day'))}${chip('sh:kechki', t('cdf.night'))}</div>
-    <button class="btn" id="cdGo" style="width:100%;margin-top:20px">${esc(t('cdf.show', { n: CD_LEFT }))}</button>
-    ${cdOnN() ? `<button class="lnk cdf-rs" data-cdf="reset">${esc(t('cdf.reset'))}</button>` : ''}`);
+    ${(c => c && `<div class="hm-fg"><h3>${esc(t('cdf.only'))}</h3><div>${c}</div></div>`)(chip('lv', t('cdf.lv'), cdLv) + chip('now', t('cdf.now'), cdNow))}
+    ${SR.guruhlar(CD_F, CD_ALL, cdPass0)}
+    <div class="hm-ff">${cdOnN() ? `<button class="btn s" data-cdf="reset">${esc(t('hm.toz'))}</button>` : ''}<button class="btn" id="cdGo"${CD_LEFT ? '' : ' disabled'}>${esc(CD_LEFT ? t('cdf.show', { n: CD_LEFT }) : t('hm.hech'))}</button></div>`);
+  document.querySelector('.sh').scrollTop = tepa;
   const again = () => { haptic('sel'); renderCands(); cdSheet(); };
   $('shB').querySelectorAll('[data-cdf]').forEach(b => b.onclick = () => { cdSet(b.dataset.cdf); again(); });
   $('shB').querySelectorAll('[data-srt]').forEach(b => b.onclick = () => { CD_SORT = b.dataset.srt;
@@ -4120,8 +4119,8 @@ function cdSheet(){
   $('cdGo').onclick = () => { haptic(); closeSheet(); window.scrollTo(0, 0); };
 }
 function cdSet(k){
-  if (k === 'reset') CD_F = { lv: false, now: false, sh: '' };
-  else if (k.startsWith('sh:')) CD_F.sh = CD_F.sh === k.slice(3) ? '' : k.slice(3); else CD_F[k] = !CD_F[k];
+  if (k === 'reset') CD_F = { lv: false, now: false };
+  else if (k.startsWith('g:')) { const [, g, v] = k.split(':'); SR.teg(CD_F, g, v); } else CD_F[k] = !CD_F[k];
 }
 // "Jarayonda": harakat kutayotganlar tepada (suhbat natijasi, qo'ng'iroq)
 const workPrio = r => r.it.iv && r.it.iv.canAnswer ? 0 : (r.it.stage === 'contact' && !r.it.iv) ? 1 : r.it.iv ? 2 : 3;
@@ -4463,6 +4462,7 @@ function renderCands(){
   const segAll = rows.filter(r => r.seg === CD_SEG);
   // Birinchi haftadagilar — alohida karta, ro'yxatda takrorlanmaydi
   const haftaH = CD_SEG === 'hired' ? BH.hafta(segAll) : '';
+  if (CD_SEG === 'new') CD_ALL = segAll;
   const list = segAll.filter(r => (CD_SEG !== 'new' || cdPass(r)) && !(CD_SEG === 'hired' && BH.haftada(r))).sort(CD_SEG === 'new' ? (byNew ? (a, b) => new Date(b.at) - new Date(a.at) : byScore)
     : CD_SEG === 'work' ? (a, b) => (workPrio(a) - workPrio(b)) || (new Date(b.at) - new Date(a.at))
     // Suhbatlar: natija so'ralganlar tepada, keyin eng yaqin suhbat
@@ -4485,7 +4485,7 @@ function renderCands(){
   const tools = [vacTabsHtml(vacs, all), CD_SEG === 'new' && segAll.length > 1 ? cdToolHtml() : '',
     canMq ? `<button class="cdt-b" id="mqOpen">${MQ_IC.cover}<span>${esc(t('mq.vCards'))}</span></button>` : ''].filter(Boolean);
   CD_LEFT = list.length;
-  $('apList').innerHTML = cdModeHtml() + seg3 + (tools.length ? `<div class="cdt">${tools.join('')}</div>` : '')
+  $('apList').innerHTML = cdModeHtml() + seg3 + (tools.length ? `<div class="cdt">${tools.join('')}</div>` : '') + (CD_SEG === 'new' ? SR.chiplar(CD_F) : '')
     + (freshOther ? `<button class="frx" id="frOther"><span>${esc(t('cd.freshOther', { n: freshOther }))}</span><b>${esc(t('cd.freshShow'))}</b></button>` : '')
     + (CD_SEG === 'new' ? '<div id="cdStories"></div>' : '') +
 ''
@@ -5376,12 +5376,14 @@ function mqPreload(){
   if (far.some(k => ROW_BY[k] && !MQ.rz[ROW_BY[k].cid] && !MQ.pend.has(ROW_BY[k].cid))) mqBatch(MQ.keys.filter((k, j) => j > MQ.i && mqLive(k)).slice(0, 25));
 }
 // Tajriba: kiritilgan HAMMA ish joyi (Anas, 2026-12-10) — lavozim, joy, muddat; tepada jami, chiziqda har joy ulushi
+// Ish joyi yozilmagan: «Tajriba yo'q» faqat nomzodning o'z so'zi (workNone). Aks holda bor muddat yoki «yozilmagan»
+const mqBosh = (rz, it) => { const mo = rz.workNone ? 0 : Math.max((rz.experienceYears || 0) * 12, rz.experienceMonths || 0, (it && it.fit && it.fit.mo) || 0); return mo ? mqFmt(mo) : t(rz.workNone ? 'mq.noExpH' : 'mq.noEx'); };
 function mqTimeline(rz){
   const box = (big, sub, rest = '') => `<div class="mc-x"><div class="mc-xh"><b>${esc(big)}</b><span>${esc(sub)}</span></div>${rest}</div>`;
   if (!rz) return box('…', t('mq.exp'));
   const js = ((rz && rz.workHistory) || []).filter(x => x && (x.position || x.company))
     .map(x => ({ role: x.position || t('rz.pos'), place: x.company || '', dur: x.period || '', mo: mqMonths(x.period) }));
-  if (!js.length) return box(t('mq.noExpH'), '', `<p>${esc(t('mq.noJobs'))}</p>`);
+  if (!js.length) return box(mqBosh(rz), '', rz.workNone ? '' : `<p>${esc(t('mq.noJobs'))}</p>`);
   const tot = js.reduce((a, j) => a + j.mo, 0), plus = js.some(j => /[–-]/.test(j.dur)) ? '+' : '';
   return box(tot ? mqFmt(tot) + plus : t('mq.noDur'), t('mq.expK', { n: js.length }), `<div class="mq-jobs">${js.map(j =>
     `<div class="mc-j"><span><b>${esc(j.place || j.role)}</b>${j.place ? `<small>${esc(j.role)}</small>` : ''}</span><u>${esc(j.mo ? mqFmt(j.mo) : (j.dur || '—'))}</u></div>`).join('')}</div>`);

@@ -81,3 +81,6 @@
 @media (max-height:660px){ .osmon .dh{ top:64px; } .osmon .dh h1{ font-size:38px; } .osmon .dh p{ margin-top:4px; font-size:16px; } .dn .kuns a{ padding:4px 0 2px; } .dn .kuns b{ font-size:17px; line-height:19px; } .dn .kuns small,.dn .kuns i{ font-size:12px; line-height:14px; height:14px; } .osmon .dh .b{ height:44px; } .osmon .tod .yuz{ width:40px; height:40px; } .osmon .tod .yz{ display:flex; flex-direction:row; justify-content:center; gap:6px; margin-bottom:5px; } .osmon .tod .yz b,.osmon .tod .yz small{ font-size:14px; } }
 @media (max-height:700px){ .rks{ top:134px; transform:none; max-height:calc(100vh - 150px); padding-bottom:12px; } .rks article>button{ min-height:56px; } .rks dl div{ padding:5px 0; } }
 @media (min-width:1081px) and (max-width:1300px){ body[data-pg=filial] .ik{ grid-template-columns:400px minmax(0,1fr); } body[data-pg=filial] .qn em{ font-size:13px; } body[data-pg=filial] .ch2{ padding-right:8px; } }
+
+/* Bet qirrasi (tortib varaqlash) tugmalar ustiga chiqmasin: vaqt tanlanayotganda o'chiq */
+.qir{ width:18px; } .ju:has(.vqt) .qir.o{ pointer-events:none; }

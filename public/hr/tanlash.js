@@ -94,6 +94,7 @@ Object.assign(O_, {
   rj: k => { st.rj = k; try { localStorage.setItem(KOR_, k); } catch { } st.kop = 0; st.tan = ''; st.jav = null; chiz(); }, tan: id => tanla(id, true), tanY: () => { st.tan = ''; st.jav = null; chiz(); },
   qad: d => { const Q = st.tartib, i = Q.indexOf(st.tan), j = i < 0 ? st.jav ? Math.min(st.jav.i, Q.length - 1) : 0 : i + +d; if (Q[j]) tanla(Q[j], true); },
   yana1: () => { st.kop++; const y = scrollY; chiz(); scrollTo(0, y); },
+  // «Suhbatlar» dagi qatorda vaqti yozilgan tugma: bosilsa o'sha vaqtga chaqiriladi
   chaqir1: (q, e) => { const id = q.split(':')[0]; if (M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); O_.chaqirT(q); },
   // Saralangan odamlarning hammasiga birdan javob: belgilash bilan bir xil oyna va tasdiq
   hamCh: () => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belCh(); }, hamR: (_, e) => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belR('', e); },

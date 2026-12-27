@@ -584,9 +584,11 @@ async function reask({ agencyId, clientId, id, now = new Date() }) {
  * yol — «Yo'ldaman» bosgan (ular ha ichida ham bor), yoq — javob bermagan. Ziddiyatli va bekor bo'lgani kirmaydi.
  */
 async function kelish(agencyId, clientId, now = new Date()) {
-  const R = await Interview.find({ agencyId, clientId, status: { $in: ['done', 'noshow'] }, at: { $gte: new Date(now - 180 * 24 * H) } }, 'status confirmedAt onWayAt').lean();
+  const R = await Interview.find({ agencyId, clientId, status: { $in: ['done', 'noshow'] }, at: { $gte: new Date(now - 180 * 24 * H) } }, 'status mode confirmedAt onWayAt').lean();
   const k = Q => [Q.filter(x => x.status === 'done').length, Q.length];
-  return { ha: k(R.filter(x => x.confirmedAt)), yol: k(R.filter(x => x.onWayAt)), yoq: k(R.filter(x => !x.confirmedAt)) };
+  return { ha: k(R.filter(x => x.confirmedAt)), yol: k(R.filter(x => x.onWayAt)), yoq: k(R.filter(x => !x.confirmedAt)),
+    // Vaqtni kim tanlagan: nomzodning o'zi (oz) yoki kompaniya (siz)
+    oz: k(R.filter(x => x.mode === 'pick')), siz: k(R.filter(x => x.mode === 'fixed')) };
 }
 
 /** Mijoz bekor qiladi */

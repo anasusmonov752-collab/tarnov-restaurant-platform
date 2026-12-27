@@ -256,6 +256,7 @@ test('suhbatlar: vaqtni o\'zi tanlagan — rozi; yana so\'rash qoidasi va kelish
   const u = (j, b) => http(j, 'POST', '/api/hr/interviews/ask', b); assert.equal((await u({}, { ids: ['iS2'] })).code, 401); assert.equal((await u(rek, { ids: ['iS2'] })).code, 403); assert.equal((await u(bosh, { ids: [] })).code, 400); assert.equal((await u(bosh, { ids: ['iS2', 'begona'] })).code, 404); const q = await u(bosh, { ids: ['iS1'] }); assert.equal(q.code, 200); assert.equal(q.j.ok, 0); assert.equal(q.j.xato[0].n, 's01');
   const k0 = (await st(bosh)).kelish; await M.Interview.updateOne({ id: 'iS1' }, { $set: { status: 'done', onWayAt: new Date(), at: new Date() } }); await M.Interview.updateOne({ id: 'iS4' }, { $set: { status: 'noshow', at: new Date() } });
   const k1 = (await st(bosh)).kelish; assert.deepEqual([k1.ha, k1.yol, k1.yoq], [[k0.ha[0] + 1, k0.ha[1] + 1], [k0.yol[0] + 1, k0.yol[1] + 1], [k0.yoq[0], k0.yoq[1] + 1]]);
+  assert.deepEqual([k1.oz, k1.siz], [[k0.oz[0] + 1, k0.oz[1] + 1], [k0.siz[0], k0.siz[1] + 1]], 'vaqtni kim tanlagani bo\'yicha');
   await M.Vacancy.deleteMany({ id: V5 }); for (const n of ['Shortlist', 'Interview']) await M[n].deleteMany({ vacancyId: V5 }); await M.Candidate.deleteMany({ id: { $in: ids } });
 });
 

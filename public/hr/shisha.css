@@ -1,0 +1,47 @@
+/* Shaffof shisha — butun platformada bitta material (Anas, 2026-12-27). tizim.css dan keyin ulanadi.
+   Shisha: sahna ustida turgan boshqaruv — menyu, panel, oyna, tugma. Orqasi xira ko'rinadi, tepa qirrasida yorug'lik chizig'i.
+   Shisha EMAS: nomzodning rezyumesi va surati — ular o'qiladi. Shishaning ichida yana xiralashtirish yo'q (kadr sekinlashmasin), faqat yopishqoq sarlavhalarda. */
+:root{ --shx:blur(24px) saturate(1.8); --shq:rgba(28,18,64,.5); --shy:linear-gradient(165deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 42%,rgba(255,255,255,.09)); --shc:inset 0 1px 0 rgba(255,255,255,.36),inset 0 0 0 1px rgba(255,255,255,.12); --shs:0 22px 60px -14px rgba(4,1,20,.55); }
+
+/* ── Panel va oynalar ── */
+#kut,.um,.mt,.ft .b.sh,.kq,#pop,#ts:not(.x),#oyna:not(.kxo),.srl,.nbz .ch2,.bsqr,.qar,.qj{ background:var(--shy),var(--shq)!important; -webkit-backdrop-filter:var(--shx); backdrop-filter:var(--shx); box-shadow:var(--shc),var(--shs); }
+.um,.mt,.ft .b.sh,.nbz .ch2,.bsqr,.srl{ box-shadow:var(--shc); }
+.um:hover,.ft .b.sh:hover{ --shq:rgba(74,50,150,.62); }
+/* Xarita belgilari: harakatdagi xarita ustida ko'p dona — xiralashtirishsiz, faqat shaffof (kadr 60 da qolsin) */
+.pin:not(.t0)>span{ background:var(--shy),rgba(28,18,64,.7); } .pin:not(.k):not(.t0)>span{ box-shadow:var(--shc),0 12px 30px rgba(3,1,16,.5); } .pin:not(.t0):hover>span{ background:var(--shy),rgba(74,50,150,.8); }
+/* Oynada yozuv ko'p: orqasi kuchliroq xiralashadi, tagi to'qroq */
+#oyna:not(.kxo),#pop,.srl{ --shq:rgba(24,14,56,.54); --shx:blur(32px) saturate(2); } #oyna:not(.kxo),#pop{ border-radius:28px; } #pop{ border-radius:20px; } #ov{ background:rgba(9,5,26,.32); }
+/* Kunduzgi osmon oq bo'lishi mumkin: yozuv o'qilishi uchun tagi to'qroq */
+.qj{ --shq:rgba(28,16,56,.74); --shx:blur(34px) saturate(1.7); border-radius:26px; } #ts:not(.x){ --shq:rgba(26,16,60,.7); border-radius:26px; }
+.hc .b{ background:rgba(255,255,255,.14); } .of,#oyna.od .jf{ background:rgba(34,22,74,.93); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+/* Yopishqoq sarlavha: tepada turganda ko'rinmaydi, ro'yxat tagiga kirganda shishaga aylanadi */
+.oh,.jq h3,.nbz .cht,body[data-pg=filial] .cht{ background:rgba(34,22,74,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+@supports (animation-timeline:scroll()){ #oyna:not(.kxo) .oh,.jq h3,.nbz .cht{ background:none; -webkit-backdrop-filter:none; backdrop-filter:none; animation:shs linear both; animation-timeline:scroll(nearest); animation-range:0 28px; } body[data-pg=filial] .cht{ background:none; -webkit-backdrop-filter:none; backdrop-filter:none; animation:shs linear both; animation-timeline:scroll(root); animation-range:230px 265px; } @keyframes shs{ to{ background:rgba(34,22,74,.9); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); } } }
+
+/* Shishada ikkinchi darajali yozuv ham ochroq: kunduzgi osmon ustida ham o'qiladi */
+#kut,.um,#pop,#oyna:not(.kxo),.nbz .ch2,.qar,.qj,.srl,#ts{ --kul:#D3CAEE; } .qj dt,.qj-y em,.qj dd small.iz,.qj nav button{ color:#DAD1EF; } .qj dd.ay{ color:#CDC3E6; } .bsqr small:not(.sor),:is(.nbz,[data-pg=filial]) :is(.qn em:not(.k),.gh h3,.gh span){ color:#CDC3EC; }
+
+/* ── Tepa menyu: bitta kapsula ── */
+#tepa nav{ gap:0; padding:3px; border-radius:25px; background:var(--shy),rgba(40,26,86,.44); -webkit-backdrop-filter:var(--shx); backdrop-filter:var(--shx); box-shadow:var(--shc); } #tepa nav a{ height:42px; border-radius:21px; color:#F3F0FF; } #tepa .kr{ color:#F3F0FF; } #tepa nav a.on{ background:rgba(255,255,255,.13); box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 2px 10px rgba(10,4,40,.2); }
+.men{ background:var(--shy),rgba(40,26,86,.3); -webkit-backdrop-filter:var(--shx); backdrop-filter:var(--shx); box-shadow:var(--shc); } .men:hover{ background:var(--shy),rgba(90,66,170,.44); }
+
+/* ── Tugmalar: shisha ustida shisha emas, yorug'roq qatlam ── */
+.b.sh,.dn .b.oqt,.dn .ish,.nbz .vq1 .b.sh{ background:var(--shy),rgba(60,42,120,.3); -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7); box-shadow:var(--shc); } .b.sh:hover,.dn .b.oqt:hover,.dn .ish:hover,.nbz .vq1 .b.sh:hover{ background:var(--shy),rgba(110,84,200,.45); }
+.b.sh,.dh .b,.sb .b,.qj .b,#kut .b,.srl .b,#oyna:not(.kxo) .b{ border-radius:26px; }
+.nbz .cht .sg button.on,.bsqr .on,#oyna:not(.kxo) :is(.tb2,.vus) .on{ box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(8,3,32,.22)!important; } .nbz .qn.on>button:last-child{ background:rgba(255,255,255,.17); box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+.srq button,.fl>div>button:not(.b){ border-radius:20px; } .srq button:not(.on){ box-shadow:inset 0 1px 0 rgba(255,255,255,.14); }
+
+/* ── Yorug' sahna (Natijalar): oq shisha ── */
+body:has(.dn.ip){ --shy:linear-gradient(165deg,rgba(255,255,255,.85),rgba(255,255,255,.42)); --shc:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.75),0 0 0 1px rgba(80,50,170,.07); }
+body:has(.dn.ip) :is(#tepa nav,#tepa .men,.dhu .b,.dhu .tb0){ background:var(--shy),rgba(255,255,255,.3)!important; box-shadow:var(--shc),0 8px 26px -10px rgba(70,40,170,.28); } body:has(.dn.ip) #tepa nav a.on{ background:var(--siyoh); color:#fff; box-shadow:none; }
+.rks em,.rks .yom,.rks small i{ color:#A83503!important; } .rks article{ background:linear-gradient(165deg,rgba(255,255,255,.8),rgba(255,255,255,.46)); -webkit-backdrop-filter:blur(22px) saturate(1.8); backdrop-filter:blur(22px) saturate(1.8); box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.7),0 8px 18px -12px rgba(70,40,170,.4); }
+body:has(.dn.ip) :is(#oyna:not(.kxo),#pop,#ts){ --shy:linear-gradient(165deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 42%,rgba(255,255,255,.09)); --shc:inset 0 1px 0 rgba(255,255,255,.36),inset 0 0 0 1px rgba(255,255,255,.12); --shq:rgba(26,16,60,.84); }
+
+/* ── Shisha orqasida ko'rinadigan yorug'lik: tekis fonli bo'limlarda ── */
+.nbz:has(.ch2)::before,body[data-pg=filial]::before,body[data-pg=saqlangan]::before{ content:''; position:fixed; z-index:-1; inset:0; pointer-events:none; background:radial-gradient(46% 52% at 12% 62%,rgba(112,70,255,.5),transparent 70%),radial-gradient(40% 46% at 92% 88%,rgba(52,92,236,.36),transparent 70%),radial-gradient(44% 40% at 66% 4%,rgba(168,76,232,.34),transparent 72%); }
+
+/* Foydalanuvchi qurilmasida shaffoflikni o'chirgan bo'lsa yoki brauzer qo'llamasa — to'liq rang */
+@media (prefers-reduced-transparency:reduce){ :root{ --shq:#1C1336!important; } #kut,.um,.mt,.ft .b.sh,.kq,#pop,#ts,#oyna,.srl,.nbz .ch2,.bsqr,.pin>span,.qar,.qj,#tepa nav,.men,.b.sh,.dn .b.oqt,.dn .ish,.oh,.of,.cht,.rks article{ --shq:#1C1336!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; } .of,#oyna.od .jf{ background:#2A1D56; } .rks article{ background:#fff; } }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ :root,#oyna,.qj,#ts{ --shq:#1C1336!important; } .of{ background:#2A1D56; } .rks article{ background:#fff; } }
+/* Tor ekranda oyna oq bo'lim ustiga ham tushadi */
+@media (max-width:1080px){ #oyna:not(.kxo),#pop,#ts:not(.x){ --shq:rgba(26,16,60,.84); } #oyna:not(.kxo) .vqt>footer{ background:rgba(34,22,74,.93); border-radius:18px; } }

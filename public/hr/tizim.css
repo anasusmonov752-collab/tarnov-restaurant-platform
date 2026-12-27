@@ -1,0 +1,54 @@
+/* Yozuv va tugmalar tizimi (Anas, 2026-12-27: «shrift va tugmalar professionalroq, zamonaviyroq bo'lsin»). Eng oxirida ulanadi.
+   Yozuv: uch qalinlik — 400 izoh, 500 ma'lumot, 600 sarlavha va asosiy tugma. Ko'proq qalin yozuv ishlatilmaydi.
+   Tugma: uch xil — asosiy (bitta betda bitta, to'la rang), oddiy (oq, ingichka hoshiya), yozuvli. Burchagi hammasida 10px.
+   Bosilmaydigan narsa tugmaga o'xshamaydi: tajriba, javob va ma'lumotlar quti ichida emas, chiziq ustida turadi. */
+:root{ --asos:#4B2AD1; --asos2:#3D1FB3; --asos3:#321796; --hosh:#DAD7E3; }
+.jbt,.kx,.vq:not(.jmg){ --och:#F5F4F8; --chiz:#E8E6EE; --kul:#6A6680; --siyoh:#17122B; --bin:#4B2AD1; }
+
+/* ── Tugmalar: qog'ozda ── */
+.jbt .b,.vq:not(.jmg) .b{ border-radius:10px; font-size:16px; font-weight:600; letter-spacing:-.006em; }
+.jbt .b.o,.vq:not(.jmg) .b.o{ background:var(--asos); color:#fff; box-shadow:0 1px 2px rgba(38,16,120,.32),inset 0 1px 0 rgba(255,255,255,.18); } .jbt .b.o:hover,.vq:not(.jmg) .b.o:hover{ background:var(--asos2); } .jbt .b.o:active{ background:var(--asos3); box-shadow:none; }
+.jbt .b.och,.jbt .b.t,.vq:not(.jmg) .b.och,.vq:not(.jmg) footer .b.t{ background:#fff; color:var(--siyoh); font-weight:500; box-shadow:inset 0 0 0 1px var(--hosh),0 1px 2px rgba(23,18,43,.05); } .jbt .b.och:hover,.jbt .b.t:hover,.vq:not(.jmg) .b.och:hover{ background:#F8F7FB; box-shadow:inset 0 0 0 1px #BFBACF,0 1px 2px rgba(23,18,43,.05); }
+.jbt .mq .b.o{ background:#fff; color:#17122B; box-shadow:none; } .jbt .mq .b.o:hover{ background:#ECE8F8; }
+.jbt :is(button,a):focus-visible{ outline:2px solid var(--asos); outline-offset:2px; }
+.jvb .b{ height:48px; } .jvb .b b{ font-weight:600; } .jvb .b small{ font-weight:400; }
+.jvf h4{ font-size:16px; font-weight:600; letter-spacing:-.01em; } .jvf nav button,.jvf p button,.jvt header button{ font-weight:500; } .jbt .jvf nav button{ color:var(--kul); } .jbt .jvf nav button:hover{ color:var(--siyoh); }
+.jbt .ib{ border-radius:10px; } .jbt .ib:hover:not(:disabled){ background:#F1EFF6; color:var(--siyoh); } .jbt .ib.sev.on:hover{ color:#D92D4E; } .jn span{ font-weight:500; font-size:14px; } .cvb{ font-weight:500; } .jbt .ib svg{ stroke-width:1.75; }
+.jvc button{ border-radius:10px; font-weight:500; } .jbt .jvc button{ background:#fff; box-shadow:inset 0 0 0 1px var(--hosh); } .jbt .jvc button:hover{ background:#F8F7FB; box-shadow:inset 0 0 0 1px #BFBACF; } .jvt .tk{ font-weight:500; font-size:15px; }
+/* Aloqa: uchalasi bir xil oddiy tugma */
+.alq button,.alq a{ min-height:42px; border-radius:10px; font-size:15px; font-weight:500!important; gap:7px; } .alq svg{ width:18px; height:18px; } .jbt .alq svg{ color:var(--kul); }
+.jbt .alq :is(button,a){ background:#fff; box-shadow:inset 0 0 0 1px var(--hosh),0 1px 2px rgba(23,18,43,.05); } .jbt .alq :is(button,a):hover{ background:#F8F7FB; box-shadow:inset 0 0 0 1px #BFBACF; } .alq>span{ font-weight:400; }
+
+/* ── Chap bet ── */
+.jp dt{ font-size:13.5px; font-weight:400; } .jp dd{ font-weight:500; letter-spacing:-.006em; } .jp dd.ay{ font-weight:400; } .jp dd small{ font-weight:500; } .jp h2{ font-weight:600; letter-spacing:-.026em; } .jnm p b,.jnm .yax,.jnm .kt7{ font-weight:500; }
+
+/* ── O'ng bet ── */
+.tb2{ gap:24px; } .tb2 button{ font-size:16px; font-weight:500; letter-spacing:-.008em; } .tb2 .on{ font-weight:600; } .tb2 .on::after{ height:2px; border-radius:0; background:var(--asos); } .tb2 b{ min-width:20px; padding:1px 6px; border-radius:7px; font-size:13px; font-weight:500; } #oyna:not(.kxo) .tb2 .on::after{ background:#fff; }
+.jbt .vqi h3{ font-size:14px; font-weight:500; letter-spacing:0; color:var(--kul); }
+/* Tajriba: chiziqning to'lgan qismi — ishlagan muddati, eng uzun ishiga nisbatan. Shu lavozimdagisi rangli */
+.jbt .tj{ gap:0; margin-bottom:24px; } .jbt .tj li{ min-height:0; padding:11px 0 12px; border-radius:0; background:none; overflow:visible; border-bottom:1px solid var(--chiz); } .jbt .tj li:first-child{ padding-top:2px; } .jbt .tj i{ inset:auto auto -1px 0; height:2px; background:#BDB8CB; } .jbt .tj .k i{ background:var(--asos); } .jbt .tj li:only-child i{ display:none; } .tj b{ font-weight:600; } .tj em{ font-weight:500; font-variant-numeric:tabular-nums; } .jbt .tj span{ color:var(--kul); font-weight:400; } .tj p{ font-weight:400; }
+.qm dt{ font-weight:400; } .qm dd{ font-size:15px; font-weight:500; }
+/* Ovozli xabar */
+.jbt .ov{ gap:14px; padding:10px 14px 10px 10px; border-radius:12px; background:#fff; box-shadow:inset 0 0 0 1px var(--hosh); } .ov b{ font-weight:500; } .ov time{ font-weight:400; font-size:14px; } .jbt .ov>button{ width:42px; height:42px; background:#EEEAFC; color:var(--asos); } .jbt .ov>button:hover{ background:#E1DAFA; } .ov>button svg{ width:20px; height:20px; }
+/* Savollar */
+.jbt .ys>button:not(.b){ min-height:44px; border-radius:10px; background:#fff; box-shadow:inset 0 0 0 1px var(--hosh); font-size:15px; font-weight:400; } .jbt .ys>button:not(.b):hover{ background:#F8F7FB; box-shadow:inset 0 0 0 1px #BFBACF; } .jbt .ys>button[aria-checked=true]{ box-shadow:inset 0 0 0 1.5px var(--asos)!important; font-weight:500; } .ys i{ width:20px; height:20px; border-radius:5px; } .ys i svg{ width:14px; height:14px; } .jbt .ys [aria-checked=true] i{ background:var(--asos); } .jbt .ys .b.o{ background:var(--asos); } .jbt .ys .b.o:hover{ background:var(--asos2); }
+/* Yozishma */
+.yz>div>p{ font-weight:400; } .jbt .yz>.biz>p{ background:var(--asos); } .yzt button{ border-radius:10px; font-weight:500; } .jbt .yzt button{ background:#fff; box-shadow:inset 0 0 0 1px var(--hosh); } .jbt .yzt button:hover{ background:#F8F7FB; } .jbt .yzk{ border-radius:12px; box-shadow:inset 0 0 0 1px #C6C1D4; } .jbt .yzk:focus-within{ box-shadow:inset 0 0 0 2px var(--asos); } .jbt .yzk button:not(:disabled){ background:var(--asos); border-radius:9px; }
+.jbt .kx-s{ border-radius:12px; } .kx-s b{ font-size:16px; font-weight:600; }
+
+/* ── Kun daftari ── */
+.jbt .vqt{ --tan:#ECE7FD; --tanm:#3A1BB0; --hov:#F5F4F8; } .vqt>header h4{ font-weight:600; } .vus{ border-radius:10px; } .vus button{ border-radius:8px; font-weight:500; } .vus .on{ font-weight:500; } .jbt .vw>div .on{ background:var(--asos)!important; } .jbt .vw .on small{ color:#D9D0FB; } .vw b{ font-weight:500; } .vw .on b{ font-weight:600; }
+.vdf time{ font-weight:400; } .vdf .on time,.vdf .on b{ font-weight:600; } .vdf .vbs,.vjy button{ font-weight:500; } .vjy b{ font-weight:500; } .jbt .vqt>footer .b.o{ font-weight:600; } .jbt .vqt>footer .b.o:disabled{ background:#F0EEF5; color:#6A6680; font-weight:500; box-shadow:none; }
+
+/* ── To'q yuzalar: sarlavha, bosqichlar, ro'yxat ── */
+#tepa nav a{ font-weight:500; } #tepa nav .on{ font-weight:600; }
+.nbz .vq1 h1,.nbz .vq1 h2{ font-weight:650; letter-spacing:-.03em; } .vor b{ font-weight:500; } .nbz .vq1 .b.sh{ border-radius:10px; font-size:15px; font-weight:500; background:rgba(255,255,255,.06); box-shadow:inset 0 0 0 1px rgba(214,200,255,.24); } .nbz .vq1 .b.sh:hover{ background:rgba(255,255,255,.14); }
+.bsqr{ border-radius:14px; } .bsqr b{ font-size:23px; font-weight:600; letter-spacing:-.02em; } .bsqr span{ font-size:15px; font-weight:500; } .bsqr small{ font-size:13.5px; font-weight:400; } .bsqr small.sor{ font-weight:500; } .bsqr .on::after{ height:2px; }
+.nbz .ch2{ border-radius:14px; } .nbz .sg button{ font-weight:500; } .nbz .sg button.on{ font-weight:600; } .nbz .sg button b{ font-weight:500; } .nbz .sg button.on::after{ height:2px; border-radius:0; }
+.nbz .srb{ border-radius:10px; font-size:15px; font-weight:500; background:rgba(255,255,255,.06); box-shadow:inset 0 0 0 1px rgba(214,200,255,.24); } .nbz .srb:hover{ background:rgba(255,255,255,.14); } .nbz .srb.on{ background:#fff; box-shadow:none; }
+.nbz .gh h3,.nbz .gh span{ font-size:14px; font-weight:500; color:#B7ABDC; }
+.nbz .qn>button:last-child{ border-radius:12px; } .nbz .qn .yuz{ border-radius:10px; } .nbz .qn b,.nbz .qn.on b{ font-weight:550; letter-spacing:-.008em; } .nbz .qn.kd:not(.on) b{ font-weight:400; } .nbz .qn.on b{ color:#fff; } .nbz .qn small{ font-weight:400; } .nbz .qn em{ font-size:14.5px; font-weight:400; } .nbz .qn em.k{ font-weight:500; }
+/* Pastga davom etishi bilinsin: oxirgi qator keskin kesilmaydi */
+.jbt.o>.vqi{ -webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent); mask-image:linear-gradient(#000 calc(100% - 18px),transparent); padding-bottom:20px; }
+/* Tor oynadagi oq varaq ham shu tizimda */
+.vq:not(.jmg) .vqt{ --tan:#ECE7FD; --tanm:#3A1BB0; --hov:#F5F4F8; } .vq:not(.jmg) .vw>div .on{ background:var(--asos)!important; } .vq:not(.jmg) .alq :is(button,a){ background:#fff; box-shadow:inset 0 0 0 1px var(--hosh),0 1px 2px rgba(23,18,43,.05); } .vq:not(.jmg) .alq svg{ color:var(--kul); }

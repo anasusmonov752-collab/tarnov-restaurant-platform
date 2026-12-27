@@ -2232,10 +2232,11 @@ router.get('/applications/:id/voice.m4a', asyncHandler(async (req, res) => {
   await sendVoiceFile(req, res, a.screen && a.screen.voiceFileId);
 }));
 
-// Savolga ovozli javob (faqat o'z arizachisi: services/ask)
+// Savolga ovozli javob: o'z arizachisiniki — darhol, TalentHub nomzodiniki — chaqirilgandan keyin (services/ask, services/ovoz)
 router.get('/ask/:id/voice.m4a', asyncHandler(async (req, res) => {
   const client = await voiceClient(req, res); if (!client) return;
-  const a = await Ask.findOne({ agencyId: client.agencyId, clientId: client.id, id: req.params.id, own: true }, 'voiceFileId').lean();
+  const a = await Ask.findOne({ agencyId: client.agencyId, clientId: client.id, id: req.params.id }, 'voiceFileId own candidateId').lean();
+  if (a && !a.own && !await contactView.isOpenPair({ agencyId: client.agencyId, clientId: client.id, candidateId: a.candidateId })) return res.status(404).end();
   await sendVoiceFile(req, res, a && a.voiceFileId);
 }));
 

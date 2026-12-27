@@ -618,16 +618,12 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       return;
     }
 
-    // Arizadan keyingi tekshiruvning oxirgi savoli — ovozli tanishuv
-    // (services/prescreen). Qabul qilinsa — boshqa yo'lga ketmaydi.
+    // Ovozi so'ralgan bo'lsa (HR savoli yoki arizaning oxirgi savoli, services/ovoz) — ovozning o'zi javob, boshqa yo'lga ketmaydi
+    const replyId = msg.reply_to_message && msg.reply_to_message.message_id;
+    const ovozJavob = t => tg.sendMessage(token, chatId, t.text, t.keyboard.length ? { reply_markup: { inline_keyboard: t.keyboard } } : {}).catch(() => {});
     if (voice && !text) {
-      const ps = require('../services/prescreen');
-      if (await ps.takeVoice({ cand, voice })) {
-        const L = I18N.resolve(cand.lang, cand.tgLang);
-        await tg.sendMessage(token, chatId, T(L, 'ps.voiceOk'), { reply_markup: { inline_keyboard: [[
-          { text: T(L, 'al.bApps'), web_app: { url: `${publicBase(req)}/profil.html#apps` } }]] } }).catch(() => {});
-        return;
-      }
+      const t = await require('../services/ovoz').onVoice({ cand, voice, replyTo: replyId, appBase: publicBase(req) }).catch(e => { console.error('[TG] ovoz:', e.message); return null; });
+      if (t) return void await ovozJavob(t);
     }
 
     // Ovozli xabar — AI rekruter: matnga aylantiriladi va agent javob beradi
@@ -639,11 +635,16 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       cand.prefersVoice = true;
       said = await require('../services/voiceIntake').transcribe(voice, cand.restaurantId).catch(() => '');
     }
+    // Matnga aylanmadi — savolga javob baribir yo'qolmaydi: ovozning o'zi boradi
+    if (!said && voice) {
+      const a = await require('../services/ask').takeVoice({ cand, voice, replyTo: replyId, any: true }).catch(() => null);
+      if (a) return void await ovozJavob(require('../services/ovoz').thanks({ cand, src: 'q', id: a.id, appBase: publicBase(req) }));
+    }
     const body = said ? (voice && !text ? '🎤 ' + said : said) : '[ovozli xabar — Telegramda tinglang]';
 
     // ── Ish beruvchining savoliga javob (services/ask, 2026-12-22) — kontakt hali yopiq ──
     if (said) {
-      const ans = await require('../services/ask').takeAnswer({ cand, text: said, voice: text ? null : voice, replyTo: msg.reply_to_message && msg.reply_to_message.message_id })
+      const ans = await require('../services/ask').takeAnswer({ cand, text: said, voice: text ? null : voice, replyTo: replyId })
         .catch(e => { console.error('[TG] savolga javob:', e.message); return null; });
       if (ans) {
         await tg.sendMessage(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'aq.sent') + '\n\n«' + ans.ask.answer + '»'
@@ -1351,10 +1352,10 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl|fl):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl|fl|ov):/.test(data)) {
     try {
       const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
-        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin', 'fl:': 'hrBranch' };
+        'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin', 'fl:': 'hrBranch', 'ov:': 'ovoz' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);
       const r = await svc.handleCallback({ data, chatId, appBase, from: cq.from });

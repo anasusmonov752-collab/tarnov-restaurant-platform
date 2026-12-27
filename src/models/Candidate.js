@@ -93,7 +93,8 @@ const CandidateSchema = new mongoose.Schema({
   // Ovozli rezyume (services/voiceIntake) — Telegram file_id; mijoz chatiga yuboriladi
   voiceIntro: {
     fileId: { type: String, default: '' },
-    dur:    { type: Number, default: 0 }
+    dur:    { type: Number, default: 0 },
+    q:      { type: String, default: '' }        // qaysi savolga javob (services/ovoz); bo'sh — o'zi haqida
   },
   // Videotanishuv (services/videoIntro, 2026-12-03): Telegram dumaloq videosi; agentlik tasdiqlagach (status ok)
   // faqat nomzod ariza bergan/tavsiya qilingan mijozga ko'rinadi. Fayl Telegram'da (file_id), Atlas'da emas.

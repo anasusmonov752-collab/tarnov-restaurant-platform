@@ -4,7 +4,7 @@
 //   1/3 shartlar (joy, smena, maosh) mosmi?   ✅ / 💬 maosh / ❌ (nima?)
 //   2/3 qachondan chiqa olasiz?
 //   3/3 yo'l qancha vaqt oladi?
-//   + ixtiyoriy 20-30 soniyalik ovozli tanishuv (mijoz Telegramda eshitadi)
+//   + ixtiyoriy ovozli javob: ishi haqida bitta aniq savol, 10-15 soniya (services/ovoz). Profilida ovozi bor odamdan so'ralmaydi
 // Javoblar Application.screen'ga, moslik bali (services/matchScore) shundan.
 // Faqat Telegramdagi nomzod (anketa/bot orqali kelgan). Ariza oqimi
 // yagona — services/applications.submit shu yerni chaqiradi.
@@ -14,6 +14,7 @@ const Candidate = require('../models/Candidate');
 const Vacancy = require('../models/Vacancy');
 const tg = require('./telegram');
 const vac = require('./vacancy');
+const ovoz = require('./ovoz');
 const I18N = require('../../public/js/th-i18n');
 
 const H = 3600e3;
@@ -72,7 +73,9 @@ function question(step, a, v, lang) {
       ...(a._map ? [[{ text: T(lang, 'ps.map'), web_app: { url: a._map } }]] : [])])];
   }
   if (step === 'voice') {
-    return [T(lang, 'ps.qVoice'), kb([[{ text: T(lang, 'ps.skip'), callback_data: cb('v', a, 'skip') }]])];
+    return [T(lang, 'ps.qVoice', { q: ovoz.textOf((a.screen || {}).voiceQ || ovoz.keyFor(v), lang) }), kb([
+      ...(a._old ? [[{ text: T(lang, 'ov.eski'), callback_data: cb('v', a, 'old') }]] : []),
+      [{ text: T(lang, 'ps.skip'), callback_data: cb('v', a, 'skip') }]])];
   }
   return [T(lang, 'ps.done'), {}];
 }
@@ -81,6 +84,7 @@ function question(step, a, v, lang) {
 async function ask(step, a, v, lang) {
   const base = String(process.env.APP_URL || '').replace(/\/$/, '');
   if (step === 'commute' && base && (await pointsFor(v, a)).length) a = Object.assign({}, a, { _map: base + '/profil.html?home=1' });
+  if (step === 'voice' && await ovoz.last({ restaurantId: a.agencyId, id: a.candidateId })) a = Object.assign({}, a, { _old: true });
   return question(step, a, v, lang);
 }
 async function pointsFor(v, a) {
@@ -102,10 +106,11 @@ async function homeSaved(cand) {
   for (const a of rows) {
     const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean();
     if (!v || !await wayKnown(cand, v, a)) continue;
-    const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': 'commute' }, { $set: { 'screen.step': 'voice', 'screen.geoPre': true } }, { new: true }).lean();
+    const bor = ovoz.hasProfile(cand);        // profilida ovozi bor — so'ralmaydi
+    const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': 'commute' }, { $set: { 'screen.geoPre': true, ...(bor ? { 'screen.step': 'done', 'screen.doneAt': new Date() } : { 'screen.step': 'voice', 'screen.voiceQ': ovoz.keyFor(v) }) } }, { new: true }).lean();
     if (!up) continue;
     n++;
-    if (reachable(cand)) { const lang = langOf(cand), [q, opts] = question('voice', up, v, lang); await send(cand.tgChatId, q, opts); }
+    if (reachable(cand)) { const lang = langOf(cand), [q, opts] = await ask(up.screen.step, up, v, lang); await send(cand.tgChatId, q, opts); }
   }
   return n;
 }
@@ -139,7 +144,7 @@ const OPS = {
   w: { step: 'fitWhy', field: 'fitWhy', vals: ['sal', 'far', 'shift', 'other'] },
   s: { step: 'start', field: 'start', vals: ['now', 'week', 'later', 'busy'] },
   c: { step: 'commute', field: 'commute', vals: ['30', '60', '90', 'na'] },
-  v: { step: 'voice', field: null, vals: ['skip'] }
+  v: { step: 'voice', field: null, vals: ['skip', 'old'] }
 };
 const CB_RE = /^ps:([a-z]):([0-9a-f-]{36}):([a-z0-9]{1,6})$/;
 
@@ -154,23 +159,32 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   if (!spec || !spec.vals.includes(val)) return { ok: false, text: '' };
   const a = await Application.findOne({ id }).lean();
   if (!a) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
-  const cand = await Candidate.findOne({ restaurantId: a.agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
+  const cand = await Candidate.findOne({ restaurantId: a.agencyId, id: a.candidateId }, 'id restaurantId tgChatId tgState lang tgLang voiceIntro').lean();
   const lang = langOf(cand);
   if (!cand || String(cand.tgChatId) !== String(chatId)) return { ok: false, text: T(lang, 'ivx.notYours'), alert: true };
   if ((a.screen || {}).step !== spec.step) return { ok: true, text: '✓' };          // allaqachon javob bergan
 
+  // Oldingi ovozini yubordi: shu arizaga ham yoziladi, keyin roziligi so'raladi
+  if (op === 'v' && val === 'old') {
+    const o = await ovoz.last(cand), s = o && await saveVoice({ cand, voice: o, appId: a.id, now });
+    if (!s) return { ok: true, text: '✓' };
+    const t = ovoz.thanks({ cand, src: 'a', id: s.id, appBase });
+    return { ok: true, text: '✓', edit: t.text, keyboard: t.keyboard.length ? t.keyboard : undefined };
+  }
   // "Mos emas" — sababini so'raymiz, keyin tugaydi (qolgan savollar ortiqcha)
   let next = NEXT[spec.step];
   if (op === 'f' && val === 'no') next = 'fitWhy';
   else if (next === 'start' && a.screen.startPre) next = 'commute';
   if (next === 'commute' && a.screen.geoPre) next = 'voice';
+  if (next === 'voice' && ovoz.hasProfile(cand)) next = 'done';                     // ovozi profilida bor — qayta so'ralmaydi
+  const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean() || {};
   const set = { 'screen.step': next };
+  if (next === 'voice') set['screen.voiceQ'] = ovoz.keyFor(v);
   if (spec.field) set['screen.' + spec.field] = val;
   if (next === 'done') set['screen.doneAt'] = now;
   const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': spec.step }, { $set: set }, { new: true }).lean();
   if (!up) return { ok: true, text: '✓' };
 
-  const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean() || {};
   const [q, opts] = await ask(next, up, v, lang);
   let edit = q, keyboard = opts.reply_markup ? opts.reply_markup.inline_keyboard : undefined;
   if (next === 'done') {
@@ -182,17 +196,18 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
 
 /**
  * Nomzod ovozli xabar yubordi — oxirgi savol "ovozli tanishuv" bo'lgan
- * arizaga yoziladi (48 soat ichida). @returns true — qabul qilindi
+ * arizaga yoziladi (48 soat ichida). @returns ariza yoki null
  */
-async function takeVoice({ cand, voice, now = new Date() }) {
-  if (!cand || !voice || !voice.file_id) return false;
+async function saveVoice({ cand, voice, appId = '', now = new Date() }) {
+  if (!cand || !voice || !voice.file_id) return null;
   const up = await Application.findOneAndUpdate(
-    { agencyId: cand.restaurantId, candidateId: cand.id, 'screen.step': 'voice', 'screen.startedAt': { $gte: new Date(now.getTime() - 48 * H) } },
+    { agencyId: cand.restaurantId, candidateId: cand.id, 'screen.step': 'voice', ...(appId ? { id: appId } : { 'screen.startedAt': { $gte: new Date(now.getTime() - 48 * H) } }) },
     { $set: { 'screen.step': 'done', 'screen.doneAt': now, 'screen.voiceFileId': voice.file_id,
-      'screen.voiceDur': Math.min(600, Number(voice.duration) || 0) } },
+      'screen.voiceDur': Math.min(600, Number(voice.duration) || 0), ...(voice.q != null ? { 'screen.voiceQ': voice.q } : {}) } },
     { new: true, sort: { 'screen.startedAt': -1 } }).lean();
-  return !!up;
+  return up || null;
 }
+const takeVoice = async x => !!await saveVoice(x);
 
 /** Mijozga ovozni Telegram chatiga yuborish (Mini App'da OGG har doim o'ynamaydi). */
 async function sendVoiceTo({ app, chatId, caption = '' }) {
@@ -251,4 +266,4 @@ function view(scr = {}) {
     commute: scr.commute || '', voice: !!scr.voiceFileId, voiceDur: scr.voiceDur || 0 };
 }
 
-module.exports = { stepsOf, homeSaved, start, handleCallback, takeVoice, sendVoiceTo, tick, resend, view, termsOf, startFromDate, CB_RE };
+module.exports = { stepsOf, homeSaved, start, handleCallback, takeVoice, saveVoice, sendVoiceTo, tick, resend, view, termsOf, startFromDate, CB_RE };

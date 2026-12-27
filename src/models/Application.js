@@ -58,6 +58,7 @@ const ApplicationSchema = new mongoose.Schema({
     commute:   { type: String, default: '' },     // 30 | 60 | 90 | na (daqiqa)
     voiceFileId: { type: String, default: '' },   // Telegram file_id (shu bot uchun)
     voiceDur:  { type: Number, default: 0 },
+    voiceQ:    { type: String, default: '' },     // qaysi savolga javob: ov.<lavozim>.<n> (services/ovoz)
     startedAt: { type: Date, default: null },
     remindedAt: { type: Date, default: null },
     resentAt:  { type: Date, default: null },      // kabinetdagi "Javob berish" — savol qayta yuborildi

@@ -10,7 +10,7 @@ const FG = {
   tal: ['Talabaligi', n => n.talaba, [['a', 'Talaba emas', n => n.talaba === 'yoq'], ['b', 'Kechki talaba', n => n.talaba === 'kech'], ['c', 'Sirtqi talaba', n => n.talaba === 'sirt'], ['d', 'Kunduzgi talaba', n => n.talaba === 'kun']]],
   mao: ['Maoshi', (n, t, z) => n.maosh && z.maosh, [['a', 'Vakansiya maoshiga rozi', (n, t, z) => n.maosh <= z.maosh[1]], ['b', 'Ko‘proq so‘ragan', (n, t, z) => n.maosh > z.maosh[1]]]],
   chi: ['Ishga chiqishi', (n, t, z, a) => a.bot?.chiq || n.chiq, [['a', 'Ertagayoq', (n, t, z, a) => (a.bot?.chiq || n.chiq) === 'now'], ['b', 'Shu hafta', (n, t, z, a) => (a.bot?.chiq || n.chiq) === 'week'], ['c', 'Ikki haftada', (n, t, z, a) => (a.bot?.chiq || n.chiq) === 'later']]],
-  qsh: ['Qo‘shimcha', () => true, [['a', 'Ovozli xabari bor', (n, t, z, a) => !!(a.ov || n.ovoz)], ['b', 'Surati bor', n => n.rasm], ['c', 'Saqlaganlarim', (n, t, z, a) => !!S.saq?.[a.n]]], true]
+  qsh: ['Qo‘shimcha', () => true, [['a', 'Ovozli xabari bor', (n, t, z, a) => ovBor(a)], ['b', 'Surati bor', n => n.rasm], ['c', 'Saqlaganlarim', (n, t, z, a) => !!S.saq?.[a.n]]], true]
 };
 st.flt = {}; st.bel = new Set(); IC.srl = I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>');
 const fltZ = z => st.flt[z.id] ||= {}, fltBor = z => Object.values(fltZ(z)).some(q => q.length);

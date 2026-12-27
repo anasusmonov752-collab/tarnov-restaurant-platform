@@ -7,13 +7,14 @@ const AskSchema = new mongoose.Schema({
   clientId:    { type: String, required: true },
   candidateId: { type: String, required: true },
   vacancyId:   { type: String, default: '' },
-  key:         { type: String, default: '' },        // tayyor savol kaliti (aq.q.<key>) — nomzodga o'z tilida boradi
+  key:         { type: String, default: '' },        // tayyor savol kaliti (aq.q.<key> yoki ov.<lavozim>.<n>) — nomzodga o'z tilida boradi
+  voice:       { type: Boolean, default: false },    // «Ovozini so'rash»: ovozli javob kutiladi (services/ovoz)
   text:        { type: String, default: '' },        // o'zi yozgan savol
   // sent — botda nomzodga ketdi; hr — nomzod botda yo'q, savol HR'ga tushdi; answered — javob keldi
   status:      { type: String, default: 'sent', enum: ['sent', 'hr', 'answered'] },
   answer:      { type: String, default: '' },
   own:         { type: Boolean, default: false },    // kompaniyaning o'z arizachisi: aloqa ochiq, matn yashirilmaydi
-  voiceFileId: { type: String, default: '' },        // ovozli javob — faqat own (TalentHub nomzodi ovozda telefon aytib yuborishi mumkin)
+  voiceFileId: { type: String, default: '' },        // ovozli javob. TalentHub nomzodiniki chaqirilgandan keyin eshitiladi (ovozda telefon aytib yuborishi mumkin)
   voiceDur:    { type: Number, default: 0 },
   tgMessageId: { type: Number, default: null },      // nomzodga ketgan xabar — unga "reply" ham javob
   replyAt:     { type: Date, default: null },        // "Javob berish" bosilgan vaqt

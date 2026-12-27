@@ -37,6 +37,7 @@ const { isValidRole, cookLevel } = require('../data/roles');
 const { eduOf } = require('./muqova');
 const { placeLabel, langsLabel } = require('../utils/labels');
 const I18N = require('../../public/js/th-i18n');
+const ovoz = require('./ovoz');
 
 const KUN = 864e5;
 const DAVR = 180 * KUN;                    // natijalar shu davrdan
@@ -157,7 +158,7 @@ function personOf(c, open, lang = 'uz') {
     // Lavozimga xos ma'lumot: ko'nikma, o'qigan joyi, o'zi haqida, anketadagi qo'shimcha savollar, tibbiy daftarcha
     kon: (c.skills || []).map(red).filter(Boolean).slice(0, 14), oqi: edu.study || !c.education || c.education === '.' ? '' : red(c.education).slice(0, 200), haq: red(c.summary).slice(0, 500),
     qosh: (c.extraAnswers || []).filter(x => x && x.q && x.a).slice(0, 6).map(x => ({ q: red(x.q), a: red(x.a).slice(0, 300) })), san: c.sanitaryBook || '',
-    ovoz: (c.voiceIntro && c.voiceIntro.fileId && (c.voiceIntro.dur || 1)) || 0, tts: c.phoneVerifiedAt ? 1 : 0,
+    ovoz: (c.voiceIntro && c.voiceIntro.fileId && (c.voiceIntro.dur || 1)) || 0, ovq: ovoz.textOf((c.voiceIntro || {}).q), tts: c.phoneVerifiedAt ? 1 : 0,
     chiq: CHIQ[c.startWhen] || '', rasm: !!c.hasPhoto, tg: askSvc.reachable(c), qid: c.jobStatus !== 'not_looking'
   };
 }
@@ -214,7 +215,8 @@ function stageOf({ app, sl, it, iv, pl, asks = [], own, paid }) {
 }
 
 const botOf = (app, c) => { const s = (app && app.screen) || {}; return { shart: s.fit === 'ok' ? 1 : s.fit === 'no' ? 0 : null, chiq: CHIQ[s.start] || CHIQ[c.startWhen] || '', yol: { 30: '30 daqiqagacha', 60: '1 soatgacha', 90: '1 soatdan ko‘p' }[s.commute] || '' }; };
-const chatOf = asks => asks.flatMap(x => [{ t: ms(x.createdAt), kim: 'biz', m: x.key ? I18N.t('uz', 'aq.q.' + x.key) : x.text }].concat(x.status === 'answered' ? [{ t: ms(x.answeredAt), kim: 'u', m: x.answer, ...(x.own && x.voiceFileId ? { ov: x.id, dur: x.voiceDur || 1 } : {}) }] : []));
+// Ovozli javob: ochiq (o'z arizachisi yoki chaqirilgan) — eshitiladi; aks holda faqat borligi ko'rinadi (qulf)
+const chatOf = (asks, ochiq = false) => asks.flatMap(x => [{ t: ms(x.createdAt), kim: 'biz', m: askSvc.textOf(x, 'uz'), ...(x.voice ? { so: 1 } : {}) }].concat(x.status === 'answered' ? [{ t: ms(x.answeredAt), kim: 'u', m: x.answer, ...(x.voiceFileId ? { dur: x.voiceDur || 1, ...(x.own || ochiq ? { ov: x.id } : { qulf: 1 }) } : {}) }] : []));
 const groupBy = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; };
 
 /** Panelning to'liq holati. chatId — kim kirgan (rolga qarab so'rovlar kesiladi) */
@@ -253,8 +255,8 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   const put = (id, vacancyId, c, x) => {
     const own = owns.has(c.id), A = askBy.get(c.id) || [], a = stageOf({ ...x, asks: A, own, paid: !!x.sl && tolan.has(x.sl.id + '|' + c.id) });
     const v = vBy.get(vacancyId);
-    Object.assign(a, { id, z: vacancyId, n: c.id, manba: own ? 'havola' : 'th', ochiq: own || open.has(c.id), bot: botOf(x.app, c), chat: chatOf(A.filter(q => !q.vacancyId || q.vacancyId === vacancyId)),
-      savol: A.filter(q => q.status === 'sent').length, ov: (x.app && x.app.screen && x.app.screen.voiceFileId && (x.app.screen.voiceDur || 1)) || 0, kor: !x.app || x.app.state !== 'new' });
+    Object.assign(a, { id, z: vacancyId, n: c.id, manba: own ? 'havola' : 'th', ochiq: own || open.has(c.id), bot: botOf(x.app, c), chat: chatOf(A.filter(q => !q.vacancyId || q.vacancyId === vacancyId || q.voice), own || open.has(c.id)),
+      savol: A.filter(q => q.status === 'sent').length, ov: (x.app && x.app.screen && x.app.screen.voiceFileId && (x.app.screen.voiceDur || 1)) || 0, ovq: ovoz.textOf(((x.app || {}).screen || {}).voiceQ), kor: !x.app || x.app.state !== 'new' });
     // Chaqirib bo'lmasligi oldindan ko'rinadi (qoidasi — routes/miniapp inviteApp), aks holda rekruter faqat bosgandan keyin bilardi
     if (x.app && a.b === 'yangi') { const q = x.app.src === 'own' ? (c.jobStatus === 'not_looking' ? 'not_looking' : '') : require('./applyReveal').eligibility(x.app, c).code || '', k = q || (askSvc.reachable(c) ? '' : 'no_tg'); if (k) a.chq = k; }
     // Tanlovdagi odam Telegramda bo'lmasa, vaqti qo'lda qo'yiladi (qol), nomzodga TalentHub qo'ng'iroq qilib aytadi
@@ -280,7 +282,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   }
   // Saqlangan odam hech bir so'rovda bo'lmasligi mumkin (TalentHub bazasidan saqlangan)
   const saqlangan = {};
-  for (const x of saq) { const c = cBy.get(x.candidateId); if (!c) continue; const own = owns.has(c.id); saqlangan[c.id] = { t: ms(x.at), z: x.vacancyId, m: own ? 'havola' : 'th', chat: chatOf(askBy.get(c.id) || []), savol: (askBy.get(c.id) || []).filter(q => q.status === 'sent').length };
+  for (const x of saq) { const c = cBy.get(x.candidateId); if (!c) continue; const own = owns.has(c.id); saqlangan[c.id] = { t: ms(x.at), z: x.vacancyId, m: own ? 'havola' : 'th', chat: chatOf(askBy.get(c.id) || [], own || open.has(c.id)), savol: (askBy.get(c.id) || []).filter(q => q.status === 'sent').length };
     if (!S.nomzod[c.id]) S.nomzod[c.id] = personOf(c, { tel: own || tel.has(c.id) }); }
   const zakaz = {}, filial = {};
   for (const p of client.places || []) filial[p.id] = { id: p.id, nom: p.name, tuman: p.address || p.name, geo: p.lat != null, lat: p.lat ?? null, lng: p.lng ?? null };
@@ -290,7 +292,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   const M = members(client);
   return {
     nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: interviews.prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
-    kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
+    ovSav: ovoz.list('uz'), kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
   };
@@ -361,7 +363,7 @@ async function cvOf(client, candidateId) {
   const [own, pairs, A] = await Promise.all([contactView.ownIds({ agencyId, clientId, candidateIds: [candidateId] }), contactView.openPairs({ agencyId, clientId, candidateIds: [candidateId] }), Ask.find({ agencyId, clientId, candidateId, status: 'answered' }).sort({ createdAt: 1 }).limit(8).lean()]);
   const n = personOf(c, { tel: own.has(candidateId) || pairs.some(p => p.phone) });
   if (!n.chiq) { const x = await Application.findOne({ agencyId, clientId, candidateId, 'screen.start': { $nin: ['', null] } }, 'screen.start').sort({ createdAt: -1 }).lean(); n.chiq = CHIQ[x?.screen?.start] || ''; }
-  return { n, lavozim: KINDS[kindOf(c.role, c.desiredPosition)] && c.role !== 'boshqa' ? KINDS[kindOf(c.role, c.desiredPosition)] : c.desiredPosition || '', savollar: A.map(x => ({ q: x.key ? I18N.t('uz', 'aq.q.' + x.key) : x.text, a: x.answer })) };
+  return { n, lavozim: KINDS[kindOf(c.role, c.desiredPosition)] && c.role !== 'boshqa' ? KINDS[kindOf(c.role, c.desiredPosition)] : c.desiredPosition || '', savollar: A.filter(x => x.answer).map(x => ({ q: askSvc.textOf(x, 'uz'), a: x.answer })) };
 }
 
 /** Panel e'loni havolasi: shu havola bilan kelgan odam kompaniyaning o'ziniki (applications.ownFor) */

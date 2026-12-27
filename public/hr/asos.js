@@ -57,6 +57,22 @@ const krYoq = () => !S.bepul && !S.kredit, krKun = () => { const k = S.tugaydi &
 let oxY = null;
 function chiz(yangi) { if (!S) return; yangiVaqt(); const y = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean); st.yol = SAH[y[0] || ''] ? y : []; const p = st.yol[0] || ''; if (oxY !== p) { st.dan = p === 'filial' && oxY === 'sorovlar' ? 'sorovlar' : ''; oxY = p; yangi = true; } document.body.dataset.pg = p || 'xarita'; tepa(); SAH[p](yangi); if (st.ochiq && !$('#ov').hidden) { const f = st.orq; arz(st.ochiq) ? rezyume(st.ochiq) : yopO(); if (st.ochiq) st.orq = f; } else if (st.qay && !$('#ov').hidden) st.qay(); }
 addEventListener('hashchange', () => { if (!S) return; yopP(); yopO(1); st.tan = ''; st.jav = null; scrollTo(0, 0); chiz(true); });
+// ── Surat bosilsa, katta ochiladi (Anas, 2026-12-27: surat ko'ringan har joyda). Suratsiz siluet va xaritadagi filial belgisi (u filialni ochadi) bundan mustasno.
+// Surat qatorning yoki kartaning ichida bo'lsa, o'sha qator qiladigan ish katta suratning tagidagi tugmada turadi
+const suratMi = i => i?.tagName === 'IMG' && /candidates\/[^/]+\/photo/.test(i.getAttribute('src')) && !i.closest('.lv,#kat,.uch,.pin');
+function suratOch(i) {
+  const id = decodeURIComponent(/candidates\/([^/]+)\/photo/.exec(i.getAttribute('src'))[1]), o = i.closest('[data-o]'), [k, ...q] = (o?.dataset.o || '').split(':'), a = arz(q.join(':')) && String(odm(arz(q.join(':'))).id) === id ? arz(q.join(':')) : (st.tartib || []).map(arz).find(x => x && String(odm(x).id) === id) || L(S.ariza).find(x => String(odm(x).id) === id), n = a && odm(a), eski = document.activeElement;
+  const och = a && ['och', 'tan', 'topA'].includes(k) && !st.jq && st.tan !== a.id && st.ochiq !== a.id; suratYop(); const e = document.createElement('div'); e.id = 'kat'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Surat'); e._t = performance.now(); e._f = eski;
+  e.innerHTML = `<figure><img src="${esc(i.getAttribute('src'))}" alt="${n ? esc(n.ism || 'Nomzod') : ''}"><figcaption>${n ? `<b>${esc(n.ism || 'Nomzod')}</b>${n.yosh ? `<span>${n.yosh} yosh</span>` : ''}` : ''}${och ? `<button type="button" data-kat="${k}:${esc(a.id)}">Rezyumesini ochish</button>` : ''}</figcaption></figure><button type="button" class="ib" data-kat="" aria-label="Yopish">${IC.x}</button>`;
+  const g = e.querySelector('img'), olc = () => { if (!g.naturalWidth) return; const m = Math.min((innerWidth - 48) / g.naturalWidth, (innerHeight - 116) / g.naturalHeight, 3); g.style.width = Math.round(g.naturalWidth * m) + 'px'; }; g.addEventListener('load', olc); olc(); e._o = olc; addEventListener('resize', olc); document.body.append(e); e.lastChild.focus({ preventScroll: true });
+}
+function suratYop() { const e = $('#kat'); if (!e) return; removeEventListener('resize', e._o); e.remove(); e._f?.isConnected && e._f.focus?.({ preventScroll: true }); }
+addEventListener('click', e => {
+  const K = $('#kat'); if (K) { e.preventDefault(); e.stopImmediatePropagation(); if (e.detail && performance.now() - K._t < 450) return; const b = e.target.closest('[data-kat]'); if (!b && e.target.closest('figure')) return; suratYop(); if (b?.dataset.kat) { const [k, ...q] = b.dataset.kat.split(':'); O_[k]?.(q.join(':'), b, e); } return; }
+  if (S && suratMi(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); suratOch(e.target); }
+}, true);
+addEventListener('keydown', e => { const K = $('#kat'); if (!K) { if ((e.key === 'Enter' || e.key === ' ') && suratMi(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); suratOch(e.target); } return; } e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); suratYop(); } if (e.key === 'Tab') { const B = [...K.querySelectorAll('button')]; e.preventDefault(); B[(B.indexOf(document.activeElement) + 1) % B.length].focus(); } }, true);
+
 // Qo'shaloq bosish: birinchi bosish ostidagi tugmani almashtirsa, ikkinchisi yangi tugmani bosmaydi. Aks holda «Suhbatga chaqirish» ikki marta
 // bosilganda taklif o'zi yuborilardi, rad etish va ishga olishda ham shu xavf bor edi (2026-12-27)
 let oxB = { t: 0 };

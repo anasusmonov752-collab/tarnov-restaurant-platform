@@ -1,16 +1,20 @@
 // Nomzodlar — jurnal: chap betda odamning portreti, o'ngda rezyumesi. Keyingi nomzodga varaq ag'darib o'tiladi.
 // Muqovani rekruter o'zi ochadi (Anas: hech kim o'zi ochilmasin). Tor oynada avvalgi bitta varaq ishlaydi (tanlash.js).
 const ESKI_ = { varaq, bosh0, tanla, boyi }, JU = { w: 0, L: null }, JB = 10;
-// Chap bet — butun bet portret: surat betning enini to'ldiradi, yon tomoni kesilmaydi, xira fon yo'q (Anas, 2026-12-27).
-// Ismi va ma'lumotlari suratning pastida; surat past bo'lsa (kvadrat, eniga), davomi to'q bet
+// Chap bet: surat butun ko'rinadi — kesilmaydi, ustiga yozuv tushmaydi, xira fon yo'q (Anas, 2026-12-27). Ma'lumotlar yonida, ismi ostida.
+// Nomzodlar suratining yarmi 3:4, to'rtdan biri undan ingichka, oltidan biri kvadrat; nisbati (eni/bo'yi) surat yuklanganda o'lchanadi va eslab qolinadi
 const rasmJ = a => { const n = odm(a); return n.rasm && RT ? `<img src="/api/ma/candidates/${E(n.id)}/photo?t=${E(RT)}" data-sil="${silE(n, 1)}" decoding="sync" alt="">` : `<img src="${silE(n, 1)}" decoding="sync" alt="">`; };
+
+const RN = new Map(), rnK = s => (/candidates\/([^/]+)\/photo/.exec(s) || [])[1] || s;
+document.addEventListener('load', e => { const i = e.target; if (i.tagName !== 'IMG' || !i.naturalWidth || !i.closest('.jr,.yuz,.jky')) return; const r = +(i.naturalWidth / i.naturalHeight).toFixed(4); RN.set(rnK(i.getAttribute('src')), r); const j = i.closest('.jp'); if (j) { j.style.setProperty('--r', r); j.classList.toggle('en', r > .94); } }, true);
 
 // ── Chap bet: portret, ismi, yoshi va asosiy ma'lumotlari ──
 function betCh(a, xabar) {
   const n = odm(a), z = zk(a), yangi = a.b === 'yangi', bosh_ = n.ism || (n.yosh ? `${n.yosh} yosh` : n.tuman || 'Nomzod');
   const E_ = mosE(n, z), dl = [['Yashaydi', n.tuman], ['Talaba', TAL[n.talaba]], ['Tillar', n.til.length ? bos(n.til.join(', ').toLowerCase()) : ''], ['Maosh', n.maosh ? maosh(n) : 'Kelishiladi'], ['Ish vaqti', M.SMENA[n.sm]], ['Ishga chiqishi', (CHIQ[a.bot?.chiq || n.chiq] || 'Kelishiladi').replace(' chiqadi', '')]];
   const hol = xabar || (!yangi ? a.b === 'rad' ? M.RADA[a.yop.sabab] || 'Rad etilgan' : qadam(a, z)[0] : a.bot.shart === 1 ? 'Shartga rozi' : a.bot.shart === 0 ? 'Shartga rozi emas' : '');
-  const uz = Math.max(6, ...bosh_.split(/\s+/).map(w => w.length)); return `<div class="jr">${rasmJ(a)}</div><div class="jix"><div class="jnm">${hol ? `<span class="jh ${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}<h2 style="--uz:${uz}">${esc(bosh_)}${n.ism && n.yosh ? ` <span>${n.yosh}\u00a0yosh</span>` : ''}</h2>${n.ism && !n.yosh ? '<p>Yoshi yozilmagan</p>' : ''}${yangi && a.ap && yozKun(a) > 6 ? `<p class="kt7">${yozKun(a)} kundan beri kutyapti</p>` : ''}</div><dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl>${xabar ? '' : aloqaQ(a)}</div>`;
+  const r = RN.get(n.rasm && RT ? rnK(`candidates/${E(n.id)}/photo`) : silE(n, 1)) || (n.rasm && RT ? .75 : 1);
+  return `<div class="jp ${r > .94 ? 'en' : ''}" style="--r:${r}"><div class="jr">${rasmJ(a).replace('<img ', `<img ${n.rasm && RT ? 'tabindex="0" role="button" ' : ''}`).replace('alt=""', 'alt="Suratni katta ochish"')}</div><dl>${dl.map(([k, v]) => `<div><dt>${k}</dt><dd ${v ? '' : 'class="ay"'}>${esc(v || 'Aytmagan')}${E_[k] ? `<small>${esc(E_[k])}</small>` : ''}</dd></div>`).join('')}</dl><div class="jnm"><h2>${esc(bosh_)}</h2><p>${n.ism ? `<b>${n.yosh ? `${n.yosh} yosh` : 'Yoshi yozilmagan'}</b>` : ''}${hol ? `<span class="${xabar || yangi && a.bot.shart === 1 ? 'yax' : ''}">${esc(hol)}</span>` : ''}${yangi && a.ap && yozKun(a) > 6 ? `<span class="kt7">${yozKun(a)} kundan beri kutyapti</span>` : ''}</p></div>${xabar ? '' : aloqaQ(a)}</div>`;
 }
 // ── O'ng bet: rezyumening qolgani yoki yozishma (nomzod.js), pastida javob tugmalari. Nomzod oynasida ham shu (karta.js) ──
 function betT(a, z) {

@@ -1,0 +1,37 @@
+/* Bo'rtgan shisha (Anas, 2026-12-27). shisha.css dan keyin ulanadi.
+   Yorug'lik tepadan tushadi. Qoida bitta: bosiladigan narsa bo'rtadi, bosilganda botadi; tanlagichning o'rni botiq, tanlangani bo'rtiq;
+   ma'lumot, surat va ro'yxat qatorlari yassi. O'chiq tugma ham yassi — bosilmasligi ko'rinib tursin. */
+:root{
+  --btb:linear-gradient(180deg,#7452F2,#4F2ADB 58%,#4520C8); --bsb:inset 0 1px 0 rgba(255,255,255,.44),inset 0 -1.5px 0 rgba(28,8,110,.42),0 1px 1px rgba(40,18,120,.3),0 8px 16px -6px rgba(70,36,200,.6);
+  --bto:linear-gradient(180deg,#fff,#EFECF8); --bso:inset 0 1px 0 #fff,inset 0 -1.5px 0 rgba(70,56,120,.1),0 0 0 .5px rgba(60,48,110,.14),0 5px 12px -5px rgba(50,36,110,.32);
+  --bts:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1) 46%,rgba(255,255,255,.05) 54%,rgba(255,255,255,.16)); --bss:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 -1.5px 1px rgba(8,2,34,.28),0 8px 18px -8px rgba(4,1,20,.75);
+  --bch:inset 0 2px 5px rgba(6,2,26,.42),inset 0 -1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.09); }
+
+/* ── Asosiy tugma ── */
+.jbt .b.o:not(:disabled),.vq:not(.jmg) .b.o:not(:disabled),.jbt .ys .b.o{ background:var(--btb); color:#fff; box-shadow:var(--bsb); text-shadow:0 1px 1px rgba(30,10,110,.3); } .jbt .b.o:hover:not(:disabled),.vq:not(.jmg) .b.o:hover:not(:disabled){ background:linear-gradient(180deg,#8262FA,#5A34E6 58%,#4E28D4); color:#fff; }
+:where(#kut,.qj,.srl,.qar,.dn,.tun,#oyna:not(.kxo)) .b.o:not(:disabled),.jbt .mq .b.o:not(:disabled){ background:linear-gradient(180deg,#fff,#E7E0FB); color:#160F33; text-shadow:none; box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(90,64,170,.22),0 9px 20px -7px rgba(5,1,26,.65); } :where(#kut,.qj,.srl,.qar,.dn,.tun,#oyna:not(.kxo)) .b.o:hover:not(:disabled),.jbt .mq .b.o:hover:not(:disabled){ background:linear-gradient(180deg,#fff,#D9CFF8); }
+
+/* ── Qog'ozdagi boshqa tugmalar ── */
+.jbt .b.och:not(:disabled),.vq:not(.jmg) .b.och:not(:disabled),.jbt .jn .ib:not(:disabled):not(.sev):not(.cvb),.jbt .jn .amq,.jbt .vqt>header .ib,.jbt .jvc button,.jbt .yzt button{ background:var(--bto); box-shadow:var(--bso); } .jbt .b.och:hover:not(:disabled),.vq:not(.jmg) .b.och:hover:not(:disabled),.jbt .jvc button:hover,.jbt .yzt button:hover{ background:linear-gradient(180deg,#fff,#E2DCF5); }
+.jbt .jn .amq .ib,.jbt .jn .amq .ib:hover{ background:none; box-shadow:none; }
+:is(.jbt,.vq:not(.jmg)) .alq :is(button,a){ background:var(--bto); box-shadow:var(--bso); } :is(.jbt,.vq:not(.jmg)) .alq :is(button,a):hover{ background:linear-gradient(180deg,#fff,#E2DCF5); box-shadow:var(--bso); }
+.jbt .ov>button,.jbt .yzk button:not(:disabled),.jbt .vw .on b,.vq:not(.jmg) .vw .on b,:is(.jbt,.vq:not(.jmg)) .vdf .on{ background:var(--btb); box-shadow:var(--bsb)!important; }
+.jbt .tb2,.vq:not(.jmg) .tb2,.jbt .vus,.vq:not(.jmg) .vus{ box-shadow:inset 0 1.5px 3px rgba(40,26,90,.17); } :is(.jbt,.vq:not(.jmg)) :is(.tb2,.vus) .on{ background:linear-gradient(180deg,#fff,#F6F4FC); box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(60,48,110,.1),0 3px 7px -1px rgba(40,26,90,.28); }
+
+/* ── Shishadagi tugmalar: qalin shisha bo'lagi — tepasida yorug'lik, pastki qirrasida soya ── */
+.b.sh:not(:disabled),.dn .b.oqt,.dn .ish,.nbz .vq1 .b.sh,:where(.qj,.srl,.qar,#kut,#oyna:not(.kxo)) .b.och:not(:where(.jbt,.vq:not(.jmg)) *):not(:disabled),.nbz .srb:not(.on),.men,.um,.ft .b.sh{ background:var(--bts),rgba(74,54,140,.34)!important; box-shadow:var(--bss); } .b.sh:hover:not(:disabled),.dn .b.oqt:hover,.dn .ish:hover,.nbz .vq1 .b.sh:hover,:where(.qj,.srl,.qar,#kut,#oyna:not(.kxo)) .b.och:not(:where(.jbt,.vq:not(.jmg)) *):hover:not(:disabled),.nbz .srb:not(.on):hover,.men:hover,.um:hover,.ft .b.sh:hover{ background:var(--bts),rgba(122,94,214,.5)!important; color:#fff; }
+.pin:not(.t0)>span{ background:var(--bts),rgba(30,20,68,.72); } .pin:not(.k):not(.t0)>span{ box-shadow:var(--bss); } .pin.k:not(.t0)>span{ box-shadow:0 0 0 1.5px #FF9A62,inset 0 1px 0 rgba(255,220,200,.5),inset 0 -1.5px 1px rgba(8,2,34,.28),0 10px 22px -8px rgba(4,1,20,.8); }
+.srq button:not(.on):not(:disabled),.fl>div>button:not(.b):not(.on),.tj1>div>button:not(.on){ background:var(--bts),rgba(74,54,140,.2); box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(8,2,34,.24),0 4px 10px -5px rgba(4,1,20,.6); } .srq button.on,.nbz .srb.on,.tj1>div>button.on,.dn .kuns .on{ background:linear-gradient(180deg,#fff,#EAE4FB); box-shadow:inset 0 1px 0 #fff,inset 0 -1.5px 0 rgba(90,64,170,.2),0 6px 14px -5px rgba(5,1,26,.6); }
+/* Tanlagichlar: o'rni botiq, tanlangani bo'rtiq */
+.nbz .bsqr,.bsqr,:is(.nbz,[data-pg=filial]) .cht .sg,#tepa nav{ box-shadow:var(--bch); } #tepa nav a.on,.bsqr .on,:is(.nbz,[data-pg=filial]) .cht .sg button.on,#oyna:not(.kxo) :is(.tb2,.vus) .on{ background:var(--bts),rgba(38,26,92,.16)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1.5px 1px rgba(8,2,34,.24),0 5px 12px -4px rgba(4,1,20,.6)!important; }
+/* Panel va oynalar: qalinroq shisha qirrasi, chuqurroq soya */
+#kut,.qj,.nbz .ch2,.srl,#oyna:not(.kxo),#pop{ box-shadow:inset 0 1px 0 rgba(255,255,255,.46),inset 1px 0 0 rgba(255,255,255,.12),inset -1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),0 2px 4px rgba(4,1,20,.3),0 30px 60px -18px rgba(4,1,20,.75); }
+
+/* ── Yorug' sahna (Natijalar) ── */
+body:has(.dn.ip) :is(#tepa .men,.dhu .b){ background:var(--bto)!important; box-shadow:var(--bso)!important; color:var(--siyoh); } body:has(.dn.ip) .dhu .b:hover{ background:linear-gradient(180deg,#fff,#E2DCF5)!important; } body:has(.dn.ip) #tepa nav{ box-shadow:inset 0 1.5px 4px rgba(60,36,150,.16),inset 0 0 0 1px rgba(255,255,255,.7); } body:has(.dn.ip) #tepa nav a.on{ background:linear-gradient(180deg,#3A2C66,#160F33)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 5px 12px -4px rgba(22,15,51,.5)!important; }
+
+/* Bosilganda botadi */
+:is(.b,.jbt .alq button,.jbt .alq a,.jbt .jn .ib,.jbt .ov>button,.jbt .yzk button,.srb,.srq button,.tj1>div>button,.um,.men):active:not(:disabled){ translate:0 1px; filter:brightness(.94); box-shadow:inset 0 2px 5px rgba(20,6,80,.34)!important; }
+@media (prefers-reduced-motion:reduce){ :is(.b,.srb,.um,.men,.jbt button):active{ translate:none; } }
+/* Orqasidan rangli chiziq o'tganda ham raqam aniq o'qilsin */
+.rks article{ background:linear-gradient(165deg,rgba(255,255,255,.93),rgba(255,255,255,.8)); }

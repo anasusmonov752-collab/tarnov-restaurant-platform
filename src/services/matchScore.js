@@ -193,12 +193,12 @@ function jobsOf(c = {}) {
     const key = w.role && w.role !== 'boshqa' ? w.role : guessRole(w.other || h.position || '');
     return { key, role: w.other || (w.role && w.role !== 'boshqa' ? roleLabel(w.role) : h.position || ''), place: w.place || h.company || '',
       // Aniq muddat (mo — nomzod kiritgan) birinchi; eski javoblarda oraliq
-      months: +w.mo > 0 ? +w.mo : DUR_LOW[w.dur] || periodMonths(w.periodText || h.period),
+      months: +w.mo > 0 ? +w.mo : DUR_LOW[w.dur] || periodMonths(w.periodText || h.period), end: w.end || h.end || '',
       dur: +w.mo > 0 ? I18N.moText(w.mo, 'uz') : DUR_TX[w.dur] || w.periodText || h.period || '',
       desc: String(w.desc || h.description || '').trim() };
   });
   return wh.map(w => ({ key: guessRole(w.position || ''), role: w.position || '', place: w.company || '',
-    months: periodMonths(w.period), dur: w.period || '', desc: String(w.description || '').trim() }));
+    months: periodMonths(w.period), end: w.end || '', dur: w.period || '', desc: String(w.description || '').trim() }));
 }
 const moTx = m => (m >= 12 ? (m % 12 >= 6 ? Math.floor(m / 12) + ',5' : Math.floor(m / 12)) + ' yil' : m + ' oy');
 

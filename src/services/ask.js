@@ -41,8 +41,10 @@ async function create({ client, candidateId, vacancyId = '', key = '', text = ''
   key = KEYS.includes(key) ? key : '';
   const raw = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!key && raw.length < 3) throw fail(lang, 'aq.empty');
-  if (!key && clean(raw) !== raw) throw fail(lang, 'aq.noContact');
   const pair = { agencyId, clientId: client.id, candidateId };
+  // O'z e'lonidan kelgan odam: telefoni kompaniyada baribir ochiq, xabarda raqam yozsa ham bo'ladi (2026-12-27)
+  const own = (await require('./contactView').ownIds({ agencyId, clientId: client.id, candidateIds: [candidateId] })).has(candidateId);
+  if (!key && !own && clean(raw) !== raw) throw fail(lang, 'aq.noContact');
   const day = new Date(now - 864e5);
   const [open, week, today, inbox, cand] = await Promise.all([
     Ask.countDocuments({ ...pair, status: 'sent', createdAt: { $gte: new Date(now - 3 * 864e5) } }),
@@ -58,7 +60,7 @@ async function create({ client, candidateId, vacancyId = '', key = '', text = ''
   // Vakansiya aytilmagan bo'lsa — shu nomzodning shu mijozga oxirgi arizasi: nomzod nima haqida so'ralayotganini bilsin
   if (!vacancyId) vacancyId = ((await Application.findOne({ agencyId, clientId: client.id, candidateId }, 'vacancyId').sort({ createdAt: -1 }).lean()) || {}).vacancyId || '';
   const v = vacancyId ? await Vacancy.findOne({ agencyId, id: vacancyId, clientId: client.id }).lean() : null;
-  const a = { id: uuidv4(), ...pair, vacancyId: v ? v.id : '', key, text: key ? '' : raw, createdAt: now };
+  const a = { id: uuidv4(), ...pair, vacancyId: v ? v.id : '', key, text: key ? '' : raw, own, createdAt: now };
 
   if (reachable(cand) && inbox < MAX_IN) {
     const L = langCa(cand);
@@ -91,7 +93,7 @@ async function handleCallback({ data, chatId, now = new Date() }) {
 }
 
 /** Nomzod botga yozdi (yoki ovozi matnga o'girildi). @returns {null | {text}} — null: savolga javob emas */
-async function takeAnswer({ cand, text, replyTo = null, now = new Date() }) {
+async function takeAnswer({ cand, text, voice = null, replyTo = null, now = new Date() }) {
   const said = String(text || '').trim();
   if (!cand || !said || said.startsWith('/')) return null;
   const or = [{ replyAt: { $gte: new Date(now - 30 * MIN) } }, { createdAt: { $gte: new Date(now - 60 * MIN) } }];
@@ -103,8 +105,8 @@ async function takeAnswer({ cand, text, replyTo = null, now = new Date() }) {
     || rows.filter(x => x.replyAt && x.replyAt >= now - 30 * MIN).sort((x, y) => y.replyAt - x.replyAt)[0];
   if (!direct && /[?？]\s*$/.test(said)) return null;
   const a = direct || rows[0];
-  const answer = clean(said, cand.fullName).slice(0, 600);
-  const up = await Ask.findOneAndUpdate({ _id: a._id, status: 'sent' }, { $set: { status: 'answered', answer, answeredAt: now } }, { new: true }).lean();
+  const answer = (a.own ? said.replace(/\s+/g, ' ') : clean(said, cand.fullName)).slice(0, 600), ov = a.own && voice && voice.file_id ? { voiceFileId: voice.file_id, voiceDur: Math.min(600, Number(voice.duration) || 0) } : {};
+  const up = await Ask.findOneAndUpdate({ _id: a._id, status: 'sent' }, { $set: { status: 'answered', answer, answeredAt: now, ...ov } }, { new: true }).lean();
   if (!up) return null;
   await notifyClient(up).catch(e => console.error('[ASK] mijozga ketmadi:', e.message));
   return { ask: up };

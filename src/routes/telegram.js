@@ -643,7 +643,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
 
     // ── Ish beruvchining savoliga javob (services/ask, 2026-12-22) — kontakt hali yopiq ──
     if (said) {
-      const ans = await require('../services/ask').takeAnswer({ cand, text: said, replyTo: msg.reply_to_message && msg.reply_to_message.message_id })
+      const ans = await require('../services/ask').takeAnswer({ cand, text: said, voice: text ? null : voice, replyTo: msg.reply_to_message && msg.reply_to_message.message_id })
         .catch(e => { console.error('[TG] savolga javob:', e.message); return null; });
       if (ans) {
         await tg.sendMessage(token, chatId, T(I18N.resolve(cand.lang, cand.tgLang), 'aq.sent') + '\n\n«' + ans.ask.answer + '»'

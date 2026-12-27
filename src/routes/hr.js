@@ -24,6 +24,9 @@ const Interview = require('../models/Interview');
 const interviews = require('../services/interviews');
 const appLife = require('../services/appLife');
 const HrRequest = require('../models/HrRequest');
+const HrSave = require('../models/HrSave');
+const hrCv = require('../services/hrCv');
+const blobs = require('../services/blobs');
 const relay = require('../services/botRelay');
 const br = require('../services/hrBranch');
 const { publicBase } = require('../utils/publicBase');
@@ -98,6 +101,33 @@ router.post('/pool/:id/hide', asyncHandler(async (req, res) => {
   const id = one((req.body || {}).candidateId, 60); if (!id) return bad(res, 'Nomzod topilmadi');
   await Vacancy.updateOne({ _id: v._id }, { $addToSet: { 'hr.hidden': id } });
   res.json({ ok: true });
+}));
+
+// ══ Saqlanganlar, rezyume PDF ══
+// Ko'rish huquqi — Mini App bilan bitta qoida (clientKnows): arizasi, tanlovi, savoli yoki qidiruvda ko'rilgani bo'lsin
+router.post('/saved', asyncHandler(async (req, res) => {
+  const b = req.body || {}, c = req.client, candidateId = one(b.candidateId, 60), q = { clientId: c.id, by: req.men.id, candidateId };
+  if (!candidateId) return bad(res, 'Nomzod topilmadi');
+  if (!b.on) { await HrSave.deleteOne(q); return res.json({ ok: true }); }
+  if (!await ma.clientKnows(c.agencyId, c.id, candidateId)) return bad(res, 'Nomzod topilmadi', 404);
+  if (await HrSave.countDocuments({ clientId: c.id, by: req.men.id }) >= 500) return bad(res, 'Saqlanganlar 500 taga yetdi. Eskilarini olib tashlang');
+  await HrSave.updateOne(q, { $setOnInsert: { agencyId: c.agencyId, vacancyId: one(b.vacancyId, 60), at: new Date() } }, { upsert: true });
+  res.json({ ok: true });
+}));
+router.post('/pool/:id/key', asyncHandler(async (req, res) => {
+  const v = await mine(req, res, req.params.id); if (!v) return;
+  const c = req.client, id = one((req.body || {}).candidateId, 60);
+  if (v.status !== 'open') return bad(res, 'Bu so\'rov ochiq emas');
+  if (!id || !await HrSave.exists({ clientId: c.id, by: req.men.id, candidateId: id })) return bad(res, 'Nomzod topilmadi', 404);
+  res.json({ key: await hr.keyFor(c, v, id) });
+}));
+router.get('/cv/:id', asyncHandler(async (req, res) => {
+  const c = req.client, id = String(req.params.id);
+  // Saqlangan odamning qidiruv seansi 24 soatda o'chadi, saqlangani esa qoladi
+  if (!await ma.clientKnows(c.agencyId, c.id, id) && !await HrSave.exists({ clientId: c.id, by: req.men.id, candidateId: id })) return bad(res, 'Nomzod topilmadi', 404);
+  const x = await hr.cvOf(c, id); if (!x) return bad(res, 'Nomzod topilmadi', 404);
+  const b = await hrCv.bufer({ ...x, photo: await blobs.photo(c.agencyId, id) });
+  res.set({ 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store', 'Content-Length': String(b.length) }).end(b);
 }));
 
 // ══ Ko'pchilikka birdan ══

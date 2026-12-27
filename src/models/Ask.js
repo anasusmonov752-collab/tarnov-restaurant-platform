@@ -12,6 +12,9 @@ const AskSchema = new mongoose.Schema({
   // sent — botda nomzodga ketdi; hr — nomzod botda yo'q, savol HR'ga tushdi; answered — javob keldi
   status:      { type: String, default: 'sent', enum: ['sent', 'hr', 'answered'] },
   answer:      { type: String, default: '' },
+  own:         { type: Boolean, default: false },    // kompaniyaning o'z arizachisi: aloqa ochiq, matn yashirilmaydi
+  voiceFileId: { type: String, default: '' },        // ovozli javob — faqat own (TalentHub nomzodi ovozda telefon aytib yuborishi mumkin)
+  voiceDur:    { type: Number, default: 0 },
   tgMessageId: { type: Number, default: null },      // nomzodga ketgan xabar — unga "reply" ham javob
   replyAt:     { type: Date, default: null },        // "Javob berish" bosilgan vaqt
   createdAt:   { type: Date, default: Date.now },

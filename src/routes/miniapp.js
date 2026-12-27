@@ -2232,6 +2232,13 @@ router.get('/applications/:id/voice.m4a', asyncHandler(async (req, res) => {
   await sendVoiceFile(req, res, a.screen && a.screen.voiceFileId);
 }));
 
+// Savolga ovozli javob (faqat o'z arizachisi: services/ask)
+router.get('/ask/:id/voice.m4a', asyncHandler(async (req, res) => {
+  const client = await voiceClient(req, res); if (!client) return;
+  const a = await Ask.findOne({ agencyId: client.agencyId, clientId: client.id, id: req.params.id, own: true }, 'voiceFileId').lean();
+  await sendVoiceFile(req, res, a && a.voiceFileId);
+}));
+
 // ── O'qilmaganlar soni — pastki paneldagi qizil nuqta uchun ──
 // Yengil: inbox'ni (backfill, nomzodlar) yuklamaydi, faqat sanaydi.
 // Mini App'ning o'z push'i yo'q — kirganda darhol ko'rinadigan nuqta
@@ -2278,4 +2285,4 @@ router.post('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) =>
 module.exports = router;
 module.exports.applicationsFor = applicationsFor;
 // routes/hr — bitta kirish va bitta vakansiya qoidasi
-Object.assign(module.exports, { clientGuard, createVacancyFor, updateVacancyFor, vacancyCriteria, visibleApps, inviteBase, inviteApp });
+Object.assign(module.exports, { clientGuard, createVacancyFor, updateVacancyFor, vacancyCriteria, visibleApps, inviteBase, inviteApp, clientKnows });

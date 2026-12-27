@@ -3,13 +3,13 @@ const kunO = t => Math.max(0, Math.round((M.kunB(S.hozir) - M.kunB(t)) / M.KUN))
 // Suhbat haqida bitta qator: qachon, qayerda va nima kutilyapti
 function suhB(a, z) {
   const v = a.iv; if (!v || !['suhbat', 'qayta'].includes(a.b)) return ''; const joy = jamoN(v.f) || jamoN(z.f), k = v.at ? kunO(v.at) : 0;
-  const [t, s, sor] = v.h === 'taklif' ? ['Suhbat vaqti tanlanmagan', 'Nomzod vaqtni o‘zi tanlaydi', 0] : v.h === 'keldi' ? [`${bos(qachon(v.at))} suhbatga keldi`, k ? `${k} kundan beri qaroringizni kutyapti` : 'Qaroringizni kutyapti', k > 2] : keldiK(a) ? [`Suhbat ${qachon(v.at)} edi`, v.yol ? '«Yo‘ldaman» degan' : v.ha ? '«Boraman» degan' : 'Javob bermagan edi', 1] : a.b === 'qayta' ? [qadam(a, z)[0], '', 0] : [`Suhbat ${qachon(v.at)}`, v.yol === 1 ? 'Yo‘lda' : v.ha ? 'Kelaman degan' : 'Hali javob bermagan', 0];
+  const [t, s, sor] = v.h === 'taklif' ? ['Suhbat vaqti tanlanmagan', v.slot?.length ? `${v.slot.length} ta vaqt yuborilgan: ${v.slot.slice(0, 3).map(t => qachon(t)).join(', ')}${v.slot.length > 3 ? '…' : ''}` : 'Nomzod vaqtni o‘zi tanlaydi', 0] : v.h === 'keldi' ? [`${bos(qachon(v.at))} suhbatga keldi`, k ? `${k} kundan beri qaroringizni kutyapti` : 'Qaroringizni kutyapti', k > 2] : keldiK(a) ? [`Suhbat ${qachon(v.at)} edi`, v.yol ? '«Yo‘ldaman» degan' : v.ha ? '«Boraman» degan' : 'Javob bermagan edi', 1] : a.b === 'qayta' ? [qadam(a, z)[0], '', 0] : [`Suhbat ${qachon(v.at)}`, v.yol === 1 ? 'Yo‘lda' : v.ha ? 'Kelaman degan' : 'Hali javob bermagan', 0];
   return `<div class="kx-s ${sor ? 'sor' : ''}"><b>${esc(t)}</b><small>${esc([s, nbSoz(lavN(z)), joy.replace(/^.*\((.+)\)$/, '$1')].filter(Boolean).join(', '))}</small></div>`;
 }
 function kartaO(a) {
   const id = a.id, z = zk(a), Q = st.tartib, i = Q.indexOf(id), och = z.holat === 'ochiq', yangi = a.b === 'yangi';
   const yn = (d, t, ic) => `<button type="button" class="ib" data-o="yon:${d}" aria-label="${t}">${ic}</button>`;
-  oyna(`<div class="kx"><div class="jbt c">${betCh(a)}</div><div class="jbt o"><nav class="jn">${i >= 0 && Q.length > 1 ? yn(-1, 'Oldingi nomzod', IC.chap) + `<span>${i + 1} / ${Q.length}</span>` + yn(1, 'Keyingi nomzod', IC.ong) : ''}<button type="button" class="ib yo_" data-o="yop" aria-label="Yopish">${IC.x}</button></nav>${suhB(a, z)}<div class="vqi">${betT(a, z)}</div>${javobQ(a, z)}</div></div>`, 'kxo'); st.ochiq = id; korildi(a); kel_(id);
+  oyna(`<div class="kx"><div class="jbt c">${betCh(a)}</div><div class="jbt o"><nav class="jn">${i >= 0 && Q.length > 1 ? yn(-1, 'Oldingi nomzod', IC.chap) + `<span>${i + 1} / ${Q.length}</span>` + yn(1, 'Keyingi nomzod', IC.ong) : ''}<span class="amq">${amalQ(a)}</span><button type="button" class="ib" data-o="yop" aria-label="Yopish">${IC.x}</button></nav>${tabQ(a)}${st.tab === 'y' ? '' : suhB(a, z)}<div class="vqi">${betT(a, z)}</div>${javobQ(a, z)}</div></div>`, 'kxo'); st.ochiq = id; korildi(a); kel_(id);
 }
 
 // ── Suhbatlar: qaror joyi. Guruhdan bitta odam to'liq ko'rinadi, javob berilsa o'rniga keyingisi chiqadi ──

@@ -38,8 +38,11 @@ async function poolOl(z) { const p = POOL[z.id]; if (p?.ish || p && Date.now() -
 
 // ── Amal -> server yo'li (telefondagi ilova bilan bitta endpointlar) ──
 const E = encodeURIComponent, SL = r => `/api/ma/shortlists/${E(r.sl)}/items/${E(r.n)}`, SLR = { exp: 'experience', req: 'language', salary: 'salary_ask', kelmadi: 'no_show', nomzod: 'cand_refused' };
+// Bazadagi odam ro'yxat kaliti bilan chaqiriladi. Saqlanganlardan chaqirilsa, odam o'sha ro'yxatga serverda qo'shiladi
+const kalit = async (z, n) => { const p = POOL[z]; return p?.key && (p.th.includes(n) || p.baza.includes(n)) ? p.key : (await sorov('POST', `/api/hr/pool/${E(z)}/key`, { candidateId: n })).key; };
 const Y = {
-  chaqir: (z, n, t, f) => { const b = { mode: 'fixed', at: new Date(t).toISOString(), place: f }; return async () => { const r = await topil(z, n); if (r?.sl && r.chq === 'no_tg') return sorov('POST', SL(r), { state: 'interview', interviewAt: b.at }); return sorov('POST', r?.sl ? SL(r) + '/interview' : r?.ap ? `/api/ma/applications/${E(r.ap)}/interview` : `/api/ma/search/${POOL[z].key}/candidates/${E(n)}/interview`, b); }; },
+  // t — bitta vaqt yoki (nomzod o'zi tanlasin) vaqtlar ro'yxati
+  chaqir: (z, n, t, f) => { const b = Array.isArray(t) ? { mode: 'pick', slots: t.map(x => new Date(x).toISOString()), place: f } : { mode: 'fixed', at: new Date(t).toISOString(), place: f }; return async () => { const r = await topil(z, n); if (r?.sl && r.chq === 'no_tg') return sorov('POST', SL(r), { state: 'interview', interviewAt: b.at }); return sorov('POST', r?.sl ? SL(r) + '/interview' : r?.ap ? `/api/ma/applications/${E(r.ap)}/interview` : `/api/ma/search/${await kalit(z, n)}/candidates/${E(n)}/interview`, b); }; },
   kochir: (z, n, z2) => async () => sorov('POST', `/api/ma/applications/${E((await topil(z, n)).ap)}/move`, { vacancyId: z2 }),
   ivBek: (z, n) => async () => { const r = await topil(z, n); return sorov('POST', `/api/ma/interviews/${E(r.iv.id)}/cancel`); },
   // Hali serverga yetmagan yoki shu orada javob bergan odam so'ralmaydi
@@ -51,7 +54,6 @@ const Y = {
   ish: (z, n, b) => async () => sorov('POST', `/api/hr/hires/${E((await topil(z, n)).sl)}/${E(n)}`, b),
   rad: (z, n, k) => async () => { const r = await topil(z, n); return r.sl ? sorov('POST', SL(r), { state: 'not_fit', reason: SLR[k] || 'other' }) : sorov('POST', `/api/ma/applications/${E(r.ap)}/reject`, { reason: k }); },
   qaytar: (z, n) => async () => sorov('POST', `/api/hr/applications/${E((await topil(z, n)).ap)}/restore`),
-  savol: (z, n, k) => () => sorov('POST', '/api/ma/ask', { candidateId: n, vacancyId: z, key: k }),
   yashir: (z, n) => () => sorov('POST', `/api/hr/pool/${E(z)}/hide`, { candidateId: n }),
   z: (z, b) => () => sorov('PATCH', '/api/hr/vacancies/' + E(z), b),
   tasdiq: (z, owner, m) => () => sorov('POST', `/api/hr/requests/${E(z)}/approve`, { owner, ...(m ? { from: m[0] * 1e6, to: m[1] * 1e6 } : {}) }),

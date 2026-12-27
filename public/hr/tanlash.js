@@ -35,8 +35,6 @@ function satr(a, z) {
   const n = odm(a), y = a.b === 'yangi' || a.b === 'tanlov', [t, k] = y ? tajQ(n, z) : [satrV(a), 0], o = st.bel.has(a.id), ism = n.ism || joyQ(n) || 'Yoshi aytilmagan', ost = a.b === 'rad' ? M.RADA[a.yop.sabab] || 'Boshqa sabab' : a.b === 'yangi' ? (n.ism ? joyQ(n) : tilQ(n)) || 'Yoshi va joyi yozilmagan' : [n.ism && joyQ(n), !y && kich(tajQ(n, z)[0])].filter(Boolean).join(', ') || 'Yoshi va joyi yozilmagan';
   return `<li class="qn ${a.id === st.tan ? 'on' : ''} ${a.ap && a.kor && a.b === 'yangi' ? 'kd' : ''} ${o ? 'bg' : ''}" data-k="${a.id}">${a.b === 'yangi' ? kartaB(a, o) : ''}<button type="button" data-o="tan:${a.id}" ${a.id === st.tan ? 'aria-current="true"' : ''}>${yuz(a)}<span><b>${esc(ism)}<i class="bz">${belQ_(a)}</i></b><small>${esc(ost)}</small></span><em class="${k ? 'k' : ''}">${esc(t)}</em></button></li>`;
 }
-// Tez vaqt: eng yaqin bo'sh soat va undan keyingi yarim kun. Ketma-ket chaqirilganda vaqtlar o'zi navbat bilan suriladi
-function tezV(z, a) { const Q = []; for (let k = 0; k < 21 && Q.length < 2; k++) { const kun = M.kunB(S.hozir) + k * M.KUN; if (!M.hk(kun)) continue; for (const s of [10, 11, 12, 14, 15, 16, 17]) { const t = kun + s * M.SOAT; if (t < S.hozir + 2 * M.SOAT || M.band(S, z.f, t, a) || M.band(S, joyI(z, a), t, a)) continue; const y = `${kun}${s >= 14}`; if (!Q.length || Q.y !== y) { Q.push(t); Q.y = y; } if (Q.length === 2) break; } } return Q; }
 // Javob berib bo'lmaydiganlar (arizasi eskirgan, boshqa ishga chaqirilgan) ro'yxatga aralashmaydi: oxirida bitta qator, bosilsa ochiladi
 function tarkib(z) {
   const T_ = { flt: false, xom: [], kutM: false };
@@ -94,8 +92,8 @@ Object.assign(O_, {
   rj: k => { st.rj = k; try { localStorage.setItem(KOR_, k); } catch { } st.kop = 0; st.tan = ''; st.jav = null; chiz(); }, tan: id => tanla(id, true), tanY: () => { st.tan = ''; st.jav = null; chiz(); },
   qad: d => { const Q = st.tartib, i = Q.indexOf(st.tan), j = i < 0 ? st.jav ? Math.min(st.jav.i, Q.length - 1) : 0 : i + +d; if (Q[j]) tanla(Q[j], true); },
   yana1: () => { st.kop++; const y = scrollY; chiz(); scrollTo(0, y); },
-  // «Suhbatlar» dagi qatorda vaqti yozilgan tugma: bosilsa o'sha vaqtga chaqiriladi
-  chaqir1: (q, e) => { const id = q.split(':')[0]; if (M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); O_.chaqirT(q); },
+  // «Suhbatlar» dan: vaqt tanlash o'sha kunda ochiladi, hech narsa o'zi yuborilmaydi
+  chaqir1: (q, e) => { const [id, k] = q.split(':'); O_.chaqir(id, e); if (st.jq?.k === 'vaqt') { st.jq.T = null; st.jq.kunB = +k; vCh(); } },
   // Saralangan odamlarning hammasiga birdan javob: belgilash bilan bir xil oyna va tasdiq
   hamCh: () => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belCh(); }, hamR: (_, e) => { st.bel = new Set(belK(st.tartib)); belCh(); O_.belR('', e); },
   kochT: q => { const [id, z2] = q.split(':'), a = arz(id), z = a.z, J = { id, n: a.n, z, z2, i: st.tartib.indexOf(id) }; if (st.ochiq) yopO(); if (st.tan === id) { st.tan = ''; st.jav = J; } if (!qil('kochir', { a: id, z: z2 }, `${ismQ(a)} endi «${lavN(S.zakaz[z2])}» ro‘yxatida`, Y.kochir(z, a.n, z2)) && st.jav === J) { st.jav = null; st.tan = id; chiz(); } }

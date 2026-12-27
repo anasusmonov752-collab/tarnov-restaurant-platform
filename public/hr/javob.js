@@ -46,7 +46,7 @@ function javobQ(a, z) {
 }
 // Faqat pastki bo'lak qayta chiziladi: rezyume joyidan siljimaydi. Rezyume ochiq bo'lmasa (kartalar, xarita), avval u ochiladi
 function jqCh(fok) { const id = st.jq?.id || st.jqO, a = arz(id); st.jqO = id; if (!a) return; varaqT(); const E_ = $$('.jvf').filter(e => e.dataset.a === id && !e.closest('.lv')); if (!E_.length) return rezyume(id); for (const e of E_) e.outerHTML = javobQ(a, zk(a)); if (fok) { const e = $$('.jvf').find(e => e.dataset.a === id); (e?.querySelector('.vst .on,.jvc .on,.vjl .on') || e?.querySelector('.jvc button,.b'))?.focus({ preventScroll: true }); } }
-const jqO = (k, id, e) => { yopP(); st.tab = 'r'; if (k === 'vaqt' && M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); st.radH = false; st.jq = { k, id, dan: k === 'joy' ? st.jq : null }; jqCh(true); if (k === 'vaqt') requestAnimationFrame(vUch); };
+const jqO = (k, id, e) => { yopP(); st.tab = 'r'; if (k === 'vaqt' && M.tolov(S, arz(id)) && S.kredit < 1) return O_.kredit('yoq', e); st.radH = false; st.jq = { k, id, dan: k === 'joy' ? st.jq : null }; jqCh(true); };
 Object.assign(O_, {
   jq: (q, e) => { if (q) { const i = q.indexOf(':'); return jqO(q.slice(0, i), q.slice(i + 1), e); } const d = st.jq?.dan; st.jqO = st.jq?.id; st.jq = d || null; jqCh(true); },
   joyT: q => { const i = q.lastIndexOf(':'), id = q.slice(0, i); st.joyZ[zk(arz(id)).id] = q.slice(i + 1); O_.jq(''); }, radH: () => { st.radH = !st.radH; jqCh(); },

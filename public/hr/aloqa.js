@@ -1,6 +1,6 @@
 // Server bilan aloqa. Amal ekranda darhol ko'rinadi, serverga 7 soniyadan keyin ketadi: shu orada «Bekor qilish» haqiqatan bekor qiladi
 // (nomzodga xabar ham, kredit ham ketmagan bo'ladi). Keyingi amal bosilsa yoki sahifa yopilsa — kutmasdan yuboriladi.
-let S = null, RT = '';                                                      // holat va rasm tokeni
+let S = null, RT = '', izS = '';                                                      // holat va rasm tokeni
 const POOL = {}, T = { kut: null, t: 0, q: [], ish: false, xato: '', xom: null, toza: false, v: 0, iz: '' };
 async function sorov(usul, yol, tana, yopil) {
   let r; try { r = await fetch(yol, { method: usul, credentials: 'same-origin', keepalive: !!yopil || T.yopil, headers: { 'X-TH-HR': '1', ...(tana ? { 'Content-Type': 'application/json' } : {}) }, ...(tana ? { body: JSON.stringify(tana) } : {}) }); } catch (e) { throw Object.assign(Error('Internet yo‘q. Ulanib, qayta urinib ko‘ring.'), { tarmoq: true }); }
@@ -15,8 +15,8 @@ function holat(x) {
   for (const p of Object.values(POOL)) for (const n in p.nomzod) s.nomzod[n] ||= p.nomzod[n]; return s;
 }
 const yangiVaqt = () => { if (S) S.hozir = Date.now() + S.farq; };
-async function yangila(jim) { const v = ++T.v, x = await sorov('GET', '/api/hr/state').catch(e => { if (e.chiq) return null; if (!jim) ayt(e.message, false, true); return null; }); if (!x) return; T.xom = x; T.toza = true; if (T.kut || T.ish || v !== T.v) return;
-  const iz = JSON.stringify({ ...x, hozir: 0 }); if (iz !== T.iz || !S) { T.iz = iz; S = holat(x); chiz(); } if (T.xato) { ayt(T.xato, false, true, 12000); T.xato = ''; } }
+async function yangila(jim) { const v = ++T.v, x = await sorov('GET', '/api/hr/state').catch(e => { if (e.chiq) return null; if (!jim) ayt(e.message, false, true); return null; }); if (!x) return; T.xom = x; T.toza = true; izS = x.iz; if (T.kut || T.ish || v !== T.v) return;
+  const iz = JSON.stringify({ ...x, hozir: 0, iz: 0 }); if (iz !== T.iz || !S) { T.iz = iz; S = holat(x); chiz(); } if (T.xato) { ayt(T.xato, false, true, 12000); T.xato = ''; } }
 // Serverdagi yozuv: oldingi amaldan keyin eskirgan bo'lsa, yangisi olinadi
 async function topil(z, n) { if (!T.toza) { T.xom = await sorov('GET', '/api/hr/state'); T.toza = true; } const r = Object.values(T.xom.ariza).filter(a => a.z === z && a.n === n).pop(); return r; }
 const qil = (nom, d, xabar, yubor) => qilKop([[nom, d]], xabar, yubor);
@@ -31,7 +31,13 @@ function bekorQil() { if (!T.kut) return false; clearTimeout(T.t); S = T.kut.old
 async function togri(f, xabar) { if (T.kut) topshir(); try { const r = await f(); T.toza = false; T.iz = ''; await yangila(); if (xabar) ayt(xabar); return r; } catch (e) { if (!e.chiq) ayt(e.message, false, true); return null; } }
 addEventListener('pagehide', () => { T.yopil = true; topshir(); }); addEventListener('pageshow', () => { T.yopil = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!T.kut?.kop) topshir(); } else if (S) yangila(true); });
-setInterval(() => { if (S && !document.hidden && !T.kut && !T.ish) yangila(true); }, 45000);
+// Telefondan (mini app) yoki botdan kelgan o'zgarish shu yerda ham darrov ko'rinadi: har 5 soniyada faqat «belgi» so'raladi, u o'zgarsa
+// to'liq holat olinadi. Belgi sezmaydigan narsa (masalan, nomzod anketasini tuzatgani) uchun uch daqiqada bir marta baribir yangilanadi
+let izT = Date.now(), izB = false;
+setInterval(async () => {
+  if (!S || document.hidden || T.kut || T.ish || izB) return; izB = true;
+  try { const { iz } = await sorov('GET', '/api/hr/iz'); if (iz !== izS || Date.now() - izT > 18e4) { izT = Date.now(); await yangila(true); } } catch {} finally { izB = false; }
+}, 5000);
 
 // Tayyor nomzodlar: so'rov ochilganda bir marta olinadi, 5 daqiqadan keyin yangilanadi
 async function poolOl(z) { const p = POOL[z.id]; if (p?.ish || p && Date.now() - p.t < 3e5) return; POOL[z.id] = { ...(p || { th: [], baza: [], nomzod: {}, key: '' }), ish: true, t: Date.now() }; const x = await sorov('GET', '/api/hr/pool/' + encodeURIComponent(z.id)).catch(e => ({ xato: e })); if (x.xato) { POOL[z.id] = { th: [], baza: [], nomzod: {}, key: '', t: 0, xato: 1 }; if (!x.xato.chiq) chiz(); return; } POOL[z.id] = { ...x, t: Date.now() }; if (!S) return; for (const n in x.nomzod) S.nomzod[n] ||= x.nomzod[n]; if (T.kut) for (const n in x.nomzod) T.kut.old.nomzod[n] ||= x.nomzod[n]; chiz(); }

@@ -71,10 +71,14 @@ router.post('/logout', asyncHandler(async (req, res) => {
 
 // ══ Holat ══
 router.get('/state', asyncHandler(async (req, res) => {
+  const iz = await require('../services/iz').belgi(req.client);      // holatdan OLDIN: orada o'zgargani keyingi tekshiruvda seziladi
   const s = await hr.snapshot(req.client, req.tgUid, { appFilter: ma.visibleApps(req.client) });
   s.bot = await tg.platformUsername();
-  res.json(s);
+  s.iz = iz; res.json(s);
 }));
+
+// Biror narsa o'zgardimi (services/iz): panel shuni tez-tez so'raydi, to'liq holatni faqat o'zgarganda oladi
+router.get('/iz', asyncHandler(async (req, res) => res.json({ iz: await require('../services/iz').belgi(req.client) })));
 
 // Xarita plitkasi (services/xarita): o'zgarmaydi hisob, brauzer bir oy saqlaydi. Ulanmasa — panel xaritasiz ham ishlaydi
 router.get('/map/:z/:x/:y', asyncHandler(async (req, res) => {
@@ -206,16 +210,20 @@ const rekAriza = async (req, res) => {
   return await mine(req, res, a.vacancyId) ? a : null;
 };
 const rekYoq = res => rekruter.yoqKalit() ? (bad(res, 'AI hozir ulanmagan', 503), true) : false;
+const xatoK = (m, status) => Object.assign(new Error(m), { status });
+const rekYoz = async (client, a, text) => {
+  if (a.src !== 'own' && askSvc.clean(text) !== text.replace(/\s+/g, ' ')) throw xatoK('Bu nomzodga telefon va havola yuborib bo\'lmaydi', 400);
+  await rekruter.navbat(a.candidateId, async () => {
+    const { c } = await rekruter.yukla(a); if (!interviews.reachable(c)) throw xatoK('Nomzod Telegramda emas', 400);
+    const m = await rekruter.yubor(c, client.name + ' HR:\n\n' + text).catch(() => null); if (!m) throw xatoK('Xabar yetib bormadi', 502);
+    await rekruter.saqla(a, { state: 'hr', why: 'Siz yozishyapsiz', odam: new Date(), need: '', prop: null }, [['h', text]]);
+  });
+};
 // HR o'zi yozadi: suhbat uning qo'liga o'tadi, AI jim turadi. Kontakt yopiq nomzodga telefon va havola ketmaydi
 router.post('/rek/:id/yoz', lim(30), asyncHandler(async (req, res) => {
   const a = await rekAriza(req, res); if (!a) return;
   const text = String((req.body || {}).text || '').trim().slice(0, 1000); if (text.length < 2) return bad(res, 'Xabar bo\'sh');
-  if (a.src !== 'own' && askSvc.clean(text) !== text.replace(/\s+/g, ' ')) return bad(res, 'Bu nomzodga telefon va havola yuborib bo\'lmaydi');
-  await rekruter.navbat(a.candidateId, async () => {
-    const { c } = await rekruter.yukla(a); if (!interviews.reachable(c)) throw Object.assign(new Error('Nomzod Telegramda emas'), { status: 400 });
-    const m = await rekruter.yubor(c, req.client.name + ' HR:\n\n' + text).catch(() => null); if (!m) throw Object.assign(new Error('Xabar yetib bormadi'), { status: 502 });
-    await rekruter.saqla(a, { state: 'hr', why: 'Siz yozishyapsiz', odam: new Date(), need: '', prop: null }, [['h', text]]);
-  }).then(() => res.json({ ok: true }), e => { if (!e.status) throw e; bad(res, e.message, e.status); });
+  await rekYoz(req.client, a, text).then(() => res.json({ ok: true }), e => { if (!e.status) throw e; bad(res, e.message, e.status); });
 }));
 // on: true — men yozaman; false — AI davom ettirsin (yetishmagan narsa qolgan bo'lsa, o'shani so'raydi)
 router.post('/rek/:id/odam', lim(30), asyncHandler(async (req, res) => {
@@ -282,9 +290,26 @@ router.post('/rek/tekshir', boss, lim(2), asyncHandler(async (req, res) => {
   const R = await konsol.tekshir({ client: req.client, v: v.toObject() }); await Vacancy.updateOne({ _id: v._id }, { $set: { 'hr.aiTek': { at: new Date(), ok: R.filter(x => x.ok).length, n: R.length } } }); res.json({ ok: true, natija: R });
 }));
 router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
-  const text = one((req.body || {}).text, 400); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
+  const b = req.body || {}, text = one(b.text, 400); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
   const V = (await Vacancy.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: 'open' }).sort({ createdAt: -1 }).limit(60).lean()).filter(v => req.men.rol !== 'rek' || hr.ownerOf(req.client, v) === req.men.id);
-  res.json(await konsol.buyruq({ text, vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), savol: ((v.hr || {}).savol || []).map(s => s.q), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
+  res.json(await konsol.buyruq({ text, ochiq: !!b.ochiq, oldin: String(b.oldin || '').slice(0, 900), vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), savol: ((v.hr || {}).savol || []).map(s => s.q), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
+}));
+
+// HR xabari: matnni AI tayyorlagan, odam ko'rib tasdiqlagan. AI suhbati ketayotgan bo'lsa, xabar o'sha suhbatga tushadi (AI jim turadi),
+// aks holda oddiy yozishmaga: nomzod «Javob berish» bilan qaytaradi. Birida bo'lmasa, qolganiga baribir boradi
+router.post('/xabar', lim(20), asyncHandler(async (req, res) => {
+  const c = req.client, Q = (Array.isArray((req.body || {}).items) ? req.body.items : []).map(x => ({ z: String((x || {}).z || ''), n: String((x || {}).n || ''), m: String((x || {}).m || '').trim().slice(0, 900) }));
+  if (!Q.length || Q.length > 30) return bad(res, Q.length ? 'Bir martada 30 kishigacha' : 'Kimga yuborishni tanlang');
+  if (Q.some(x => x.m.length < 3 || /\{(ism|ish|vaqt|manzil)\}/.test(x.m))) return bad(res, 'Xabar matni to\'liq emas'); if (new Set(Q.map(x => x.n)).size !== Q.length) return bad(res, 'Bir odam ikki marta belgilangan');
+  for (const z of new Set(Q.map(x => x.z))) if (!await mine(req, res, z)) return;
+  const xato = []; let ok = 0;
+  for (const x of Q) try {
+    const a = await Application.findOne({ agencyId: c.agencyId, clientId: c.id, vacancyId: x.z, candidateId: x.n, ...ma.visibleApps(c) }).lean();
+    if (!a && !await Shortlist.exists({ agencyId: c.agencyId, clientId: c.id, vacancyId: x.z, 'items.candidateId': x.n })) { xato.push({ n: x.n, m: 'Nomzod topilmadi' }); continue; }
+    if (a && a.rek && a.rek.state && ['new', 'seen'].includes(a.state)) await rekYoz(c, a, x.m); else await askSvc.create({ client: c, candidateId: x.n, vacancyId: x.z, text: x.m, xabar: true });
+    ok++;
+  } catch (e) { if (!e.status) console.error('[HR] xabar:', e.message); xato.push({ n: x.n, m: e.status ? e.message : 'Yuborilmadi' }); }
+  res.json({ ok, xato });
 }));
 
 // Javob bermagan nomzodlardan yana so'rash. Qoidasi — interviews.reask; birida bo'lmasa, qolganiga ketadi

@@ -72,7 +72,7 @@ async function tekshir({ client, v, now = new Date() }) {
 
 // ── Buyruq: HR oddiy gap bilan aytadi, model faqat TARJIMA qiladi. Hech narsa bajarilmaydi — panelda ko'rsatiladi, odam tasdiqlaydi ──
 const n_ = o => ({ ...o, nullable: true });
-const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish', 'yozish', 'tushunmadim'];
+const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish', 'yozish', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam', 'tushunmadim'];
 const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. HR xodimi nima qilishni o'zbekcha yoki ruscha, erkin aytadi. Uni bitta amalga aylantir.
 - bilim: nomzodlar so'raganda nima deb javob berishni o'rgatyapti. "savol" — nomzod savoli (qisqa), "javob" — HR aytgan javob. Javobni o'zingdan to'ldirma.
 - shart: talab shartmi yoki bo'lsa yaxshimi. "tur": exp (tajriba) | lang (til) | time (ish vaqti). "qattiq": true — shart, false — bo'lsa yaxshi.
@@ -83,13 +83,46 @@ const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. 
 - yozish: hali gaplashilmagan eski arizachilarga yozish. "son" — nechta (aytilmagan bo'lsa null).
 - tushunmadim: boshqa narsa, noaniq gap yoki bu amallar bilan bajarib bo'lmaydigan ish.
 "vakansiya" — ro'yxatdagi raqamlar. Hammasi deyilsa hammasi. Aytilmagan bo'lsa bo'sh ro'yxat.`;
+// Bitta odam (yoki bir guruh) ustidagi ishlar: kimligini server emas, PANEL topadi — nomzodlar ro'yxati modelga yuborilmaydi
+const ISH = ['xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam'];
+const GURUH = ['kunlik', 'javobsiz', 'kelmagan', 'yangi', 'mos', 'tajribasiz', 'tilsiz', 'yoshi', 'vaqti'];
+const BUYRUQ2 = `
+Bitta yoki bir necha NOMZOD ustidagi ishlar ("kim" ni to'ldir):
+- xabar: nomzodga xabar yozish yoki nimanidir yetkazish. "xabar_uz" va "xabar_ru" ni yoz.
+- chaqir: suhbatga chaqirish, vaqtini belgilash yoki boshqa vaqtga ko'chirish. "sana" va "soat" — faqat HR aytgan bo'lsa, aks holda null. Vaqtni o'zing tanlama. "Yarim" — 30 daqiqa; 1 dan 7 gacha soat, tong deyilmagan bo'lsa, kunduzgi (ikkida — 14:00).
+- bekor: belgilangan suhbatni bekor qilish.
+- sora: suhbatga kelish-kelmasligini nomzoddan yana so'rash.
+- rad: nomzodga rad javobi berish. "sabab": exp (tajriba) | req (til yoki talab) | sched (ish vaqti) | salary (maosh) | other (boshqa yoki aytilmagan).
+- keldi / kelmadi: suhbatga kelgani yoki kelmaganini belgilash.
+- odam: nomzodning rezyumesini ochish yoki ismi bo'yicha topish.
+"kim": "ism" — aytilgan ismlar, qo'shimchasiz (Jasurni -> Jasur, Нилуфаре -> Нилуфар); "ochiq": true — ism aytilmagan, gap ekranda ochiq turgan nomzod haqida (EKRANDA NOMZOD OCHIQ bo'lsagina); "guruh" — ism o'rniga guruh aytilsa: kunlik (shu kuni suhbati borlar) | javobsiz (kelishini tasdiqlamaganlar) | kelmagan (suhbatga kelmaganlar) | yangi (javob kutayotgan yangi arizalar) | mos (AI mos degan) | tajribasiz | tilsiz | yoshi | vaqti (shu talabga to'g'ri kelmaganlar). "kun" — guruh qaysi kunniki.
+XABAR qoidalari: rasmiy, hurmat bilan, "siz" deb, sodda va qisqa (2-4 gap). Boshida salomlash: "Assalomu alaykum, {ism}!" / "Здравствуйте, {ism}!". HR aytgan fikrni to'liq yetkaz, lekin hech narsa qo'shma: yangi va'da, sana, narsa, telefon yoki sabab o'ylab topma. Ayblama va tanbeh berma: suhbatga kelmagan odamga "kela olmadingiz" deb yoz. Kerak joyga shu belgilarni yoz, o'rnini dastur to'ldiradi: {ism} — nomzod ismi, {ish} — lavozimi, {vaqt} — belgilangan suhbat vaqti, {manzil} — suhbat manzili. {vaqt} va {manzil} — faqat HR suhbat vaqti yoki manzilini eslatishni so'rasa. Kompaniya nomini va imzoni yozma: ular o'zi qo'shiladi. Smaylik ishlatma. "xabar_ru" — xuddi shu mazmun, tabiiy ruscha.
+OLDINGI XABAR berilgan bo'lsa va HR uni o'zgartirishni so'rasa (qisqaroq, muloyimroq, falon narsani qo'sh) — amal xabar, "kim" bo'sh, matn o'zgartirilgan holda to'liq.
+Bitta buyruqda ikki ish bo'lsa, birinchisini ol, ikkinchisini "qoldi" ga qisqa yoz. Xabar va vaqt birga kelsa ("chaqir va hujjat olib kelsin de"): amal chaqir, qolgani "qoldi" da.
+Sana doim YYYY-MM-DD, KUNLAR ro'yxatidan. Soat HH:MM.`;
+const s_ = () => n_({ type: 'string' });
 const BSX = { type: 'object', properties: { amal: { type: 'string', enum: AMAL }, vakansiya: { type: 'array', items: { type: 'integer' } }, savol: n_({ type: 'string' }), javob: n_({ type: 'string' }), tur: n_({ type: 'string', enum: ['exp', 'lang', 'time'] }), qattiq: n_({ type: 'boolean' }), son: n_({ type: 'integer' }),
-  filtr: n_({ type: 'object', properties: { holat: n_({ type: 'string', enum: ['mos', 'qaror', 'gaplashyapti', 'jim', 'voz_kechgan'] }), rus: n_({ type: 'string', enum: ['erkin', 'gapiradi', 'ozgina', 'yoq'] }), tajriba_oy: n_({ type: 'integer' }), yosh_dan: n_({ type: 'integer' }), yosh_gacha: n_({ type: 'integer' }), chiqadi: n_({ type: 'string', enum: ['hozir', 'hafta', 'keyin'] }) }, required: ['holat', 'rus', 'tajriba_oy', 'yosh_dan', 'yosh_gacha', 'chiqadi'] }) },
-required: ['amal', 'vakansiya', 'savol', 'javob', 'tur', 'qattiq', 'son', 'filtr'] };
+  filtr: n_({ type: 'object', properties: { holat: n_({ type: 'string', enum: ['mos', 'qaror', 'gaplashyapti', 'jim', 'voz_kechgan'] }), rus: n_({ type: 'string', enum: ['erkin', 'gapiradi', 'ozgina', 'yoq'] }), tajriba_oy: n_({ type: 'integer' }), yosh_dan: n_({ type: 'integer' }), yosh_gacha: n_({ type: 'integer' }), chiqadi: n_({ type: 'string', enum: ['hozir', 'hafta', 'keyin'] }) }, required: ['holat', 'rus', 'tajriba_oy', 'yosh_dan', 'yosh_gacha', 'chiqadi'] }),
+  kim: n_({ type: 'object', properties: { ism: { type: 'array', items: { type: 'string' } }, ochiq: { type: 'boolean' }, guruh: n_({ type: 'string', enum: GURUH }), kun: s_() }, required: ['ism', 'ochiq', 'guruh', 'kun'] }),
+  sana: s_(), soat: s_(), sabab: n_({ type: 'string', enum: ['exp', 'req', 'sched', 'salary', 'other'] }), xabar_uz: s_(), xabar_ru: s_(), qoldi: s_() },
+required: ['amal', 'vakansiya', 'savol', 'javob', 'tur', 'qattiq', 'son', 'filtr', 'kim', 'sana', 'soat', 'sabab', 'xabar_uz', 'xabar_ru', 'qoldi'] };
+const KUNI = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+const kunlar = now => Array.from({ length: 22 }, (_, i) => { const d = new Date(+now + 5 * 3600e3 + (i - 7) * KUN); return `${d.toISOString().slice(0, 10)} ${KUNI[d.getUTCDay()]}${{ 6: ' (kecha)', 7: ' (bugun)', 8: ' (ertaga)' }[i] || ''}`; }).join(', ');
+const matn = s => String(s || '').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 900);
+const raqam = s => (String(s || '').match(/\d+/g) || []).map(Number);
+/** Odam ustidagi ish: hamma maydon tozalanadi, model o'ylab topgan sana yoki raqam o'tmaydi */
+function odamIsh(r, { text, oldin, now }) {
+  const k = r.kim || {}, kun = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && Math.abs(new Date(s + 'T00:00:00Z') - now) < 60 * KUN ? s : '', soat = /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.soat || '') ? r.soat.padStart(5, '0') : '';
+  const x = { kim: { ism: (k.ism || []).map(s => kesik(s, 60)).filter(Boolean).slice(0, 10), ochiq: !!k.ochiq, guruh: GURUH.includes(k.guruh) ? k.guruh : '', kun: kun(k.kun) }, sana: kun(r.sana), soat, sabab: r.sabab || 'other', uz: matn(r.xabar_uz), ru: matn(r.xabar_ru), qoldi: kesik(r.qoldi, 160) };
+  // HR aytmagan raqam xabarda bo'lsa, panel uni ko'rsatib ogohlantiradi
+  const bor = new Set([...raqam(text), ...raqam(oldin), ...raqam(x.sana), ...raqam(x.soat)]); x.shubha = [...new Set(raqam(x.uz))].filter(n => !bor.has(n)).slice(0, 5);
+  return x;
+}
 /** vaks: [{ id, nom, joy }] — shu odam ko'radigan ochiq vakansiyalar */
-async function buyruq({ text, vaks, agencyId }) {
-  const r = await ai.complete({ system: BUYRUQ, messages: [{ role: 'user', content: `VAKANSIYALAR:\n${vaks.map((v, i) => `${i + 1}) ${v.nom}${v.joy ? ', ' + v.joy : ''}${(v.savol || []).length ? `; so'raydi: ${v.savol.map(q => `«${q}»`).join(', ')}` : ''}`).join('\n')}\n\nBUYRUQ: ${rk.yop(text)}` }], json: true, schema: BSX, maxTokens: 1500, tier: 'suhbat', restaurantId: agencyId });
+async function buyruq({ text, vaks, agencyId, ochiq = false, oldin = '', now = new Date() }) {
+  const r = await ai.complete({ system: BUYRUQ + '\n' + BUYRUQ2, messages: [{ role: 'user', content: `VAKANSIYALAR:\n${vaks.map((v, i) => `${i + 1}) ${v.nom}${v.joy ? ', ' + v.joy : ''}${(v.savol || []).length ? `; so'raydi: ${v.savol.map(q => `«${q}»`).join(', ')}` : ''}`).join('\n')}\n\nKUNLAR: ${kunlar(now)}\n${ochiq ? 'EKRANDA NOMZOD OCHIQ\n' : ''}${oldin ? `OLDINGI XABAR: ${rk.yop(oldin)}\n` : ''}\nBUYRUQ: ${rk.yop(text)}` }], json: true, schema: BSX, maxTokens: 2500, tier: 'suhbat', restaurantId: agencyId });
   const z = [...new Set((r.vakansiya || []).map(i => vaks[i - 1]).filter(Boolean).map(v => v.id))], x = { amal: AMAL.includes(r.amal) ? r.amal : 'tushunmadim', z: z.length ? z : vaks.length === 1 ? [vaks[0].id] : [], savol: kesik(r.savol, 200), javob: kesik(r.javob, 400), tur: r.tur || '', qattiq: r.qattiq !== false, son: son(r.son, 1, 500), filtr: r.filtr || {} };
+  if (ISH.includes(x.amal)) { Object.assign(x, odamIsh(r, { text, oldin, now })); if (x.amal === 'xabar' && !x.uz) x.amal = 'tushunmadim'; return x; }
   if (x.amal === 'bilim' && !(x.savol && x.javob) || x.amal === 'savol' && !x.savol || x.amal === 'shart' && !x.tur || x.amal === 'limit' && !x.son) x.amal = 'tushunmadim';
   return x;
 }
@@ -100,4 +133,4 @@ async function ruscha(q, agencyId) {
   const s = kesik(r && r.matn, 200); return s && KIR(s) ? s : '';
 }
 
-module.exports = { sinov, tekshir, holatlar, buyruq, ruscha, odam, holatOl, KUN };
+module.exports = { sinov, tekshir, holatlar, buyruq, odamIsh, ruscha, odam, holatOl, KUN };

@@ -384,3 +384,28 @@ test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga
     }
   } finally { [ai.isConfigured, ai.complete] = asl; await M.Client.updateOne({ id: C }, { $set: { 'hr.ai': '' } }); }
 });
+
+// ── Panel va mini app bir ma'lumotda (2026-12-28) ──
+test('belgi: mini app yoki botda biror narsa o\'zgarsa, belgi o\'zgaradi; o\'zgarmasa — o\'sha', async () => {
+  const iz = async () => { await new Promise(r => setTimeout(r, 1550)); return (await http(bosh, 'GET', '/api/hr/iz')).j.iz; }, a = await iz(); assert.ok(a.length >= 10); assert.equal(await iz(), a);
+  assert.equal((await http({}, 'GET', '/api/hr/iz')).code, 401);
+  await M.Interview.create({ id: 'izv', agencyId: A, clientId: C, candidateId: 'k5', vacancyId: V1, shortlistId: 'yoq', status: 'scheduled', at: new Date(Date.now() + 864e5) }); const b = await iz(); assert.notEqual(b, a, 'yangi suhbat');
+  await M.Interview.updateOne({ id: 'izv' }, { $set: { confirmedAt: new Date() } }); const c = await iz(); assert.notEqual(c, b, 'nomzod tasdiqladi');
+  await M.Interview.deleteOne({ id: 'izv' }); assert.equal(await iz(), a); assert.equal((await http(bosh, 'GET', '/api/hr/state')).j.iz, a, 'holat bilan birga ketadi');
+});
+test('HR xabari: nomzodga o\'z tilida sarlavha bilan boradi, savollar chegarasiga kirmaydi, begonaga kontakt ketmaydi', async () => {
+  const X = (j, items) => http(j, 'POST', '/api/hr/xabar', { items });
+  await M.Vacancy.create({ id: 'vxb', agencyId: A, clientId: C, title: 'Ofitsiant', role: 'ofitsiant', status: 'open', headcount: 5 });
+  await M.Candidate.create(['x1', 'x2', 'x3'].map((id, i) => ({ id, restaurantId: A, fullName: 'Xabar ' + id, role: 'ofitsiant', source: 'anketa', tgChatId: i === 2 ? '' : '77' + i, tgState: i === 2 ? 'none' : 'linked', lang: i ? 'ru' : 'uz', jobStatus: 'active', phoneVerifiedAt: new Date(), consentAt: new Date() })));
+  await M.Application.create(['x1', 'x2', 'x3'].map((n, i) => ({ id: 'ap' + n, agencyId: A, clientId: C, vacancyId: 'vxb', candidateId: n, state: 'new', src: i === 1 ? '' : 'own' })));
+  sent = []; const r = await X(bosh, [{ z: 'vxb', n: 'x1', m: 'Salom!\nPasport olib keling, 901234567' }, { z: 'vxb', n: 'x2', m: 'Здравствуйте!' }, { z: 'vxb', n: 'x3', m: 'Salom sizga' }, { z: 'vxb', n: 'k1', m: 'Ariza bermagan' }]);
+  assert.equal(r.code, 200); assert.equal(r.j.ok, 2); assert.deepEqual(r.j.xato.map(x => x.n), ['x3', 'k1']); assert.match(r.j.xato[0].m, /Telegram/);
+  const m1 = sent.find(x => x.chat === '770'), m2 = sent.find(x => x.chat === '771'); assert.match(m1.text, /^Sinov HR xodimidan xabar \(«Ofitsiant» ishi bo'yicha\):\n\nSalom!\nPasport olib keling, 901234567$/); assert.match(m2.text, /^Сообщение от HR компании Sinov/); assert.match(m1.opts.reply_markup.inline_keyboard[0][0].callback_data, /^aq:r:/);
+  assert.equal((await X(bosh, [{ z: 'vxb', n: 'x2', m: 'Menga yozing +998901234567' }])).j.ok, 0, 'begona nomzodga telefon ketmaydi');
+  // Uchta xabardan keyin ham savol berish mumkin
+  for (let i = 0; i < 3; i++) assert.equal((await X(bosh, [{ z: 'vxb', n: 'x1', m: 'Eslatma ' + i }])).j.ok, 1); const ask = require('../src/services/ask'); await ask.create({ client: await M.Client.findOne({ id: C }), candidateId: 'x1', vacancyId: 'vxb', text: 'Qachon chiqasiz?' });
+  const st = (await http(bosh, 'GET', '/api/hr/state')).j, a = Object.values(st.ariza).find(a => a.n === 'x1'); assert.equal(a.savol, 1, 'xabar javobsiz savol deb sanalmaydi'); assert.equal(st.nomzod.x2.tl, 'ru'); assert.equal(st.nomzod.x1.tl, undefined);
+  for (let i = 0; i < 3; i++) assert.equal((await X(bosh, [{ z: 'vxb', n: 'x1', m: 'Yana ' + i }])).j.ok, 1); assert.match((await X(bosh, [{ z: 'vxb', n: 'x1', m: 'Sakkizinchi' }])).j.xato[0].m, /7 ta xabar/);
+  for (const b of [[], [{ z: 'vxb', n: 'x1', m: 'Salom, {ism}!' }], [{ z: 'vxb', n: 'x1', m: 'a' }], [{ z: 'vxb', n: 'x1', m: 'salom' }, { z: 'vxb', n: 'x1', m: 'salom' }], Array(31).fill(0).map((_, i) => ({ z: 'vxb', n: 'q' + i, m: 'salom' }))]) assert.equal((await X(bosh, b)).code, 400);
+  assert.equal((await X(bosh, [{ z: 'yoq', n: 'x1', m: 'salom' }])).code, 404); assert.equal((await X({}, [{ z: 'vxb', n: 'x1', m: 'salom' }])).code, 401);
+});

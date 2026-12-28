@@ -2253,7 +2253,7 @@ router.get('/ask/:id/voice.m4a', asyncHandler(async (req, res) => {
 // Mini App'ning o'z push'i yo'q — kirganda darhol ko'rinadigan nuqta
 // odamni suhbatga qaytaradi.
 router.get('/unread', clientGuard, asyncHandler(async (req, res) => {
-  const [r, apps] = await Promise.all([
+  const [r, apps, iz] = await Promise.all([
     ChatThread.aggregate([
       { $match: { agencyId: req.client.agencyId, clientId: req.client.id, unreadClient: { $gt: 0 } } },
       { $group: { _id: null, n: { $sum: '$unreadClient' } } }
@@ -2261,9 +2261,10 @@ router.get('/unread', clientGuard, asyncHandler(async (req, res) => {
     // Qaror kutayotgan arizalar — "Nomzodlar" tugmasidagi son. Ro'yxatdagi "Yangi" bo'limi bilan BIR XIL
     // (2026-11-28: tugmada 45 — faqat ko'rilmaganlar, bo'limda 63 — mijoz qaysi biri to'g'ri ekanini bilmasdi)
     Application.countDocuments(Object.assign({ agencyId: req.client.agencyId, clientId: req.client.id,
-      state: { $nin: ['shortlisted', 'rejected'] } }, visibleApps(req.client)))
+      state: { $nin: ['shortlisted', 'rejected'] } }, visibleApps(req.client))),
+    require('../services/iz').belgi(req.client)      // web-panelda chaqirilgan, rad etilgan odam shu ekranda ham darrov ko'rinsin
   ]);
-  res.json({ chats: (r[0] && r[0].n) || 0, apps });
+  res.json({ chats: (r[0] && r[0].n) || 0, apps, iz });
 }));
 
 router.get('/chats/:id/messages', clientGuard, asyncHandler(async (req, res) => {

@@ -190,6 +190,13 @@ test('buyruq: model faqat tarjima qiladi, to\'liq bo\'lmasa «tushunmadim»', as
   assert.equal((await B({ amal: 'limit', vakansiya: [], son: 9999 })).amal, 'tushunmadim'); assert.equal((await B({ amal: 'ochirib_tashla', vakansiya: [] })).amal, 'tushunmadim');
   assert.doesNotMatch(JSON.stringify(SOROV.at(-1).messages), /Aziza|998/);
 });
+test('buyruq: nomzod ustidagi ish — sana, soat va guruh tozalanadi, matnsiz xabar o\'tmaydi, begona son belgilanadi', async () => {
+  const kn = require('../src/services/rekKonsol'), vaks = [{ id: 'v1', nom: 'Ofitsiant' }, { id: 'v2', nom: 'Oshpaz' }], now = new Date('2026-12-28T12:00:00Z'), B = async (j, o = {}) => { JAVOB = { vakansiya: [], ...j }; return kn.buyruq({ text: 'Jasurni shanba 14:00 ga chaqir', vaks, agencyId: A, now, ...o }); }, kim = { ism: ['Jasur', ''], ochiq: false, guruh: null, kun: null };
+  const c = await B({ amal: 'chaqir', kim, sana: '2027-01-02', soat: '14:00' }); assert.deepEqual([c.kim.ism, c.sana, c.soat, c.kim.guruh], [['Jasur'], '2027-01-02', '14:00', '']); assert.match(SOROV.at(-1).messages[0].content, /2026-12-28 dushanba \(bugun\)[^\n]*2027-01-02 shanba/);
+  const y = await B({ amal: 'chaqir', kim: { ...kim, guruh: 'hammasi', kun: 'ertaga' }, sana: '2031-01-01', soat: '25:70' }); assert.deepEqual([y.sana, y.soat, y.kim.guruh, y.kim.kun], ['', '', '', '']);
+  assert.equal((await B({ amal: 'xabar', kim, xabar_uz: null })).amal, 'tushunmadim'); assert.deepEqual((await B({ amal: 'xabar', kim, xabar_uz: 'Salom, {ism}! 14:00 da 3 ta rasm olib keling' })).shubha, [3]);
+  await B({ amal: 'xabar', kim, xabar_uz: 'Salom' }, { oldin: 'Eski matn', ochiq: true }); assert.match(SOROV.at(-1).messages[0].content, /EKRANDA NOMZOD OCHIQ\nOLDINGI XABAR/); assert.equal((await B({ amal: 'rad', kim })).sabab, 'other');
+});
 test('lavozimi noma\'lum («boshqa», nomi yozilmagan) odam «boshqa lavozim qidiryapti» deb chetga chiqmaydi', async () => {
   const v = await M.Vacancy.findOne({ id: 'v1' }).lean(), c = await k1(), W = (r, d) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [] }, v, {}).no);
   assert.doesNotMatch(W('boshqa', ''), /Boshqa lavozim/); assert.doesNotMatch(W('', ''), /Boshqa lavozim/); assert.match(W('oshpaz', 'Oshpaz'), /Boshqa lavozim qidiryapti: Oshpaz/);

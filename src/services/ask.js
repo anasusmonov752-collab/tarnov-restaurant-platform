@@ -22,6 +22,7 @@ const KEYS = ['last', 'left', 'rus', 'late', 'long', 'sal', 'start'];     // tay
 const MAX_OPEN = 2;             // javobsiz savol: bir nomzodga bittadan ko'p mijoz ham yozadi — bosim bo'lmasin
 const MAX_WEEK = 5;             // bir mijozdan bir nomzodga haftada
 const MAX_DAY = 20;             // bir mijozdan bir kunda jami
+const MAX_XABAR = 900, MAX_XHAFTA = 7, MAX_XKUN = 150;      // HR xabari (savol emas): uzunligi; bir nomzodga haftada; bir mijozdan kunda
 const MAX_IN = 3;               // bir nomzodga bir kunda hamma mijozdan javobsiz: oshsa — botga emas, HR'ga
 const MIN = 60e3;
 const T = (lang, k, v) => I18N.t(lang, k, v);
@@ -39,22 +40,23 @@ function clean(s, name = '') {
   return out;
 }
 
-async function create({ client, candidateId, vacancyId = '', key = '', text = '', lang = 'uz', now = new Date() }) {
+async function create({ client, candidateId, vacancyId = '', key = '', text = '', lang = 'uz', now = new Date(), xabar = false }) {
   const agencyId = client.agencyId;
   const ov = ovoz.isKey(key);                     // «Ovozini so'rash»
   key = ov || KEYS.includes(key) ? key : '';
-  const raw = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  // Xabar uzunroq bo'ladi va qatorlari saqlanadi; savol — bitta qator
+  const raw = xabar ? String(text || '').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_XABAR) : String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!key && raw.length < 3) throw fail(lang, 'aq.empty');
   const pair = { agencyId, clientId: client.id, candidateId };
   // O'z e'lonidan kelgan odam: telefoni kompaniyada baribir ochiq, xabarda raqam yozsa ham bo'ladi (2026-12-27)
   const own = (await require('./contactView').ownIds({ agencyId, clientId: client.id, candidateIds: [candidateId] })).has(candidateId);
-  if (!key && !own && clean(raw) !== raw) throw fail(lang, 'aq.noContact');
+  if (!key && !own && clean(raw) !== raw.replace(/\s+/g, ' ')) throw fail(lang, 'aq.noContact');
   const day = new Date(now - 864e5);
   const [open, week, today, inbox, cand] = await Promise.all([
-    Ask.countDocuments({ ...pair, status: 'sent', createdAt: { $gte: new Date(now - 3 * 864e5) } }),
-    Ask.countDocuments({ ...pair, createdAt: { $gte: new Date(now - 7 * 864e5) } }),
-    Ask.countDocuments({ agencyId, clientId: client.id, createdAt: { $gte: day } }),
-    Ask.countDocuments({ agencyId, candidateId, status: 'sent', createdAt: { $gte: day } }),
+    Ask.countDocuments({ ...pair, status: 'sent', xabar: { $ne: true }, createdAt: { $gte: new Date(now - 3 * 864e5) } }),
+    Ask.countDocuments({ ...pair, xabar: xabar ? true : { $ne: true }, createdAt: { $gte: new Date(now - 7 * 864e5) } }),
+    Ask.countDocuments({ agencyId, clientId: client.id, xabar: xabar ? true : { $ne: true }, createdAt: { $gte: day } }),
+    Ask.countDocuments({ agencyId, candidateId, status: 'sent', xabar: { $ne: true }, createdAt: { $gte: day } }),
     Candidate.findOne({ restaurantId: agencyId, id: candidateId }, 'id restaurantId publicCode role tgChatId tgState lang tgLang').lean()
   ]);
   if (!cand) throw fail(lang, 'aq.gone');
@@ -62,14 +64,24 @@ async function create({ client, candidateId, vacancyId = '', key = '', text = ''
   if (ov && await Ask.exists({ ...pair, voice: true, createdAt: { $gte: new Date(now - 14 * 864e5) } })) throw fail(lang, 'ov.soralgan');
   if (ov && !reachable(cand)) throw fail(lang, 'ov.botda');
   if (ov && inbox >= MAX_IN) throw fail(lang, 'ov.ertaga');
-  if (open >= MAX_OPEN) throw fail(lang, 'aq.wait');
-  if (week >= MAX_WEEK) throw fail(lang, 'aq.max');
-  if (today >= MAX_DAY) throw fail(lang, 'aq.day');
+  if (xabar && !reachable(cand)) throw fail(lang, 'ov.botda');
+  if (xabar && week >= MAX_XHAFTA) throw fail(lang, 'aq.xMax');
+  if (xabar && today >= MAX_XKUN) throw fail(lang, 'aq.xDay');
+  if (!xabar && open >= MAX_OPEN) throw fail(lang, 'aq.wait');
+  if (!xabar && week >= MAX_WEEK) throw fail(lang, 'aq.max');
+  if (!xabar && today >= MAX_DAY) throw fail(lang, 'aq.day');
   // Vakansiya aytilmagan bo'lsa — shu nomzodning shu mijozga oxirgi arizasi: nomzod nima haqida so'ralayotganini bilsin
   if (!vacancyId) vacancyId = ((await Application.findOne({ agencyId, clientId: client.id, candidateId }, 'vacancyId').sort({ createdAt: -1 }).lean()) || {}).vacancyId || '';
   const v = vacancyId ? await Vacancy.findOne({ agencyId, id: vacancyId, clientId: client.id }).lean() : null;
-  const a = { id: uuidv4(), ...pair, vacancyId: v ? v.id : '', key, text: key ? '' : raw, own, voice: ov, createdAt: now };
+  const a = { id: uuidv4(), ...pair, vacancyId: v ? v.id : '', key, text: key ? '' : raw, own, voice: ov, ...(xabar ? { xabar: true } : {}), createdAt: now };
 
+  if (xabar) {
+    const L = langCa(cand), bosh = v ? T(L, 'aq.xabarV', { c: client.name, v: vac.titleFor(v, L) }) : T(L, 'aq.xabar', { c: client.name });
+    const m = await tg.sendMessage(tg.platformToken(), cand.tgChatId, bosh + '\n\n' + raw, { reply_markup: { inline_keyboard: [[{ text: T(L, 'aq.bReply'), callback_data: 'aq:r:' + a.id }]] } })
+      .catch(e => { console.error('[ASK] xabar ketmadi:', e.message); return null; });
+    if (!m) throw fail(lang, 'ov.botda');
+    return view(await Ask.create({ ...a, status: 'sent', tgMessageId: m.message_id || null }), lang);
+  }
   if (reachable(cand) && inbox < MAX_IN) {
     const L = langCa(cand);
     // Yuborilmasa (bot bloklangan) — savol HR'ga
@@ -168,4 +180,4 @@ async function forCandidates(agencyId, clientId, ids, lang) {
   return out;
 }
 
-module.exports = { KEYS, MAX_OPEN, MAX_WEEK, MAX_IN, create, reachable, handleCallback, takeAnswer, takeVoice, textOf, forCandidates, clean, CB_RE };
+module.exports = { KEYS, MAX_OPEN, MAX_WEEK, MAX_IN, create, langCa, reachable, handleCallback, takeAnswer, takeVoice, textOf, forCandidates, clean, CB_RE };

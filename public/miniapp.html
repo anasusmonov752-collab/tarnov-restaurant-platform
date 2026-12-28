@@ -6774,7 +6774,7 @@ function liveTick(){
   if (LIVE_N % 4 === 0) refreshUnread();
   // Yangi arizalar o'zi chiqsin (2026-12-07, Anas: "yangi tushgan arizalar ancha vaqtdan keyin paydo bo'lyapti"):
   // ilgari ro'yxat faqat tab bosilganda yuklanardi — tugmadagi son oshardi, ro'yxat eski qolardi
-  if (LIVE_N % 5 === 0) peopleTick();
+  if (LIVE_N % 2 === 0) peopleTick();   // so'rovning o'zi yengil: og'ir ro'yxat faqat belgi (services/iz) o'zgarganda olinadi
 }
 setInterval(liveTick, 4000);
 // Nomzodlar / Bugun ochiq va ustida hech narsa ochilmagan — jim yangilanadi; o'zgargan bo'lsa qayta chiziladi
@@ -6794,7 +6794,7 @@ async function peopleTick(){
   try {
     const u = await api('/api/ma/unread');
     setDot(u.chats); setAppsDot(u.apps);
-    const srv = u.apps + ':' + u.chats, same = PEOPLE_SRV === null || srv === PEOPLE_SRV;   // birinchi tekshiruv — ro'yxat hozirgina yuklangan
+    const srv = u.apps + ':' + u.chats + ':' + (u.iz || ''), same = PEOPLE_SRV === null || srv === PEOPLE_SRV;   // birinchi tekshiruv — ro'yxat hozirgina yuklangan
     PEOPLE_SRV = srv;
     if (same && Date.now() - PEOPLE_AT < 5 * 60e3) { PEOPLE_BUSY = false; return; }
   } catch(e){ PEOPLE_BUSY = false; return; }

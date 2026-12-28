@@ -11,6 +11,7 @@ const AskSchema = new mongoose.Schema({
   voice:       { type: Boolean, default: false },    // «Ovozini so'rash»: ovozli javob kutiladi (services/ovoz)
   text:        { type: String, default: '' },        // o'zi yozgan savol
   // sent — botda nomzodga ketdi; hr — nomzod botda yo'q, savol HR'ga tushdi; answered — javob keldi
+  xabar:       { type: Boolean, default: false },    // savol emas, HR xabari (panel: AI'ga buyruq): javobi shart emas, savollar chegarasiga kirmaydi
   status:      { type: String, default: 'sent', enum: ['sent', 'hr', 'answered'] },
   answer:      { type: String, default: '' },
   own:         { type: Boolean, default: false },    // kompaniyaning o'z arizachisi: aloqa ochiq, matn yashirilmaydi

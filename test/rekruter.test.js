@@ -190,3 +190,7 @@ test('buyruq: model faqat tarjima qiladi, to\'liq bo\'lmasa «tushunmadim»', as
   assert.equal((await B({ amal: 'limit', vakansiya: [], son: 9999 })).amal, 'tushunmadim'); assert.equal((await B({ amal: 'ochirib_tashla', vakansiya: [] })).amal, 'tushunmadim');
   assert.doesNotMatch(JSON.stringify(SOROV.at(-1).messages), /Aziza|998/);
 });
+test('lavozimi noma\'lum («boshqa», nomi yozilmagan) odam «boshqa lavozim qidiryapti» deb chetga chiqmaydi', async () => {
+  const v = await M.Vacancy.findOne({ id: 'v1' }).lean(), c = await k1(), W = (r, d) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [] }, v, {}).no);
+  assert.doesNotMatch(W('boshqa', ''), /Boshqa lavozim/); assert.doesNotMatch(W('', ''), /Boshqa lavozim/); assert.match(W('oshpaz', 'Oshpaz'), /Boshqa lavozim qidiryapti: Oshpaz/);
+});

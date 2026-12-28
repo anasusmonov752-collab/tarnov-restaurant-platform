@@ -194,9 +194,9 @@ router.post('/rek/start', lim(6), asyncHandler(async (req, res) => {
   if (rekruter.yoq(req.client)) return bad(res, 'AI rekruter yoqilmagan');
   const as = await Application.find({ agencyId: req.client.agencyId, clientId: req.client.id, $and: [ma.visibleApps(req.client), { $or: ids.map(x => x.split('~')).map(([vacancyId, candidateId]) => ({ vacancyId, candidateId: candidateId || '' })) }] }, 'id vacancyId').lean();
   for (const z of new Set(as.map(a => a.vacancyId))) if (!await mine(req, res, z)) return;
-  let ok = 0, hr_ = 0;
-  for (const a of as) { const r = await rekruter.boshla(a.id, { qol: true }).catch(e => { console.error('[REK] start:', e.message); return null; }); if (r) r.state === 'hr' ? hr_++ : ok++; }
-  res.json({ ok, hr: hr_, qolgan: ids.length - ok - hr_ });
+  const n = Math.min(20, Math.max(1, Math.trunc(+req.body.n) || 20)); let ok = 0, hr_ = 0, kor = 0;      // «5 tasiga yoz»: mos kelmagani hisobga kirmaydi, keyingisiga o'tiladi
+  for (const a of as) { if (ok >= n) break; kor++; const r = await rekruter.boshla(a.id, { qol: true }).catch(e => { console.error('[REK] start:', e.message); return null; }); if (r) r.state === 'hr' ? hr_++ : ok++; }
+  res.json({ ok, hr: hr_, qolgan: (kor < as.length ? kor : ids.length) - ok - hr_ });
 }));
 
 // ── AI bo'limi (panel: ai.js). Suhbatni qo'lga olish, bilim, qoida, sinov, buyruq ──
@@ -275,7 +275,7 @@ router.post('/rek/tekshir', boss, lim(2), asyncHandler(async (req, res) => {
 router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
   const text = one((req.body || {}).text, 400); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
   const V = (await Vacancy.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: 'open' }).sort({ createdAt: -1 }).limit(60).lean()).filter(v => req.men.rol !== 'rek' || hr.ownerOf(req.client, v) === req.men.id);
-  res.json(await konsol.buyruq({ text, vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
+  res.json(await konsol.buyruq({ text, vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), savol: ((v.hr || {}).savol || []).map(s => s.q), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
 }));
 
 // Javob bermagan nomzodlardan yana so'rash. Qoidasi — interviews.reask; birida bo'lmasa, qolganiga ketadi

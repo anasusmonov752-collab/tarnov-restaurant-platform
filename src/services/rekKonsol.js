@@ -76,7 +76,7 @@ const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish'
 const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. HR xodimi nima qilishni o'zbekcha yoki ruscha, erkin aytadi. Uni bitta amalga aylantir.
 - bilim: nomzodlar so'raganda nima deb javob berishni o'rgatyapti. "savol" — nomzod savoli (qisqa), "javob" — HR aytgan javob. Javobni o'zingdan to'ldirma.
 - shart: talab shartmi yoki bo'lsa yaxshimi. "tur": exp (tajriba) | lang (til) | time (ish vaqti). "qattiq": true — shart, false — bo'lsa yaxshi.
-- savol: hamma nomzoddan bitta qo'shimcha savol so'rash. "savol" — nomzodga beriladigan tayyor savol, "siz" bilan.
+- savol: hamma nomzoddan bitta qo'shimcha savol so'rash. "savol" — nomzodga beriladigan tayyor savol, "siz" bilan. Vakansiya yonidagi "so'raydi" ro'yxatida ma'nosi shunday savol bo'lsa, yangisini yozma: o'sha matnni harfma-harf qaytar.
 - limit: nechta mos odam topilganda to'xtash. "son".
 - yoqish / ochirish: AI shu vakansiyada ishlasin yoki to'xtasin.
 - topish: suhbatlashgan nomzodlar ichidan qidirish. "filtr" ni to'ldir, aytilmaganini null qoldir.
@@ -88,7 +88,7 @@ const BSX = { type: 'object', properties: { amal: { type: 'string', enum: AMAL }
 required: ['amal', 'vakansiya', 'savol', 'javob', 'tur', 'qattiq', 'son', 'filtr'] };
 /** vaks: [{ id, nom, joy }] — shu odam ko'radigan ochiq vakansiyalar */
 async function buyruq({ text, vaks, agencyId }) {
-  const r = await ai.complete({ system: BUYRUQ, messages: [{ role: 'user', content: `VAKANSIYALAR:\n${vaks.map((v, i) => `${i + 1}) ${v.nom}${v.joy ? ', ' + v.joy : ''}`).join('\n')}\n\nBUYRUQ: ${rk.yop(text)}` }], json: true, schema: BSX, maxTokens: 1500, tier: 'suhbat', restaurantId: agencyId });
+  const r = await ai.complete({ system: BUYRUQ, messages: [{ role: 'user', content: `VAKANSIYALAR:\n${vaks.map((v, i) => `${i + 1}) ${v.nom}${v.joy ? ', ' + v.joy : ''}${(v.savol || []).length ? `; so'raydi: ${v.savol.map(q => `«${q}»`).join(', ')}` : ''}`).join('\n')}\n\nBUYRUQ: ${rk.yop(text)}` }], json: true, schema: BSX, maxTokens: 1500, tier: 'suhbat', restaurantId: agencyId });
   const z = [...new Set((r.vakansiya || []).map(i => vaks[i - 1]).filter(Boolean).map(v => v.id))], x = { amal: AMAL.includes(r.amal) ? r.amal : 'tushunmadim', z: z.length ? z : vaks.length === 1 ? [vaks[0].id] : [], savol: kesik(r.savol, 200), javob: kesik(r.javob, 400), tur: r.tur || '', qattiq: r.qattiq !== false, son: son(r.son, 1, 500), filtr: r.filtr || {} };
   if (x.amal === 'bilim' && !(x.savol && x.javob) || x.amal === 'savol' && !x.savol || x.amal === 'shart' && !x.tur || x.amal === 'limit' && !x.son) x.amal = 'tushunmadim';
   return x;

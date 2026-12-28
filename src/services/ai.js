@@ -165,8 +165,11 @@ function jsonSchema(s) {
 }
 
 // Yangi Claude modellari: prefill yo'q, javob shakli output_config bilan. Boshqa provayderga O'TMAYDI — yiqilsa, nomzodning xabari HR'ga boradi
-async function completeSuhbat({ system, messages, schema, maxTokens }) {
+async function completeSuhbat({ system, asos, messages, schema, maxTokens }) {
   const m = MODELS.anthropic.suhbat;
+  // Qoidalar hamma suhbatda, vakansiya o'z suhbatlarida bir xil: keshdan o'qiladi (20 baravar arzon)
+  const kesh = text => ({ type: 'text', text, cache_control: { type: 'ephemeral' } });
+  if (asos && system.startsWith(asos) && system.length > asos.length) system = [kesh(asos), kesh(system.slice(asos.length))];
   const r = await raceTimeout(anthropicClient().messages.create({ model: m.id, max_tokens: maxTokens, system, messages,
     output_config: { effort: m.effort, ...(schema ? { format: { type: 'json_schema', schema: jsonSchema(schema) } } : {}) } }), 'Claude');
   if (r.stop_reason !== 'end_turn') throw new Error('Claude javobi yaroqsiz: ' + r.stop_reason);
@@ -180,6 +183,7 @@ async function completeSuhbat({ system, messages, schema, maxTokens }) {
  *
  * @param {object}   opts
  * @param {string}  [opts.system]     — system prompt
+ * @param {string}  [opts.asos]       — system boshidagi o'zgarmas qism (Claude suhbatida keshlanadi)
  * @param {Array}    opts.messages    — [{ role: 'user'|'assistant', content }]
  * @param {boolean} [opts.json]       — JSON javob talab qilinadi
  * @param {object}  [opts.schema]     — JSON sxemasi (faqat Gemini)
@@ -188,13 +192,13 @@ async function completeSuhbat({ system, messages, schema, maxTokens }) {
  * @param {string}  [opts.restaurantId] — kvota sarfini restoran kesimida yozish uchun
  * @returns {Promise<string|object>}  — json:true bo'lsa parse qilingan obyekt
  */
-async function complete({ system, messages, json = false, schema, maxTokens = 1024, tier = 'fast', restaurantId }) {
+async function complete({ system, asos, messages, json = false, schema, maxTokens = 1024, tier = 'fast', restaurantId }) {
   const provider = providerFor(tier);
   if (!provider) throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
   if (!Array.isArray(messages) || !messages.length) throw new Error('messages bo\'sh');
   if (!MODELS[provider][tier]) throw new Error(`Noma'lum tier: ${tier}`);
 
-  const args = { system, messages, json, schema, maxTokens, tier };
+  const args = { system, asos, messages, json, schema, maxTokens, tier };
   let text;
 
   // Suhbatlar bir-birini kutmaydi: aiQuota navbati so'rovlarni bittalab o'tkazadi, bu yerda esa bir vaqtda ko'p nomzod yozadi

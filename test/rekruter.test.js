@@ -125,7 +125,9 @@ test('vaqt so\'ralsa va\'da berilmaydi; yozuv va quruq «Yaxshi» kod bilan tuza
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { age: 17 } }); await rk.boshla('a1');
   await yoz('эртага 11 да борсам бўладими', { vaqt: 0, javob: 'Yaxshi.' }); assert.match(nomzodga().at(-1), /HR белгилайди/); assert.doesNotMatch(nomzodga().at(-1), /[a-z]/, 'faqat HR lotinda');
   await yoz('майли кутаман', { javob: 'Yaxshi.' }); assert.equal(nomzodga().at(-1), 'Тушунарли.');
-  await M.Candidate.updateOne({ id: 'k1' }, { $set: { age: 22, languages: ['Rus tili (erkin)'] } }); await yoz('ertaga 23 da borsam', { vaqt: 0 }); assert.match(nomzodga().at(-1), /Bu vaqtda suhbat/); assert.ok(tugma(sent.at(-1)).length >= 4 && tugma(sent.at(-1)).length <= 8);
+  await M.Candidate.updateOne({ id: 'k1' }, { $set: { age: 22, languages: ['Rus tili (erkin)'] } }); await yoz('ertaga 23 da borsam', { vaqt: 0, soat: 23 }); assert.match(nomzodga().at(-1), /Bu vaqtda suhbat/);
+  await yoz('kechroq bo\'ladimi, 3 larda', { vaqt: 0, soat: 15, javob: 'Ha, soat 15 da bo\'sh vaqtlar bor.' }); assert.match(nomzodga().at(-1), /^Shu soatda bo'sh kunlar bor/); assert.ok(tugma(sent.at(-1)).length >= 2 && tugma(sent.at(-1)).every(d => new Date(parseInt(d.split(':')[2], 36) * 60000 + 5 * 3600000).getUTCHours() === 15));
+  await yoz('qachon borsam bo\'ladi', { vaqt: 0 }); assert.match(nomzodga().at(-1), /qulay vaqtni tanlang/); assert.ok(tugma(sent.at(-1)).length >= 4 && tugma(sent.at(-1)).length <= 8);
   await yoz('сколько платите', { javob: 'Zarplata ot 4 do 6 mln', matn: 'Зарплата от 4 до 6 млн' }); assert.match(nomzodga().at(-1), /^Зарплата от 4 до 6 млн/);
   await yoz('forma va ovqat bormi', { javob: 'Ovqat beriladi. Forma haqida ma\'lumot yo\'q.', hr_savol: 'Forma beriladimi?' }); assert.match(nomzodga().at(-1), /^Ovqat beriladi\. Buni aniq bilmayman/);
   await yoz('yotoqxona bormi', { javob: 'Yotoqxona berilmaydi.', hr_savol: 'Yotoqxona bormi?' }); assert.match(nomzodga().at(-1), /^Buni aniq bilmayman/);

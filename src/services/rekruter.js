@@ -81,6 +81,7 @@ const GAP = {
   quit:    ['Tushunarli, xabar berganingiz uchun rahmat. Fikringiz o\'zgarsa, shu yerga yozing.', 'Понятно, спасибо, что сообщили. Если передумаете, напишите сюда.'],
   mayli:   ['Tushunarli.', 'Понятно.'],
   vaqtYoq: ['Bu vaqtda suhbat o\'tkazilmaydi yoki u band. Quyidagilardan birini tanlang.', 'В это время собеседований нет или оно занято. Выберите одно из этих.'],
+  kunlar:  ['Shu soatda bo\'sh kunlar bor. Qaysi biri qulay?', 'В это время есть свободные дни. Какой вам удобен?'],
   vaqtHr:  ['Suhbat vaqtini HR belgilaydi va shu yerga yozadi. Hozircha kelib yurmang.', 'Время собеседования назначит HR и напишет сюда. Пока приезжать не нужно.'],
   belgi:   ['Suhbat vaqti: {x}.', 'Время собеседования: {x}.'],
   yopiq:   ['Bu o\'ringa odam topildi. Boshqa ishlar ilovada bor.', 'Это место уже занято. Другие вакансии есть в приложении.'],
@@ -155,9 +156,7 @@ function faktlar(v, client) {
   for (const k in F) if (!F[k] || !F[k].length) delete F[k];
   return F;
 }
-const tizim = (v, client) => `Sen ishga qabul yordamchisisan. Telegramda ishga ariza bergan odam bilan yozishasan.
-VAKANSIYA (yagona haqiqat manbai):
-${JSON.stringify(faktlar(v, client), null, 1)}
+const QOIDA = `Sen ishga qabul yordamchisisan. Telegramda ishga ariza bergan odam bilan yozishasan. Ish haqidagi yagona haqiqat manbai — pastdagi VAKANSIYA.
 
 "javob" — nomzodning oxirgi xabariga javob: 1–2 qisqa gap, sodda va hurmat bilan ("siz"). Savoli bo'lsa, aniq javob ber. Savoli bo'lmasa, juda qisqa: "Yaxshi." yoki "Tushunarli." Emoji yo'q.
 - "javob" ichida savol berma, vaqt taklif qilma, "HR'ga yetkazaman" yoki "suhbatga yozdim" dema: keyingi qadamni server o'zi qo'shadi.
@@ -174,8 +173,10 @@ ${JSON.stringify(faktlar(v, client), null, 1)}
 - vaqt_mos: ish vaqti to'g'ri keladimi. Suhbat vaqti emas.
 - chiqadi: ISHGA qachondan chiqa oladi (hozir — 2 kun ichida, hafta — 8 kungacha, keyin — undan kech). Suhbat vaqti emas.
 - qidiryapti: hali ish qidiryaptimi
-"vaqt" — nomzod serverdagi BO'SH VAQTLAR dan birini aniq tanlasa, o'sha raqam. Suhbatga kelish vaqtini aytsa yoki so'rasa, lekin u ro'yxatda bo'lmasa (yoki ro'yxat berilmagan bo'lsa), 0. Suhbat vaqti haqida gapirmagan bo'lsa, null.
+"vaqt" — nomzod serverdagi BO'SH VAQTLAR dan bittasini kuni va soati bilan aniq tanlasa, o'sha raqam. Suhbatga qachon kelishni aytsa yoki so'rasa, lekin bitta vaqt aniq bo'lmasa (kuni yo'q, soati yo'q, ro'yxatda yo'q yoki ro'yxat berilmagan), 0. Suhbat vaqti haqida gapirmagan bo'lsa, null.
+"soat" — suhbatga keladigan soatini aytgan bo'lsa, 24 soatlik hisobda (kunduzgi "5 larda" — 17). Aytmagan bo'lsa null.
 "holat" — voz_kechdi: ishni xohlamaydi yoki boshqa ish topgan; odam_soradi: odam bilan gaplashmoqchi; aks holda suhbat.`;
+const tizim = (v, client) => `${QOIDA}\n\nVAKANSIYA:\n${JSON.stringify(faktlar(v, client), null, 1)}`;
 
 const n_ = o => ({ ...o, nullable: true });
 const SXEMA = { type: 'object', properties: {
@@ -184,8 +185,8 @@ const SXEMA = { type: 'object', properties: {
     yosh: n_({ type: 'integer' }), rus: n_({ type: 'string', enum: ['erkin', 'gapiradi', 'ozgina', 'yoq'] }), boshqa_til: n_({ type: 'string', enum: ['erkin', 'ozgina', 'yoq'] }),
     tajriba_oy: n_({ type: 'integer' }), vaqt_mos: n_({ type: 'string', enum: ['ha', 'yoq'] }), chiqadi: n_({ type: 'string', enum: ['hozir', 'hafta', 'keyin'] }),
     qidiryapti: n_({ type: 'string', enum: ['ha', 'yoq'] }) }, required: ['yosh', 'rus', 'boshqa_til', 'tajriba_oy', 'vaqt_mos', 'chiqadi', 'qidiryapti'] },
-  vaqt: n_({ type: 'integer' }), holat: { type: 'string', enum: ['suhbat', 'voz_kechdi', 'odam_soradi'] }, hr_savol: n_({ type: 'string' }) },
-required: ['javob', 'savol', 'fakt', 'vaqt', 'holat', 'hr_savol'] };
+  vaqt: n_({ type: 'integer' }), soat: n_({ type: 'integer' }), holat: { type: 'string', enum: ['suhbat', 'voz_kechdi', 'odam_soradi'] }, hr_savol: n_({ type: 'string' }) },
+required: ['javob', 'savol', 'fakt', 'vaqt', 'soat', 'holat', 'hr_savol'] };
 
 // ── Javobni tekshirish: pul, soat va katta sonlar vakansiyada (yoki HR javobida) bo'lishi shart ──
 const KOP = { mln: 1e6, million: 1e6, млн: 1e6, миллион: 1e6, ming: 1e3, минг: 1e3, тыс: 1e3, тысяч: 1e3 };
@@ -226,7 +227,8 @@ async function vaqtlar(client, now, candidateId) {
 }
 const kunlik = S => [...S.reduce((m, d) => m.set(bugun(new Date(d)), [...(m.get(bugun(new Date(d))) || []), d]), new Map()).values()].slice(0, 2)
   .flatMap(L => L.length <= 4 ? L : [0, 1, 2, 3].map(k => L[Math.round(k * (L.length - 1) / 3)]));
-const tugma = (a, slots, t) => kunlik(slots).map(d => [{ text: vaqtTx(d, t), callback_data: `rk:${a.id}:${Math.round(new Date(d).getTime() / MIN).toString(36)}` }]);
+const soati = d => new Date(new Date(d).getTime() + 5 * H).getUTCHours();
+const tugma = (a, slots, t, hammasi) => (hammasi ? slots : kunlik(slots)).map(d => [{ text: vaqtTx(d, t), callback_data: `rk:${a.id}:${Math.round(new Date(d).getTime() / MIN).toString(36)}` }]);
 const ozniki = a => a.src === 'own';
 
 async function saqla(a, set, gaplar = [], savol = '') {
@@ -307,7 +309,7 @@ async function javobBer({ a, c, v, client, text, now }) {
   messages.push({ role: 'user', content: `${yop(text)}\n\n${server}` });
 
   let r;
-  try { r = await ai.complete({ system: tizim(v, client), messages, json: true, schema: SXEMA, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId }); }
+  try { r = await ai.complete({ system: tizim(v, client), asos: QOIDA, messages, json: true, schema: SXEMA, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId }); }
   catch (e) {
     // Model ishlamadi: nomzod javobsiz qolmaydi, xabari HR'da ko'rinadi
     console.error('[REK] model:', e.message);
@@ -369,7 +371,14 @@ async function javobBer({ a, c, v, client, text, now }) {
   const takror = k.state === rek.state && ['hr', 'ready'].includes(k.state);
   // Kelish vaqtini so'radi, lekin unga vaqt berilmagan: «Yaxshi» deb qoldirilmaydi — bekorga kelib qoladi
   if (r.vaqt === 0 && ['hr', 'ready'].includes(k.state)) return tugat(k.state, k.why, [gap('vaqtHr', t)]);
-  if (r.vaqt === 0 && k.state === 'time') return tugat('time', '', [gap('vaqtYoq', t)], k.kb);
+  if (r.vaqt === 0 && k.state === 'time') {
+    // Kunini yoki soatini aytmagan: «bu vaqtda bo'lmaydi» emas, aytganiga mos vaqtlar beriladi
+    if (!hrS) javob = G(javob).filter(s => !/bo'sh|band|mumkin|kelsangiz|keling|бўш|мумкин|келинг|свобод|занят|можно|приход/i.test(s)).join(' ');
+    if (!Number.isInteger(r.soat)) return tugat('time', '', [k.text], k.kb);
+    const kun = new Map(); for (const s of slots) if (soati(s) === r.soat && !kun.has(bugun(new Date(s)))) kun.set(bugun(new Date(s)), s);
+    const S = [...kun.values()].slice(0, 5);
+    return S.length ? tugat('time', '', [gap('kunlar', t)], tugma(a, S, t, true)) : tugat('time', '', [gap('vaqtYoq', t)], k.kb);
+  }
   if (takror && !javob) javob = gap(/\?|(mi|ми)(\s|[.!]|$)/i.test(text) ? 'yetkazdim' : 'mayli', t);
   return tugat(k.state, k.why, takror ? [] : [k.text], k.kb, { need: k.need || '' });
 }

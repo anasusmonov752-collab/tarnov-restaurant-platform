@@ -175,7 +175,10 @@ router.post('/bulk', asyncHandler(async (req, res) => {
 // Yoqish faqat rahbarda. Nomzod savoliga javob — bir marta yoziladi, keyingilarga AI aytadi. start — eski arizachilar bilan suhbatni boshlash
 router.post('/rek/mode', boss, asyncHandler(async (req, res) => {
   const m = String((req.body || {}).mode || ''); if (!['', 'ask', 'auto'].includes(m)) return bad(res, 'Noto\'g\'ri tanlov');
-  await Client.updateOne({ _id: req.client._id }, { $set: { 'hr.ai': m } }); res.json({ ok: true, mode: m });
+  // z: null — hamma vakansiyada, ro'yxat — faqat shularda
+  let z = (req.body || {}).z; z = Array.isArray(z) ? (await Vacancy.find({ agencyId: req.client.agencyId, clientId: req.client.id, id: { $in: z.slice(0, 200).map(String) } }, 'id').lean()).map(v => v.id) : null;
+  if (m && z && !z.length) return bad(res, 'Kamida bitta vakansiya tanlang');
+  await Client.updateOne({ _id: req.client._id }, { $set: { 'hr.ai': m, ...(z ? { 'hr.aiZ': z } : {}) }, ...(z ? {} : { $unset: { 'hr.aiZ': 1 } }) }); res.json({ ok: true, mode: m, z });
 }));
 router.post('/rek/:id/answer', asyncHandler(async (req, res) => {
   const [vacancyId, candidateId] = req.params.id.split('~');       // panelda ariza: vakansiya~nomzod

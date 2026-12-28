@@ -30,8 +30,8 @@ const MODELS = {
   anthropic: {
     fast:  { id: 'claude-haiku-4-5-20251001', canDisableThinking: false },
     smart: { id: 'claude-haiku-4-5-20251001', canDisableThinking: false },
-    // Nomzod bilan suhbat (services/rekruter): o'ylash kuchi past — yozishmada tez javob kerak
-    suhbat: { id: process.env.CLAUDE_MODEL_SUHBAT || 'claude-opus-5-6', effort: process.env.CLAUDE_EFFORT_SUHBAT || 'low' }
+    // Nomzod bilan suhbat (services/rekruter): Sonnet — Anas tanlovi (2026-12-28, Opus'dan ikki baravar arzon). O'ylash kuchi past: tez javob kerak
+    suhbat: { id: process.env.CLAUDE_MODEL_SUHBAT || 'claude-sonnet-5-6', effort: process.env.CLAUDE_EFFORT_SUHBAT || 'low' }
   }
 };
 
@@ -53,6 +53,14 @@ function anthropicClient() {
   return _anthropic;
 }
 
+// Suhbat kaliti alohida: ANTHROPIC_API_KEY qo'yilsa, boshqa AI ishlari ham (e'lon tozalash va h.k.) zaxira sifatida shu kreditni sarflab qo'yardi
+const suhbatKalit = () => process.env.REKRUTER_CLAUDE_KEY || process.env.ANTHROPIC_API_KEY || '';
+let _suhbat = null;
+function suhbatClient() {
+  if (!_suhbat) { const Anthropic = require('@anthropic-ai/sdk'); _suhbat = new Anthropic({ apiKey: suhbatKalit() }); }
+  return _suhbat;
+}
+
 /** Qaysi provayder faol — kalit mavjudligiga qarab avtomatik tanlanadi. */
 function activeProvider() {
   const forced = (process.env.AI_PROVIDER || '').toLowerCase();
@@ -66,7 +74,7 @@ function activeProvider() {
 /** Nomzod suhbati FAQAT Claude'da (Anas, 2026-12-28). REKRUTER_GEMINI=1 — lokal sinov uchun, uydirma nomzodlar bilan. */
 function providerFor(tier) {
   if (tier !== 'suhbat') return activeProvider();
-  return process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.REKRUTER_GEMINI === '1' && process.env.GEMINI_API_KEY ? 'gemini' : null;
+  return suhbatKalit() ? 'anthropic' : process.env.REKRUTER_GEMINI === '1' && process.env.GEMINI_API_KEY ? 'gemini' : null;
 }
 
 /** AI umuman sozlanganmi (route'lar 503 qaytarish uchun tekshiradi). */
@@ -170,7 +178,7 @@ async function completeSuhbat({ system, asos, messages, schema, maxTokens }) {
   // Qoidalar hamma suhbatda, vakansiya o'z suhbatlarida bir xil: keshdan o'qiladi (20 baravar arzon)
   const kesh = text => ({ type: 'text', text, cache_control: { type: 'ephemeral' } });
   if (asos && system.startsWith(asos) && system.length > asos.length) system = [kesh(asos), kesh(system.slice(asos.length))];
-  const r = await raceTimeout(anthropicClient().messages.create({ model: m.id, max_tokens: maxTokens, system, messages,
+  const r = await raceTimeout(suhbatClient().messages.create({ model: m.id, max_tokens: maxTokens, system, messages,
     output_config: { effort: m.effort, ...(schema ? { format: { type: 'json_schema', schema: jsonSchema(schema) } } : {}) } }), 'Claude');
   if (r.stop_reason !== 'end_turn') throw new Error('Claude javobi yaroqsiz: ' + r.stop_reason);
   const b = r.content.find(x => x.type === 'text');           // birinchi bo'lak o'ylash bo'lishi mumkin

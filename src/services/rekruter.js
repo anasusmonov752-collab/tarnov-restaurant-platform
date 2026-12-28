@@ -10,6 +10,7 @@
 // Client.hr.ai: '' — o'chiq (odatda) | 'ask' — gaplashadi, chaqirishni HR bosadi | 'auto' — mos odamning vaqtini ham o'zi belgilaydi.
 // 'auto' faqat kompaniyaning O'Z arizachisiga: TalentHub nomzodini chaqirish kredit yechadi, u har doim odamning qarori.
 //
+// Client.hr.aiZ — faqat shu vakansiyalarda; yo'q bo'lsa hammasida.
 // Application.rek.state: ask — bir narsa so'ralgan | time — vaqt tanlayapti | ready — mos, HR chaqirsin | hr — HR hal qiladi |
 //                        booked — suhbat belgilandi | quit — nomzod voz kechdi
 
@@ -32,7 +33,7 @@ const OYNA = 7 * KUN;                              // suhbat shuncha jim tursa �
 const MAX_GAP = 40;                                // bitta arizada nomzodning xabari; undan keyin HR'ga
 const TARIX = 16;                                  // modelga boradigan oxirgi xabarlar
 
-const yoq = client => !(client && client.hr && client.hr.on && ['ask', 'auto'].includes(client.hr.ai));
+const yoq = (client, vid) => !(client && client.hr && client.hr.on && ['ask', 'auto'].includes(client.hr.ai)) || !!(vid && Array.isArray(client.hr.aiZ) && !client.hr.aiZ.includes(vid));
 const langOf = c => I18N.resolve(c.lang, c.tgLang);
 
 // ── Til: qaysi yozuvda yozsa, o'shanda javob. Modelga ishonilmaydi: ruscha savolga lotinda javob bergan edi ──
@@ -41,8 +42,11 @@ function til(x, old = 'uz') {
   if (!/[а-яёўқғҳ]/i.test(s)) return /[a-z]{2,}/i.test(s) ? 'uz' : old;
   const kir = /[ўқғҳ]/i.test(s)
     || /(^|[^а-яё])(салом|ассалому?|алайкум|иш|борми|майли|рахмат|керак|канча|ойлик|маош|булади|болади|эртага|индинга|ишлаганман|тажриба|ёшдаман|хозир)(?![а-яё])/i.test(s)
-    || /[а-яё](ман|миз|сизми|мисиз|дими|япти|япман)([^а-яё]|$)/i.test(s);
-  return kir ? 'kr' : 'ru';
+    || /[а-яё](ман|миз|сизми|мисиз|дими|ликми|япти|япман)([^а-яё]|$)/i.test(s);
+  if (kir) return 'kr';
+  // Kirillda o'zbekcha yozib turgan odam: ruscha ekani aniq bo'lmasa, til almashmaydi («стажировка пулликми»)
+  if (old === 'kr' && !/[ыщ]/i.test(s) && !/(^|[^а-яё])(я|не|нет|да|что|как|где|есть|вы|мне|меня|на|для|когда|сколько|можно|или|если|это|спасибо|здравствуйте|привет|хорошо|ладно|понял|поняла|буду|приду|завтра|сегодня|работа|работать|зарплата)(?![а-яё])/i.test(s)) return 'kr';
+  return 'ru';
 }
 const TIL_NOMI = { uz: 'o\'zbekcha, LOTIN yozuvida', kr: 'o\'zbekcha, KIRILL yozuvida (ўзбекча)', ru: 'rus tilida (по-русски)' };
 const LK = [['sh', 'ш'], ['ch', 'ч'], ['yo\'', 'йў'], ['o\'', 'ў'], ['g\'', 'ғ'], ['ya', 'я'], ['yo', 'ё'], ['yu', 'ю'], ['ye', 'е'], ...[...'abdfghijklmnopqrstuvxyz'].map((h, i) => [h, [...'абдфгҳижклмнопқрстувхйз'][i]])];
@@ -165,6 +169,7 @@ const QOIDA = `Sen ishga qabul yordamchisisan. Telegramda ishga ariza bergan oda
 - "javob" ichida savol berma, vaqt taklif qilma, "HR'ga yetkazaman" yoki "suhbatga yozdim" dema: keyingi qadamni server o'zi qo'shadi.
 - VAKANSIYA'da yo'q narsani o'ylab topma, "yo'q" yoki "berilmaydi" deb ham aytma: yozilmagan degani yo'q degani emas. Bunda "javob" da faqat bilganingni ayt (bilmasang bo'sh qoldir), bilmaganingni "hr_savol" ga nomzod so'ragandek qisqa savol qilib yoz.
 - "e'londa talab qilinmagan" dagi narsani so'rasa ("tajribam yo'q, bo'ladimi", "45 yoshdaman, olasizlarmi"): e'londa bunday talab yo'qligini ayt, hr_savol yozma. "Olamiz" deb va'da berma.
+- Kompaniya nomini VAKANSIYA'dagidek yoz: tarjima qilma, harfini o'zgartirma.
 - Ishga olish, maosh yoki sharoit haqida va'da berma. Maoshni faqat VAKANSIYA'dagidek ayt.
 - Yoshi, oilasi, millati, yashash joyi haqida fikr bildirma.
 - Robotmisan yoki odammisan, deb so'rasa, rostini ayt: sun'iy intellekt yordamchisisan, javoblarni HR xodimi ko'radi.
@@ -267,7 +272,7 @@ async function boshla(appId, { now = new Date() } = {}) {
   const a = await Application.findOne({ id: appId }).lean();
   if (!a || !['new', 'seen'].includes(a.state) || (a.rek && a.rek.state)) return null;
   const { c, v, client } = await yukla(a);
-  if (yoq(client) || !c || !v || v.status !== 'open' || !interviews.reachable(c) || !ai.isConfigured('suhbat')) return null;
+  if (yoq(client, a.vacancyId) || !c || !v || v.status !== 'open' || !interviews.reachable(c) || !ai.isConfigured('suhbat')) return null;
   if (await Application.exists({ agencyId: a.agencyId, candidateId: c.id, _id: { $ne: a._id }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.lastAt': { $gte: new Date(now - 2 * KUN) } })) return null;   // bir vaqtda bitta suhbat
   const lock = await Application.findOneAndUpdate({ _id: a._id, 'rek.state': { $in: ['', null] } }, { $set: { 'rek.state': 'hr', 'rek.startedAt': now, 'rek.lastAt': now } });
   if (!lock) return null;
@@ -284,7 +289,7 @@ const top = (cand, now) => Application.findOne({ agencyId: cand.restaurantId, ca
 async function yangi(cand, now) {
   const as = await Application.find({ agencyId: cand.restaurantId, candidateId: cand.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['', null, 'quit'] }, createdAt: { $gte: new Date(now - 14 * KUN) } }).sort({ createdAt: -1 }).limit(5).lean();
   if (!as.length || await interviews.currentOf(cand.restaurantId, cand.id, now)) return null;      // suhbati bor odamga eski yordamchi javob beradi
-  for (const a of as) if (!yoq(await Client.findOne({ agencyId: a.agencyId, id: a.clientId }, 'hr').lean())) return a;
+  for (const a of as) if (!yoq(await Client.findOne({ agencyId: a.agencyId, id: a.clientId }, 'hr').lean(), a.vacancyId)) return a;
   return null;
 }
 
@@ -293,7 +298,7 @@ function xabar({ cand, text, now = new Date() }) {
   return navbat(cand.id, async () => {
     if (!ai.isConfigured('suhbat') || !String(text || '').trim()) return null;
     const a = await top(cand, now) || await yangi(cand, now); if (!a) return null;
-    const { c, v, client } = await yukla(a); if (yoq(client) || !c || !v) return null;
+    const { c, v, client } = await yukla(a); if (yoq(client, a.vacancyId) || !c || !v) return null;
     return javobBer({ a, c, v, client, text: String(text).trim(), now });
   });
 }
@@ -420,7 +425,7 @@ async function handleCallback({ data, chatId }) {
   if (!c || String(c.tgChatId) !== String(chatId)) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
   return navbat(c.id, async () => {
     const x = await Application.findOne({ id: a.id }).lean(), t = (x.rek && x.rek.til) || 'uz';
-    if (!['new', 'seen'].includes(x.state) || x.rek.state !== 'time' || yoq(client) || client.hr.ai !== 'auto' || !ozniki(x)) return { ok: true, text: '✓' };
+    if (!['new', 'seen'].includes(x.state) || x.rek.state !== 'time' || yoq(client, x.vacancyId) || client.hr.ai !== 'auto' || !ozniki(x)) return { ok: true, text: '✓' };
     if (v.status !== 'open' || (v.hr && v.hr.pausedAt) || !qaror(c, v, x, x.rek.facts || {}).ok) { const s = gap('hr', t); await saqla(x, { state: 'hr', why: 'Holat o\'zgargan' }, [['b', s]]); return { ok: true, text: '✓', edit: s }; }
     const at = new Date(parseInt(m[2], 36) * MIN);
     await saqla(x, {}, [['n', vaqtTx(at, t)]]);
@@ -451,7 +456,7 @@ async function tick(now = new Date()) {
   if (h < 9 || h >= 21) return { n };
   for (const x of await Application.find({ state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.reAt': null, 'rek.lastAt': { $lte: new Date(now - 3 * H) } }, '_id').limit(50).lean()) {
     const a = await Application.findOneAndUpdate({ _id: x._id, 'rek.reAt': null }, { $set: { 'rek.reAt': now } }, { new: true }).lean(); if (!a) continue;
-    const { c, v, client } = await yukla(a); if (yoq(client) || !c || !v || !interviews.reachable(c)) continue;
+    const { c, v, client } = await yukla(a); if (yoq(client, a.vacancyId) || !c || !v || !interviews.reachable(c)) continue;
     const t = a.rek.til || 'uz', k = await qadam({ a, c, v, client, f: a.rek.facts || {}, t, now }), s = gap('esla', t) + '\n\n' + k.text;
     if (!['ask', 'time'].includes(k.state)) continue;
     // lastAt o'zgarmaydi: 2 kunlik hisob nomzodning oxirgi javobidan

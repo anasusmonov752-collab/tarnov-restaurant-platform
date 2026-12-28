@@ -7,3 +7,4 @@
 @media (max-height:700px){ .rk{ margin-bottom:12px; } .rkb{ padding:8px 12px 8px 8px; } .rkb>i{ width:38px; height:38px; } .rkm button{ min-height:58px; padding-block:8px; } }
 /* Sozlama to'q oynada turadi */
 #oyna .rkm{ background:rgba(255,255,255,.08); color:#fff; } #oyna .rkm button{ color:#fff; } #oyna .rkm button+button::before{ background:rgba(214,200,255,.16); } #oyna .rkm button:hover:not(:disabled){ background:rgba(255,255,255,.06); } #oyna .rkm span{ color:#C9BFEE; } #oyna .rkm i{ color:#fff; } #oyna .rkm button:focus-visible{ outline-color:#fff; } #oyna .rkn{ color:#C9BFEE; }
+#oyna .rkh{ margin:4px 28px 10px; font-size:19px; line-height:24px; font-weight:700; } #oyna .rkv button{ min-height:52px; padding-block:8px; }

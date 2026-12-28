@@ -341,7 +341,11 @@ test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga
     assert.equal((await http(rek, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 403, 'rekruter yoqolmaydi');
     assert.equal((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid] })).code, 400, 'o\'chiq');
     assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'x' })).code, 400); assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 200);
-    assert.deepEqual((await st()).rekruter, { h: 'auto', bor: true }); assert.ok((await st()).ariza.arkkr);
+    assert.deepEqual((await st()).rekruter, { h: 'auto', z: null, bor: true });
+    // Bitta vakansiyada yoqish: boshqasida AI jim
+    assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto', z: ['begona'] })).code, 400); const bv = await M.Vacancy.findOne({ clientId: C, id: { $ne: 'vrk' } }).lean();
+    assert.deepEqual((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto', z: [bv.id, 'begona'] })).j.z, [bv.id]); assert.equal((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid] })).j.ok, 0);
+    assert.deepEqual((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto', z: ['vrk'] })).j.z, ['vrk']); assert.deepEqual((await st()).rekruter.z, ['vrk']); assert.ok((await st()).ariza.arkkr);
     sent = []; assert.deepEqual((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid, 'begona~kr'] })).j, { ok: 1, hr: 0, qolgan: 1 }); assert.match(sent.find(x => x.chat === '8099').text, /Rus tilida/);
     javob = { hr_savol: 'Yotoqxona bormi?' }; await say('8099', 'yotoqxona bormi'); await new Promise(r => setTimeout(r, 300));
     const a = (await st()).ariza.arkkr; assert.equal(a.rek.h, 'ask'); assert.equal(a.rek.ask[0].q, 'Yotoqxona bormi?'); assert.deepEqual(a.rek.turns.map(t => t.kim), ['biz', 'u', 'biz']);

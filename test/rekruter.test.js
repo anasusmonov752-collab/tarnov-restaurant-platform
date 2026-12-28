@@ -147,3 +147,10 @@ test('e\'londa yo\'q talab modelga aytiladi, bor talab aytilmaydi', async () => 
   assert.match(await yozuv({ requirements: [], minExp: null, minAge: null, maxAge: null }), /^tajriba, yosh.*, til bilish$/);
   const s = await yozuv({ requirements: ['Rus tilini bilish'], minExp: 1, minAge: 20 }); assert.doesNotMatch(s, /tajriba|yosh|til/);
 });
+
+test('boshlang\'ich rus tili so\'ralgan ishga «ozgina bilaman» mos; kirill o\'zbekcha savol ruschaga o\'tib ketmaydi', async () => {
+  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { requirements: ['Rus tili — boshlang\'ich daraja'], minExp: null, minAge: null } }); await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } });
+  await M.Candidate.updateOne({ id: 'k1' }, { $set: { languages: [], age: 22 } }); await rk.boshla('a1'); await yoz('ozgina bilaman', { fakt: { rus: 'ozgina' } }); assert.notEqual((await app()).rek.state, 'hr');
+  await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); await yoz('bilmayman', { fakt: { rus: 'yoq' } }); assert.equal((await app()).rek.state, 'hr');
+  assert.equal(rk.til('стажировка пулликми', 'kr'), 'kr'); assert.equal(rk.til('стажировка пулликми', 'uz'), 'kr'); assert.equal(rk.til('форма бепул', 'kr'), 'kr'); assert.equal(rk.til('а когда можно прийти', 'kr'), 'ru'); assert.equal(rk.til('Здравствуйте', 'uz'), 'ru');
+});

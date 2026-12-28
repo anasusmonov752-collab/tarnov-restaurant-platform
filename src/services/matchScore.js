@@ -278,7 +278,7 @@ function compare(c = {}, v = {}, scr = {}) {
       const strong = /mukammal|erkin|ravon|yaxshi|свободн|отличн/i.test(req);
       if (lang === 'rus') {
         if (r == null) return { req, cand: 'rezyumeda yo\'q', st: 'warn' };
-        const need = strong ? 3 : 2;
+        const need = strong ? 3 : /boshlang|ozgina|начальн|базов/i.test(req) ? 1 : 2;      // «boshlang'ich daraja» — ozgina bilgan ham mos
         return { req, cand: 'Rus tili: ' + RUS_TEXT[r], st: r >= need ? 'ok' : r === 0 || r <= need - 2 ? 'bad' : 'warn' };
       }
       const has = (c.languages || []).some(l => LANGS[lang].test(l)) || LANGS[lang].test(txt);

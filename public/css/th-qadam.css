@@ -99,6 +99,7 @@
 .pkr{ margin:4px 0 16px; }
 .pkr h2{ margin:0 2px 10px; font-size:20px; font-weight:750; letter-spacing:-.5px; color:var(--tx); }
 .pkr .gaps{ margin-top:12px; }
+.tzb{ display:flex; align-items:center; gap:12px; width:100%; min-height:60px; margin-top:12px; padding:12px 16px; border:0; border-radius:18px; background:var(--cd); box-shadow:var(--lift); color:var(--tx); font:inherit; text-align:left; cursor:pointer; } .tzb span{ flex:1; min-width:0; } .tzb b{ display:block; font-size:16px; font-weight:650; } .tzb small{ display:block; margin-top:2px; font-size:14px; line-height:1.35; opacity:.7; } .tzb svg{ flex:none; width:18px; height:18px; opacity:.55; } .tzb:active{ transform:scale(.985); } .tzb:disabled{ opacity:.6; }
 .pk-s{ margin:12px 2px 0; font-size:15px; color:var(--mt); }
 
 /* ── Birinchi kun ── */

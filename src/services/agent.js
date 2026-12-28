@@ -563,6 +563,7 @@ async function handleCandidate({ cand, chatId, text }) {
 
   if (r.intent === 'update') {
     for (const k of CAND_TEXT) {
+      if (k === 'phone') { if (u.phone && require('./telefon').own(cand, u.phone)) changed.push('phone'); continue; }
       if (u[k] != null && String(u[k]).trim() && String(u[k]) !== String(cand[k] || '')) {
         cand[k] = String(u[k]).trim().slice(0, 200);
         changed.push(k);

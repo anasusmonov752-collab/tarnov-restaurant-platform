@@ -31,7 +31,8 @@ const ChatThread = require('../models/ChatThread');
 const botRelay = require('../services/botRelay');
 const applications = require('../services/applications');
 const { publicBase } = require('../utils/publicBase');
-const { phoneKey } = require('../utils/candidateKeys');
+const telefon = require('../services/telefon');
+const { validPhone } = require('../services/applyReveal');
 const appLife = require('../services/appLife');
 const interviews = require('../services/interviews');
 const Interview = require('../models/Interview');
@@ -139,7 +140,8 @@ function profileOf(c) {
     maxJobs: Math.max(survey.MAX_JOBS, (c.workHistory || []).length),
     hasPhoto: !!c.hasPhoto,
     photoAt: c.photoAt ? +new Date(c.photoAt) : 0,
-    phoneVerified: !!c.phoneVerifiedAt,   // ism yonidagi tasdiq belgisi
+    phoneVerified: telefon.confirmed(c),   // ism yonidagi tasdiq belgisi (odam tasdiqlangan)
+    tgPhone: telefon.other(c),             // Telegramdagi raqami, qo'ng'iroq raqamidan boshqa bo'lsa
     style: profileStyle.view(c),
     source: c.source,
     // "O'zingiz haqingizda" matnini TIZIM yozganmi (anketa yoki ish tarixi
@@ -278,13 +280,16 @@ router.patch('/me', guard, asyncHandler(async (req, res) => {
   const b = req.body || {};
   const c = req.cand;
 
-  const phoneBefore = phoneKey(c.phone);
-  for (const [k, max] of Object.entries(TEXT)) {
-    if (b[k] !== undefined) c[k] = String(b[k]).trim().slice(0, max);
+  // Telefon alohida (services/telefon): boshqa raqam yozilsa tasdiq belgisi turib qolmaydi, Telegram raqami saqlanadi.
+  // Chala raqam saqlanmaydi — ish beruvchi unga qo'ng'iroq qila olmaydi
+  const tel = b.phone === undefined ? undefined : String(b.phone).trim();
+  if (tel !== undefined && !telefon.same(tel, c.phone) && tel !== (c.phone || '')) {
+    if (!validPhone(tel)) return res.status(400).json({ error: I18N.t(req.lang, 'ank.err.phone'), code: 'phone' });
+    telefon.own(c, tel);
   }
-  // Boshqa raqam yozilsa — u Telegram tasdiqlagan raqam emas: panelda
-  // "✓" turib qolmasin (format o'zgarishi — "+998 90..." -> "90..." — emas)
-  if (phoneKey(c.phone) !== phoneBefore) c.phoneVerifiedAt = null;
+  for (const [k, max] of Object.entries(TEXT)) {
+    if (k !== 'phone' && b[k] !== undefined) c[k] = String(b[k]).trim().slice(0, max);
+  }
   for (const [k, maxLen] of Object.entries(LIST)) {
     if (Array.isArray(b[k])) {
       c[k] = b[k].map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, maxLen);
@@ -321,6 +326,12 @@ router.patch('/me', guard, asyncHandler(async (req, res) => {
   await c.save();
 
   res.json({ ok: true, profile: profileOf(c) });
+}));
+
+// ── Anketani tuzatish: hozirgi ma'lumoti bilan to'ldirilgan anketa ochiladi (services/tuzat) ──
+router.post('/refill', guard, asyncHandler(async (req, res) => {
+  const r = await require('../services/tuzat').open(req.cand, { lang: req.lang });
+  res.json({ rid: r.id });
 }));
 
 // ── Yashaydigan hududi: xaritadagi doira (services/distance). { clear: true } — olib tashlash ──

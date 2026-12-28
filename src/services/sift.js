@@ -23,7 +23,7 @@ const VAC_F = 'id clientId title role status minExp minAge maxAge languages sala
   'shift schedule requirements duties headcount ext createdAt confirmedAt listed';
 const CAND_F = 'id publicCode fullName phone age gender location role desiredPosition experienceYears experienceMonths workNone workHistory workRaw skills ' +
   'salaryExpectation shift education rawText languages tgChatId tgState tgUsername jobStatus startWhen availableFrom hasPhoto updatedAt callTries callLast ' +
-  'callLastAt phoneVerifiedAt source';
+  'callLastAt phoneVerifiedAt tgPhoneAt source';
 const APP_F = 'id candidateId vacancyId clientId state recommendedAt seenAt screen contactedAt createdAt reason rejectWhy';
 
 const shortPlace = s => String(s || '').replace(/^(Toshkent|Ташкент)\s*(shahri|sh\.)?\s*,?\s*/i, '').trim();

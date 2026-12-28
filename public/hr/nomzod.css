@@ -33,3 +33,4 @@ body[data-pg=saqlangan]{ background:radial-gradient(90% 70% at 30% 0,#33205F 0,#
 @media (max-height:820px){ .alq{ margin-top:9px; } .alq button,.alq a{ min-height:40px; font-size:15px; padding:0 11px; } .tb2 button{ padding:4px 0 8px; font-size:17px; } .jbt .tb2+.vqi{ padding-top:10px; } .ov{ margin-bottom:12px; padding:8px 14px 8px 8px; } .ov>button{ width:42px; height:42px; } .yzp{ padding:9px 0 11px; } .jus{ margin-bottom:8px; } .jus button{ min-height:34px; } .ju .jbt:has(>.jvt) .tb2{ display:none; } }
 @media (max-width:1180px){ #tepa nav a{ padding-left:9px; padding-right:9px; } }
 @media (max-width:1080px){ .ch2 .qn>button:last-child{ grid-template-columns:52px minmax(0,1fr); row-gap:0; } .ch2 .qn .yuz{ grid-row:1/3; } .ch2 .qn em{ grid-column:2; } .vq>.vqi>dl:not(.qm){ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.tuz{ margin:0 16px 14px; font-size:15px; line-height:1.4; color:var(--xira,inherit); opacity:.85; }

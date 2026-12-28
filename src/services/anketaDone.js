@@ -44,6 +44,8 @@ async function afterFinalize(r, out, { appBase, lang, via = 'anketa' }) {
           : { text: I18N.t(lang, 'ank.botJobs'), web_app: { url: `${appBase}/profil.html#jobs` } },
         { text: I18N.t(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }
       ],
+      // Telefon yoki tajribasi xato ketgan bo'lsa — yuborilgan anketa qayta ochiladi (services/tuzat)
+      [{ text: I18N.t(lang, 'tz.btn'), web_app: { url: `${appBase}/profil.html?tuzat=1` } }],
       // Videotanishuv (services/videoIntro) — anketa tugagan payt eng to'g'ri vaqt; videosi bo'lsa tugma yo'q
       ...(c.videoIntro && c.videoIntro.fileId ? [] : [[{ text: I18N.t(lang, 'vi2.bStart'), callback_data: 'vid:redo' }]])
       ] } });

@@ -42,7 +42,37 @@ const AI = (() => {
   const buyN = () => `<div class="a-pan"><h3>Oddiy gap bilan yozing</h3><div class="a-nam">${['Yotoqxona yo‘q deb ayt', 'Rus tili shart emas, bo‘lsa yaxshi', '10 ta mos odam topilsa to‘xta', 'Ruscha erkin gapiradiganlarni ko‘rsat'].map(s => `<button type="button" data-o="aiNam:${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
   const eski = id => rkEski(S.zakaz[id]), yozN = x => Math.min(20, x.son || 20, x.z.reduce((n, id) => n + eski(id).length, 0));
 
-  // ── 1. Bugun: ufqda bir kun, har odam o'zi yozgan soatida. Vaqtni surish mumkin, birinchi ochilganda kun o'zi o'ynab beriladi ──
+  // ── 1. Tiniq oyna: har odam shisha ortida, AI nechta narsani aniqlagan bo'lsa, shuncha tiniq. Qaror ham shu yerda ──
+  const surU = a => { const d = document.createElement('template'); d.innerHTML = yuz(a); const i = d.content.firstChild; return [i.getAttribute('src'), i.dataset.sil || '']; }, olch = u => u.startsWith('data:image/svg') ? u.replace('viewBox', 'width%3D%22600%22%20height%3D%22600%22%20viewBox') : u;
+  const tanH = a => { const Q = qatorlar(a).slice(0, 5); return Q.filter(q => q.qiy).length / Q.length; };
+  function saf() { const G = guruh(), S1 = savollar(), P = new Set(), O = []; const q = (Q, z) => Q.forEach(a => { if (!P.has(a.id)) { P.add(a.id); O.push({ a, z }); } }); q(G.mos, 'mos'); q(S1.flatMap(g => g.I.map(x => x.a)), 'siz'); q(G.siz, 'siz'); q([...G.gap, ...G.men].sort((a, b) => tanH(b) - tanH(a)), 'gap'); q([...G.voz, ...G.jim], 'jim'); return O; }
+  const ZN = { mos: 'talabga mos', siz: 'javobingizni kutyapti', gap: 'bilan AI gaplashyapti', jim: 'javob bermagan' };
+  function devor() {
+    const J1 = saf(), O = J1.slice(0, 160); if (!O.length) return devor0(); const n = z => J1.filter(x => x.z === z).length, k = O.filter(x => x.z === 'mos' || x.z === 'siz').length; if (X.och1 && !O.some(x => x.a.id === X.och1)) X.och1 = X.keyin && O.some(x => x.a.id === X.keyin) ? X.keyin : O.find(x => x.z === 'mos' || x.z === 'siz')?.a.id || ''; const i = O.findIndex(x => x.a.id === X.och1), a = i < 0 ? null : O[i].a; X.keyin = i < 0 ? '' : O[i + 1]?.a.id || O[i - 1]?.a.id || '';
+    return `<div class="t-bosh"><header class="t-soz"><div><h1>${n('mos') ? `${n('mos')} kishi talabga mos` : `AI ${J1.length} kishi bilan tanishyapti`}</h1><p>${n('mos') ? `AI ${J1.length} kishi bilan gaplashdi. Yaxshi tanigani tiniq ko‘rinadi` : 'Yaxshi tanigani tiniq ko‘rinadi'}</p></div>${a ? `<div class="t-yur"><button type="button" class="t-dum" data-o="aiOy:-1" aria-label="Oldingisi" title="Oldingisi" ${i < 1 ? 'disabled' : ''}>${ic.chap}</button><button type="button" class="t-dum" data-o="aiOy:1" aria-label="Keyingisi" title="Keyingisi" ${i >= O.length - 1 ? 'disabled' : ''}>${ic.ong}</button><button type="button" class="t-dum" data-o="aiOq:" aria-label="Yopish" title="Yopish">${IC.x}</button></div>` : k ? `<button type="button" class="t-kat" data-o="aiOq:${esc(O[0].a.id)}">Ko‘rib chiqish</button>` : ''}</header><div class="t-dev ${a ? 'och' : ''}">${O.map(x => `<button type="button" class="t-p" data-o="aiOq:${esc(x.a.id)}" data-k="${esc(x.a.id)}" aria-label="${esc(`${ismi(x.a)}. ${HN[holat(x.a)]}`)}"></button>`).join('')}${a ? `<div class="t-rasm o-sur">${yuz(a, 1)}</div>${ichQ(a)}` : '<div class="t-ism" hidden></div>'}</div><div class="t-zon">${Object.keys(ZN).filter(n).map(z => `<p class="${z}" data-z="${z}"><b>${n(z)}</b> ${ZN[z]}</p>`).join('')}</div></div>`;
+  }
+  function devor0() {
+    const Q = L(S.ariza).filter(a => a.b === 'yangi' && zk(a) && oz(zk(a))).slice(0, 60), n = L(S.ariza).filter(a => a.b === 'yangi' && zk(a) && oz(zk(a))).length, yn = yoqilgan();
+    return `<div class="t-bosh"><header class="t-soz"><div><h1>${n ? `${son(n)} kishini hali tanimaysiz` : 'Hali ariza yo‘q'}</h1><p>${n ? 'AI gaplashgan sari oyna ortidagi odam tiniqlashadi' : 'Birinchi ariza kelishi bilan nomzod shu yerda ko‘rinadi'}</p></div>${t(yn ? 'Yozdirish' : 'AI’ni yoqish', 'bor:ai/orgat', 'asos')}</header><div class="t-dev" data-bosh="1">${Q.map(a => `<i hidden data-k="${esc(a.id)}"></i>`).join('')}</div><div class="t-zon"></div></div>`;
+  }
+  function ichQ(a) {
+    const sh = holat(a), oz1 = a.rek.odam && sh === 'siz', g = savollar().find(g => g.I.some(x => x.a.id === a.id)), izo = sh === 'mos' ? '' : oz1 ? 'Siz boshlagan suhbatda yozdi' : sh === 'siz' ? bosh1(a.rek.why) : sh === 'jim' ? 'AI yozdi, javob kelmadi' : sh === 'voz' ? bosh1(a.rek.why || 'Voz kechdi') : '';
+    const oxu = a.rek.turns.findLast(x => x.kim === 'u');
+    return `<section class="t-ich"><div class="t-mat a-sur"><p class="t-lav">${esc(zNom(zk(a)))}</p><h2>${esc(ismi(a))}</h2><p class="t-kim">${esc(bosh1(kimQ(a)))}</p>${izo ? `<p class="t-izo">${esc(izo)}</p>` : ''}${g ? `<div class="t-sav">${savK(g)}</div>` : `<dl>${qatorlar(a).filter(q => q.nom !== 'Yoshi').map(q => `<div class="${q.qiy ? '' : 'yoq'} ${q.yom ? 'yom' : ''}"><dt title="${esc(q.nom)}">${esc(q.nom)}</dt><dd>${esc(q.qiy || 'Noma’lum')}</dd></div>`).join('')}</dl>${oxu ? `<blockquote>${esc(oxu.m.length > 120 ? oxu.m.slice(0, 118) + '…' : oxu.m)}</blockquote>` : ''}`}</div><footer>${g && sh !== 'mos' && sh !== 'siz' ? '' : sh === 'mos' ? chaqT(a).replace('>Chaqirish<', '>Suhbatga chaqirish<') : oz1 ? t('AI davom etsin', `aiQay:${a.id}`, 'asos') : sh === 'siz' ? t('Baribir mos', `aiMos:${a.id}`, 'asos') : ''}${t('Yozishma', `bor:ai/suhbat/${encodeURIComponent(a.id)}`)}${t('Rezyumesi', `och:${a.id}`)}${sh === 'mos' || sh === 'siz' ? t('Rad etish', `rad:${a.id}`, 'rad') : ''}</footer></section>`;
+  }
+  /** Oynani jonlantirish: shisha, nomlar, guruh yozuvlari va ochilgan odam bitta harakatda */
+  function devorJ(yangi) {
+    const d = $('.t-dev'); if (!d) return; const b0 = d.dataset.bosh, O = b0 ? $$('.t-dev i').map(e => ({ a: S.ariza[e.dataset.k], z: 'jim' })) : saf().slice(0, 160); if (!O.length) return; const T = O.map(x => b0 ? 0 : nomT(x.a)).sort((a, b) => a - b), kk = innerWidth, gur = new Set(X.och1 ? savollar().find(g => g.I.some(x => x.a.id === X.och1))?.I.map(x => x.a.id) : []), ichW = X.och1 ? Math.round(Math.min(540, Math.max(430, kk * .385))) : 0, oyn = yangi && !b0 && !X.och1 && !sessionStorage.aiOyna; if (oyn) sessionStorage.aiOyna = 1;
+    d.style.setProperty('--ich', ichW + 'px'); const BT = new Map($$('.t-p').map(e => [e.dataset.k, e])), ism = $('.t-ism'), ich = $('.t-ich'), ras = $('.t-rasm'), ZQ = $$('.t-zon p'), ZK = new Map(O.map(o => [o.a.id, o.z]));
+    TINIQ.qoy(d, O.map((x, i) => { const [u, s] = surU(x.a), ta = b0 ? 0 : tanH(x.a); const yon = gur.has(x.a.id); return { k: x.a.id, yon, url: olch(u), zax: olch(s), mos: x.z === 'mos', gap: !b0 && x.z === 'gap', jim: x.z === 'jim', c: x.z === 'mos' ? 1 : yon ? .97 : x.z === 'siz' ? .5 + ta * .3 : x.z === 'gap' ? .2 + ta * .42 : b0 ? .1 : .1 + ta * .14, och: x.a.id === X.och1, ich: ichW, nav: b0 ? 0 : T.indexOf(nomT(x.a)) / O.length }; }), { oyna: oyn, bos: k => b0 ? 0 : O_.aiOq(k), har: (E, { W, H }) => {
+      let us = null; for (const e of E) { const h = BT.get(e.k); if (h) h.style.cssText = `left:${e.x.toFixed(1)}px;width:${e.w.toFixed(1)}px`; if (e.us) us = e; if (e.och && ich) { ich.style.left = e.x + e.w + 5 + 'px'; ich.style.opacity = Math.max(0, (e.w / e.W - .72) / .28); ras.style.cssText = `left:${e.x}px;width:${e.w}px;opacity:${e.w / e.W > .985 && e.v > .97 ? 1 : 0}`; } }
+      if (ism) { ism.hidden = !us; if (us && ism.dataset.k !== us.k) { const a = S.ariza[us.k]; ism.dataset.k = us.k; ism.innerHTML = b0 ? '' : `<b>${esc(ismi(a))}</b> ${esc(kich([yoshi(a) && `${yoshi(a)} yosh`, zNom(zk(a))].filter(Boolean).join(', ')))}`; ism.w = ism.offsetWidth; } if (us) ism.style.left = Math.min(W - ism.w, Math.max(0, us.x + us.w / 2 - ism.w / 2)) + 'px'; }
+      let j = 0, ung = W; for (const p of ZQ) { p.w ||= p.offsetWidth; const e = E.find(e => ZK.get(e.k) === p.dataset.z); p.x = Math.max(e ? e.x : 0, j); j = p.x + p.w + 28; } for (const p of ZQ.slice().reverse()) { p.x = Math.max(0, Math.min(p.x, ung - p.w)); ung = p.x - 28; p.style.transform = `translateX(${p.x.toFixed(1)}px)`; }
+    } });
+  }
+  const yurO = n => { const O = saf().slice(0, 160), i = O.findIndex(x => x.a.id === X.och1), y = O[i + n]; if (y) { X.och1 = y.a.id; qay(); } };
+
+  // ── Eski: ufqda bir kun, har odam o'zi yozgan soatida. Vaqtni surish mumkin, birinchi ochilganda kun o'zi o'ynab beriladi ──
   const kam = matchMedia('(prefers-reduced-motion: reduce)'), oyna = () => A().filter(a => a.rek.turns.length && nomT(a) >= S.hozir - KUN).sort((a, b) => nomT(a) - nomT(b)), xT = t => (t - S.hozir + KUN) / KUN;
   const RT2 = [[-90, 16, 27, 69], [-14, 20, 32, 82], [-8, 52, 62, 140], [-3, 136, 88, 150], [.5, 222, 134, 104], [6, 88, 138, 196], [14, 38, 112, 186], [90, 34, 106, 180]];
   const rangT = ms => { const e = SAMO.quyosh(ms).el * 180 / Math.PI, i = Math.max(1, RT2.findIndex(r => r[0] >= e)), a = RT2[i - 1], b = RT2[i], k = (e - a[0]) / (b[0] - a[0]); return `rgb(${[1, 2, 3].map(j => Math.round(a[j] + (b[j] - a[j]) * k)).join(',')})`; };
@@ -187,12 +217,12 @@ const AI = (() => {
   }
 
   // ── Chizish: yozilayotgan matn, kursor va surilgan joy saqlanadi ──
-  const VW = { '': bugun, qaror, suhbat, orgat, natija, bilim: orgat, qoida: orgat, sinov: orgat }, JON = ['', 'qaror', 'natija'];
+  const VW = { '': devor, qaror, suhbat, orgat, natija, bilim: orgat, qoida: orgat, sinov: orgat }, JON = ['', 'qaror', 'natija'];
   let oxK = '';
   function chizA() {
     const b = VW[st.yol[1] || ''] ? st.yol[1] || '' : '', s = $('#sahifa'), F = document.activeElement, fk = s.contains(F) && F.dataset.j, sel = fk && 'selectionStart' in F ? [F.selectionStart, F.selectionEnd] : null, SC = Object.fromEntries($$('#sahifa [data-sc]').map(e => [e.dataset.sc, [e.scrollTop, e.scrollHeight - e.scrollTop - e.clientHeight < 40]])), k = b + '/' + (st.yol[2] || ''), yangi = k !== oxK; oxK = k; if (VW[b] === orgat) { if (b !== 'orgat') st.yol[1] = 'orgat'; if (st.yol[2]) X.z = st.yol[2]; } oyinR && b && oyinT();
-    s.innerHTML = `<div class="ai ${VW[b] === orgat ? 'orgat' : b || 'bugun'} ${yangi ? 'kir' : ''}">${VW[b](st.yol[2])}${b === 'qaror' ? '' : tepaQ(VW[b] === orgat ? 'orgat' : b)}</div>`;
-    SAMO.yoqil(JON.includes(b)); if (b || !$('.o-yol i')) { if (!oyinR) SAMO.qoy(Date.now()); } else { yangi ? oyin() : oyinR || vaqtQ(X.vq); joyla(); } if (b === 'natija') tolalar(); if (b === 'qaror') suratJ();
+    s.innerHTML = `<div class="ai ${VW[b] === orgat ? 'orgat' : b || 'devor'} ${yangi ? 'kir' : ''}">${VW[b](st.yol[2])}${b === 'qaror' ? '' : tepaQ(VW[b] === orgat ? 'orgat' : b)}</div>`;
+    if (!b) devorJ(yangi); if (b === 'natija') tolalar(); if (b === 'qaror') suratJ();
     for (const e of $$('#sahifa [data-sc]')) { const o = SC[e.dataset.sc]; if (e.classList.contains('a-gap')) e.scrollTop = !o || o[1] ? e.scrollHeight : o[0]; else if (o) e.scrollTop = o[0]; } for (const e of $$('#sahifa :is(.o-rel,.o-vak)')) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - (e.clientWidth - on.offsetWidth) / 2; }
     if (fk) { const e = $$('#sahifa [data-j]').find(x => x.dataset.j === fk); if (e) { e.focus({ preventScroll: true }); if (sel) try { e.setSelectionRange(...sel); } catch { } } } $$('#sahifa textarea').forEach(bala);
   }
@@ -200,14 +230,14 @@ const AI = (() => {
   function suratJ() { const i = $('.o-sur img'); if (!i) return; const f = () => { if (!i.naturalWidth || !i.isConnected) return; const p = i.parentElement, m = Math.min(p.clientWidth / i.naturalWidth, p.clientHeight / i.naturalHeight); i.style.width = Math.round(i.naturalWidth * m) + 'px'; i.style.height = Math.round(i.naturalHeight * m) + 'px'; }; i.complete ? f() : i.addEventListener('load', f, { once: true }); }
   const bala = e => { e.style.height = 'auto'; const h = e.scrollHeight + 3; e.style.height = Math.min(132, h) + 'px'; e.style.overflowY = h > 132 ? 'auto' : 'hidden'; };
   SAH.ai = () => { if (!S.rekruter) return bor(''); chizA(); };
-  addEventListener('hashchange', () => st.yol[0] !== 'ai' && SAMO.yoq());
+  
   const qay = () => { if (st.yol[0] === 'ai') chizA(); };
 
   addEventListener('input', e => { const j = e.target.dataset?.j; if (!j || st.yol[0] !== 'ai') return; X.J[j] = e.target.value; if (e.target.tagName === 'TEXTAREA') bala(e.target); if (st.yol[1] === 'orgat') jonli(); if (j === 'buy') { if (X.buy) { X.buy = null; } $('.a-pan')?.remove(); if (!e.target.value) $('.a-buy').insertAdjacentHTML('beforeend', buyN()); } });
   addEventListener('change', e => { if (e.target.dataset?.c === 'ham') { X.ham = e.target.checked; $$('[data-c="ham"]').forEach(x => x.checked = X.ham); } });
-  addEventListener('focusin', e => { if (e.target.dataset?.j === 'buy' && !X.buy && !e.target.value && !$('.a-pan')) $('.a-buy').insertAdjacentHTML('beforeend', buyN()); });
+  addEventListener('focusin', e => { if (e.target.classList?.contains('t-p') && e.target.matches(':focus-visible')) TINIQ.korsat(e.target.dataset.k); if (e.target.dataset?.j === 'buy' && !X.buy && !e.target.value && !$('.a-pan')) $('.a-buy').insertAdjacentHTML('beforeend', buyN()); });
   addEventListener('pointerdown', e => { if ($('.a-pan') && !X.buy && !e.target.closest('.a-buy')) $('.a-pan').remove(); });
-  addEventListener('keydown', e => { if (st.yol[0] !== 'ai') return; if (oyinR) oyinT(); const yz = /INPUT|TEXTAREA/.test(e.target.tagName), or = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (or && e.target.matches?.('.o-yol')) { e.preventDefault(); vaqtQ((X.vq ?? S.hozir) + or * SOAT / 2); } else if (or && st.yol[1] === 'qaror' && !yz && $('#ov').hidden) { e.preventDefault(); O_.aiQy(or); } if (e.key === 'Escape' && $('.a-pan')) { e.stopImmediatePropagation(); X.buy = null; $('.a-pan').remove(); $('[data-j="buy"]').blur(); } if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'TEXTAREA' && (e.target.dataset.ent || e.ctrlKey || e.metaKey) && e.target.closest('.a-yozs')) { e.preventDefault(); e.target.form.requestSubmit(); } }, true);
+  addEventListener('keydown', e => { if (st.yol[0] !== 'ai') return; if (oyinR) oyinT(); const yz = /INPUT|TEXTAREA/.test(e.target.tagName), or = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (or && e.target.matches?.('.o-yol')) { e.preventDefault(); vaqtQ((X.vq ?? S.hozir) + or * SOAT / 2); } else if (or && st.yol[1] === 'qaror' && !yz && $('#ov').hidden) { e.preventDefault(); O_.aiQy(or); } if (!st.yol[1] && !yz && $('#ov').hidden && X.och1) { if (or) { e.preventDefault(); yurO(or); } else if (e.key === 'Escape' && !$('.a-pan')) { X.och1 = ''; qay(); } } if (e.key === 'Escape' && $('.a-pan')) { e.stopImmediatePropagation(); X.buy = null; $('.a-pan').remove(); $('[data-j="buy"]').blur(); } if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'TEXTAREA' && (e.target.dataset.ent || e.ctrlKey || e.metaKey) && e.target.closest('.a-yozs')) { e.preventDefault(); e.target.form.requestSubmit(); } }, true);
 
   async function sinY(text) {
     const s = X.sinov; if (X.sinK) return; X.sinK = 1; if (text) s.Q.push({ u: 1, m: text }); s.Q.forEach(x => x.kb = null); qay();
@@ -229,7 +259,7 @@ const AI = (() => {
   const boshlat = async (Q, n = 20) => { const r = await togri(() => sorov('POST', '/api/hr/rek/start', { ids: Q.slice(0, 20).map(a => a.id), n })); if (r) ayt(rkN(r)); return r; };
   Object.assign(O_, {
     rek: () => { yopP(); bor('ai/orgat'); },
-    aiQr: () => { X.qr = null; bor('ai/qaror'); }, aiQk: k => { X.qr.k = k; qay(); }, aiHoz: () => { vaqtQ(null); }, aiOrt: k => { X.ort = k; qay(); },
+    aiOq: k => { X.och1 = k || ''; qay(); }, aiOy: n => yurO(+n), aiQr: () => { X.qr = null; bor('ai/qaror'); }, aiQk: k => { X.qr.k = k; qay(); }, aiHoz: () => { vaqtQ(null); }, aiOrt: k => { X.ort = k; qay(); },
     aiQy: n => { const T = new Set(navbat().map(kn)), R = X.qr.K.filter(k => T.has(k)), k = R[R.indexOf(X.qr.k) + +n]; if (k) { X.qr.k = k; X.qr.y = +n; qay(); } },
     aiF: k => { X.f = k; X.ff = X.fz = null; st.yol[1] === 'suhbat' && !st.yol[2] ? qay() : bor('ai/suhbat'); },
     aiNam: m => { X.J.buy = m; $('.a-pan')?.remove(); const e = $('[data-j="buy"]'); e.value = m; e.focus(); },

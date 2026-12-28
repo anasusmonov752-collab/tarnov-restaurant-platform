@@ -194,3 +194,8 @@ test('lavozimi noma\'lum («boshqa», nomi yozilmagan) odam «boshqa lavozim qid
   const v = await M.Vacancy.findOne({ id: 'v1' }).lean(), c = await k1(), W = (r, d) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [] }, v, {}).no);
   assert.doesNotMatch(W('boshqa', ''), /Boshqa lavozim/); assert.doesNotMatch(W('', ''), /Boshqa lavozim/); assert.match(W('oshpaz', 'Oshpaz'), /Boshqa lavozim qidiryapti: Oshpaz/);
 });
+test('ro\'yxatda yo\'q ish («Ranner»): shu ishni qidirgan odam mos, tajribasi hisoblanadi, boshqa ish qidirgani sizga o\'tadi', async () => {
+  const v = { ...await M.Vacancy.findOne({ id: 'v1' }).lean(), role: 'boshqa', title: 'Ranner (ovqat tashuvchi)', minExp: 1, requirements: ['Kamida 1 yil tajriba'], hr: {} }, c = await k1(), Q = (r, d, f = {}) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [], workNone: false }, v, {}, f).no);
+  assert.doesNotMatch(Q('boshqa', 'Раннер'), /Boshqa lavozim/); assert.doesNotMatch(Q('boshqa', ''), /Boshqa lavozim/); assert.match(Q('oshpaz', 'Oshpaz'), /Boshqa lavozim qidiryapti: Oshpaz/);
+  assert.doesNotMatch(Q('boshqa', 'Ranner', { tajriba_oy: 30 }), /tajriba/i);
+});

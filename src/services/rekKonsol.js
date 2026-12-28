@@ -13,7 +13,7 @@ const kesik = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 function odam(client, v, kim = {}) {
   const yosh = son(kim.yosh, 14, 80), taj = kim.taj === '' || kim.taj == null ? null : son(kim.taj, 0, 600);
   return { id: 'sinov', restaurantId: client.agencyId, fullName: 'Sinov', lang: 'uz', tgChatId: '0', age: yosh, role: v.role, desiredPosition: v.title, jobStatus: 'active', jobStatusAt: new Date(), startWhen: 'now',
-    languages: [], rawText: { erkin: 'Rus tilini bilishi: erkin gaplashaman', ozgina: 'Rus tilini bilishi: boshlang\'ich', yoq: 'Rus tilini bilishi: bilmayman' }[kim.rus] || '', workHistory: [], workNone: taj === 0, workRaw: taj ? [{ role: v.role, mo: taj }] : [] };
+    languages: [], rawText: { erkin: 'Rus tilini bilishi: erkin gaplashaman', ozgina: 'Rus tilini bilishi: boshlang\'ich', yoq: 'Rus tilini bilishi: bilmayman' }[kim.rus] || '', workHistory: [], workNone: taj === 0, workRaw: taj ? [{ role: v.role, other: v.title, mo: taj }] : [] };
 }
 const HOLAT = ['ask', 'time', 'ready', 'hr'], TIL = ['uz', 'kr', 'ru'];
 /** Brauzerdan kelgan suhbat holati: faqat kutilgan maydonlar */

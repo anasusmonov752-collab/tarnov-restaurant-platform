@@ -100,13 +100,16 @@ const vaqtTx = (d, t) => interviews.whenOf(d, t === 'ru' ? 'ru' : 'uz');
 
 // ── Moslik: rezyume + suhbatda aytgani ──
 const RUS_F = { erkin: 'erkin gaplashaman', gapiradi: 'tushunaman', ozgina: 'boshlang\'ich', yoq: 'bilmayman' };
-function qosh(c, v, a, f = {}) {
-  const c2 = { ...c }, a2 = { ...a, recommendedAt: null, state: 'seen', screen: { ...(a.screen || {}) } };
+function qosh(c, v0, a, f = {}) {
+  // Ro'yxatda yo'q ish («Ranner», «Farrosh»): vakansiya ham, odam ham «boshqa» bo'lib turadi — nomidan solishtiramiz, aks holda hamma «boshqa lavozim qidiryapti» bo'lib chiqardi
+  const lav = (r, t) => require('./hr').lavOf(r, t).s, kl = v0.role === 'boshqa' ? 'x:' + lav('boshqa', v0.title) : '', v = kl ? { ...v0, role: kl } : v0, shu = (r, t) => kl && t && 'x:' + lav(r || 'boshqa', t) === kl;
+  const c2 = { ...c, ...(shu(c.role, c.desiredPosition) ? { role: kl } : {}) }, a2 = { ...a, recommendedAt: null, state: 'seen', screen: { ...(a.screen || {}) } };
   if ((!c.role || c.role === 'boshqa') && !c.desiredPosition) c2.role = v.role;       // lavozimi yozilmagan odam shu ishga o'zi ariza bergan: «boshqa lavozim qidiryapti» emas
+  if (kl && c.workRaw) c2.workRaw = c.workRaw.map(w => w && shu(w.role, w.other) ? { ...w, role: kl } : w);
   if (f.yosh) c2.age = f.yosh;
   if (f.rus) c2.rawText = `Rus tilini bilishi: ${RUS_F[f.rus]}\n` + String(c.rawText || '').replace(/Rus tilini[^:\n]*:[^\n]*/g, '');
   if (f.tajriba_oy === 0) c2.workNone = true;
-  if (f.tajriba_oy > 0) { c2.workNone = false; c2.workRaw = [...(c.workRaw || []), { role: v.role, mo: f.tajriba_oy }]; }
+  if (f.tajriba_oy > 0) { c2.workNone = false; c2.workRaw = [...(c.workRaw || []), { role: v.role, ...(kl ? { other: v.title } : {}), mo: f.tajriba_oy }]; }
   if (f.qidiryapti) { c2.jobStatus = f.qidiryapti === 'yoq' ? 'not_looking' : 'active'; a2.createdAt = new Date(); }
   if (f.chiqadi) a2.screen.start = { hozir: 'now', hafta: 'week', keyin: 'later' }[f.chiqadi];
   return [c2, v, a2];

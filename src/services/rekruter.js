@@ -146,11 +146,14 @@ const savolMatni = (n, t) => n.k === 'lang' && n.x ? gap('langX', t, n) : gap(n.
 
 // ── Vakansiya faktlari: model faqat shuni biladi ──
 function faktlar(v, client) {
+  const T = new Set((v.requirements || []).map(matchScore.reqType));
   const F = {
     kompaniya: client.name || '', lavozim: v.title, joyi: [v.location, v.landmark, v.geo && v.geo.address].filter(Boolean).join(', '),
     maosh: vac.salaryText(v, 'uz'), "to'lov": vac.payoutText(v, 'uz'), 'ish vaqti': v.schedule || '', smena: v.shift || '',
     'beriladi': vac.perkLabels(v, 'uz').join(', '), sharoit: v.conditions || '', vazifalar: (v.duties || []).join('; '),
     talablar: [...(v.requirements || []), v.minExp ? v.minExp + ' yil tajriba' : '', v.minAge || v.maxAge ? `yoshi ${v.minAge || 18}${v.maxAge ? '–' + v.maxAge : ' dan'}` : ''].filter(Boolean).join('; '),
+    // E'londa talab bo'lmasa HR'dan so'ralmaydi: «tajribam yo'q, bo'ladimi?» degan odamga javob tayyor
+    "e'londa talab qilinmagan": [!v.minExp && !T.has('exp') && 'tajriba', !v.minAge && !v.maxAge && !T.has('age') && 'yosh (18 dan katta bo\'lsa)', !T.has('lang') && 'til bilish'].filter(Boolean).join(', '),
     "HR aytgan javoblar": ((v.hr && v.hr.qa) || []).map(x => `${x.q} — ${x.a}`)
   };
   for (const k in F) if (!F[k] || !F[k].length) delete F[k];
@@ -161,6 +164,7 @@ const QOIDA = `Sen ishga qabul yordamchisisan. Telegramda ishga ariza bergan oda
 "javob" — nomzodning oxirgi xabariga javob: 1–2 qisqa gap, sodda va hurmat bilan ("siz"). Savoli bo'lsa, aniq javob ber. Savoli bo'lmasa, juda qisqa: "Yaxshi." yoki "Tushunarli." Emoji yo'q.
 - "javob" ichida savol berma, vaqt taklif qilma, "HR'ga yetkazaman" yoki "suhbatga yozdim" dema: keyingi qadamni server o'zi qo'shadi.
 - VAKANSIYA'da yo'q narsani o'ylab topma, "yo'q" yoki "berilmaydi" deb ham aytma: yozilmagan degani yo'q degani emas. Bunda "javob" da faqat bilganingni ayt (bilmasang bo'sh qoldir), bilmaganingni "hr_savol" ga nomzod so'ragandek qisqa savol qilib yoz.
+- "e'londa talab qilinmagan" dagi narsani so'rasa ("tajribam yo'q, bo'ladimi", "45 yoshdaman, olasizlarmi"): e'londa bunday talab yo'qligini ayt, hr_savol yozma. "Olamiz" deb va'da berma.
 - Ishga olish, maosh yoki sharoit haqida va'da berma. Maoshni faqat VAKANSIYA'dagidek ayt.
 - Yoshi, oilasi, millati, yashash joyi haqida fikr bildirma.
 - Robotmisan yoki odammisan, deb so'rasa, rostini ayt: sun'iy intellekt yordamchisisan, javoblarni HR xodimi ko'radi.

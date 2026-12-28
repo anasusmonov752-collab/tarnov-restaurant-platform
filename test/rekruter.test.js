@@ -141,3 +141,9 @@ test('tajribasi yozilmagan odamdan so\'raladi, «ishlamaganman» desa HR\'ga', a
   await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); await yoz('yo\'q, ishlamaganman', { fakt: { tajriba_oy: 0 } }); assert.equal((await app()).rek.state, 'hr'); assert.match((await app()).rek.why, /tajriba/i);
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { workNone: true } }); sent = []; await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); assert.equal((await app()).rek.state, 'hr'); assert.equal(sent.length, 0);
 });
+
+test('e\'londa yo\'q talab modelga aytiladi, bor talab aytilmaydi', async () => {
+  const yozuv = async set => { await M.Vacancy.updateOne({ id: 'v1' }, { $set: set }); await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); await yoz('tajribam yo\'q, bo\'ladimi', {}); return (SOROV.at(-1).system.split('VAKANSIYA:\n')[1].match(/"e'londa talab qilinmagan": "([^"]*)"/) || [])[1] || ''; };
+  assert.match(await yozuv({ requirements: [], minExp: null, minAge: null, maxAge: null }), /^tajriba, yosh.*, til bilish$/);
+  const s = await yozuv({ requirements: ['Rus tilini bilish'], minExp: 1, minAge: 20 }); assert.doesNotMatch(s, /tajriba|yosh|til/);
+});

@@ -87,8 +87,8 @@ test('«bo\'lsa yaxshi» talab to\'siq ham, savol ham emas', async () => {
   await M.Vacancy.updateOne({ id: 'v1' }, { $set: { 'hr.nice': ['lang', 'exp'] } }); await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); assert.equal((await app()).rek.state, 'time');
 });
 
-test('TalentHub nomzodi va «ask» rejimida o\'zi chaqirmaydi', async () => {
-  await rus('Rus tili (erkin)'); await M.Application.updateOne({ id: 'a1' }, { $set: { src: '' } }); await rk.boshla('a1');
+test('«ask» rejimida AI vaqt bermaydi, chaqirishni HR bosadi', async () => {
+  await rus('Rus tili (erkin)'); await M.Application.updateOne({ id: 'a1' }, { $set: { src: '' } }); await M.Client.updateOne({ id: 'cl1' }, { $set: { 'hr.ai': 'ask' } }); await rk.boshla('a1');
   assert.equal((await app()).rek.state, 'ready'); assert.equal(await M.Interview.countDocuments({}), 0); assert.equal(tugma(sent[0]).length, 0);
   await yoz('ertaga 11 da boraman', { vaqt: 1 }); assert.equal(await M.Interview.countDocuments({}), 0);
   assert.doesNotMatch(rk.korin(await app(), false).turns.map(x => x.m).join(' '), /998/);
@@ -198,4 +198,55 @@ test('ro\'yxatda yo\'q ish («Ranner»): shu ishni qidirgan odam mos, tajribasi 
   const v = { ...await M.Vacancy.findOne({ id: 'v1' }).lean(), role: 'boshqa', title: 'Ranner (ovqat tashuvchi)', minExp: 1, requirements: ['Kamida 1 yil tajriba'], hr: {} }, c = await k1(), Q = (r, d, f = {}) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [], workNone: false }, v, {}, f).no);
   assert.doesNotMatch(Q('boshqa', 'Раннер'), /Boshqa lavozim/); assert.doesNotMatch(Q('boshqa', ''), /Boshqa lavozim/); assert.match(Q('oshpaz', 'Oshpaz'), /Boshqa lavozim qidiryapti: Oshpaz/);
   assert.doesNotMatch(Q('boshqa', 'Ranner', { tajriba_oy: 30 }), /tajriba/i);
+});
+
+// ── Vazifa bir marta beriladi (2-variant, 2026-12-28) ──
+const tayyor = async (o = {}) => { await rus('Rus tili (erkin)'); await M.Application.updateOne({ id: 'a1' }, { $set: o }); await rk.boshla('a1'); return tugma(sent.at(-1)); };
+
+test('TalentHub nomzodi vaqtni o\'zi tanlaydi, lekin chaqirishni HR tasdiqlaydi; tanlangan vaqt boshqaga taklif qilinmaydi', async () => {
+  const T = await tayyor({ src: '' }); assert.match(nomzodga()[0], /HR tasdiqlagach/); assert.equal((await app()).rek.state, 'time');
+  const r = await rk.handleCallback({ data: T[0], chatId: 'k200' }); assert.ok(r.edit); const a = await app();
+  assert.equal(a.rek.state, 'ready'); assert.ok(a.rek.wish > new Date()); assert.equal(a.state, 'new'); assert.equal(await M.Interview.countDocuments({}), 0); assert.match(nomzodga().at(-1), /kelib yurmang/);
+  await yoz('rahmat', {}); assert.equal(+(await app()).rek.wish, +a.rek.wish, 'yana yozsa tanlovi yo\'qolmaydi');
+  await M.Candidate.create({ id: 'k2', restaurantId: A, fullName: 'Bek', role: 'ofitsiant', desiredPosition: 'Ofitsiant', age: 25, tgChatId: 'k300', tgState: 'linked', jobStatus: 'active', shift: 'ikkalasi', languages: ['Rus tili (erkin)'] });
+  await M.Application.create({ id: 'a2', agencyId: A, clientId: 'cl1', vacancyId: 'v1', candidateId: 'k2', src: '', state: 'new' }); await rk.boshla('a2');
+  const T2 = tugma(sent.filter(x => x.chat === 'k300').at(-1)); assert.ok(T2.length && !T2.some(d => d.split(':')[2] === T[0].split(':')[2]));
+  await yoz('boshqa vaqt bo\'ladimi', { vaqt: 0 }); assert.equal((await app()).rek.state, 'time'); assert.equal((await app()).rek.wish, null);
+});
+
+test('vakansiyaning o\'z suhbat vaqti kompaniyanikidan ustun', async () => {
+  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { 'hr.vaqt': { days: [1, 2, 3, 4, 5, 6, 7], from: '14:00', to: '16:00' } } });
+  for (const d of await tayyor()) { const h = (new Date(parseInt(d.split(':')[2], 36) * 6e4).getUTCHours() + 5) % 24; assert.ok(h >= 14 && h < 16, String(h)); }
+});
+
+test('HR «mos» desa AI darrov vaqt taklif qiladi, oldin yozilmagan bo\'lsa salomlashadi', async () => {
+  await M.Candidate.updateOne({ id: 'k1' }, { $set: { languages: ['Rus tili (bilmayman)'], rawText: 'Rus tilini bilishi: bilmayman' } }); await rk.boshla('a1');
+  assert.equal((await app()).rek.state, 'hr'); assert.equal(sent.length, 0);
+  const r = await rk.davom('a1', { mos: true }); assert.equal(r.h, 'time'); assert.match(nomzodga()[0], /Rayhon/); assert.ok(tugma(sent[0]).length);
+});
+
+test('ikkita eslatma: 3 soatdan keyin va ertasi kuni, keyin «Javob bermadi»', async () => {
+  await rk.boshla('a1'); const kun = new Date(); kun.setUTCHours(7, 0, 0, 0); const last = new Date(kun - 4 * 36e5), qo = s => M.Application.updateOne({ id: 'a1' }, { $set: s });
+  await qo({ 'rek.lastAt': last }); sent = []; await rk.tick(kun); assert.equal(nomzodga().length, 1); await rk.tick(kun); assert.equal(nomzodga().length, 1);
+  await rk.tick(new Date(+kun + 24 * 36e5)); assert.equal(nomzodga().length, 2); await rk.tick(new Date(+kun + 25 * 36e5)); assert.equal(nomzodga().length, 2);
+  await rk.tick(new Date(+kun + 50 * 36e5)); assert.equal((await app()).rek.why, 'Javob bermadi'); assert.equal(nomzodga().length, 2);
+});
+
+test('ovozli xabar: AI yozib yuborishni so\'raydi, HR yozishayotgan bo\'lsa jim', async () => {
+  await rk.boshla('a1'); sent = []; assert.equal(await rk.ovozli('k200'), true); assert.match(nomzodga()[0], /yozib yuboring/);
+  await M.Application.updateOne({ id: 'a1' }, { $set: { 'rek.odam': new Date() } }); assert.equal(await rk.ovozli('k200'), false); assert.equal(await rk.ovozli('begona'), false);
+});
+
+test('zaxira: tasdiqlamagan odam vaqti keyingi mos odamga bir marta taklif qilinadi, ikkalasi ham qabul qilinadi', async () => {
+  await tayyor(); const now = new Date(); now.setUTCHours(6, 0, 0, 0); const at = new Date(+now + 10 * 36e5);
+  await M.Interview.create({ id: 'i9', agencyId: A, clientId: 'cl1', candidateId: 'kx', shortlistId: 's', vacancyId: 'v1', mode: 'fixed', status: 'scheduled', at, offeredAt: new Date(+now - 5 * 36e5), slots: [] });
+  sent = []; assert.equal(await rk.zaxira(now), 0, 'ruxsatsiz ishlamaydi'); await M.Vacancy.updateOne({ id: 'v1' }, { $set: { 'hr.zaxira': true } });
+  assert.equal(await rk.zaxira(now), 1); assert.equal(await rk.zaxira(now), 0); const T = tugma(sent.at(-1)); assert.equal(T.length, 1); assert.match(nomzodga().at(-1), /bo'shashi mumkin/);
+  if (at > new Date(Date.now() + 36e5)) { await rk.handleCallback({ data: T[0], chatId: 'k200' }); assert.equal(await M.Interview.countDocuments({ at, status: { $in: ['scheduled', 'confirmed'] } }), 2); }
+});
+
+test('kunlik xabar: ertalab va kechqurun bir martadan, gap bo\'lmasa yuborilmaydi', async () => {
+  const n = new Date(); n.setUTCHours(13, 5, 0, 0); assert.equal(await rk.xabarnoma(n), 0); await M.Client.updateOne({ id: 'cl1' }, { $set: { 'hr.aiXab': '' } });
+  const at = new Date(+n + 20 * 36e5); await M.Interview.create({ id: 'i8', agencyId: A, clientId: 'cl1', candidateId: 'k1', shortlistId: 's', vacancyId: 'v1', mode: 'fixed', status: 'scheduled', at, offeredAt: n, slots: [] });
+  sent = []; assert.equal(await rk.xabarnoma(n), 1); assert.match(sent[0].text, /Ertaga suhbatga 1 kishi keladi:\n14:05 Aziza \(hali tasdiqlamagan\)/); assert.equal(await rk.xabarnoma(n), 0); assert.equal(await rk.xabarnoma(new Date(+n - 2 * 36e5)), 0);
 });

@@ -76,6 +76,10 @@ const GAP = {
   yosh:    ['Yoshingiz nechada?', 'Сколько вам лет?'],
   vaqt:    ['Suhbat uchun qulay vaqtni tanlang yoki o\'zingizga mos vaqtni yozing.', 'Выберите удобное время для собеседования или напишите своё.'],
   tasdiq:  ['{x} ga yozib qo\'yaymi?', 'Записать вас на {x}?'],
+  vaqtT:   ['Suhbat uchun qulay vaqtni tanlang yoki o\'zingizga mos vaqtni yozing. HR tasdiqlagach, shu yerga yozamiz.', 'Выберите удобное время для собеседования или напишите своё. Когда HR подтвердит, напишем сюда.'],
+  tanladi: ['{x} ni tanladingiz. HR tasdiqlagach, shu yerga yozamiz. Javob kelguncha kelib yurmang.', 'Вы выбрали: {x}. Когда HR подтвердит, напишем сюда. До ответа приезжать не нужно.'],
+  zaxira:  ['Suhbat uchun vaqt bo\'shashi mumkin: {x}. Shu vaqtda kela olasizmi?', 'Может освободиться время для собеседования: {x}. Сможете прийти?'],
+  yozing:  ['Iltimos, javobingizni yozib yuboring.', 'Пожалуйста, напишите ответ текстом.'],
   band:    ['Bu vaqt hozirgina band bo\'ldi. Boshqasini tanlang.', 'Это время только что заняли. Выберите другое.'],
   bosh:    ['Yaqin kunlarda bo\'sh vaqt qolmagan. HR sizga vaqtni shu yerga yozadi.', 'На ближайшие дни свободного времени нет. HR напишет вам время сюда.'],
   ready:   ['Rahmat, javoblaringiz HR\'ga yetkazildi. Suhbat vaqtini shu yerga yozamiz.', 'Спасибо, ваши ответы переданы HR. Время собеседования напишем сюда.'],
@@ -237,9 +241,12 @@ const yuborT = (cand, text, kb) => tg.sendMessage(tg.platformToken(), cand.tgCha
 const bugun = d => { const x = new Date(d.getTime() + 5 * H); return x.getUTCFullYear() * 400 + x.getUTCMonth() * 31 + x.getUTCDate(); };
 
 // Hamma bo'sh soat: nomzod «11 da» deb yozsa, shu soat bo'sh bo'lsa bo'ldi. Tugmaga esa kuniga 4 tadan chiqadi
-async function vaqtlar(client, now, candidateId) {
+const prefsV = (client, v) => { const h = v && v.hr && v.hr.vaqt, p = interviews.prefsOf(client); return h && h.days && h.days.length ? { ...interviews.cleanPrefs({ ...p, days: h.days, from: h.from, to: h.to }), address: p.address } : p; };
+async function vaqtlar(client, now, candidateId, v) {
   const busy = (await Interview.find({ clientId: client.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: now }, candidateId: { $ne: candidateId } }, 'at').lean()).map(x => x.at);
-  return interviews.makeSlots(interviews.prefsOf(client), now, busy, 12);
+  // TalentHub nomzodi tanlab, HR tasdig'ini kutayotgan vaqt ham band
+  for (const x of await Application.find({ clientId: client.id, state: { $in: ['new', 'seen'] }, 'rek.wish': { $gte: now }, candidateId: { $ne: candidateId } }, 'rek.wish').lean()) busy.push(x.rek.wish);
+  return interviews.makeSlots(prefsV(client, v), now, busy, 12);
 }
 const kunlik = S => [...S.reduce((m, d) => m.set(bugun(new Date(d)), [...(m.get(bugun(new Date(d))) || []), d]), new Map()).values()].slice(0, 2)
   .flatMap(L => L.length <= 4 ? L : [0, 1, 2, 3].map(k => L[Math.round(k * (L.length - 1) / 3)]));
@@ -261,10 +268,11 @@ async function qadam({ a, c, v, client, f, t, now, savol = '' }) {
   const q = qaror(c, v, a, f, now);
   if (q.no.length) return { state: 'hr', why: q.no.join('; '), text: gap('hr', t) };
   if (q.need.length) return { state: 'ask', why: '', need: q.need[0].k, text: savol || savolMatni(q.need[0], t) };
-  if (client.hr.ai !== 'auto' || !ozniki(a)) return { state: 'ready', why: 'Talablarga mos', text: gap('ready', t) };
-  const slots = await vaqtlar(client, now, c.id);
+  if (client.hr.ai !== 'auto') return { state: 'ready', why: 'Talablarga mos', text: gap('ready', t) };
+  if (a.rek && a.rek.state === 'ready' && a.rek.wish && new Date(a.rek.wish) > now) return { state: 'ready', why: 'Suhbat vaqtini tanladi', text: gap('ready', t) };
+  const slots = await vaqtlar(client, now, c.id, v);
   if (!slots.length) return { state: 'ready', why: 'Mos, lekin bo\'sh vaqt yo\'q', text: gap('bosh', t) };
-  return { state: 'time', why: '', text: gap('vaqt', t), kb: tugma(a, slots, t) };
+  return { state: 'time', why: '', text: gap(ozniki(a) ? 'vaqt' : 'vaqtT', t), kb: tugma(a, slots, t) };
 }
 
 async function yukla(a) {
@@ -324,9 +332,10 @@ async function javobBer({ a, c, v, client, text, now, io }) {
   const yubor = (io && io.yubor) || yuborT, saqla = (io && io.saqla) || saqlaB, belgila = (io && io.belgila) || belgilaB;
   const rek = a.rek || {}, t = til(text, rek.til || 'uz'), eski = rek.facts || {}, T = rek.turns || [];
   if (T.filter(x => x.k === 'n').length >= MAX_GAP) { await saqla(a, { state: 'hr', why: 'Suhbat cho\'zilib ketdi' }, [['n', text]]); await yubor(c, gap('yetkazdim', t)); return { state: 'hr' }; }
-  const q0 = qaror(c, v, a, eski, now), auto = client.hr.ai === 'auto' && ozniki(a);
+  const q0 = qaror(c, v, a, eski, now), auto = client.hr.ai === 'auto';
   const ozN = rek.need === 'oz' && q0.need[0] && q0.need[0].k === 'oz' ? q0.need[0] : null;
-  const slots = auto && !q0.no.length ? await vaqtlar(client, now, c.id) : [];
+  const slots = auto && !q0.no.length ? await vaqtlar(client, now, c.id, v) : [];
+  if (auto && !q0.no.length && rek.zax && new Date(rek.zax) > now) slots.unshift(new Date(rek.zax));      // zaxiradan taklif qilingan vaqt
   const server = [`[SERVER] Javob tili: ${TIL_NOMI[t]}. Hozir: ${vaqtTx(now, 'uz')}.`,
     `Suhbatda ma'lum bo'lgani: ${JSON.stringify(eski)}`,
     q0.need.length ? `So'raladigan narsalar, tartibi bilan: ${q0.need.map(n => savolMatni(n, 'uz')).join(' | ')}. Birinchisiga nomzod hozir javob bergan bo'lsa, keyingisini so'ra.` : 'So\'raladigan narsa qolmadi: "savol" null.',
@@ -378,7 +387,7 @@ async function javobBer({ a, c, v, client, text, now, io }) {
   const set = { til: t, facts: f, prop: null };
   const tugat = async (state, why, qism, kb, extra = {}) => {
     const s = [javob, ...qism].filter(Boolean).join('\n\n');
-    await yubor(c, s, kb); await saqla(a, { ...set, state, why, need: '', reAt: null, ...extra }, [['n', text], ['b', s]], hrS);
+    await yubor(c, s, kb); await saqla(a, { ...set, state, why, need: '', reAt: null, re2At: null, wish: set.wish || null, zax: rek.zax || null, ...extra }, [['n', text], ['b', s]], hrS);
     return { state, why, text: s, hrSavol: hrS };
   };
 
@@ -391,13 +400,14 @@ async function javobBer({ a, c, v, client, text, now, io }) {
     const x = new Date(new Date(d).getTime() + 5 * H), aniq = new RegExp(`(^|\\D)${x.getUTCHours()}(\\D|$)`).test(text) && slots.filter(s => new Date(new Date(s).getTime() + 5 * H).getUTCHours() === x.getUTCHours()).length === 1;
     if (aniq || (rek.prop && +new Date(rek.prop) === +new Date(d))) {
       await saqla(a, set, [['n', text]], hrS);
-      return belgila({ a, c, client, at: d, t });
+      return belgila({ a, c, v, client, at: d, t });
     }
     javob = '';
     return tugat('time', '', [gap('tasdiq', t, { x: vaqtTx(d, t) })], tugma(a, [d], t), { prop: d });
   }
   // HR'da turgan odamga har xabarda «HR'ga yetkazildi» takrorlanmaydi
-  const k = await qadam({ a, c, v, client, f, t, now, savol: savolMi(r.savol, q, q0, t) });
+  const k = await qadam({ a: r.vaqt === 0 ? { ...a, rek: { ...rek, wish: null } } : a, c, v, client, f, t, now, savol: savolMi(r.savol, q, q0, t) });
+  if (k.state === 'ready' && rek.wish) set.wish = rek.wish;
   const takror = k.state === rek.state && ['hr', 'ready'].includes(k.state);
   // Kelish vaqtini so'radi, lekin unga vaqt berilmagan: «Yaxshi» deb qoldirilmaydi — bekorga kelib qoladi
   if (r.vaqt === 0 && ['hr', 'ready'].includes(k.state)) return tugat(k.state, k.why, [gap('vaqtHr', t)]);
@@ -420,13 +430,20 @@ function savolMi(s, q, q0, t) {
 }
 
 /** Vaqt tanlandi: panel tugmasi bilan BIR XIL yo'l (routes/miniapp inviteApp) — xabar, eslatma, xarita o'sha yerdan ketadi */
-async function belgilaB({ a, c, client, at, t }) {
+async function belgilaB({ a, c, v, client, at, t }) {
   const now = new Date(), yana = async k => {
-    const s = await vaqtlar(client, now, c.id), text = gap(s.length ? k : 'bosh', t);
-    await yubor(c, text, tugma(a, s, t)); await saqla(a, { state: s.length ? 'time' : 'ready', why: s.length ? '' : 'Mos, lekin bo\'sh vaqt yo\'q', prop: null }, [['b', text]]);
+    const s = await vaqtlar(client, now, c.id, v), text = gap(s.length ? k : 'bosh', t);
+    await yubor(c, text, tugma(a, s, t)); await saqla(a, { state: s.length ? 'time' : 'ready', why: s.length ? '' : 'Mos, lekin bo\'sh vaqt yo\'q', prop: null, zax: null }, [['b', text]]);
     return { state: s.length ? 'time' : 'ready', text };
   };
-  if (!(await vaqtlar(client, now, c.id)).some(d => +new Date(d) === +new Date(at))) return yana('band');
+  const zax = a.rek && a.rek.zax && +new Date(a.rek.zax) === +new Date(at) && new Date(at) > new Date(+now + H);      // zaxiradan: vaqt ataylab band odamniki, ikkalasi kelsa ikkalasi qabul qilinadi
+  if (!zax && !(await vaqtlar(client, now, c.id, v)).some(d => +new Date(d) === +new Date(at))) return yana('band');
+  // TalentHub nomzodi: chaqirish kredit oladi, shuning uchun vaqtni HR tasdiqlaydi
+  if (!ozniki(a)) {
+    const text = gap('tanladi', t, { x: vaqtTx(at, t) }); await yubor(c, text);
+    await saqla(a, { state: 'ready', why: 'Suhbat vaqtini tanladi', wish: new Date(at), prop: null, zax: null, need: '' }, [['b', text]]);
+    return { state: 'ready', at, text };
+  }
   try { await require('../routes/miniapp').inviteApp({ client, lang: 'uz', kelishgan: true }, a.id, { mode: 'fixed', at: new Date(at).toISOString() }, false); }
   catch (e) {
     console.error('[REK] belgilanmadi:', e.message);
@@ -447,12 +464,12 @@ async function handleCallback({ data, chatId }) {
   if (!c || String(c.tgChatId) !== String(chatId)) return { ok: false, text: 'Topilmadi / Не найдено', alert: true };
   return navbat(c.id, async () => {
     const x = await Application.findOne({ id: a.id }).lean(), t = (x.rek && x.rek.til) || 'uz';
-    if (!['new', 'seen'].includes(x.state) || x.rek.state !== 'time' || yoq(client, x.vacancyId) || client.hr.ai !== 'auto' || !ozniki(x)) return { ok: true, text: '✓' };
+    if (!['new', 'seen'].includes(x.state) || x.rek.state !== 'time' || yoq(client, x.vacancyId) || client.hr.ai !== 'auto') return { ok: true, text: '✓' };
     if (v.status !== 'open' || (v.hr && v.hr.pausedAt) || !qaror(c, v, x, x.rek.facts || {}).ok) { const s = gap('hr', t); await saqla(x, { state: 'hr', why: 'Holat o\'zgargan' }, [['b', s]]); return { ok: true, text: '✓', edit: s }; }
     const at = new Date(parseInt(m[2], 36) * MIN);
     await saqla(x, {}, [['n', vaqtTx(at, t)]]);
-    const r = await belgila({ a: x, c, client, at, t });
-    return { ok: true, text: '✓', ...(r.state === 'booked' ? { edit: r.text } : {}) };
+    const r = await belgila({ a: x, c, v, client, at, t });
+    return { ok: true, text: '✓', ...(r.state === 'booked' || r.at ? { edit: r.text } : {}) };
   });
 }
 
@@ -472,29 +489,87 @@ async function hrJavob({ client, appId, i, text, bilim = true }) {
   return { ok: true, yetdi: !!m };
 }
 
-/** Javob bermaganga 3 soatdan keyin bitta eslatma (kunduzi), 2 kundan keyin — HR ro'yxatiga */
+/** HR qarordan keyin AI davom etadi: yetishmaganini so'raydi yoki vaqt taklif qiladi. mos — HR «mos» dedi, talab qayta to'siq emas */
+async function davom(appId, { mos = false, now = new Date() } = {}) {
+  const a0 = await Application.findOne({ id: appId }, 'candidateId').lean(); if (!a0) return null;
+  return navbat(a0.candidateId, async () => {
+    const a = await Application.findOne({ id: appId }).lean(), { c, v, client } = await yukla(a), t = (a.rek && a.rek.til) || (langOf(c) === 'ru' ? 'ru' : 'uz'); if (mos) a.rek.mos = now;
+    const k = await qadam({ a, c, v, client, f: a.rek.facts || {}, t, now }), yoz = ['ask', 'time'].includes(k.state) && interviews.reachable(c) && !yoqKalit();
+    const s = (a.rek.turns || []).length ? k.text : [gap('salom', t, { k: client.name, v: vac.titleFor(v, t) }), k.text].join('\n\n'), m = yoz ? await yubor(c, s, k.kb).catch(() => null) : null;
+    const tur = yoz && !m ? ['ready', 'Xabar yetib bormadi'] : [k.state, k.why || (mos && k.state === 'ready' ? 'Siz mos deb belgiladingiz' : '')];
+    await saqla(a, { odam: null, ...(mos ? { mos: now } : {}), state: tur[0], why: tur[1], need: k.need || '', reAt: null, re2At: null, til: t }, m ? [['b', s]] : []);
+    return { ok: true, h: tur[0], yozdi: !!m };
+  });
+}
+
+/** Nomzod ovozli xabar yubordi: AI faqat yozishadi */
+async function ovozli(chatId, now = new Date()) {
+  const cand = await Candidate.findOne({ tgChatId: String(chatId) }).lean(); if (!cand) return false;
+  const a = await top(cand, now); if (!a || !['ask', 'time'].includes(a.rek.state) || a.rek.odam) return false;
+  const s = gap('yozing', a.rek.til || 'uz'); await yubor(cand, s); await saqla(a, {}, [['n', '(ovozli xabar)'], ['b', s]]); return true;
+}
+
+/** Bir kun oldin tasdiqlamagan odam o'rniga zaxira: shu vakansiyada mos, lekin hali vaqti yo'q keyingi odam */
+async function zaxira(now) {
+  let n = 0;
+  for (const i of await Interview.find({ status: 'scheduled', confirmedAt: null, zaxAt: null, offeredAt: { $lte: new Date(now - 3 * H) }, at: { $gt: new Date(+now + 4 * H), $lte: new Date(+now + 20 * H) } }).limit(50).lean()) {
+    const v = await Vacancy.findOne({ agencyId: i.agencyId, id: i.vacancyId, status: 'open', 'hr.zaxira': true }).lean(), client = v && await Client.findOne({ agencyId: i.agencyId, id: i.clientId }); if (!v || yoq(client, v.id) || client.hr.ai !== 'auto') continue;
+    const Q = await Application.find({ agencyId: i.agencyId, vacancyId: v.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['time', 'ready'] }, 'rek.wish': null, 'rek.odam': null, 'rek.zax': null }).sort({ 'rek.lastAt': -1 }).limit(10).lean();
+    for (const a of Q) {
+      const { c } = await yukla(a); if (!c || !interviews.reachable(c) || !qaror(c, v, a, a.rek.facts || {}, now).ok) continue;
+      if (!(await Interview.updateOne({ _id: i._id, zaxAt: null }, { $set: { zaxAt: now } })).modifiedCount) break;
+      const t = a.rek.til || 'uz', s = gap('zaxira', t, { x: vaqtTx(i.at, t) }); if (!await yubor(c, s, tugma(a, [i.at], t, true)).catch(() => null)) continue;
+      await saqla(a, { state: 'time', why: '', zax: i.at, prop: i.at }, [['b', s]]); n++; break;
+    }
+  }
+  return n;
+}
+
+/** Kuniga ikki marta HR'ga: ertalab bugungi suhbatlar, kechqurun ertangi ro'yxat. Aytadigan gap bo'lmasa, yuborilmaydi */
+async function xabarnoma(now) {
+  const h = (now.getUTCHours() + 5) % 24, k = h === 9 ? 't' : h === 18 ? 'k' : ''; if (!k) return 0;
+  const d0 = new Date(Math.floor((+now + 5 * H) / KUN) * KUN - 5 * H), belgi = new Date(+now + 5 * H).toISOString().slice(0, 10).replace(/-/g, '') + '-' + k, dan = k === 't' ? d0 : new Date(+d0 + KUN), hr = require('./hr'); let n = 0;
+  for (const c0 of await Client.find({ 'hr.on': true, 'hr.ai': { $in: ['ask', 'auto'] }, 'hr.aiXab': { $ne: belgi } }).limit(200)) {
+    const c = await Client.findOneAndUpdate({ _id: c0._id, 'hr.aiXab': { $ne: belgi } }, { $set: { 'hr.aiXab': belgi } }); if (!c) continue;
+    const I = await Interview.find({ clientId: c.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: dan, $lt: new Date(+dan + KUN) } }).sort({ at: 1 }).lean(), W = (await Application.find({ clientId: c.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ready', 'hr'] }, 'rek.why': { $ne: 'Javob bermadi' }, 'rek.lastAt': { $gte: new Date(now - OYNA) } }, 'vacancyId').lean()).filter(a => !yoq(c, a.vacancyId));
+    if (!I.length && !W.length) continue;
+    const N = new Map((await Candidate.find({ id: { $in: I.map(i => i.candidateId) } }, 'id fullName').lean()).map(x => [x.id, String(x.fullName || '').split(' ')[0]])), V = new Map((await Vacancy.find({ id: { $in: [...I, ...W].map(x => x.vacancyId) } }, 'id hr').lean()).map(v => [v.id, v]));
+    for (const m of hr.members(c)) {
+      const mk = x => m.rol !== 'rek' || hr.ownerOf(c, V.get(x.vacancyId) || {}) === m.id, Q = I.filter(mk), w = W.filter(mk).length; if (!Q.length && !w) continue;
+      const L = Q.slice(0, 15).map(i => `${interviews.timeOf(i.at)} ${N.get(i.candidateId) || ''}${i.confirmedAt || i.status === 'confirmed' ? '' : ' (hali tasdiqlamagan)'}`);
+      const s = [Q.length ? `${k === 't' ? 'Bugun' : 'Ertaga'} suhbatga ${Q.length} kishi keladi:\n${L.join('\n')}${Q.length > 15 ? `\nva yana ${Q.length - 15} kishi` : ''}` : `${k === 't' ? 'Bugunga' : 'Ertaga'} suhbat belgilanmagan.`, w ? `${w} kishi bo'yicha sizning javobingiz kerak.` : ''].filter(Boolean).join('\n\n');
+      await tg.sendMessage(tg.platformToken(), m.chatId, s).then(() => n++, e => console.error('[REK] kunlik xabar:', e.message));
+    }
+  }
+  return n;
+}
+
+/** Javob bermaganga 3 soatdan keyin bitta eslatma (kunduzi), ertasi kuni ikkinchisi, 2 kundan keyin — «javob bermadi» */
 async function tick(now = new Date()) {
   const h = (now.getUTCHours() + 5) % 24; let n = 0;
   await Application.updateMany({ 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.lastAt': { $lte: new Date(now - 2 * KUN) } }, { $set: { 'rek.state': 'hr', 'rek.why': 'Javob bermadi' } });
   if (h < 9 || h >= 21) return { n };
-  for (const x of await Application.find({ state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.reAt': null, 'rek.lastAt': { $lte: new Date(now - 3 * H) } }, '_id').limit(50).lean()) {
-    const a = await Application.findOneAndUpdate({ _id: x._id, 'rek.reAt': null }, { $set: { 'rek.reAt': now } }, { new: true }).lean(); if (!a) continue;
+  const zx = await zaxira(now).catch(e => { console.error('[REK] zaxira:', e.message); return 0; }), xb = await xabarnoma(now).catch(e => { console.error('[REK] xabarnoma:', e.message); return 0; });
+  const Q1 = { state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null };
+  for (const x of await Application.find({ ...Q1, $or: [{ 'rek.reAt': null, 'rek.lastAt': { $lte: new Date(now - 3 * H) } }, { 'rek.reAt': { $lte: new Date(now - 8 * H) }, 'rek.re2At': null, 'rek.lastAt': { $lte: new Date(now - 22 * H) } }] }, '_id rek.reAt').limit(50).lean()) {
+    const bir = !(x.rek && x.rek.reAt), kl = bir ? 'rek.reAt' : 'rek.re2At';
+    const a = await Application.findOneAndUpdate({ _id: x._id, [kl]: null }, { $set: { [kl]: now } }, { new: true }).lean(); if (!a) continue;
     const { c, v, client } = await yukla(a); if (yoq(client, a.vacancyId) || !c || !v || !interviews.reachable(c)) continue;
     const t = a.rek.til || 'uz', k = await qadam({ a, c, v, client, f: a.rek.facts || {}, t, now }), s = gap('esla', t) + '\n\n' + k.text;
     if (!['ask', 'time'].includes(k.state)) continue;
     // lastAt o'zgarmaydi: 2 kunlik hisob nomzodning oxirgi javobidan
     if (await yubor(c, s, k.kb).catch(() => null)) { await Application.updateOne({ _id: a._id }, { $push: { 'rek.turns': { k: 'b', t: s, at: now } } }); n++; }
   }
-  return { n };
+  return { n, zaxira: zx, xabar: xb };
 }
 
 /** Panel uchun ko'rinish (hr.snapshot). ochiq emas — aloqa ma'lumoti yashiriladi */
 function korin(a, ochiq, yashir = yop) {
   const r = a && a.rek; if (!r || !r.state) return null;
   const s = x => ochiq ? x : yashir(x);
-  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, f: r.facts || {}, ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
+  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
     turns: (r.turns || []).map(x => ({ t: +new Date(x.at), kim: x.k === 'n' ? 'u' : 'biz', ...(x.k === 'b' ? { ai: 1 } : {}), m: s(x.t) })) };
 }
 
 const yoqKalit = () => !ai.isConfigured('suhbat');
-module.exports = { yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };
+module.exports = { davom, ovozli, zaxira, xabarnoma, prefsV, yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };

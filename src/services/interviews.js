@@ -1283,6 +1283,6 @@ async function showCurrent({ agencyId, candidateId, now = new Date() }) {
 const currentOf = (agencyId, candidateId, now = new Date()) => Interview.findOne({ agencyId, candidateId, status: { $in: ACTIVE }, candSaid: '',
   $or: [{ at: null }, { at: { $gt: new Date(now.getTime() - H) } }] }).sort({ at: 1, createdAt: -1 }).lean();
 
-module.exports = { adminSay, showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, reask, lastMsg, kelish, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
+module.exports = { timeOf, adminSay, showCurrent, currentOf, whenOf, pin, offer, agencySchedule, agencyAnswer, agencyResult, remindNow, reask, lastMsg, kelish, cancel, handleCallback, clientSays, markCame, tick, makeSlots, cleanPrefs, prefsOf, latestFor, view,
   chargeDeferred,
   reachable, mapUrl, CB_RE, DEFAULT_PREFS, DURS, ACTIVE };

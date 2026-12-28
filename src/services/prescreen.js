@@ -106,10 +106,11 @@ async function homeSaved(cand) {
   for (const a of rows) {
     const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean();
     if (!v || !await wayKnown(cand, v, a)) continue;
-    const bor = ovoz.hasProfile(cand);        // profilida ovozi bor — so'ralmaydi
+    const bor = ovoz.hasProfile(cand) || await aiIsh(a);        // profilida ovozi bor yoki AI rekruter yozishadi — so'ralmaydi
     const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': 'commute' }, { $set: { 'screen.geoPre': true, ...(bor ? { 'screen.step': 'done', 'screen.doneAt': new Date() } : { 'screen.step': 'voice', 'screen.voiceQ': ovoz.keyFor(v) }) } }, { new: true }).lean();
     if (!up) continue;
     n++;
+    if (up.screen.step === 'done') rekruter(up);
     if (reachable(cand)) { const lang = langOf(cand), [q, opts] = await ask(up.screen.step, up, v, lang); await send(cand.tgChatId, q, opts); }
   }
   return n;
@@ -135,6 +136,12 @@ async function start({ app, cand, vacancy, now = new Date() }) {
     await send(cand.tgChatId, T(lang, 'ps.intro', { v: vac.titleFor(vacancy, lang), n: stepsOf(up.screen).length }) + '\n\n' + q, opts);
     return true;
   } catch (e) { console.error('[PS] boshlanmadi:', e.message); return false; }
+}
+
+// AI rekruter ishlaydigan vakansiya: ovoz so'ralmaydi, qolganini AI yozib so'raydi. Ilgari odam shu savolda to'xtasa, AI unga umuman yozmasdi
+async function aiIsh(a) {
+  const c = await require('../models/Client').findOne({ agencyId: a.agencyId, id: a.clientId }, 'hr').lean();
+  return !require('./rekruter').yoq(c, a.vacancyId) && require('./ai').isConfigured('suhbat');
 }
 
 // Savollar tugadi — AI rekruter davom ettiradi (yoqilgan bo'lsa, services/rekruter). Shartlarga rozi bo'lmaganga yozilmaydi
@@ -182,7 +189,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   if (op === 'f' && val === 'no') next = 'fitWhy';
   else if (next === 'start' && a.screen.startPre) next = 'commute';
   if (next === 'commute' && a.screen.geoPre) next = 'voice';
-  if (next === 'voice' && ovoz.hasProfile(cand)) next = 'done';                     // ovozi profilida bor — qayta so'ralmaydi
+  if (next === 'voice' && (ovoz.hasProfile(cand) || await aiIsh(a))) next = 'done';                     // ovozi profilida bor — qayta so'ralmaydi
   const v = await Vacancy.findOne({ agencyId: a.agencyId, id: a.vacancyId }).lean() || {};
   const set = { 'screen.step': next };
   if (next === 'voice') set['screen.voiceQ'] = ovoz.keyFor(v);

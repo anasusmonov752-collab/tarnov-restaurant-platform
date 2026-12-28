@@ -110,6 +110,7 @@ const ClientSchema = new mongoose.Schema({
     on:    { type: Boolean, default: false },
     since: { type: Date, default: null },
     ai:    { type: String, default: '' },          // AI rekruter (services/rekruter): '' o'chiq | ask | auto
+    aiXab: { type: String, default: '' },          // oxirgi kunlik xabar: 'YYYYMMDD-t' ertalab | '-k' kechqurun
     aiZ:   { type: [String], default: undefined }, // AI faqat shu vakansiyalarda; yo'q bo'lsa — hammasida
     creditAskAt: { type: Date, default: null },    // rekruter «kredit tugadi» deb rahbarga yozgan payt (kuniga bir marta)
     goals: { type: Object, default: undefined },   // { muddat, tez, kelish, javob }

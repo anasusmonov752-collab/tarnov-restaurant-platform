@@ -78,6 +78,9 @@ const ApplicationSchema = new mongoose.Schema({
     startedAt: { type: Date, default: null },
     lastAt: { type: Date, default: null },
     reAt:   { type: Date, default: null },        // eslatma ketgan
+    re2At:  { type: Date, default: null },        // ikkinchi eslatma (ertasi kuni)
+    wish:   { type: Date, default: null },        // TalentHub nomzodi tanlagan vaqt: chaqirishni HR tasdiqlaydi
+    zax:    { type: Date, default: null },        // zaxiradan taklif qilingan band vaqt (services/rekruter.zaxira)
     odam:   { type: Date, default: null },        // suhbatni HR o'z qo'liga olgan: AI jim turadi
     mos:    { type: Date, default: null }         // HR «mos» deb qaror qilgan: talab qayta to'siq bo'lmaydi
   },

@@ -222,16 +222,25 @@ router.post('/rek/:id/odam', lim(30), asyncHandler(async (req, res) => {
   const a0 = await rekAriza(req, res); if (!a0) return;
   if ((req.body || {}).on) { await Application.updateOne({ _id: a0._id }, { $set: { 'rek.odam': new Date(), 'rek.state': 'hr', 'rek.why': 'Siz yozishyapsiz' } }); return res.json({ ok: true }); }
   if (rekruter.yoq(req.client, a0.vacancyId)) return bad(res, 'AI bu vakansiyada yoqilmagan');
-  res.json(await rekruter.navbat(a0.candidateId, async () => {
-    const a = await Application.findOne({ _id: a0._id }).lean(), { c, v, client } = await rekruter.yukla(a), t = (a.rek && a.rek.til) || 'uz', k = await rekruter.qadam({ a, c, v, client, f: a.rek.facts || {}, t, now: new Date() });
-    const yoz = ['ask', 'time'].includes(k.state) && interviews.reachable(c), m = yoz ? await rekruter.yubor(c, k.text, k.kb).catch(() => null) : null;
-    await rekruter.saqla(a, { odam: null, state: k.state, why: k.why || '', need: k.need || '', reAt: null }, m ? [['b', k.text]] : []);
-    return { ok: true, h: k.state, yozdi: !!m };
-  }));
+  res.json(await rekruter.davom(a0.id));
 }));
 router.post('/rek/:id/mos', asyncHandler(async (req, res) => {
   const a = await rekAriza(req, res); if (!a) return; if (!['new', 'seen'].includes(a.state)) return bad(res, 'Bu ariza bo\'yicha qaror qilingan');
-  await Application.updateOne({ _id: a._id }, { $set: { 'rek.mos': new Date(), 'rek.state': 'ready', 'rek.why': 'Siz mos deb belgiladingiz' } }); res.json({ ok: true });
+  // Talab qayta to'siq bo'lmaydi: AI darrov suhbat vaqtini taklif qiladi. AI o'chiq bo'lsa, chaqirishni HR bosadi
+  if (rekruter.yoq(req.client, a.vacancyId)) { await Application.updateOne({ _id: a._id }, { $set: { 'rek.mos': new Date(), 'rek.state': 'ready', 'rek.why': 'Siz mos deb belgiladingiz' } }); return res.json({ ok: true, h: 'ready' }); }
+  res.json(await rekruter.davom(a.id, { mos: true }));
+}));
+// Vazifa: bitta vakansiya, bir marta. Nechta odam, qaysi kun va soatlarda, o'z savollari, zaxira. toxta — AI shu ishda to'xtaydi
+router.post('/rek/topshir', lim(30), asyncHandler(async (req, res) => {
+  const b = req.body || {}, v = await mine(req, res, b.z); if (!v) return; const c = req.client, bor = (c.hr && c.hr.ai) ? (Array.isArray(c.hr.aiZ) ? [...c.hr.aiZ] : (await Vacancy.find({ agencyId: c.agencyId, clientId: c.id, status: 'open' }, 'id').lean()).map(x => x.id)) : [];
+  if (b.toxta) { const Z = bor.filter(x => x !== v.id); await Client.updateOne({ _id: c._id }, { $set: { 'hr.aiZ': Z } }); await Vacancy.updateOne({ _id: v._id }, { $push: jurnal(v, req, 'AI to\'xtatildi') }); return res.json({ ok: true }); }
+  if (rekYoq(res)) return; if (v.status !== 'open') return bad(res, 'Vakansiya ochiq emas');
+  const son = Math.trunc(+b.son); if (!(son >= 1 && son <= 200)) return bad(res, 'Nechta odam kerakligini yozing');
+  const T = b.vaqt || {}, kun = [...new Set((Array.isArray(T.kun) ? T.kun : []).map(Number).filter(n => n >= 1 && n <= 7))].sort(), hm = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x || '')) ? +x.slice(0, 2) * 60 + +x.slice(3) : -1;
+  if (!kun.length) return bad(res, 'Suhbat kunlarini tanlang'); if (hm(T.dan) < 0 || hm(T.gacha) < 0 || hm(T.gacha) - hm(T.dan) < 60) return bad(res, 'Suhbat soatlari kamida bir soat bo\'lsin');
+  const eski = ((v.hr || {}).savol || []), L = []; for (const x of [...new Set((Array.isArray(b.savol) ? b.savol : []).map(s => one(s, 200)))].filter(Boolean).slice(0, 3)) { if (x.length < 5) return bad(res, 'Savolni to\'liq yozing'); const e = eski.find(s => s.q === x); L.push(e ? { id: e.id, q: e.q, ru: e.ru || '' } : { id: uuidv4().slice(0, 6), q: x, ru: await konsol.ruscha(x, c.agencyId) }); }
+  await Vacancy.updateOne({ _id: v._id }, { $set: { 'hr.aiLim': son, 'hr.vaqt': { days: kun, from: T.dan, to: T.gacha }, 'hr.savol': L, 'hr.zaxira': !!b.zaxira, 'hr.aiAt': (v.hr && v.hr.aiAt) || new Date() }, $push: jurnal(v, req, bor.includes(v.id) ? 'AI vazifasi o\'zgardi' : 'AI\'ga topshirildi') });
+  await Client.updateOne({ _id: c._id }, { $set: { 'hr.ai': 'auto', 'hr.aiZ': [...new Set([...bor, v.id])] } }); res.json({ ok: true });
 }));
 // Bitta javob — bir xil savol bergan hammaga. bilim: false — faqat shu odamlarga, AI eslab qolmaydi
 router.post('/rek/javob', lim(30), asyncHandler(async (req, res) => {

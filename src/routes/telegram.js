@@ -140,6 +140,8 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     const chatId = String(msg.chat.id);
     const text = (msg.text || '').trim();
     const voice = msg.voice || msg.audio;   // ovozli xabar yoki audio fayl
+    // AI rekruter bilan yozishayotgan nomzod ovoz yubordi: ovozi odatdagidek saqlanadi, javobini yozib yuborishi so'raladi
+    if (voice) require('../services/rekruter').ovozli(chatId).catch(e => console.error('[REK] ovoz:', e.message));
 
     // ── Kontakt: anketadagi "Raqamni ulashish" (Mini App requestContact) ──
     if (msg.contact) {

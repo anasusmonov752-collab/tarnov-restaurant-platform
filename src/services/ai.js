@@ -24,11 +24,14 @@ const aiQuota = require('./aiQuota');
 const MODELS = {
   gemini: {
     fast:  { id: process.env.GEMINI_MODEL_FAST  || 'gemini-3.5-flash-lite', canDisableThinking: false },
-    smart: { id: process.env.GEMINI_MODEL_SMART || 'gemini-3.5-flash',      canDisableThinking: true  }
+    smart: { id: process.env.GEMINI_MODEL_SMART || 'gemini-3.5-flash',      canDisableThinking: true  },
+    suhbat: { id: process.env.GEMINI_MODEL_SUHBAT || 'gemini-3.5-flash-lite', canDisableThinking: false }
   },
   anthropic: {
     fast:  { id: 'claude-haiku-4-5-20251001', canDisableThinking: false },
-    smart: { id: 'claude-haiku-4-5-20251001', canDisableThinking: false }
+    smart: { id: 'claude-haiku-4-5-20251001', canDisableThinking: false },
+    // Nomzod bilan suhbat (services/rekruter): o'ylash kuchi past — yozishmada tez javob kerak
+    suhbat: { id: process.env.CLAUDE_MODEL_SUHBAT || 'claude-opus-5-6', effort: process.env.CLAUDE_EFFORT_SUHBAT || 'low' }
   }
 };
 
@@ -60,9 +63,15 @@ function activeProvider() {
   return null;
 }
 
+/** Nomzod suhbati FAQAT Claude'da (Anas, 2026-12-28). REKRUTER_GEMINI=1 — lokal sinov uchun, uydirma nomzodlar bilan. */
+function providerFor(tier) {
+  if (tier !== 'suhbat') return activeProvider();
+  return process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.REKRUTER_GEMINI === '1' && process.env.GEMINI_API_KEY ? 'gemini' : null;
+}
+
 /** AI umuman sozlanganmi (route'lar 503 qaytarish uchun tekshiradi). */
-function isConfigured() {
-  return activeProvider() !== null;
+function isConfigured(tier) {
+  return providerFor(tier) !== null;
 }
 
 // ── Gemini ────────────────────────────────────────────────────
@@ -146,6 +155,26 @@ async function completeAnthropic({ system, messages, json, maxTokens, tier }) {
   return json ? '{' + text : text;
 }
 
+// Gemini sxemasi -> JSON Schema (Claude qat'iy sxemasi: nullable yo'q, hamma maydon majburiy, ortiqchasi taqiqlangan)
+function jsonSchema(s) {
+  if (!s || typeof s !== 'object') return s;
+  const { nullable, properties, items, ...q } = s;
+  if (properties) { q.properties = Object.fromEntries(Object.entries(properties).map(([k, x]) => [k, jsonSchema(x)])); q.required = Object.keys(properties); q.additionalProperties = false; }
+  if (items) q.items = jsonSchema(items);
+  return nullable ? { anyOf: [q, { type: 'null' }] } : q;
+}
+
+// Yangi Claude modellari: prefill yo'q, javob shakli output_config bilan. Boshqa provayderga O'TMAYDI — yiqilsa, nomzodning xabari HR'ga boradi
+async function completeSuhbat({ system, messages, schema, maxTokens }) {
+  const m = MODELS.anthropic.suhbat;
+  const r = await raceTimeout(anthropicClient().messages.create({ model: m.id, max_tokens: maxTokens, system, messages,
+    output_config: { effort: m.effort, ...(schema ? { format: { type: 'json_schema', schema: jsonSchema(schema) } } : {}) } }), 'Claude');
+  if (r.stop_reason !== 'end_turn') throw new Error('Claude javobi yaroqsiz: ' + r.stop_reason);
+  const b = r.content.find(x => x.type === 'text');           // birinchi bo'lak o'ylash bo'lishi mumkin
+  if (!b || !b.text) throw new Error('Claude bo\'sh javob qaytardi');
+  return b.text;
+}
+
 /**
  * Yagona AI chaqiruvi.
  *
@@ -160,7 +189,7 @@ async function completeAnthropic({ system, messages, json, maxTokens, tier }) {
  * @returns {Promise<string|object>}  — json:true bo'lsa parse qilingan obyekt
  */
 async function complete({ system, messages, json = false, schema, maxTokens = 1024, tier = 'fast', restaurantId }) {
-  const provider = activeProvider();
+  const provider = providerFor(tier);
   if (!provider) throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
   if (!Array.isArray(messages) || !messages.length) throw new Error('messages bo\'sh');
   if (!MODELS[provider][tier]) throw new Error(`Noma'lum tier: ${tier}`);
@@ -168,7 +197,11 @@ async function complete({ system, messages, json = false, schema, maxTokens = 10
   const args = { system, messages, json, schema, maxTokens, tier };
   let text;
 
-  try {
+  // Suhbatlar bir-birini kutmaydi: aiQuota navbati so'rovlarni bittalab o'tkazadi, bu yerda esa bir vaqtda ko'p nomzod yozadi
+  if (provider === 'anthropic' && tier === 'suhbat') {
+    text = await completeSuhbat(args);
+    aiQuota.record(MODELS.anthropic.suhbat.id, restaurantId).catch(() => {});
+  } else try {
     // Kvota va RPM navbati orqali o'tkazamiz.
     text = await aiQuota.run(
       MODELS[provider][tier].id,
@@ -229,4 +262,4 @@ function isBusy(err) {
   return /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|quota|rate limit/i.test(String(err.message || ''));
 }
 
-module.exports = { complete, isConfigured, activeProvider, isBusy, MODELS };
+module.exports = { complete, jsonSchema, isConfigured, activeProvider, isBusy, MODELS };

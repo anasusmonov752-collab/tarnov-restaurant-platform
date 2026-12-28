@@ -142,6 +142,8 @@ const VacancySchema = new mongoose.Schema({
     due:    { type: Date, default: null },
     at:     { type: Date, default: null },         // tasdiqlangan payt — olinganlar shundan sanaladi
     pausedAt: { type: Date, default: null },
+    nice:   { type: [String], default: undefined },   // «bo'lsa yaxshi» talab turlari (lang | exp | time ...); qolgani shart
+    qa:     { type: [{ _id: false, q: String, a: String }], default: undefined },   // nomzodlar savoliga HR javobi — AI shuni aytadi
     hidden: { type: [String], default: [] },       // bazadan taklif qilingan, «mos emas» deyilgan nomzodlar
     log:    { type: [{ _id: false, t: Date, by: String, m: String }], default: [] }
   },

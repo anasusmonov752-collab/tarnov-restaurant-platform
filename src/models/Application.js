@@ -65,6 +65,21 @@ const ApplicationSchema = new mongoose.Schema({
     doneAt:   { type: Date, default: null }
   },
 
+  // AI rekruter suhbati (services/rekruter): holati, nomzod aytgan faktlar, yozishma va HR'ga savollari
+  rek: {
+    state:  { type: String, default: '' },        // ask | time | ready | hr | booked | quit
+    why:    { type: String, default: '' },
+    need:   { type: String, default: '' },
+    til:    { type: String, default: '' },        // uz | kr | ru — oxirgi xabarining yozuvi
+    facts:  { type: Object, default: undefined },
+    turns:  { type: [{ _id: false, k: String, t: String, at: Date }], default: undefined },   // k: n — nomzod, b — AI
+    ask:    { type: [{ _id: false, q: String, a: { type: String, default: '' }, at: Date }], default: undefined },
+    prop:   { type: Date, default: null },        // «shu vaqtga yozaymi?» deb so'ralgan vaqt
+    startedAt: { type: Date, default: null },
+    lastAt: { type: Date, default: null },
+    reAt:   { type: Date, default: null }         // eslatma ketgan
+  },
+
   // AI saralash (services/aiScreen) — ariza SHU vakansiya talablari bo'yicha baholanadi (1–10).
   // decision: fit (7+, mijozga) | reserve (5–6) | reject (1–4, sabab bilan) | review (ma'lumot yetmaydi yoki
   // AI xulosasi faktlarga zid — HR hal qiladi). final — HR o'zgartirgan qaror (bo'lsa shu bajariladi).
@@ -111,6 +126,7 @@ ApplicationSchema.index({ agencyId: 1, candidateId: 1, createdAt: -1 });
 // Taymerlar (har 2 daqiqa): SLA nazorati va botdagi tekshiruv eslatmasi — kolleksiyani to'liq o'qimasin
 ApplicationSchema.index({ state: 1, contactedAt: 1, createdAt: 1 });
 ApplicationSchema.index({ 'screen.step': 1, 'screen.startedAt': 1 });
+ApplicationSchema.index({ 'rek.state': 1, 'rek.lastAt': 1 });
 // AI saralash taymeri: baholanmagan qaror kutayotgan arizalar
 ApplicationSchema.index({ agencyId: 1, state: 1, 'ai.at': 1, createdAt: 1 });
 

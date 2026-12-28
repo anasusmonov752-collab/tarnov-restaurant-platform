@@ -328,3 +328,29 @@ test('bo\'limlar: panel bilan telefondagi ilova bir xil bo\'lim va bir xil sabab
   assert.ok(Q.length > 20); for (const { it, ...a } of Q) { assert.equal(M_.bosqich(S_, a), JUFT[slSeg(it)], JSON.stringify(a)); assert.equal(M_.nega(S_, a), rwWhy(it), JSON.stringify(a)); }
   assert.deepEqual(M_.BOSQ.map(x => x[1]), ['Yangi', 'Jarayonda', 'Suhbatlar', 'Qayta ishlash', 'Ishga olindi', 'Rad etilganlar']);
 });
+
+test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga HR javobi nomzodga va keyingi suhbatga o\'tadi', async () => {
+  const ai = require('../src/services/ai'), asl = [ai.isConfigured, ai.complete]; let javob = {};
+  ai.isConfigured = () => true; ai.complete = async () => ({ javob: '', savol: null, fakt: {}, vaqt: null, holat: 'suhbat', hr_savol: null, ...javob });
+  try {
+    await M.Vacancy.create({ id: 'vrk', agencyId: A, clientId: C, title: 'Kassir', role: 'kassir', status: 'open', headcount: 1, salaryFrom: 4e6, salaryTo: 5e6, requirements: ['Rus tilini bilish'] });
+    await M.Candidate.create({ id: 'kr', restaurantId: A, fullName: 'Sinov Kassir', phone: '+998901119999', role: 'kassir', desiredPosition: 'Kassir', source: 'anketa', tgChatId: '8099', tgUserId: '8099', tgState: 'linked', jobStatus: 'active', jobStatusAt: new Date(), consentAt: new Date(), phoneVerifiedAt: new Date(), age: 25, publicCode: 'A-kr' });
+    await M.Application.create({ id: 'arkkr', agencyId: A, clientId: C, vacancyId: 'vrk', candidateId: 'kr', src: 'own', state: 'new' });
+    bosh = (await enter('100')).jar;       // oldingi sinovda chiqib ketgan
+    const pid = 'vrk~kr' /* panel arizani shunday nomlaydi (aloqa.js) */, st = async () => (await http(bosh, 'GET', '/api/hr/state')).j;
+    assert.equal((await http(rek, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 403, 'rekruter yoqolmaydi');
+    assert.equal((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid] })).code, 400, 'o\'chiq');
+    assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'x' })).code, 400); assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 200);
+    assert.deepEqual((await st()).rekruter, { h: 'auto', bor: true }); assert.ok((await st()).ariza.arkkr);
+    sent = []; assert.deepEqual((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid, 'begona~kr'] })).j, { ok: 1, hr: 0, qolgan: 1 }); assert.match(sent.find(x => x.chat === '8099').text, /Rus tilida/);
+    javob = { hr_savol: 'Yotoqxona bormi?' }; await say('8099', 'yotoqxona bormi'); await new Promise(r => setTimeout(r, 300));
+    const a = (await st()).ariza.arkkr; assert.equal(a.rek.h, 'ask'); assert.equal(a.rek.ask[0].q, 'Yotoqxona bormi?'); assert.deepEqual(a.rek.turns.map(t => t.kim), ['biz', 'u', 'biz']);
+    assert.equal((await http(rek, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'Ha' })).code, 403, 'begona rekruter');
+    sent = []; assert.equal((await http(bosh, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'Ha, bepul' })).code, 200); assert.match(sent.find(x => x.chat === '8099').text, /Ha, bepul/);
+    assert.equal((await http(bosh, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'yana' })).code, 400); assert.equal((await M.Vacancy.findOne({ id: 'vrk' }).lean()).hr.qa[0].a, 'Ha, bepul');
+    // Vaqt tugmasi haqiqiy bot yo'lidan (routes/telegram callback) o'tadi
+    sent = []; javob = { fakt: { rus: 'erkin' } }; await say('8099', 'ruschani yaxshi bilaman'); await new Promise(r => setTimeout(r, 300));
+    const kb = sent.filter(x => x.chat === '8099').pop().opts.reply_markup.inline_keyboard; sent = []; await press('8099', kb[0][0].callback_data); await new Promise(r => setTimeout(r, 500));
+    const b = (await st()).ariza.arkkr; assert.equal(b.rek.h, 'booked'); assert.equal(b.b, 'suhbat'); assert.match(sent.find(x => x.chat === '8099').text, /Yozildingiz/); assert.ok(!sent.some(x => /javob bering/.test(x.text)));
+  } finally { [ai.isConfigured, ai.complete] = asl; await M.Client.updateOne({ id: C }, { $set: { 'hr.ai': '' } }); }
+});

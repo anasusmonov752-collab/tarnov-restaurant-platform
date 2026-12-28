@@ -29,6 +29,7 @@ const hrCv = require('../services/hrCv');
 const blobs = require('../services/blobs');
 const relay = require('../services/botRelay');
 const br = require('../services/hrBranch');
+const rekruter = require('../services/rekruter');
 const { publicBase } = require('../utils/publicBase');
 const I18N = require('../../public/js/th-i18n');
 
@@ -168,6 +169,29 @@ router.post('/bulk', asyncHandler(async (req, res) => {
   }
   res.json({ ok, xato });
   if (ok) await interviews.adminSay(agencyId, `📅 ${c.name}: ${ok} kishi birdan suhbatga chaqirildi — ${[...new Set(Object.values(V).map(v => v.title))].join(', ')}`).catch(() => {});
+}));
+
+// ══ AI rekruter (services/rekruter) ══
+// Yoqish faqat rahbarda. Nomzod savoliga javob — bir marta yoziladi, keyingilarga AI aytadi. start — eski arizachilar bilan suhbatni boshlash
+router.post('/rek/mode', boss, asyncHandler(async (req, res) => {
+  const m = String((req.body || {}).mode || ''); if (!['', 'ask', 'auto'].includes(m)) return bad(res, 'Noto\'g\'ri tanlov');
+  await Client.updateOne({ _id: req.client._id }, { $set: { 'hr.ai': m } }); res.json({ ok: true, mode: m });
+}));
+router.post('/rek/:id/answer', asyncHandler(async (req, res) => {
+  const [vacancyId, candidateId] = req.params.id.split('~');       // panelda ariza: vakansiya~nomzod
+  const a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, vacancyId, candidateId: candidateId || '', 'rek.ask.0': { $exists: true } }, 'id vacancyId').lean(); if (!a) return bad(res, 'Ariza topilmadi', 404);
+  if (!await mine(req, res, a.vacancyId)) return;
+  try { res.json(await rekruter.hrJavob({ client: req.client, appId: a.id, i: Math.trunc(+(req.body || {}).i) || 0, text: (req.body || {}).text })); }
+  catch (e) { if (!e.status) throw e; bad(res, e.message, e.status); }
+}));
+router.post('/rek/start', lim(6), asyncHandler(async (req, res) => {
+  const ids = [...new Set((Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(String))]; if (!ids.length || ids.length > 20) return bad(res, 'Bir martada 20 kishigacha');
+  if (rekruter.yoq(req.client)) return bad(res, 'AI rekruter yoqilmagan');
+  const as = await Application.find({ agencyId: req.client.agencyId, clientId: req.client.id, $and: [ma.visibleApps(req.client), { $or: ids.map(x => x.split('~')).map(([vacancyId, candidateId]) => ({ vacancyId, candidateId: candidateId || '' })) }] }, 'id vacancyId').lean();
+  for (const z of new Set(as.map(a => a.vacancyId))) if (!await mine(req, res, z)) return;
+  let ok = 0, hr_ = 0;
+  for (const a of as) { const r = await rekruter.boshla(a.id).catch(e => { console.error('[REK] start:', e.message); return null; }); if (r) r.state === 'hr' ? hr_++ : ok++; }
+  res.json({ ok, hr: hr_, qolgan: ids.length - ok - hr_ });
 }));
 
 // Javob bermagan nomzodlardan yana so'rash. Qoidasi — interviews.reask; birida bo'lmasa, qolganiga ketadi

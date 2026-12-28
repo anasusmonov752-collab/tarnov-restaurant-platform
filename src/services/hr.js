@@ -256,7 +256,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
     const own = owns.has(c.id), A = askBy.get(c.id) || [], a = stageOf({ ...x, asks: A, own, paid: !!x.sl && tolan.has(x.sl.id + '|' + c.id) });
     const v = vBy.get(vacancyId);
     Object.assign(a, { id, z: vacancyId, n: c.id, manba: own ? 'havola' : 'th', ochiq: own || open.has(c.id), bot: botOf(x.app, c), chat: chatOf(A.filter(q => !q.vacancyId || q.vacancyId === vacancyId || q.voice), own || open.has(c.id)),
-      savol: A.filter(q => q.status === 'sent').length, ov: (x.app && x.app.screen && x.app.screen.voiceFileId && (x.app.screen.voiceDur || 1)) || 0, ovq: ovoz.textOf(((x.app || {}).screen || {}).voiceQ), kor: !x.app || x.app.state !== 'new' });
+      savol: A.filter(q => q.status === 'sent').length, rek: require('./rekruter').korin(x.app, own || open.has(c.id), t => askSvc.clean(t, c.fullName)), ov: (x.app && x.app.screen && x.app.screen.voiceFileId && (x.app.screen.voiceDur || 1)) || 0, ovq: ovoz.textOf(((x.app || {}).screen || {}).voiceQ), kor: !x.app || x.app.state !== 'new' });
     // Chaqirib bo'lmasligi oldindan ko'rinadi (qoidasi — routes/miniapp inviteApp), aks holda rekruter faqat bosgandan keyin bilardi
     if (x.app && a.b === 'yangi') { const q = x.app.src === 'own' ? (c.jobStatus === 'not_looking' ? 'not_looking' : '') : require('./applyReveal').eligibility(x.app, c).code || '', k = q || (askSvc.reachable(c) ? '' : 'no_tg'); if (k) a.chq = k; }
     // Tanlovdagi odam Telegramda bo'lmasa, vaqti qo'lda qo'yiladi (qol), nomzodga TalentHub qo'ng'iroq qilib aytadi
@@ -292,7 +292,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   const M = members(client);
   return {
     nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: interviews.prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
-    ovSav: ovoz.list('uz'), kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
+    ovSav: ovoz.list('uz'), rekruter: { h: (client.hr && client.hr.ai) || '', bor: require('./ai').isConfigured('suhbat') }, kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
   };

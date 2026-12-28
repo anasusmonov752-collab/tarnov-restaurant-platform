@@ -161,4 +161,4 @@ async function run(model, fn, restaurantId) {
   return result;
 }
 
-module.exports = { run, status, statusAll, used, quotaDate, LIMITS };
+module.exports = { run, record, status, statusAll, used, quotaDate, LIMITS };

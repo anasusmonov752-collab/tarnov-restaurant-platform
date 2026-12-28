@@ -336,4 +336,4 @@ function flags(c = {}, scr = {}) {
   return f;
 }
 
-module.exports = { score, forCandidate, parseMoney, compare, flags, jobsOf, vacParts, periodMonths, rusOf, districtOf, W, MATCH_MIN };
+module.exports = { reqType, score, forCandidate, parseMoney, compare, flags, jobsOf, vacParts, periodMonths, rusOf, districtOf, W, MATCH_MIN };

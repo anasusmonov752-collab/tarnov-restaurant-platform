@@ -691,6 +691,15 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
           `yozishyapsiz (oxirgi 2 soat ichida javob berilgan).`).catch(() => {});
       }
 
+      // AI rekruter (services/rekruter): ish beruvchi yoqqan bo'lsa, uning arizachisi bilan suhbat shu yerda
+      const rk = recentReply ? null : await require('../services/rekruter').xabar({ cand, text: said }).catch(e => { console.error('[TG] rekruter:', e.message); return null; });
+      if (rk) {
+        const q = { restaurantId: rest.id, candidateId: cand.id, kind: 'text' };
+        await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});
+        if (rk.text) await relay.logMsg({ ...q, direction: 'out', sentBy: 'bot', text: rk.text }).catch(() => {});
+        return;
+      }
+
       if (!recentReply) {
         try {
           await tg.sendChatAction(token, chatId).catch(() => {});
@@ -1352,9 +1361,9 @@ async function handleCallbackInner(cq, appBase, st) {
 
   // ── Suhbat (services/interviews) va arizadan keyingi tekshiruv (services/prescreen) ──
   // Ikkalasi bir xil javob shaklini qaytaradi: {text, alert, edit, keyboard}
-  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl|fl|ov):/.test(data)) {
+  if (/^(iv|ps|pl|vi|ob|sh|ft|vk|lp|aq|hl|fl|ov|rk):/.test(data)) {
     try {
-      const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
+      const SVC = { 'iv:': 'interviews', 'ps:': 'prescreen', 'rk:': 'rekruter', 'pl:': 'placements', 'vi:': 'voiceIntake', 'ob:': 'onboard',
         'sh:': 'shifts', 'ft:': 'firstTouch', 'vk:': 'vacancyRefresh', 'lp:': 'leadPitch', 'aq:': 'ask', 'hl:': 'hrLogin', 'fl:': 'hrBranch', 'ov:': 'ovoz' };
       const t0 = Date.now();
       const svc = require('../services/' + SVC[data.slice(0, 3)]);

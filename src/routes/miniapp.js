@@ -1766,7 +1766,7 @@ async function inviteApp(req, id, body, jim) {
   const b = body || {};
   let iv;
   try {
-    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId, jim,
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId, jim, kelishgan: !!req.kelishgan,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
       address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {

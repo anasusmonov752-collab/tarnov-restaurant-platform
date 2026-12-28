@@ -137,6 +137,12 @@ async function start({ app, cand, vacancy, now = new Date() }) {
   } catch (e) { console.error('[PS] boshlanmadi:', e.message); return false; }
 }
 
+// Savollar tugadi — AI rekruter davom ettiradi (yoqilgan bo'lsa, services/rekruter). Shartlarga rozi bo'lmaganga yozilmaydi
+function rekruter(a) {
+  if (a.screen.fit === 'no') return;
+  setTimeout(() => require('./rekruter').boshla(a.id).catch(e => console.error('[REK] boshlanmadi:', e.message)), 1500).unref();
+}
+
 // Keyingi savol (step -> step)
 const NEXT = { fit: 'start', fitWhy: 'done', start: 'commute', commute: 'voice', voice: 'done' };
 const OPS = {
@@ -185,6 +191,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   const up = await Application.findOneAndUpdate({ _id: a._id, 'screen.step': spec.step }, { $set: set }, { new: true }).lean();
   if (!up) return { ok: true, text: '✓' };
 
+  if (next === 'done') rekruter(up);
   const [q, opts] = await ask(next, up, v, lang);
   let edit = q, keyboard = opts.reply_markup ? opts.reply_markup.inline_keyboard : undefined;
   if (next === 'done') {
@@ -205,6 +212,7 @@ async function saveVoice({ cand, voice, appId = '', now = new Date() }) {
     { $set: { 'screen.step': 'done', 'screen.doneAt': now, 'screen.voiceFileId': voice.file_id,
       'screen.voiceDur': Math.min(600, Number(voice.duration) || 0), ...(voice.q != null ? { 'screen.voiceQ': voice.q } : {}) } },
     { new: true, sort: { 'screen.startedAt': -1 } }).lean();
+  if (up) rekruter(up);
   return up || null;
 }
 const takeVoice = async x => !!await saveVoice(x);

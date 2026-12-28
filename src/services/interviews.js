@@ -73,7 +73,7 @@ const prefsOf = client => {
  * Bo'sh vaqtlar: keyingi 3 ish kuni (7 kun ichida), har kuni 4 tagacha
  * soatlik vaqt, band vaqtlar (shu mijozning faol suhbatlari ±30 daq) chiqariladi.
  */
-function makeSlots(prefs, now = new Date(), busy = []) {
+function makeSlots(prefs, now = new Date(), busy = [], perDay = PER_DAY) {
   const p = cleanPrefs(prefs);
   const [fh, fm] = hm(p.from), [th, tm] = hm(p.to);
   const start = fh * 60 + fm, end = th * 60 + tm;
@@ -95,8 +95,8 @@ function makeSlots(prefs, now = new Date(), busy = []) {
     }
     if (!all.length) continue;
     // 4 tadan ko'p bo'lsa — kun bo'ylab teng tarqatamiz
-    const pick = all.length <= PER_DAY ? all
-      : Array.from({ length: PER_DAY }, (_, k) => all[Math.round(k * (all.length - 1) / (PER_DAY - 1))]);
+    const pick = all.length <= perDay ? all
+      : Array.from({ length: perDay }, (_, k) => all[Math.round(k * (all.length - 1) / (perDay - 1))]);
     out.push(...pick);
     days++;
   }
@@ -326,7 +326,10 @@ const workNote = iv => iv.workName && iv.workKind !== 'same' ? `\nIsh joyi: ${iv
  * @param mode 'pick' — nomzod botda tanlaydi | 'fixed' — aniq vaqt (at)
  * @param jim jamoaga yozilmaydi: ko'pchilik birdan chaqirilganda bitta umumiy xabar ketadi (routes/hr bulk)
  */
-async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', place = '', work, slots: picked = null, now = new Date(), direct = false, jim = false }) {
+const bookedView = (iv, client, L) => ({ edit: [T(L, 'ivx.kBooked', { w: whenOf(iv.at, L) }), '', placeLines(iv, client, L), '', T(L, 'ivx.kWillRemind')].join('\n'),
+  keyboard: withMap([[{ text: T(L, 'ivx.kNo'), callback_data: cb('n', iv) }]], iv, L) });
+
+async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pick', at = null, prefs = null, address = '', place = '', work, slots: picked = null, now = new Date(), direct = false, jim = false, kelishgan = false }) {
   const client = await Client.findOne({ agencyId, id: clientId });
   if (!client) throw new Error('Mijoz topilmadi');
   const { sl, it } = await itemOf(agencyId, shortlistId, candidateId, clientId);
@@ -396,12 +399,17 @@ async function offer({ agencyId, clientId, shortlistId, candidateId, mode = 'pic
 
   const lang = langCa(cand);
   if (mode === 'fixed') {
-    Object.assign(doc, { status: 'scheduled', at: d, scheduledAt: now });
+    Object.assign(doc, { status: 'scheduled', at: d, scheduledAt: now, ...(kelishgan ? { confirmedAt: now } : {}) });
     const iv = await Interview.create(doc);
     if (pay) await chargeNow(iv, again);
     await markItem(iv, d);
     // direct — agentlik belgilagan (agencySchedule: telefonda kelishilgan) — to'liq xabar darhol, ilovani ochish shart emas
-    if (direct) {
+    if (kelishgan) {      // nomzod vaqtni AI rekruterga o'zi aytgan — «javob bering» emas, «belgilandi» ketadi
+      const b = bookedView(iv, client, lang), r = await send(cand.tgChatId, b.edit, kb(b.keyboard));
+      if (r) await Interview.updateOne({ _id: iv._id }, { $set: { deliveredAt: now, seenAt: now } });
+      await pin(cand, iv, client);
+      await send(client.tgChatId, T(langCl(client), 'ivx.cPicked', { n: candName(cand), w: whenOf(d, langCl(client)) }), kb(cabBtn(langCl(client), baseUrl())));
+    } else if (direct) {
       const fv = fullView(iv, client, lang);
       const r = await send(cand.tgChatId, fv.text, kb(fv.keyboard));
       if (r) await Interview.updateOne({ _id: iv._id }, { $set: { deliveredAt: now, seenAt: now } });
@@ -770,8 +778,7 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date(), fr
       await markItem(up, at);
       await send(client.tgChatId, T(Lc, 'ivx.cPicked', { n: ch.ok ? nm : nmC, w: whenOf(at, Lc) }), kb(cabBtn(Lc, appBase)));
       await adminSay(iv.agencyId, `📅 ${client.name}: ${nm} — suhbat ${whenOf(at, 'uz')}`);
-      return accepted(cand, up, client, { ok: true, text: '✅', edit: [T(Lk, 'ivx.kBooked', { w: whenOf(at, Lk) }), '', placeLines(up, client, Lk), '', T(Lk, 'ivx.kWillRemind')].join('\n'),
-        keyboard: withMap([[{ text: T(Lk, 'ivx.kNo'), callback_data: cb('n', up) }]], up, Lk) }, fromApp, true);
+      return accepted(cand, up, client, { ok: true, text: '✅', ...bookedView(up, client, Lk) }, fromApp, true);
     }
 
     if (op === 'y') {                                   // boraman

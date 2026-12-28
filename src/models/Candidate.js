@@ -173,6 +173,12 @@ const CandidateSchema = new mongoose.Schema({
   // Telefon Telegram "kontaktni ulashish" orqali kelgan — raqam haqiqiy
   // va shu odamniki. Qo'lda yozilgan telefonda null.
   phoneVerifiedAt: { type: Date,   default: null },
+  // Qo'ng'iroq raqami (phone) Telegramdagidan boshqa bo'lishi mumkin — qoida services/telefon.js
+  tgPhone:         { type: String, default: '' },
+  tgPhoneAt:       { type: Date,   default: null },
+  phoneOwn:        { type: Boolean, default: false },
+  // Nomzod yuborilgan anketasini o'zi tuzatgani (services/tuzat): qachon va nimani (savol kalitlari)
+  anketaEdits:     { type: [{ at: Date, keys: [String], _id: false }], default: [] },
   // Kabinetdagi profil kartasining rangi (services/profileStyle) — nomzod
   // o'zi tanlaydi; tgColor — Telegram profil rangidan
   // (boshlang'ich). Faqat o'z kabinetida, restoranlarga ko'rinmaydi.

@@ -222,6 +222,7 @@ async function startServer() {
   const STEPS = [
     ['IV', () => ivSvc.tick()],
     ['PS', () => require('./src/services/prescreen').tick()],    // arizadan keyingi tekshiruv eslatmasi
+    ['TZ', () => require('./src/services/tuzat').tick()],         // anketasini tuzatib, "Tayyor"ni bosmay yopganlar
     ['REK', () => require('./src/services/rekruter').tick()],     // AI rekruter: javobsizga bitta eslatma
     ['JP', () => require('./src/services/jobPost').tick()],      // kanalga e'lon / "Yopildi"
     ['FIL', () => require('./src/services/hrBranch').tick()],      // TalentHub HR: filial rahbariga suhbatlar va ishga chiqqanlar

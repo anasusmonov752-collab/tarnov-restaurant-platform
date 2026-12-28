@@ -35,6 +35,8 @@ const askSvc = require('./ask');
 const vac = require('./vacancy');
 const { isValidRole, cookLevel } = require('../data/roles');
 const { eduOf } = require('./muqova');
+const telefon = require('./telefon');
+const tuzat = require('./tuzat');
 const { placeLabel, langsLabel } = require('../utils/labels');
 const I18N = require('../../public/js/th-i18n');
 const ovoz = require('./ovoz');
@@ -147,6 +149,7 @@ function reqOfRequest(client, r) {
 // ── Nomzod ──
 const CHIQ = { now: 'now', week: 'week', w1: 'week', w2: 'later', m1: 'later', later: 'later', busy: 'later' };
 /** @param {{tel:boolean}} open telefoni ochiqmi. Yopiq bo'lsa erkin matndagi telefon, @nom va havola ham olib tashlanadi */
+const tuzOf = c => { const e = (c.anketaEdits || []).at(-1); return e && e.keys.length ? { tuz: { t: +new Date(e.at), k: tuzat.names(e.keys) } } : {}; };
 function personOf(c, open, lang = 'uz') {
   const red = s => (open.tel ? String(s || '') : askSvc.clean(s)).trim();
   const pay = matchScore.parseMoney(c.salaryExpectation), edu = eduOf(c);
@@ -159,10 +162,12 @@ function personOf(c, open, lang = 'uz') {
     kon: (c.skills || []).map(red).filter(Boolean).slice(0, 14), oqi: edu.study || !c.education || c.education === '.' ? '' : red(c.education).slice(0, 200), haq: red(c.summary).slice(0, 500),
     qosh: (c.extraAnswers || []).filter(x => x && x.q && x.a).slice(0, 6).map(x => ({ q: red(x.q), a: red(x.a).slice(0, 300) })), san: c.sanitaryBook || '',
     ovoz: (c.voiceIntro && c.voiceIntro.fileId && (c.voiceIntro.dur || 1)) || 0, ovq: ovoz.textOf((c.voiceIntro || {}).q), tts: c.phoneVerifiedAt ? 1 : 0,
+    // Telegrami boshqa raqamda bo'lsa — havola o'sha raqamga; anketasini oxirgi marta qachon va nimasini tuzatgani (services/tuzat)
+    ...(open.tel && telefon.other(c) ? { tgt: telefon.other(c).replace(/\D/g, '').slice(-9) } : {}), ...tuzOf(c),
     chiq: CHIQ[c.startWhen] || '', rasm: !!c.hasPhoto, tg: askSvc.reachable(c), qid: c.jobStatus !== 'not_looking'
   };
 }
-const CAND_FIELDS = 'id fullName phone gender age location languages rawText shift salaryExpectation education workHistory workRaw workNone startWhen hasPhoto tgChatId tgState jobStatus jobStatusAt skills summary extraAnswers sanitaryBook voiceIntro phoneVerifiedAt';
+const CAND_FIELDS = 'id fullName phone gender age location languages rawText shift salaryExpectation education workHistory workRaw workNone startWhen hasPhoto tgChatId tgState jobStatus jobStatusAt skills summary extraAnswers sanitaryBook voiceIntro phoneVerifiedAt tgPhone tgPhoneAt anketaEdits';
 
 // ── Nomzod shu so'rovda qayerda ──
 const RAD_APP = { withdrawn: 'nomzod', vac_closed: 'filled', exp: 'exp', req: 'req', sched: 'sched', salary: 'salary', filled: 'filled', other: 'other' };

@@ -21,6 +21,11 @@ const I18N = require('../../public/js/th-i18n');
 
 const ochiqIsh = require('../services/ochiqIsh');
 const { track } = require('../services/track');
+const tuzat = require('../services/tuzat');
+const telefon = require('../services/telefon');
+const photoToken = require('../utils/photoToken');
+// Yuborilgan anketa yoki saqlangan tuzatish — endi yozilmaydi
+const closed = r => r.status === 'done' || r.status === 'edited';
 const router = express.Router();
 
 router.use(rateLimit({
@@ -71,18 +76,23 @@ router.get('/:rid', guard, asyncHandler(async (req, res) => {
   const { s, v, presetRole } = await contextOf(r);
   if (!s) return fail(res, 404, 'notFound');
   // Nomzod yo'li: anketani ochdi (30 daqiqada bir marta — track.QUIET)
-  if (r.status !== 'done') track('open', { agencyId: r.agencyId, tgUserId: r.tgUserId, rid: r.id,
+  const edit = r.status === 'edit';
+  if (!closed(r) && !edit) track('open', { agencyId: r.agencyId, tgUserId: r.tgUserId, rid: r.id,
     channel: r.channel, name: req.tgUser && req.tgUser.first_name, isTest: r.isTest });
   const answers = Object.assign({}, r.answers || {});
-  const ochiq = r.status === 'done' ? [] : await ochiqIsh.ochiq(r.agencyId, r.isTest);
+  const ochiq = closed(r) || edit ? [] : await ochiqIsh.ochiq(r.agencyId, r.isTest);
+  const qs = survey.withMeta(survey.visibleQuestions(s, presetRole));
+  // Tuzatish: rasmi nomzodning o'zida, variantga tushmaydigan yozuvlar ko'rsatish uchun (services/tuzat)
+  const lng = I18N.LANGS.includes(r.lang) ? r.lang : 'uz', cur = edit ? await tuzat.viewOf(r, qs, lng) : null;
   res.json({
     status: r.status,
+    edit: cur && { now: cur.now, touched: r.touched, photoUrl: cur.hasPhoto && !r.photo ? `/api/cand/photo?t=${encodeURIComponent(photoToken.sign(r.tgUserId))}&v=${cur.photoAt}` : '' },
     // Kirish ekrani: hozir ochiq ishlar (haqiqiy son)
     ochiq: ochiqIsh.lavozimlar(ochiq),
     lang: r.lang || '',
     tgLang: I18N.fromTelegram(req.tgUser.language_code),
     answers,
-    hasPhoto: !!r.photo,
+    hasPhoto: !!r.photo || !!(cur && cur.hasPhoto),
     photoTried: !r.photo && !!r.photoTryAt,
     phone: r.phone || '',
     phoneVerified: !!r.phoneVerifiedAt,
@@ -90,7 +100,7 @@ router.get('/:rid', guard, asyncHandler(async (req, res) => {
     // Lavozim ma'lum bo'lsa — shartlar shu lavozim bo'yicha (savolning o'zi so'ralmaydi)
     presetRole,
     // bo'lim (sec) va ko'rsatish sharti (showIf) bilan — anketa.html shularni ko'rsatadi
-    questions: survey.withMeta(survey.visibleQuestions(s, presetRole)),
+    questions: qs,
     // Sarlavhada — nomzod qaysi ishga to'ldirayotganini ko'rsin (restoran nomisiz)
     vacancy: v ? {
       title: { uz: vac.titleFor(v, 'uz'), ru: vac.titleFor(v, 'ru') },
@@ -103,7 +113,7 @@ router.get('/:rid', guard, asyncHandler(async (req, res) => {
 // to'xtadi" ajralsin (2026-11-27 tahlilida ikkalasi bitta "(boshlamagan)" edi). Faqat yozuv.
 router.post('/:rid/begin', guard, asyncHandler(async (req, res) => {
   const r = req.resp;
-  if (r.status !== 'done') track('begin', { agencyId: r.agencyId, tgUserId: r.tgUserId, rid: r.id,
+  if (r.status === 'started') track('begin', { agencyId: r.agencyId, tgUserId: r.tgUserId, rid: r.id,
     channel: r.channel, name: req.tgUser && req.tgUser.first_name, isTest: r.isTest });
   res.json({ ok: true });
 }));
@@ -122,12 +132,21 @@ router.post('/:rid/lang', guard, asyncHandler(async (req, res) => {
 // etadi; qaysi savolda to'xtagani (step) statistikaga kerak.
 router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
   const r = req.resp;
-  if (r.status === 'done') return fail(res, 409, 'already');
+  if (closed(r)) return fail(res, 409, 'already');
   const b = req.body || {};
   const { s, presetRole } = await contextOf(r);
   const q = survey.visibleQuestions(s, presetRole).find(x => x.id === b.q);
   if (!q) return fail(res, 400, 'option');
 
+  // Telegram raqami tasdiqlangan, lekin ish beruvchi BOSHQA raqamga qo'ng'iroq qilsin (services/telefon).
+  // O'sha raqamning o'zi yozilsa — Telegram raqami tanlangani
+  if (q.type === 'contact' && r.phoneVerifiedAt && b.value) {
+    let p; try { p = survey.checkAnswer(q, b.value); } catch (e) { return fail(res, 400, e.code || 'option'); }
+    r.answers = Object.assign({}, r.answers || {}, { callPhone: telefon.same(p, r.phone) ? '' : p }); r.markModified('answers');
+    if (r.status === 'edit') await tuzat.apply(r, q.id);
+    r.step = q.id; r.updatedAt = new Date(); await r.save();
+    return res.json({ ok: true });
+  }
   // Telegram tasdiqlagan raqam bor — qo'lda kiritish shart emas
   if (q.type === 'contact' && r.phoneVerifiedAt && (b.value == null || b.value === '')) {
     r.step = q.id; r.updatedAt = new Date(); await r.save();
@@ -139,7 +158,9 @@ router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
   if (q.type === 'photo' && b.value === 'later') return fail(res, 400, 'required', { q: q.id });
 
   let val;
-  try { val = survey.checkAnswer(q, b.value); }
+  // Rezyumesida 3 tadan ko'p ish joyi bor odam tuzatsa — ular yo'qolmasin
+  const was = (r.answers || {})[q.id];
+  try { val = survey.checkAnswer(q, b.value, { maxJobs: r.status === 'edit' && Array.isArray(was) ? was.length : 0 }); }
   catch (e) { return fail(res, 400, e.code || 'option'); }
 
   if (q.type === 'photo') {
@@ -150,6 +171,8 @@ router.post('/:rid/answer', guard, asyncHandler(async (req, res) => {
     r.answers = Object.assign({}, r.answers || {}, { [q.id]: val });
     r.markModified('answers');
   }
+  // Tuzatish: o'zgargan javob darrov nomzodga yoziladi
+  if (r.status === 'edit' && q.type !== 'consent' && (q.type === 'photo' || JSON.stringify(was) !== JSON.stringify(val))) await tuzat.apply(r, q.id);
   r.step = q.id;
   r.updatedAt = new Date();
   await r.save();
@@ -168,7 +191,7 @@ router.get('/:rid/mos', guard, asyncHandler(async (req, res) => {
 // updateOne: bir vaqtda ketayotgan javob yozuvini ustidan yozmasin
 router.post('/:rid/photo-try', guard, asyncHandler(async (req, res) => {
   const os = String((req.body || {}).os || '').toLowerCase();
-  if (req.resp.status !== 'done') await SurveyResponse.updateOne({ _id: req.resp._id },
+  if (!closed(req.resp)) await SurveyResponse.updateOne({ _id: req.resp._id },
     { $set: { photoTryAt: new Date(), photoOs: /^[a-z_]{2,16}$/.test(os) ? os : '' } });
   res.json({ ok: true });
 }));
@@ -176,12 +199,13 @@ router.post('/:rid/photo-try', guard, asyncHandler(async (req, res) => {
 // ── Yashaydigan hududi (xaritadagi doira, services/distance) — ixtiyoriy, "tuman" savolidan keyin ──
 router.post('/:rid/home', guard, asyncHandler(async (req, res) => {
   const r = req.resp;
-  if (r.status === 'done') return fail(res, 409, 'already');
+  if (closed(r)) return fail(res, 409, 'already');
   const home = require('../services/distance').cleanHome(req.body);
   // Tumanni almashtirib "Keyinroq" bosdi — eski nuqta boshqa tumanniki, qolmasin
-  if (req.body && req.body.clear) { const a = Object.assign({}, r.answers || {}); delete a.home; r.answers = a; r.markModified('answers'); await r.save(); return res.json({ ok: true }); }
+  if (req.body && req.body.clear) { const a = Object.assign({}, r.answers || {}); delete a.home; r.answers = a; r.markModified('answers'); if (r.status === 'edit') await tuzat.apply(r, 'home'); await r.save(); return res.json({ ok: true }); }
   if (!home) return fail(res, 400, 'option');
   r.answers = Object.assign({}, r.answers || {}, { home });
+  if (r.status === 'edit') await tuzat.apply(r, 'home');
   r.markModified('answers'); r.updatedAt = new Date();
   await r.save();
   res.json({ ok: true });
@@ -190,10 +214,16 @@ router.post('/:rid/home', guard, asyncHandler(async (req, res) => {
 // ── Yuborish ──
 router.post('/:rid/submit', guard, asyncHandler(async (req, res) => {
   const r = req.resp;
-  if (r.status === 'done') return fail(res, 409, 'already');
+  if (closed(r)) return fail(res, 409, 'already');
 
   // Ish beruvchi akkaunti nomzod bo'la olmaydi (bot /start bilan bir xil qoida)
   if (await Client.exists({ ...Client.chatQ(r.tgUserId) })) return fail(res, 403, 'isClient');
+
+  // Yuborilgan anketani tuzatish: o'sha nomzod yangilanadi, ariza ham, rahmat xabari ham yo'q
+  if (r.status === 'edit') {
+    try { return res.json({ ok: true, edited: true, keys: await tuzat.finish(r) }); }
+    catch (e) { if (e.already) return fail(res, 409, 'already'); throw e; }
+  }
 
   const { s, presetRole } = await contextOf(r);
   const a = r.answers || {};

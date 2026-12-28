@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="/css/th.css?v=2">  <!-- dizayn tizimi: ranglar, kunduz/tun -->
 <link rel="stylesheet" href="/css/th-dunyo.css?v=1">
 <link rel="stylesheet" href="/css/th-sahna.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) — sahifadagi eski uslub ustidan -->
-<link rel="stylesheet" href="/css/th-qadam.css?v=1">
+<link rel="stylesheet" href="/css/th-qadam.css?v=2">
 <script src="/js/uz-date.js"></script>  <!-- o'zbekcha sana: brauzerda uz formati bo'lmasa -->
-<script src="/js/th-i18n.js?v=61"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
+<script src="/js/th-i18n.js?v=63"></script>  <!-- uz/ru lug'at (cb.*), server bilan bitta -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/js/th-viewer.js?v=2" defer></script>  <!-- rasmni to'liq ko'rish -->
 <script src="/js/th-dunyo.js?v=1"></script>  <!-- tungi shahar, ish kuni, yo'l vaqti -->
@@ -1324,7 +1324,8 @@ function render(p){
     <div class="pkr"><h2>${esc(t('qd.koradi'))}</h2>${I1.kartam()}
       ${cm.missing.length ? `<div class="gaps">${cm.missing.filter(k => k !== 'photo').map(k =>
         `<button class="gap" data-e="${SECTION_OF[k] || 'main'}">${esc(I18N.D.uz["cb.miss." + k] ? t("cb.miss." + k) : k)}</button>`).join('')}</div>` : ''}
-      ${st.picked || st.opened ? `<p class="pk-s">${esc(t('qd.tanladi', { a: st.picked, b: st.opened }))}</p>` : ''}</div>
+      ${st.picked || st.opened ? `<p class="pk-s">${esc(t('qd.tanladi', { a: st.picked, b: st.opened }))}</p>` : ''}
+      <button type="button" class="tzb" id="bTuzat"><span><b>${esc(t('tz.cardH'))}</b><small>${esc(t('tz.cardP'))}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 
     ${videoCard(p)}
 
@@ -1395,6 +1396,7 @@ function render(p){
   if ($('bStyle')) $('bStyle').onclick = () => openStyle();
   if ($('bPhoto')) $('bPhoto').onclick = () => openSheet('photo');
   I1.ula(document.querySelector('#app .pkr'));
+  $('bTuzat').onclick = () => { haptic(); tuzat(); };
 
   const more = $('skMore'), less = $('skLess');
   if (more) more.onclick = () => { skillsOpen = true;  haptic(); render(P); };
@@ -3234,12 +3236,20 @@ async function setLang(l){
   }
 }
 
+// Yuborilgan anketani tuzatish (services/tuzat): to'ldirilgan anketa ochiladi. Bot tugmasi — /profil.html?tuzat=1
+async function tuzat(){
+  const b = $('bTuzat'); if (b) b.disabled = true;
+  try { const d = await api('/api/cand/refill', { method:'POST', body:'{}' }); location.replace('/anketa.html?r=' + encodeURIComponent(d.rid)); return true; }
+  catch(e){ if (b) b.disabled = false; return false; }
+}
+
 (async function(){
   if (!INIT) { $('app').innerHTML = `<div class="msg">${esc(t('cb.onlyTg'))}</div>`; return; }
   try {
     const me = await api('/api/cand/me');
     if (me.lang && me.lang !== LANG) { LANG = me.lang; applyStatic(); }
     if (me.guest) { startGuest(me); return; }
+    if (/[?&]tuzat=1/.test(location.search) && await tuzat()) return;
     render(me); refreshUnread();
     setTimeout(hashTab, 0);
     if (OPEN_IV) { const id = OPEN_IV; OPEN_IV = null; openInvite(id); }

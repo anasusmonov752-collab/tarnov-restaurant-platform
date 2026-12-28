@@ -598,7 +598,7 @@ function visibleQuestions(survey, presetRole) {
 // ── Javobni tekshirish ──
 // Qaytaradi: saqlanadigan qiymat. Xato bo'lsa throw (matn o'zbekcha —
 // route uni mijoz tilida qaytarmaydi, anketa o'z matnini ko'rsatadi).
-function checkAnswer(q, value) {
+function checkAnswer(q, value, opts = {}) {
   const err = code => { const e = new Error(code); e.code = code; throw e; };
   if (value == null || value === '') {
     if (q.required) err('required');
@@ -644,7 +644,7 @@ function checkAnswer(q, value) {
       if (value !== true) err('consent');
       return true;
     case 'work':
-      return cleanWork(value, { required: q.required });
+      return cleanWork(value, { required: q.required, max: opts.maxJobs });
     default:
       err('type');
   }
@@ -813,8 +813,14 @@ function isAutoSummary(c) {
   return ((c && c.workHistory) || []).some(w => w.company && s.startsWith(`${w.position} — ${w.company}`));
 }
 // Kabinet tahriri -> Candidate $set (route shu obyektni yozadi)
+// Rezyumedagi umumiy yil ro'yxatdan KATTA bo'lsa (3 tadan ko'p joyda ishlagan) — saqlanadi. Yil shu ro'yxatning o'zidan
+// chiqqan bo'lsa — yo'q: xato yozilgan "10 yil"ni 2 yilga tuzatgan nomzod 10 yil bo'lib qolmasin (2026-12-28)
+function baseYears(c) {
+  const y = (c && +c.experienceYears) || 0;
+  return y > workFields(workRows(c)).experienceYears ? y : 0;
+}
 function workSet(c, jobs) {
-  const f = workFields(jobs, (c && c.experienceYears) || 0);
+  const f = workFields(jobs, baseYears(c));
   const set = {
     workHistory: f.workHistory,
     experienceYears: f.experienceYears,
@@ -951,8 +957,8 @@ async function finalizeOwned(r, { appBase } = {}) {
   const presetRole = presetRoleOf(r, survey, vacancy);
 
   const a = r.answers || {};
-  const phone = r.phoneVerifiedAt ? r.phone : a.phone;
-  const pk = phoneKey(phone);
+  const telefon = require('./telefon');
+  const pk = phoneKey(r.phoneVerifiedAt ? r.phone : a.phone);
 
   // Kim? 1) shu Telegram akkaunti bog'langan nomzod  2) shu telefon —
   // FAQAT Telegram tasdiqlagan raqam bilan. Qo'lda yozilgan raqam bilan
@@ -983,8 +989,9 @@ async function finalizeOwned(r, { appBase } = {}) {
   if (f.workNone) { cand.workHistory = []; cand.workRaw = []; }
   const home = require('./distance').cleanHome(a.home);         // xaritada belgilagan hududi (ixtiyoriy)
   if (home) cand.home = home;
-  if (phone) cand.phone = normPhone(phone);
-  if (r.phoneVerifiedAt) cand.phoneVerifiedAt = r.phoneVerifiedAt;
+  // Telefon (services/telefon): Telegram raqami + qo'ng'iroq uchun boshqa raqam aytgan bo'lsa — o'sha (a.callPhone)
+  if (r.phoneVerifiedAt) { telefon.shared(cand, r.phone, r.phoneVerifiedAt, a.callPhone === ''); if (a.callPhone) telefon.own(cand, a.callPhone); }
+  else if (a.phone) telefon.own(cand, a.phone);
   if (r.photo) { cand.photo = r.photo; cand.hasPhoto = true; }
 
   // Boshqa nomzodga shu chat bog'langan bo'lsa — uzamiz (/start'dagi qoida)

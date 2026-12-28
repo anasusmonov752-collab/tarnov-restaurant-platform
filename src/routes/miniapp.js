@@ -902,7 +902,7 @@ async function shortlistView(agencyId, clientId, rows, lang = 'uz') {
   const [cands, vs, threads] = await Promise.all([
     Candidate.find({ restaurantId: agencyId, id: { $in: ids } },
       'id publicCode role desiredPosition age location experienceYears experienceMonths hasPhoto ' +
-      'languages shift jobStatus fullName phone email tgChatId tgState phoneVerifiedAt source voiceIntro videoIntro startWhen home').lean(),
+      'languages shift jobStatus fullName phone email tgChatId tgState phoneVerifiedAt tgPhoneAt source voiceIntro videoIntro startWhen home').lean(),
     // role/shift — avtomatik sarlavhani mijoz tilida ko'rsatish uchun (titleFor)
     vids.length ? Vacancy.find({ agencyId, id: { $in: vids } }, 'id title status role shift geo location').lean() : [],
     // "Yozish" tugmasi to'g'ridan-to'g'ri suhbatni ochishi uchun

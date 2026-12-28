@@ -33,6 +33,7 @@ const vac = require('../services/vacancy');
 const contactLog = require('../services/contactLog');
 const testMode = require('../services/testMode');
 const { track } = require('../services/track');
+const telefon = require('../services/telefon');
 
 const router = express.Router();
 // Faqat TalentHub agentligi (middleware/agency — o'tish rejimi bilan)
@@ -665,6 +666,14 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
       }
     }
 
+    // Anketasini tuzatmoqchi, lekin yangi qiymatini yozmagan — AI'ga ham, HR'ga ham bormaydi: tuzatish shu yerda ochiladi
+    if (said && tuzatSoradi(said)) {
+      const L = I18N.resolve(cand.lang, cand.tgLang);
+      await tg.sendMessage(token, chatId, T(L, 'tz.bot'), { reply_markup: { inline_keyboard: [tuzatQ(L, publicBase(req))] } }).catch(() => {});
+      await relay.logMsg({ restaurantId: rest.id, candidateId: cand.id, direction: 'in', kind: 'text', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});
+      return;
+    }
+
     // ── Agent: profil o'zgarishini o'zi qabul qiladi ──
     // Lekin SIZ nomzod bilan yozishayotgan bo'lsangiz aralashmaydi:
     // oxirgi sutkada javob yozgan bo'lsangiz, bu tirik suhbat va
@@ -756,6 +765,12 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     console.error('[TG] webhook xatosi:', e.message);
   }
 }));
+
+// Yuborilgan anketani tuzatish (services/tuzat): tugma va "anketamda xato", "raqamim noto'g'ri" kabi xabarga javob
+const tuzatQ = (lang, appBase) => [{ text: T(lang, 'tz.btn'), web_app: { url: `${appBase}/profil.html?tuzat=1` } }];
+const TZ_NIMA = /anket|rezyum|profil|telefon|nomer|raqam|tajriba|анкет|резюме|профил|телефон|номер|опыт/i;
+const TZ_XATO = /xato|noto.?g.?ri|tuzat|o.?zgartir|almashtir|qayta(dan)? to.?ldir|boshqatdan|yangila|ошиб|неправильн|неверн|исправ|измени|поменя|заново|обнов/i;
+const tuzatSoradi = s => /^\/anketa(@\w+)?$/i.test(s || '') || (String(s || '').length <= 200 && !/\d{7,}/.test(String(s).replace(/[\s()+-]/g, '')) && TZ_NIMA.test(s) && TZ_XATO.test(s));
 
 // Nomzod rasm yoki fayl yubordi (2026-12-22): ilgari bot umuman jim qolardi. Rasm bu yerda saqlanmaydi — qayerga
 // qo'yishni aytamiz. Albom / ketma-ket rasmlarga bitta javob.
@@ -880,7 +895,7 @@ async function plainStart(msg, chatId, tgLang, appBase) {
     await tg.sendMessage(token, chatId, T(lang, 'bot.candHello'), { reply_markup: { inline_keyboard: [[
       { text: T(lang, 'ank.botJobs'), web_app: { url: `${appBase}/profil.html#jobs` } },
       { text: T(lang, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }
-    ]] } });
+    ], tuzatQ(lang, appBase)] } });
     return;
   }
   // Begona odam — ish izlab botni o'zi topgan: umumiy anketa. Platformada
@@ -957,7 +972,8 @@ async function startSurvey(msg, chatId, ank, appBase) {
         [{ text: T(L, 'ft.vApply1'), callback_data: 'ft:ap:' + v.id + (ank.channel === 'hr' ? ':hr' : '') }],
         // Aniq joy bor bo'lsa — Telegram lokatsiyasi (o'zi kattalashtiriladi, yo'l topiladi)
         ...(vac.geoOf(v) ? [[{ text: T(L, 'cb.mapBtn'), callback_data: 'vl:' + v.id }]] : []),
-        [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }]
+        [{ text: T(L, 'ank.botProfile'), web_app: { url: `${appBase}/profil.html` } }],
+        tuzatQ(L, appBase)
       ] } });
       track('view', { agencyId: v.agencyId, tgUserId, ref: v.id, channel: ank.channel || 'bot', name: msg.from && msg.from.first_name, isTest });
       return;
@@ -1070,19 +1086,20 @@ async function handleContact(msg, chatId) {
   const phone = surveySvc.normPhone(c.phone_number);
   const now = new Date();
 
-  const r = await SurveyResponse.findOne({ tgUserId: fromId, status: 'started' }).sort({ updatedAt: -1 });
+  const cand = await Candidate.findOne({ tgChatId: chatId });
+  const r = await SurveyResponse.findOne({ tgUserId: fromId, status: { $in: ['started', 'edit'] } }).sort({ updatedAt: -1 });
+  // Qo'ng'iroq uchun boshqa raqam aytgan nomzodniki ustidan yozilmaydi (services/telefon)
+  const kept = cand && !telefon.shared(cand, phone, now) ? cand.phone : '';
   if (r) {
     r.phone = phone; r.phoneVerifiedAt = now; r.updatedAt = now;
+    if (r.status === 'edit' && !kept && !r.touched.includes('phone')) r.touched.push('phone');
+    if (kept) { r.answers = Object.assign({}, r.answers || {}, { callPhone: kept }); r.markModified('answers'); }
     await r.save();
   }
-  const cand = await Candidate.findOne({ tgChatId: chatId });
-  if (cand) {
-    cand.phone = phone; cand.phoneVerifiedAt = now; cand.updatedAt = now;
-    await cand.save();
-  }
+  if (cand) { cand.updatedAt = now; await cand.save(); }
   if (r || cand) {
     const lang = (r && I18N.LANGS.includes(r.lang) && r.lang) || (cand && I18N.LANGS.includes(cand.lang) && cand.lang) || lang0;
-    await tg.sendMessage(token, chatId, T(lang, 'ank.contactOk', { p: phone })).catch(() => {});
+    await tg.sendMessage(token, chatId, T(lang, 'ank.contactOk', { p: phone }) + (kept ? '\n' + T(lang, 'tz.kept', { p: kept }) : '')).catch(() => {});
   }
 }
 
@@ -1747,5 +1764,6 @@ router.post('/unlink-admin', guard, asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
+module.exports._tuzatSoradi = tuzatSoradi;   // test uchun
 module.exports.firstScreen = firstScreen;   // test uchun (test/applications.test.js)
 module.exports.handleCallback = handleCallback;   // test uchun (test/calls.test.js — 'cp'/'cn')

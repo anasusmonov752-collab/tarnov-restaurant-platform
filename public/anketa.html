@@ -8,7 +8,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="/css/th-sahna.css?v=1">  <!-- «Sahna» ko'rinishi (2026-12-23) -->
 <link rel="stylesheet" href="/css/th-qadam.css?v=1">
-<script src="/js/th-i18n.js?v=61"></script>
+<script src="/js/th-i18n.js?v=63"></script>
 <script src="/js/th-roles.js?v=1"></script>
 <script src="/js/th-karta.js?v=1"></script>  <!-- nomzod kartasi: ish beruvchi ko'radigan ko'rinish -->
 <script src="/js/th-cam.js?v=1" defer></script>  <!-- selfi: kamera sahifa ichida -->
@@ -128,6 +128,22 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 .w-pill{flex:none;font-size:12.5px;color:var(--ink-2);background:var(--bg);border-radius:99px;padding:5px 10px}
 .w-add{width:100%;border:1.5px dashed var(--line);background:none;border-radius:14px;padding:13px;margin-top:2px;
   font-family:inherit;font-size:15px;font-weight:600;color:var(--blue);cursor:pointer}
+/* Anketani tuzatish va yuborishdan oldingi tekshiruv: har javob — bosiladigan qator */
+.tz{margin-top:18px;border-radius:20px;background:var(--cd,var(--card));box-shadow:var(--lift,0 1px 2px rgba(15,39,71,.05));overflow:hidden}
+.tz button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.tz button + button::before{content:'';position:absolute;left:14px;right:0;top:0;height:1px;background:var(--line)}
+.tz button:active{background:var(--th-brand-soft)}
+.tz span{flex:1;min-width:0}
+.tz small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.tz b{display:block;margin-top:2px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.tz b.yo{color:var(--muted);font-weight:500}
+.tz em{flex:none;font-style:normal;font-size:13px;font-weight:600;color:var(--ok)}
+.tz svg{flex:none;width:16px;height:16px;color:var(--muted)}
+.tz img{flex:none;width:44px;height:44px;border-radius:12px;object-fit:cover}
+.tz-h{margin-top:18px;font-size:15px;font-weight:600}
+.tz-h + .tz{margin-top:8px}
+.tel-o small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:1px}
+.tel-o.on small{color:inherit;opacity:.85}
 /* Pastdan chiqadigan oyna */
 .sh-ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0);transition:background .22s;display:flex;align-items:flex-end}
 .sh-ov.on{background:rgba(0,0,0,.32)}
@@ -321,6 +337,8 @@ let Q = [];            // ko'rinadigan savollar
 let idx = -1;          // joriy savol (-1 — kirish ekrani)
 let draft = {};        // shu savoldagi tanlov (saqlanmagan)
 let RESUMED = false;   // qaytib kirdi — birinchi ekranda "Javoblaringiz saqlangan"
+let ONE = null;        // bitta javobni tuzatish: saqlangach shu ro'yxatga qaytadi (tuzatish yoki yuborishdan oldingi tekshiruv)
+const EDIT = () => !!S && S.status === 'edit';   // yuborilgan anketani tuzatish (services/tuzat)
 let cam = null, camBad = false;   // sahifa ichidagi kamera (th-cam.js); ochilmasa — tizim kamerasi
 
 // ══ Boshlash ══
@@ -331,6 +349,8 @@ let cam = null, camBad = false;   // sahifa ichidagi kamera (th-cam.js); ochilma
   catch(e){ $('main').innerHTML = `<div class="msg">${esc(errText(e.code))}</div>`; return; }
   Q = S.questions || [];
   if (S.status === 'done') { renderDone(null, true); return; }
+  if (S.status === 'edited') { location.replace('/profil.html'); return; }
+  if (EDIT()) { LANG = S.lang || S.tgLang || LANG; if (S.edit.photoUrl) S._photoUrl = S.edit.photoUrl; renderEdit(); return; }
   if (FILL) {
     FILL_IDS = new Set(shownAll().filter(q => q.required && !answeredQ(q)).map(q => q.id));
     LANG = S.lang || S.tgLang || LANG;
@@ -433,7 +453,7 @@ function answeredQ(q){
 }
 // To'ldirish rejimida: boshida yetishmaganlar + javob o'zgarib yangi chiqqan majburiy savol
 function shownList(){
-  const vis = shownAll();
+  const vis = shownAll().filter(q => !(EDIT() && q.type === 'consent'));
   return FILL_IDS ? vis.filter(q => FILL_IDS.has(q.id) || (q.required && !answeredQ(q))) : vis;
 }
 
@@ -449,6 +469,51 @@ function renderFillIntro(){
   if (n) showBar(t('ank.fillGo'), true, () => { idx = nextShown(-1, 1); renderQ(); });
   else showBar(t('ank.submit'), true, submit);
 }
+
+// ── Anketani tuzatish: hamma javob bitta ro'yxatda. Bosilgani o'sha savolning o'zida ochiladi, saqlangach qaytadi ──
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+function javobTx(q){
+  const a = S.answers, v = a[q.id], now = (S.edit && S.edit.now) || {};
+  if (q.type === 'contact') { const p = S.phoneVerified ? a.callPhone || S.phone : v || '', n = telN(p); return n.length === 9 ? n.replace(/^(..)(...)(..)(..)$/, '+998 $1 $2 $3 $4') : p; }
+  if (q.type === 'photo') return S.hasPhoto ? t('tz.has') : '';
+  if (q.type === 'work') return v === 'none' ? t('ank.w.none') : Array.isArray(v) && v.length ? v.map(w => [roleLabel(w), w.place, I18N.workDur(w, LANG)].filter(Boolean).join(', ')).join('; ') : now[q.id] || '';
+  if (q.type === 'date') { const [y, m, d] = String(v || '').split('-'); return d ? `${+d} ${MONTHS[LANG][m - 1].toLowerCase()} ${y}` : now[q.id] || ''; }
+  if (q.type === 'choice') return v === 'boshqa' && now[q.id] ? now[q.id] : javob(q.id) || now[q.id] || '';
+  return v || now[q.id] || '';
+}
+function qatorlar(qs){
+  const tz = (S.edit && S.edit.touched) || [];
+  return `<div class="tz">${qs.map(q => { const v = javobTx(q);
+    return `<button type="button" data-tz="${esc(q.id)}">${q.type === 'photo' && S._photoUrl ? `<img src="${esc(S._photoUrl)}" alt="">` : ''}<span><small>${esc(L(q.text).replace(/[?.]$/, ''))}</small><b class="${v ? '' : 'yo'}">${esc(v || t('tz.empty'))}</b></span>${tz.includes(q.id) ? `<em>${esc(t('tz.new'))}</em>` : ''}${CHEV}</button>`; }).join('')}</div>`;
+}
+function qatorUla(ortga){
+  $('main').querySelectorAll('[data-tz]').forEach(b => b.onclick = () => { haptic(); manualPhone = false; ONE = ortga; idx = Q.findIndex(q => q.id === b.dataset.tz); renderQ(); });
+}
+let tzY = 0;
+function renderEdit(){
+  document.documentElement.lang = LANG;
+  ONE = null; idx = -1; $('top').classList.add('hide');
+  $('main').innerHTML = `<div class="card"><div class="qh"><div class="q">${esc(t('tz.h'))}</div><div class="hint">${esc(t('tz.p'))}</div></div>
+    ${qatorlar(shownList())}<button type="button" class="lnk" id="tzAll">${esc(t('tz.all'))}</button><div class="err" id="err"></div></div>`;
+  document.body.dataset.pg = 'q'; stage();
+  qatorUla(() => { tzY = window.scrollY; renderEdit(); });
+  $('main').querySelectorAll('[data-tz]').forEach(b => { const f = b.onclick; b.onclick = () => { tzY = window.scrollY; f(); }; });
+  $('tzAll').onclick = () => { haptic(); tzY = 0; idx = nextShown(-1, 1); renderQ(); };
+  try { if (TG && TG.BackButton) TG.BackButton.show(); } catch(e){}
+  showBar(t('tz.ok'), true, tzTugadi);
+  window.scrollTo(0, tzY);
+}
+async function tzTugadi(){
+  if (!(S.edit.touched || []).length) { location.replace('/profil.html'); return; }
+  $('bNext').disabled = true;
+  try { await api('/submit', { method:'POST', body: '{}' }); }
+  catch(e){ if (e.code !== 'already') { $('err').textContent = errText(e.code); $('bNext').disabled = false; return; } }
+  haptic('ok'); hideNav();
+  const d = kartam();
+  $('main').innerHTML = `<div class="st ak-y"><h1>${esc(t('tz.doneH'))}</h1><p>${esc(t('tz.doneP'))}</p>${d.role ? `<div style="margin-top:18px">${NK.karta(d, { tur: 'katta' })}</div>` : ''}</div>`;
+  showBar(t('tz.goP'), true, () => location.replace('/profil.html'));
+}
+const tzBelgi = id => { if (EDIT() && !S.edit.touched.includes(id)) S.edit.touched.push(id); };
 
 function shownAll(){
   const eff = S.presetRole ? { role: S.presetRole } : {};
@@ -491,7 +556,9 @@ function renderQ(){
   // Katta son qo'rqitadi (7-qoida): boshida faqat chiziq, oxirida "Yana N ta savol"
   const left = vis.length - pos - 1;
   $('stp').textContent = left === 0 ? t('ank.lastQ') : left <= 3 ? t('ank.left', { n: left }) : '';
-  $('bBack').disabled = nextShown(idx, -1) < 0;
+  $('bBack').disabled = !ONE && !EDIT() && nextShown(idx, -1) < 0;
+  if (ONE) { $('pg').style.width = '0'; $('stp').textContent = ''; }
+  document.querySelector('.prog').style.visibility = ONE ? 'hidden' : '';
   akChiz(); if (!MOS && !mosSeq) mosYangi();
   try { if (TG && TG.BackButton) TG.BackButton.show(); } catch(e){}
   window.scrollTo(0, 0);
@@ -500,7 +567,7 @@ function renderQ(){
   const head = `<div class="qh">${resumed ? `<div class="hint" style="margin:0 0 12px">${esc(t('ank.resumed'))}</div>` : ''}${S.vacancy && idx === 0 ? `<div class="vac">${esc(L(S.vacancy.title))}</div>` : ''}
     ${q.sec ? `<div class="secl">${esc(t('ank.sec.' + q.sec))}</div>` : ''}
     <div class="q${L(q.text).length > 46 ? ' lg' : ''}">${esc(L(q.text))}</div>
-    ${q.type === 'photo' ? `<div class="hint">${esc(t('qd.rasmH'))}</div>` : q.type !== 'consent' && L(q.hint) ? `<div class="hint">${esc(L(q.hint))}</div>` : ''}</div>`;
+    ${q.type === 'photo' ? `<div class="hint">${esc(t('qd.rasmH'))}</div>` : q.type !== 'consent' && L(q.hint) ? `<div class="hint">${esc(q.type === 'contact' && S.phoneVerified ? t('tz.telQ') : L(q.hint))}</div>` : q.type === 'consent' ? `<div class="hint">${esc(t('tz.check'))}</div>` : ''}</div>`;
   let body = '';
   if (q.type === 'choice') {
     const grid = q.options.length > 6;            // tumanlar — ikki ustun
@@ -535,7 +602,9 @@ function renderQ(){
           `<button class="share${i ? ' alt' : ''}" id="${id}">${id === 'bCam' ? NK.IC.cam : NK.IC.gal}${esc(t(id === 'bCam' ? 'ank.photoCam' : 'ank.photoBtn'))}</button>`).join('')}
       ${S.hasPhoto ? '' : `<div class="hint" id="fPhR">${esc(t('ank.photoResume'))}</div>`}</div>`;
   } else if (q.type === 'consent') {
-    body = `<div class="cons">${esc(L(q.hint))}</div>
+    // Yuborishdan oldin ko'zdan kechiradi: raqam yoki tajriba xato ketmasin (2026-12-28). Qator bosilsa — o'sha savol
+    const tk = ['phone', 'lastJob', 'fullName'].map(k => shownAll().find(x => x.id === k)).filter(Boolean);
+    body = `${tk.length ? qatorlar(tk) : ''}<div class="cons">${esc(L(q.hint))}</div>
       <label class="chk"><input type="checkbox" id="fChk" ${draft.value === true ? 'checked' : ''}>${esc(t('ank.consentChk'))}</label>`;
   } else if (q.type === 'work') {
     body = `<div id="wk"></div>`;
@@ -581,7 +650,7 @@ function askHome(q){
 
 function wireQ(q){
   const last = idx === Q.length - 1;
-  const nextTxt = last ? t('ank.submit') : t('ank.next');
+  const nextTxt = ONE ? t('tz.save') : last ? t('ank.submit') : t('ank.next');
   if (q.type === 'choice') {
     $('main').querySelectorAll('.opt').forEach(b => b.onclick = () => {
       $('main').querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
@@ -641,14 +710,19 @@ function wireQ(q){
     $('fFile').onchange = () => pickPhoto(q);
     if (S.hasPhoto) showBar(nextTxt, true, () => save(q)); else barYoq();
   } else if (q.type === 'consent') {
-    $('fChk').onchange = () => { draft.value = $('fChk').checked; $('bNext').disabled = !draft.value; };
-    showBar(nextTxt, draft.value === true, () => save(q));
+    qatorUla(() => { idx = Q.indexOf(q); ONE = null; renderQ(); });
+    $('fChk').onchange = () => { draft.value = S.answers.consent = $('fChk').checked; $('err').textContent = ''; };
+    // Tugma doim bosiladi: belgilanmagan bo'lsa, belgi joyiga olib boradi (qatorlar tufayli u pastda qolishi mumkin)
+    showBar(nextTxt, true, () => {
+      if ($('fChk').checked) { draft.value = true; return save(q); }
+      $('err').textContent = t('ank.err.consent'); $('err').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
   } else if (q.type === 'work') {
     showBar(nextTxt, false, () => save(q));
     drawWork();
   }
   // Ixtiyoriy savol — o'tkazib yuborish
-  if (!q.required && q.type !== 'consent') {
+  if (!q.required && q.type !== 'consent' && !ONE) {
     $('bSkip').textContent = t('ank.skip');
     $('bSkip').classList.remove('hide');
     $('bSkip').onclick = () => go(1);
@@ -672,7 +746,7 @@ const WICON = {
 };
 function newJob(){ return { place: '', role: '', other: '', dur: '' }; }
 const roleLabel = w => w.role === 'boshqa' ? (w.other || t('ank.w.otherRow')) : t('role.' + w.role);
-const nextLabel = () => idx === Q.length - 1 ? t('ank.submit') : t('ank.next');
+const nextLabel = () => ONE ? t('tz.save') : idx === Q.length - 1 ? t('ank.submit') : t('ank.next');
 
 function drawWork(){
   const v = draft.value, q = Q[idx];
@@ -902,22 +976,42 @@ function openEditor(i){
 // "Raqamni ulashish" — Telegram kontaktni BOTGA yuboradi, server uni
 // tasdiqlangan deb yozadi. Biz bu yerda serverdan holatni so'raymiz.
 // Eski Telegram (requestContact yo'q) yoki rad etilsa — qo'lda kiritish.
+// Telegram raqami — odamning gaplashadigan raqami bo'lmasligi mumkin (2026-12-28): ish beruvchi qaysi biriga
+// qo'ng'iroq qilishini nomzod shu yerda tanlaydi (services/telefon).
 let manualPhone = false;
+const canShare = () => !!(TG && TG.requestContact && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9'));
+const telN = s => String(s || '').replace(/\D/g, '').slice(-9);
 function contactHtml(){
-  if (S.phoneVerified) return `<div class="ok">${esc(t('ank.phoneOk', { p: S.phone }))}</div>`;
-  const canShare = TG && TG.requestContact && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9');
-  if (canShare && !manualPhone) {
+  if (S.phoneVerified) {
+    if (draft.tel === undefined) { draft.tel = S.answers.callPhone ? 'own' : 'tg'; draft.value = S.answers.callPhone || ''; }
+    const own = draft.tel === 'own';
+    return `<div class="opts">
+      <button type="button" class="opt tel-o ${own ? '' : 'on'}" data-tel="tg"><i></i><span>${esc(telN(S.phone).replace(/^(..)(...)(..)(..)$/, '+998 $1 $2 $3 $4'))}<small>${esc(t('tz.telTg'))}</small></span></button>
+      <button type="button" class="opt tel-o ${own ? 'on' : ''}" data-tel="own"><i></i><span>${esc(t('tz.telOwn'))}<small>${esc(t('tz.telOwnP'))}</small></span></button></div>
+      ${own ? `<input class="in" id="fIn" type="tel" inputmode="tel" style="margin-top:12px" placeholder="+998 90 123 45 67" value="${esc(draft.value || '')}">` : ''}`;
+  }
+  if (canShare() && !manualPhone && !draft.value) {
     return `<button class="share" id="bShare">${esc(t('ank.shareBtn'))}</button>
       <div class="hint hide" id="wait" style="margin-top:12px">${esc(t('ank.waitPhone'))}</div>
       <button class="lnk" id="bManual">${esc(t('ank.manual'))}</button>`;
   }
   return `<input class="in" id="fIn" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="${esc(draft.value || '')}">
-    <div class="hint">${esc(t('ank.phoneManualNote'))}</div>`;
+    <div class="hint">${esc(t('ank.phoneManualNote'))}</div>${canShare() ? `<button class="lnk" id="bShare">${esc(t('ank.shareBtn'))}</button><div class="hint hide" id="wait">${esc(t('ank.waitPhone'))}</div>` : ''}`;
 }
 function wireContact(q, nextTxt){
-  if (S.phoneVerified) { showBar(nextTxt, true, () => save(q)); return; }
+  if (S.phoneVerified) {
+    const inp = $('fIn'), ok = () => draft.tel !== 'own' || telN(draft.value).length === 9;
+    $('main').querySelectorAll('[data-tel]').forEach(b => b.onclick = () => {
+      if (draft.tel === b.dataset.tel) return;
+      draft.tel = b.dataset.tel; haptic(); const d = draft; $('main').querySelector('.opts').parentNode.querySelectorAll('.opts,#fIn').forEach(x => x.remove());
+      $('main').querySelector('.qh').insertAdjacentHTML('afterend', contactHtml()); draft = d; $('err').textContent = ''; wireContact(q, nextTxt);
+      if ($('fIn')) $('fIn').focus();
+    });
+    if (inp) inp.oninput = () => { draft.value = inp.value; $('bNext').disabled = !ok(); };
+    showBar(nextTxt, ok(), () => save(q)); return;
+  }
   if ($('bShare')) {
-    showBar(nextTxt, false, () => save(q));
+    if (!$('fIn')) showBar(nextTxt, false, () => save(q));
     $('bShare').onclick = () => {
       $('wait').classList.remove('hide');
       try {
@@ -927,8 +1021,7 @@ function wireContact(q, nextTxt){
         });
       } catch(e){ manualPhone = true; renderQ(); }
     };
-    $('bManual').onclick = () => { manualPhone = true; renderQ(); };
-    return;
+    if ($('bManual')) { $('bManual').onclick = () => { manualPhone = true; renderQ(); }; return; }
   }
   const inp = $('fIn');
   inp.oninput = () => { draft.value = inp.value; $('bNext').disabled = inp.value.replace(/\D/g, '').length < 9; };
@@ -940,7 +1033,8 @@ async function pollPhone(q, nextTxt, n){
   try {
     const d = await api('');
     if (d.phoneVerified) {
-      S.phoneVerified = true; S.phone = d.phone; haptic('ok');
+      S.phoneVerified = true; S.phone = d.phone; S.answers.callPhone = d.answers.callPhone || ''; tzBelgi(q.id); haptic('ok');
+      if (Q[idx] !== q) return;
       renderQ(); return;
     }
   } catch(e){}
@@ -997,7 +1091,7 @@ async function putPhoto(q, data, next){
     try { await api('/answer', { method:'POST', body: JSON.stringify({ q: q.id, value: data }) }); bad = null; break; }
     catch(e){ bad = e; if (e.code !== 'net') break; await new Promise(r => setTimeout(r, 900 * (n + 1))); }
   }
-  if (!bad) { S.hasPhoto = true; S.photoTried = false; S._photoUrl = data; }
+  if (!bad) { tzBelgi(q.id); S.hasPhoto = true; S.photoTried = false; S._photoUrl = data; }
   if (!here()) return;
   $('fPhS').textContent = ''; lock(false);
   if (bad) {
@@ -1026,22 +1120,26 @@ async function saveNow(q, b){
   $('err').textContent = '';
   let value = draft.value;
   if (q.type === 'photo') value = undefined;                    // rasm tanlanganda saqlangan
-  if (q.type === 'contact' && S.phoneVerified) value = '';
+  // Boshqa raqam — o'zi; Telegram raqamiga qaytsa — o'sha raqam yuboriladi (server boshqa raqamni o'chiradi)
+  if (q.type === 'contact' && S.phoneVerified) value = draft.tel === 'own' ? draft.value : S.answers.callPhone ? S.phone : '';
   if (q.type === 'work' && value !== 'none') value = value.map(w => ({ place: w.place.trim(), role: w.role,
     other: w.role === 'boshqa' ? w.other.trim() : '', dur: w.dur, mo: +w.mo > 0 ? +w.mo : 0, end: w.end || '' }));
   b.disabled = true;
   try {
     if (value !== undefined) {
       await api('/answer', { method:'POST', body: JSON.stringify({ q: q.id, value }) });
-      if (q.type === 'contact') S.answers.phone = value;
+      const eski = JSON.stringify(q.type === 'contact' ? javobTx(q) : S.answers[q.id]);
+      if (q.type === 'contact') { if (S.phoneVerified) S.answers.callPhone = value && telN(value) !== telN(S.phone) ? value : ''; else S.answers.phone = value; }
       else if (q.type !== 'photo') S.answers[q.id] = value;
+      if (eski !== JSON.stringify(q.type === 'contact' ? javobTx(q) : S.answers[q.id])) tzBelgi(q.id);
     }
     S.step = q.id;
     if (!['photo', 'consent', 'contact', 'text', 'longtext'].includes(q.type)) mosYangi();
     // Oxirgi KO'RINADIGAN savol — yuborish. Ilgari faqat Q.length-1 tekshirilardi:
     // oxirgi savol yashirin bo'lsa (yoki to'ldirish rejimida) go(1) jim qolardi.
+    if (ONE) return ONE();
     const nx = nextShown(idx, 1);
-    if (nx < 0) return await submit();
+    if (nx < 0) return EDIT() ? renderEdit() : await submit();
     idx = nx; renderQ();
   } catch(e){
     $('err').textContent = errText(e.code);
@@ -1057,13 +1155,15 @@ function go(d){
   idx = i;
   renderQ();
 }
-$('bBack').onclick = () => go(-1);
+const ortga = () => { if (ONE) return ONE(); if (nextShown(idx, -1) >= 0) go(-1); else if (EDIT()) renderEdit(); };
+$('bBack').onclick = ortga;
 try { TG && TG.BackButton && TG.BackButton.onClick(() => {
   if (cam) { cam.close(); return; }
   if (homePick) { if (homePick.close) { homePick.close(); homePick = null; } return; }   // xarita — tuman savoliga qaytadi
   if (closeSheet) { closeSheet(); return; }                       // avval tanlov oynasi yopiladi
+  if (EDIT() && idx < 0) { location.replace('/profil.html'); return; }
   if (idx < 0) return;
-  if (nextShown(idx, -1) >= 0) go(-1); else if (FILL) renderFillIntro(); else renderIntro();
+  if (ONE || EDIT() || nextShown(idx, -1) >= 0) ortga(); else if (FILL) renderFillIntro(); else renderIntro();
 }); } catch(e){}
 
 async function submit(){

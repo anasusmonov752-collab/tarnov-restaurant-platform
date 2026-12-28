@@ -41,7 +41,11 @@ const SurveyResponseSchema = new mongoose.Schema({
   phoneVerifiedAt: { type: Date, default: null },
 
   step:        { type: String, default: '' },
-  status:      { type: String, default: 'started' },   // started | done | merged
+  // started | done | merged; edit | edited — yuborilgan anketani tuzatish (services/tuzat): yangi anketa EMAS,
+  // statistika, eslatma va ariza yo'llariga kirmaydi
+  status:      { type: String, default: 'started' },
+  touched:     { type: [String], default: [] },        // tuzatishda javobi o'zgargan savollar
+  was:         { type: mongoose.Schema.Types.Mixed, default: null },   // tuzatishdan oldingi telefon va tajriba (agentlik xabari)
   finalizingAt: { type: Date, default: null },         // survey.finalize atomik egallashi (ikki bosish)
   // merged — javobsiz takror yozuv asosiysiga qo'shilgan (services/migrations mergeShells;
   // o'chirilmaydi, statistikaga kirmaydi). Eski tugma uni ochsa — asosiysi ochiladi.

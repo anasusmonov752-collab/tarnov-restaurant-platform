@@ -364,9 +364,23 @@ test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga
     sent = []; assert.equal((await P(bosh, pid + '/yoz', { text: 'Salom, men HR xodimiman' })).code, 200); assert.match(sent.find(x => x.chat === '8099').text, /men HR xodimiman/); assert.equal((await ar()).odam, 1); assert.ok(!(await ar()).turns.at(-1).ai);
     if ((await M.Application.findOne({ id: 'arkkr' }).lean())?.src !== 'own') assert.equal((await P(bosh, pid + '/yoz', { text: 'Menga yozing +998901234567' })).code, 400, 'kontakt ketmaydi');
     assert.equal((await P(bosh, pid + '/odam', { on: false })).code, 200); assert.equal((await ar()).odam, 0);
+    // Vazifa: son, kunlar va soatlar shart; savollar 3 tagacha; to'xtatilganda boshqa vakansiyaga tegmaydi
+    const V0 = { z: 'vrk', son: 7, vaqt: { kun: [1, 6], dan: '11:00', gacha: '16:00' }, savol: ['Oxirgi ishingiz qayerda edi?', ''], zaxira: true };
+    assert.equal((await P(rek, 'topshir', V0)).code, 403); for (const x of [{ son: 0 }, { son: 201 }, { vaqt: { kun: [], dan: '11:00', gacha: '16:00' } }, { vaqt: { kun: [1], dan: '16:00', gacha: '11:00' } }, { savol: ['ha?'] }]) assert.equal((await P(bosh, 'topshir', { ...V0, ...x })).code, 400, JSON.stringify(x));
+    assert.equal((await P(bosh, 'topshir', V0)).code, 200); const zk = (await st()).zakaz.vrk.ai; assert.equal(zk.lim, 7); assert.deepEqual([zk.vaqt.kun, zk.vaqt.dan, zk.vaqt.gacha], [[1, 6], '11:00', '16:00']); assert.ok(zk.zaxira); assert.equal(zk.savol.length, 1);
+    assert.equal((await P(bosh, 'topshir', { z: 'vrk', toxta: true })).code, 200); assert.ok(!((await st()).rekruter.z || []).includes('vrk'));
+    assert.equal((await P(bosh, 'topshir', { ...V0, savol: [] })).code, 200); assert.ok((await st()).rekruter.z.includes('vrk')); assert.equal((await vq()).savol.length, 0);
     // Vaqt tugmasi haqiqiy bot yo'lidan (routes/telegram callback) o'tadi
     sent = []; javob = { fakt: { rus: 'erkin' } }; await say('8099', 'ruschani yaxshi bilaman'); await new Promise(r => setTimeout(r, 300));
     const kb = sent.filter(x => x.chat === '8099').pop().opts.reply_markup.inline_keyboard; sent = []; await press('8099', kb[0][0].callback_data); await new Promise(r => setTimeout(r, 500));
     const b = (await st()).ariza.arkkr; assert.equal(b.rek.h, 'booked'); assert.equal(b.b, 'suhbat'); assert.match(sent.find(x => x.chat === '8099').text, /Yozildingiz/); assert.ok(!sent.some(x => /javob bering/.test(x.text)));
+    // HR nomzod tanlagan vaqtni tasdiqlasa — qayta so'ralmaydi; boshqa vaqt qo'ysa — tasdig'i kutiladi
+    const kun = new Date(Date.now() + 3 * 864e5); kun.setUTCHours(7, 0, 0, 0);
+    for (const [n, farq] of [['w1', 0], ['w2', 36e5]]) {
+      await M.Candidate.create({ id: n, restaurantId: A, fullName: 'Sinov ' + n, phone: '+99890111' + (n === 'w1' ? '7771' : '7772'), role: 'kassir', desiredPosition: 'Kassir', source: 'anketa', tgChatId: '70' + n, tgUserId: '70' + n, tgState: 'linked', jobStatus: 'active', jobStatusAt: new Date(), consentAt: new Date(), phoneVerifiedAt: new Date(), age: 25, publicCode: 'A-' + n });
+      await M.Application.create({ id: 'ar' + n, agencyId: A, clientId: C, vacancyId: 'vrk', candidateId: n, src: 'own', state: 'new', rek: { state: 'ready', why: 'Suhbat vaqtini tanladi', wish: kun } });
+      const at = new Date(+kun + (n === 'w1' ? 0 : 2 * farq)); const r = await http(bosh, 'POST', '/api/ma/applications/ar' + n + '/interview', { mode: 'fixed', at: at.toISOString() }); assert.equal(r.code, 200, JSON.stringify(r.j));
+      const iv = await M.Interview.findOne({ candidateId: n }).lean(); assert.equal(+iv.at, +at); assert.equal(!!iv.confirmedAt, n === 'w1', n);
+    }
   } finally { [ai.isConfigured, ai.complete] = asl; await M.Client.updateOne({ id: C }, { $set: { 'hr.ai': '' } }); }
 });

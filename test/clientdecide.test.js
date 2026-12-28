@@ -41,11 +41,13 @@ const call = (h, params, body) => new Promise((resolve, reject) => {
 
 test('o\'tkazish: shu mijozning ochiq vakansiyasiga, nomzodga ijobiy xabar; begona vakansiya va takror ariza — yo\'q', async () => {
   const mv = handler('/applications/:id/move');
+  await M.Application.updateOne({ id: 'a1' }, { $set: { rek: { state: 'ready', why: 'Suhbat vaqtini tanladi', wish: new Date(Date.now() + 864e5) } } });
   const r = await call(mv, { id: 'a1' }, { vacancyId: 'v2' });
   assert.equal(r.code, 200);
   const a = await M.Application.findOne({ id: 'a1' }).lean();
   assert.equal(a.vacancyId, 'v2');
   assert.equal(a.movedFrom, 'v1');
+  assert.ok(!(a.rek && a.rek.state), 'eski ish bo\'yicha AI xulosasi yangi ishga yopishib qolmaydi');
   const m = sent.find(x => x.chat === 'c1');
   assert.match(m.text, /«Tarnov» arizangizni ko'rib chiqdi va sizni «Call-markaz operatori» vakansiyasiga mosroq deb topdi/);
   assert.equal((await call(mv, { id: 'a2' }, { vacancyId: 'v3' })).code, 404, 'begona mijozning vakansiyasi');

@@ -1728,6 +1728,12 @@ router.post('/applications/:id/move', clientGuard, asyncHandler(async (req, res)
   await Application.updateOne({ _id: a._id }, { $set: { vacancyId: to, movedFrom: from, movedAt: new Date(), updatedAt: new Date() }, $unset: { ai: '' } });
   const rc = await Candidate.findOne({ restaurantId: agencyId, id: a.candidateId }, 'id tgChatId tgState lang tgLang').lean();
   await appLife.notifyMoved(rc, { vacancy: v, client: req.client, appBase: publicBase(req) });
+  // AI rekruter: yangi ishda ham ishlasa, bilganlari bilan davom etadi; aks holda eski ishning xulosasi yangisiga yopishib qolmaydi
+  if (a.rek && a.rek.state) {
+    const rk = require('../services/rekruter');
+    if (rk.yoq(req.client, to)) await Application.updateOne({ _id: a._id }, { $unset: { rek: 1 } });
+    else await rk.davom(a.id).catch(e => console.error('[REK] ko\'chirilgan ariza:', e.message));
+  }
   res.json({ ok: true, vacancyId: to, vacancyTitle: v.title });
 }));
 
@@ -1764,9 +1770,11 @@ async function inviteApp(req, id, body, jim) {
   if (added) { sl.items.push({ candidateId: a.candidateId, state: 'selected' }); sl.updatedAt = new Date(); await sl.save(); }
 
   const b = body || {};
+  // Vaqtni nomzodning o'zi AI rekruterga aytgan, HR endi tasdiqladi: «kela olasizmi?» deb qayta so'ralmaydi
+  const tanlagan = b.mode === 'fixed' && a.rek && a.rek.wish && +new Date(a.rek.wish) === +new Date(b.at);
   let iv;
   try {
-    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId, jim, kelishgan: !!req.kelishgan,
+    iv = await interviews.offer({ agencyId, clientId: req.client.id, shortlistId: sl.id, candidateId: a.candidateId, jim, kelishgan: !!req.kelishgan || !!tanlagan,
       mode: b.mode === 'fixed' ? 'fixed' : 'pick', at: b.at || null, prefs: b.prefs || null,
       address: String(b.address || ''), place: String(b.place || ''), work: b.work, slots: Array.isArray(b.slots) ? b.slots.slice(0, 12) : null });
   } catch (e) {

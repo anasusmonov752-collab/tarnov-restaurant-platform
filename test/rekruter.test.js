@@ -154,3 +154,39 @@ test('boshlang\'ich rus tili so\'ralgan ishga «ozgina bilaman» mos; kirill o\'
   await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); await rk.boshla('a1'); await yoz('bilmayman', { fakt: { rus: 'yoq' } }); assert.equal((await app()).rek.state, 'hr');
   assert.equal(rk.til('стажировка пулликми', 'kr'), 'kr'); assert.equal(rk.til('стажировка пулликми', 'uz'), 'kr'); assert.equal(rk.til('форма бепул', 'kr'), 'kr'); assert.equal(rk.til('а когда можно прийти', 'kr'), 'ru'); assert.equal(rk.til('Здравствуйте', 'uz'), 'ru');
 });
+
+// ── AI bo'limi (2026-12-28) ──
+const qaytadan = async () => { sent = []; await M.Application.updateOne({ id: 'a1' }, { $unset: { rek: 1 } }); };
+test('kompaniyaning o\'z savoli oxirida so\'raladi, javobi saqlanadi va suhbat davom etadi', async () => {
+  await rus('Rus tili (erkin)'); await M.Vacancy.updateOne({ id: 'v1' }, { $set: { 'hr.savol': [{ id: 's1', q: 'Oxirgi ishingizdan nega ketgansiz?', ru: 'Почему ушли с прошлой работы?' }] } });
+  await rk.boshla('a1'); assert.match(nomzodga()[0], /nega ketgansiz/); assert.equal((await app()).rek.need, 'oz');
+  await yoz('restoran yopildi', { oz_javob: 'Restoran yopilgan' }); const r = (await app()).rek; assert.equal(r.state, 'time'); assert.equal(r.facts.oz.s1, 'Restoran yopilgan');
+});
+test('HR suhbatni olsa AI jim turadi; HR «mos» desa talab to\'siq bo\'lmaydi', async () => {
+  await rk.boshla('a1'); await M.Application.updateOne({ id: 'a1' }, { $set: { 'rek.odam': new Date(), 'rek.state': 'hr' } }); sent = []; SOROV = [];
+  await yoz('ertaga borsam bo\'ladimi'); assert.equal(nomzodga().length, 0); assert.equal(SOROV.length, 0, 'model chaqirilmaydi'); assert.equal((await app()).rek.turns.at(-1).t, 'ertaga borsam bo\'ladimi', 'xabar yo\'qolmaydi');
+  assert.equal(rk.korin(await app(), true).odam, 1);
+  await qaytadan(); await rus('Rus tili (bilmayman)'); await M.Vacancy.updateOne({ id: 'v1' }, { $set: { minExp: 5 } }); await rk.boshla('a1');
+  const a = { ...(await app()) }; a.rek = { ...(a.rek || {}), mos: new Date() }; const v = await M.Vacancy.findOne({ id: 'v1' }).lean(), client = await M.Client.findOne({ id: 'cl1' });
+  const k = await rk.qadam({ a, c: await k1(), v, client, f: {}, t: 'uz', now: new Date() }); assert.notEqual(k.state, 'hr');
+});
+test('yetarli mos odam topilsa yangi suhbat ochilmaydi, HR qo\'lda boshlatsa ochiladi', async () => {
+  await M.Vacancy.updateOne({ id: 'v1' }, { $set: { 'hr.aiLim': 1 } }); await M.Application.create({ id: 'a2', agencyId: A, clientId: 'cl1', vacancyId: 'v1', candidateId: 'k9', src: 'own', state: 'new', rek: { state: 'ready' } });
+  assert.equal(await rk.boshla('a1'), null); assert.equal(sent.length, 0); await rk.boshla('a1', { qol: true }); assert.ok(sent.length);
+});
+test('sinov suhbati haqiqiy dvigateldan o\'tadi, lekin bazaga yozilmaydi va hech kimga ketmaydi', async () => {
+  const kn = require('../src/services/rekKonsol'), v = await M.Vacancy.findOne({ id: 'v1' }).lean(), client = await M.Client.findOne({ id: 'cl1' });
+  const b = await kn.sinov({ client, v, kim: { yosh: 22, rus: '' } }); assert.equal(b.chiq.length, 1); assert.match(b.chiq[0].t, /Rus tilida/);
+  JAVOB = { fakt: { rus: 'erkin' } }; const r = await kn.sinov({ client, v, kim: { yosh: 22, rus: '' }, holat: JSON.parse(JSON.stringify(b.rek)), text: 'erkin gaplashaman' }); assert.equal(r.rek.state, 'time'); assert.ok(r.chiq[0].kb.length);
+  JAVOB = { hr_savol: 'Yotoqxona bormi?', javob: 'Bilmayman' }; assert.ok((await kn.sinov({ client, v, kim: { yosh: 22 }, holat: b.rek, text: 'yotoqxona bormi' })).savol);
+  assert.equal(sent.length, 0); assert.equal(await M.Application.countDocuments({}), 1); assert.ok(!(await app()).rek?.state); assert.equal(await M.Interview.countDocuments({}), 0);
+  assert.equal((await kn.sinov({ client, v, kim: { yosh: 16 } })).rek.state, 'hr', '18 yoshga to\'lmagan');
+  const R = await kn.tekshir({ client, v }); assert.equal(R.length, 8); assert.ok(R.every(x => typeof x.ok === 'boolean' && x.izoh)); assert.equal(sent.length, 0);
+});
+test('buyruq: model faqat tarjima qiladi, to\'liq bo\'lmasa «tushunmadim»', async () => {
+  const kn = require('../src/services/rekKonsol'), vaks = [{ id: 'v1', nom: 'Ofitsiant' }, { id: 'v2', nom: 'Oshpaz' }], B = async j => { JAVOB = j; return kn.buyruq({ text: 'x', vaks, agencyId: A }); };
+  assert.deepEqual((await B({ amal: 'bilim', vakansiya: [2, 2, 9], savol: 'Avans bormi?', javob: 'Bor' })).z, ['v2']);
+  assert.equal((await B({ amal: 'bilim', vakansiya: [1], savol: 'Avans bormi?', javob: null })).amal, 'tushunmadim');
+  assert.equal((await B({ amal: 'limit', vakansiya: [], son: 9999 })).amal, 'tushunmadim'); assert.equal((await B({ amal: 'ochirib_tashla', vakansiya: [] })).amal, 'tushunmadim');
+  assert.doesNotMatch(JSON.stringify(SOROV.at(-1).messages), /Aziza|998/);
+});

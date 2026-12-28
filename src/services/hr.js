@@ -134,7 +134,9 @@ function reqOfVacancy(client, v) {
     taj: v.minExp || 0, rus: (v.languages || []).some(l => /^(ru|рус)/i.test(String(l).trim())) ? 1 : 0, sm: SM[v.shift] || 'iki', gr: v.schedule || '',
     yub: ms(v.createdAt), holat: v.status === 'closed' ? 'yopiq' : v.status === 'paused' ? 'toxtagan' : 'ochiq',
     rek: ownerOf(client, v), muddat: ms(h.due), tas: ms(h.at) || ms(v.createdAt), tox: ms(h.pausedAt), yopildi: v.status === 'closed' ? ms(v.closedAt) || ms(v.updatedAt) : null,
-    iz: (h.log || []).map(x => ({ t: ms(x.t), kim: x.by, nima: x.m }))
+    iz: (h.log || []).map(x => ({ t: ms(x.t), kim: x.by, nima: x.m })),
+    // AI rekruter shu ish uchun nimani biladi va qanday qoidada ishlaydi (panel: ai.js)
+    ...(v.status === 'open' ? { ai: { fakt: require('./rekruter').faktlar(v, client), qa: (h.qa || []).map(x => ({ q: x.q, a: x.a })), nice: h.nice || [], savol: (h.savol || []).map(x => ({ id: x.id, q: x.q })), lim: h.aiLim || 0, tek: h.aiTek && h.aiTek.at ? { t: ms(h.aiTek.at), ok: h.aiTek.ok, n: h.aiTek.n } : null } } : {})
   };
 }
 function reqOfRequest(client, r) {

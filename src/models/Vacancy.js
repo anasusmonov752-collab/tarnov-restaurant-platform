@@ -144,6 +144,9 @@ const VacancySchema = new mongoose.Schema({
     pausedAt: { type: Date, default: null },
     nice:   { type: [String], default: undefined },   // «bo'lsa yaxshi» talab turlari (lang | exp | time ...); qolgani shart
     qa:     { type: [{ _id: false, q: String, a: String }], default: undefined },   // nomzodlar savoliga HR javobi — AI shuni aytadi
+    savol:  { type: [{ _id: false, id: String, q: String, ru: String }], default: undefined },   // kompaniyaning o'z savollari — AI oxirida so'raydi
+    aiLim:  { type: Number, default: 0 },          // shuncha mos odam topilsa, AI yangi suhbat ochmaydi (0 — cheksiz)
+    aiTek:  { at: { type: Date, default: null }, ok: Number, n: Number },      // oxirgi tekshiruv (rekKonsol.tekshir)
     hidden: { type: [String], default: [] },       // bazadan taklif qilingan, «mos emas» deyilgan nomzodlar
     log:    { type: [{ _id: false, t: Date, by: String, m: String }], default: [] }
   },

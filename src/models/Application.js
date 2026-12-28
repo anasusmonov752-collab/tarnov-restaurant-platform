@@ -77,7 +77,9 @@ const ApplicationSchema = new mongoose.Schema({
     prop:   { type: Date, default: null },        // «shu vaqtga yozaymi?» deb so'ralgan vaqt
     startedAt: { type: Date, default: null },
     lastAt: { type: Date, default: null },
-    reAt:   { type: Date, default: null }         // eslatma ketgan
+    reAt:   { type: Date, default: null },        // eslatma ketgan
+    odam:   { type: Date, default: null },        // suhbatni HR o'z qo'liga olgan: AI jim turadi
+    mos:    { type: Date, default: null }         // HR «mos» deb qaror qilgan: talab qayta to'siq bo'lmaydi
   },
 
   // AI saralash (services/aiScreen) — ariza SHU vakansiya talablari bo'yicha baholanadi (1–10).

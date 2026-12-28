@@ -352,6 +352,18 @@ test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga
     assert.equal((await http(rek, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'Ha' })).code, 403, 'begona rekruter');
     sent = []; assert.equal((await http(bosh, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'Ha, bepul' })).code, 200); assert.match(sent.find(x => x.chat === '8099').text, /Ha, bepul/);
     assert.equal((await http(bosh, 'POST', `/api/hr/rek/${pid}/answer`, { i: 0, text: 'yana' })).code, 400); assert.equal((await M.Vacancy.findOne({ id: 'vrk' }).lean()).hr.qa[0].a, 'Ha, bepul');
+    // AI bo'limi yo'llari (2026-12-28)
+    const P = (jar, y, b) => http(jar, 'POST', '/api/hr/rek/' + y, b), vq = async () => (await M.Vacancy.findOne({ id: 'vrk' }).lean()).hr, ar = async () => (await st()).ariza.arkkr.rek;
+    for (const [y, b] of [[pid + '/yoz', { text: 'Salom' }], [pid + '/odam', { on: true }], [pid + '/mos', {}], ['bilim', { z: ['vrk'], q: 'a', a: 'b' }], ['qoida', { z: ['vrk'], lim: 5 }], ['sinov', { z: 'vrk' }], ['tekshir', { z: 'vrk' }]]) assert.equal((await P(rek, y, b)).code, 403, y + ' begona rekruterga yopiq');
+    assert.equal((await P(bosh, 'bilim', { z: ['vrk'], q: 'Avans bormi?', a: 'Bor' })).code, 200); assert.equal((await vq()).qa.length, 2);
+    await P(bosh, 'bilim', { z: ['vrk'], eski: 'Avans bormi?', q: 'Avans qachon?', a: '15-kuni' }); assert.deepEqual((await vq()).qa[1], { q: 'Avans qachon?', a: '15-kuni' }); await P(bosh, 'bilim', { z: ['vrk'], eski: 'Avans qachon?', a: '' }); assert.equal((await vq()).qa.length, 1);
+    assert.equal((await P(bosh, 'qoida', { z: ['vrk'], lim: 10 })).code, 200); assert.equal((await vq()).aiLim, 10); assert.equal((await P(bosh, 'qoida', { z: ['vrk'], lim: -1 })).code, 400);
+    await P(bosh, 'qoida', { z: ['vrk'], tur: 'lang', qattiq: false }); assert.deepEqual((await vq()).nice, ['lang']); await P(bosh, 'qoida', { z: ['vrk'], tur: 'lang', qattiq: true }); assert.deepEqual((await vq()).nice, []);
+    for (const q of ['Birinchi savol?', 'Ikkinchi savol?', 'Uchinchi savol?']) assert.equal((await P(bosh, 'qoida', { z: ['vrk'], yangi: q })).code, 200); assert.equal((await P(bosh, 'qoida', { z: ['vrk'], yangi: 'To\'rtinchi savol?' })).code, 400);
+    for (const s of (await vq()).savol) await P(bosh, 'qoida', { z: ['vrk'], ochir: s.id }); assert.equal((await vq()).savol.length, 0);
+    sent = []; assert.equal((await P(bosh, pid + '/yoz', { text: 'Salom, men HR xodimiman' })).code, 200); assert.match(sent.find(x => x.chat === '8099').text, /men HR xodimiman/); assert.equal((await ar()).odam, 1); assert.ok(!(await ar()).turns.at(-1).ai);
+    if ((await M.Application.findOne({ id: 'arkkr' }).lean())?.src !== 'own') assert.equal((await P(bosh, pid + '/yoz', { text: 'Menga yozing +998901234567' })).code, 400, 'kontakt ketmaydi');
+    assert.equal((await P(bosh, pid + '/odam', { on: false })).code, 200); assert.equal((await ar()).odam, 0);
     // Vaqt tugmasi haqiqiy bot yo'lidan (routes/telegram callback) o'tadi
     sent = []; javob = { fakt: { rus: 'erkin' } }; await say('8099', 'ruschani yaxshi bilaman'); await new Promise(r => setTimeout(r, 300));
     const kb = sent.filter(x => x.chat === '8099').pop().opts.reply_markup.inline_keyboard; sent = []; await press('8099', kb[0][0].callback_data); await new Promise(r => setTimeout(r, 500));

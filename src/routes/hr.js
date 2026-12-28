@@ -30,6 +30,8 @@ const blobs = require('../services/blobs');
 const relay = require('../services/botRelay');
 const br = require('../services/hrBranch');
 const rekruter = require('../services/rekruter');
+const konsol = require('../services/rekKonsol');
+const askSvc = require('../services/ask');
 const { publicBase } = require('../utils/publicBase');
 const I18N = require('../../public/js/th-i18n');
 
@@ -193,8 +195,87 @@ router.post('/rek/start', lim(6), asyncHandler(async (req, res) => {
   const as = await Application.find({ agencyId: req.client.agencyId, clientId: req.client.id, $and: [ma.visibleApps(req.client), { $or: ids.map(x => x.split('~')).map(([vacancyId, candidateId]) => ({ vacancyId, candidateId: candidateId || '' })) }] }, 'id vacancyId').lean();
   for (const z of new Set(as.map(a => a.vacancyId))) if (!await mine(req, res, z)) return;
   let ok = 0, hr_ = 0;
-  for (const a of as) { const r = await rekruter.boshla(a.id).catch(e => { console.error('[REK] start:', e.message); return null; }); if (r) r.state === 'hr' ? hr_++ : ok++; }
+  for (const a of as) { const r = await rekruter.boshla(a.id, { qol: true }).catch(e => { console.error('[REK] start:', e.message); return null; }); if (r) r.state === 'hr' ? hr_++ : ok++; }
   res.json({ ok, hr: hr_, qolgan: ids.length - ok - hr_ });
+}));
+
+// ── AI bo'limi (panel: ai.js). Suhbatni qo'lga olish, bilim, qoida, sinov, buyruq ──
+const rekAriza = async (req, res) => {
+  const [vacancyId, candidateId] = String(req.params.id).split('~'), a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, vacancyId, candidateId: candidateId || '', 'rek.state': { $nin: ['', null] } }).lean();
+  if (!a) { bad(res, 'Suhbat topilmadi', 404); return null; }
+  return await mine(req, res, a.vacancyId) ? a : null;
+};
+const rekYoq = res => rekruter.yoqKalit() ? (bad(res, 'AI hozir ulanmagan', 503), true) : false;
+// HR o'zi yozadi: suhbat uning qo'liga o'tadi, AI jim turadi. Kontakt yopiq nomzodga telefon va havola ketmaydi
+router.post('/rek/:id/yoz', lim(30), asyncHandler(async (req, res) => {
+  const a = await rekAriza(req, res); if (!a) return;
+  const text = String((req.body || {}).text || '').trim().slice(0, 1000); if (text.length < 2) return bad(res, 'Xabar bo\'sh');
+  if (a.src !== 'own' && askSvc.clean(text) !== text.replace(/\s+/g, ' ')) return bad(res, 'Bu nomzodga telefon va havola yuborib bo\'lmaydi');
+  await rekruter.navbat(a.candidateId, async () => {
+    const { c } = await rekruter.yukla(a); if (!interviews.reachable(c)) throw Object.assign(new Error('Nomzod Telegramda emas'), { status: 400 });
+    const m = await rekruter.yubor(c, req.client.name + ' HR:\n\n' + text).catch(() => null); if (!m) throw Object.assign(new Error('Xabar yetib bormadi'), { status: 502 });
+    await rekruter.saqla(a, { state: 'hr', why: 'Siz yozishyapsiz', odam: new Date(), need: '', prop: null }, [['h', text]]);
+  }).then(() => res.json({ ok: true }), e => { if (!e.status) throw e; bad(res, e.message, e.status); });
+}));
+// on: true — men yozaman; false — AI davom ettirsin (yetishmagan narsa qolgan bo'lsa, o'shani so'raydi)
+router.post('/rek/:id/odam', lim(30), asyncHandler(async (req, res) => {
+  const a0 = await rekAriza(req, res); if (!a0) return;
+  if ((req.body || {}).on) { await Application.updateOne({ _id: a0._id }, { $set: { 'rek.odam': new Date(), 'rek.state': 'hr', 'rek.why': 'Siz yozishyapsiz' } }); return res.json({ ok: true }); }
+  if (rekruter.yoq(req.client, a0.vacancyId)) return bad(res, 'AI bu vakansiyada yoqilmagan');
+  res.json(await rekruter.navbat(a0.candidateId, async () => {
+    const a = await Application.findOne({ _id: a0._id }).lean(), { c, v, client } = await rekruter.yukla(a), t = (a.rek && a.rek.til) || 'uz', k = await rekruter.qadam({ a, c, v, client, f: a.rek.facts || {}, t, now: new Date() });
+    const yoz = ['ask', 'time'].includes(k.state) && interviews.reachable(c), m = yoz ? await rekruter.yubor(c, k.text, k.kb).catch(() => null) : null;
+    await rekruter.saqla(a, { odam: null, state: k.state, why: k.why || '', need: k.need || '', reAt: null }, m ? [['b', k.text]] : []);
+    return { ok: true, h: k.state, yozdi: !!m };
+  }));
+}));
+router.post('/rek/:id/mos', asyncHandler(async (req, res) => {
+  const a = await rekAriza(req, res); if (!a) return; if (!['new', 'seen'].includes(a.state)) return bad(res, 'Bu ariza bo\'yicha qaror qilingan');
+  await Application.updateOne({ _id: a._id }, { $set: { 'rek.mos': new Date(), 'rek.state': 'ready', 'rek.why': 'Siz mos deb belgiladingiz' } }); res.json({ ok: true });
+}));
+// Bitta javob — bir xil savol bergan hammaga. bilim: false — faqat shu odamlarga, AI eslab qolmaydi
+router.post('/rek/javob', lim(30), asyncHandler(async (req, res) => {
+  const b = req.body || {}, Q = (Array.isArray(b.items) ? b.items : []).slice(0, 40), text = one(b.text, 500); if (!Q.length || text.length < 2) return bad(res, 'Javob bo\'sh');
+  let yetdi = 0, n = 0; const bor = new Set();
+  for (const x of Q) {
+    const [vacancyId, candidateId] = String((x || {}).id).split('~'), a = await Application.findOne({ agencyId: req.client.agencyId, clientId: req.client.id, vacancyId, candidateId: candidateId || '', 'rek.ask.0': { $exists: true } }, 'id vacancyId').lean(); if (!a) continue;
+    if (!await mine(req, res, a.vacancyId)) return;
+    try { const r = await rekruter.hrJavob({ client: req.client, appId: a.id, i: Math.trunc(+x.i) || 0, text, bilim: b.bilim !== false && !bor.has(vacancyId) }); n++; bor.add(vacancyId); if (r.yetdi) yetdi++; } catch (e) { if (e.kontakt) return bad(res, e.message); if (!e.status) throw e; }
+  }
+  if (!n) return bad(res, 'Bu savolga javob berilgan'); res.json({ ok: true, n, yetdi });
+}));
+const jurnal = (v, req, m) => ({ 'hr.log': { $each: [{ t: new Date(), by: req.men.nom, m }], $slice: -60 } });
+// Bilim: z — bir nechta vakansiyaga birdan qo'shish; eski — tahrirlash yoki (a bo'sh bo'lsa) o'chirish
+router.post('/rek/bilim', asyncHandler(async (req, res) => {
+  const b = req.body || {}, q = one(b.q, 200), a = one(b.a, 500), eski = b.eski ? one(b.eski, 300) : '', Z = [...new Set((Array.isArray(b.z) ? b.z : []).map(String))].slice(0, 100); if (!Z.length) return bad(res, 'Vakansiya tanlanmagan'); if (!eski && !(q && a)) return bad(res, 'Savol va javobni yozing');
+  const V = []; for (const id of Z) { const v = await mine(req, res, id); if (!v) return; V.push(v); }
+  for (const v of V) { const L = ((v.hr && v.hr.qa) || []).map(x => ({ q: x.q, a: x.a })), i = L.findIndex(x => one(x.q, 300) === (eski || q)); if (i >= 0) a ? L[i] = { q: q || L[i].q, a } : L.splice(i, 1); else if (a && q) L.push({ q, a }); await Vacancy.updateOne({ _id: v._id }, { $set: { 'hr.qa': L.slice(-30) } }); }
+  res.json({ ok: true });
+}));
+// Qoida: nice — «bo'lsa yaxshi» talablar, savol — o'z savollari (3 tagacha), lim — nechta mos odamda to'xtash
+router.post('/rek/qoida', lim(30), asyncHandler(async (req, res) => {
+  const b = req.body || {}, Z = [...new Set((Array.isArray(b.z) ? b.z : []).map(String))].slice(0, 100), set = {}; if (!Z.length) return bad(res, 'Vakansiya tanlanmagan');
+  const V = []; for (const id of Z) { const v = await mine(req, res, id); if (!v) return; V.push(v); }
+  if (b.lim !== undefined) { const n = Math.trunc(+b.lim); if (!(n >= 0 && n <= 500)) return bad(res, 'Son noto\'g\'ri'); set['hr.aiLim'] = n; }
+  const ru = new Map();
+  for (const v of V) {
+    const h = v.hr || {}, S = { ...set }, M = [];
+    if (b.tur) { if (!['exp', 'lang', 'time'].includes(b.tur)) return bad(res, 'Noto\'g\'ri talab'); const N = new Set(h.nice || []); b.qattiq ? N.delete(b.tur) : N.add(b.tur); S['hr.nice'] = [...N]; M.push('AI talabi o\'zgardi'); }
+    if (b.yangi) { const q = one(b.yangi, 200), L = (h.savol || []).map(x => ({ id: x.id, q: x.q, ru: x.ru || '' })); if (q.length < 5) return bad(res, 'Savolni to\'liq yozing'); if (L.length >= 3) return bad(res, 'Ko\'pi bilan 3 ta savol: nomzod uzun so\'roqdan qochadi'); if (!L.some(x => x.q === q)) { if (!ru.has(q)) ru.set(q, await konsol.ruscha(q, req.client.agencyId)); L.push({ id: uuidv4().slice(0, 6), q, ru: ru.get(q) }); } S['hr.savol'] = L; M.push('AI yangi savol so\'raydi'); }
+    if (b.ochir) S['hr.savol'] = (h.savol || []).filter(x => x.id !== String(b.ochir)).map(x => ({ id: x.id, q: x.q, ru: x.ru || '' }));
+    if (Object.keys(S).length) await Vacancy.updateOne({ _id: v._id }, { $set: S, ...(M.length ? { $push: jurnal(v, req, M.join(', ')) } : {}) });
+  }
+  res.json({ ok: true });
+}));
+router.post('/rek/sinov', lim(20), asyncHandler(async (req, res) => { const b = req.body || {}, v = await mine(req, res, b.z); if (!v) return; if (rekYoq(res)) return; res.json(await konsol.sinov({ client: req.client, v: v.toObject(), kim: b.kim || {}, holat: b.holat, text: String(b.text || '').trim() })); }));
+router.post('/rek/tekshir', boss, lim(2), asyncHandler(async (req, res) => {
+  const v = await mine(req, res, (req.body || {}).z); if (!v) return; if (rekYoq(res)) return;
+  const R = await konsol.tekshir({ client: req.client, v: v.toObject() }); await Vacancy.updateOne({ _id: v._id }, { $set: { 'hr.aiTek': { at: new Date(), ok: R.filter(x => x.ok).length, n: R.length } } }); res.json({ ok: true, natija: R });
+}));
+router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
+  const text = one((req.body || {}).text, 400); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
+  const V = (await Vacancy.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: 'open' }).sort({ createdAt: -1 }).limit(60).lean()).filter(v => req.men.rol !== 'rek' || hr.ownerOf(req.client, v) === req.men.id);
+  res.json(await konsol.buyruq({ text, vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
 }));
 
 // Javob bermagan nomzodlardan yana so'rash. Qoidasi — interviews.reask; birida bo'lmasa, qolganiga ketadi

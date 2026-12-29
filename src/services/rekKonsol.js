@@ -88,7 +88,7 @@ const ISH = ['topshiriq', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'k
 const GURUH = ['kunlik', 'javobsiz', 'kelmagan', 'yangi', 'mos', 'tajribasiz', 'tilsiz', 'yoshi', 'vaqti'];
 const BUYRUQ2 = `
 Bitta yoki bir necha NOMZOD ustidagi ishlar ("kim" ni to'ldir):
-- topshiriq: nomzod bilan GAPLASHIB nimanidir bilib olish, aniqlashtirish, tekshirish yoki unga savollar berish ("rus tili darajasini aniqla", "3-4 ta savol berib bilib ol", "nega ishdan ketganini so'ra", "tajribasini aniqlashtir"). Nomzodning JAVOBI kerak bo'lsa — topshiriq, unga faqat gap yetkazilsa — xabar. Savollarni yozma, ularni boshqa qadam tuzadi: xabar_uz va xabar_ru null.
+- topshiriq: nomzod bilan GAPLASHIB nimanidir bilib olish, aniqlashtirish, tekshirish yoki unga savollar berish ("rus tili darajasini aniqla", "3-4 ta savol berib bilib ol", "nega ishdan ketganini so'ra", "tajribasini aniqlashtir", "100 ballda baholab chiq"). Nomzodning JAVOBI kerak bo'lsa — topshiriq, unga faqat gap yetkazilsa — xabar. Savollarni yozma, ularni boshqa qadam tuzadi: xabar_uz va xabar_ru null.
 - xabar: nomzodga xabar yozish yoki nimanidir yetkazish. "xabar_uz" va "xabar_ru" ni yoz.
 - chaqir: suhbatga chaqirish, vaqtini belgilash yoki boshqa vaqtga ko'chirish. "sana" va "soat" — faqat HR aytgan bo'lsa, aks holda null. Vaqtni o'zing tanlama. "Yarim" — 30 daqiqa; 1 dan 7 gacha soat, tong deyilmagan bo'lsa, kunduzgi (ikkida — 14:00).
 - bekor: belgilangan suhbatni bekor qilish.

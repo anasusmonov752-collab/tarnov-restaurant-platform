@@ -11,7 +11,7 @@ const ESKI = 1500, xotira = new Map();      // bir nechta oyna birdan so'rasa ha
 async function sana(client) {
   const q = { agencyId: client.agencyId, clientId: client.id }, guruh = (M, by, max) => M.aggregate([{ $match: q }, { $group: { _id: by, n: { $sum: 1 }, ...Object.fromEntries(max.map((k, i) => ['m' + i, { $max: '$' + k }])) } }, { $sort: { _id: 1 } }]);
   const R = await Promise.all([
-    guruh(Application, '$state', ['createdAt', 'updatedAt', 'decidedAt', 'rek.lastAt']),
+    guruh(Application, '$state', ['createdAt', 'updatedAt', 'decidedAt', 'rek.lastAt', 'rek.vaz.o']),
     guruh(Interview, '$status', ['at', 'createdAt', 'updatedAt', 'confirmedAt', 'seenAt', 'onWayAt', 'arrivedAt', 'reaskAt']),
     Shortlist.aggregate([{ $match: q }, { $unwind: '$items' }, { $group: { _id: '$items.state', n: { $sum: 1 }, a: { $max: '$items.revealedAt' }, b: { $max: '$items.interviewAt' }, c: { $max: '$items.decidedAt' } } }, { $sort: { _id: 1 } }]),
     guruh(Vacancy, '$status', ['updatedAt', 'createdAt']), guruh(Ask, '$status', ['createdAt', 'answeredAt']), guruh(HrRequest, '$status', ['createdAt']), guruh(Placement, '$status', ['updatedAt', 'hiredAt'])

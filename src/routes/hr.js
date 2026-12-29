@@ -305,17 +305,18 @@ const topAr = async (req, res, max) => {
 };
 router.post('/topshiriq/reja', lim(12), asyncHandler(async (req, res) => {
   const b = req.body || {}, text = one(b.text, 800); if (text.length < 4) return bad(res, 'Topshiriqni yozing'); if (rekYoq(res)) return;
-  const as = await topAr(req, res, 20); if (!as) return; const { c, v } = await rekruter.yukla(as[0]); if (!v) return bad(res, 'Vakansiya topilmadi', 404);
-  const r = await topshiriq.reja({ client: req.client, v, text, oldin: topshiriq.tozaQ(b.oldin), ...(as.length === 1 ? { a: as[0], c } : {}) });
+  const as = await topAr(req, res, 20); if (!as) return; const { c, v } = await rekruter.yukla(as[0]); if (!v) return bad(res, 'Vakansiya topilmadi', 404); if (b.baho && as.some(a => a.vacancyId !== v.id)) return bad(res, 'Bir martada bitta vakansiya nomzodlari baholanadi');
+  const r = await topshiriq.reja({ client: req.client, v, text, oldin: topshiriq.tozaQ(b.oldin), baho: !!b.baho, ...(as.length === 1 ? { a: as[0], c } : {}) });
   if (!r.Q.length) return bad(res, r.izoh || 'Savol tuzib bo\'lmadi. Nimani bilish kerakligini aniqroq yozing'); res.json(r);
 }));
 router.post('/topshiriq', lim(12), asyncHandler(async (req, res) => {
   const b = req.body || {}, Q = topshiriq.tozaQ(b.Q); if (!Q.length) return bad(res, 'Savollarni yozing'); if (rekYoq(res)) return;
-  const as = await topAr(req, res, 20); if (!as) return; const xato = []; let ok = 0;
-  for (const a of as) try { await topshiriq.ber({ client: req.client, appId: a.id, kim: req.men.id, matn: one(b.text, 800), nom: b.nom, Q }); ok++; } catch (e) { if (!e.status) console.error('[HR] topshiriq:', e.message); xato.push({ n: a.candidateId, m: e.status ? e.message : 'Boshlanmadi' }); }
-  res.json({ ok, xato });
+  const as = await topAr(req, res, 20); if (!as) return; const xato = []; let ok = 0, kech = 0, tp = null;
+  if (b.baho) { if (as.some(a => a.vacancyId !== as[0].vacancyId)) return bad(res, 'Bir martada bitta vakansiya nomzodlari baholanadi'); const { v } = await rekruter.yukla(as[0]); try { tp = await topshiriq.toplam({ v, Q, taj: b.taj, kim: req.men.id }); } catch (e) { if (!e.status) throw e; return bad(res, e.message, e.status); } }
+  for (const a of as) try { const r = await topshiriq.ber({ client: req.client, appId: a.id, kim: req.men.id, matn: one(b.text, 800), nom: b.nom, Q: tp ? tp.Q : Q, hozir: !!b.hozir, ...(tp ? { tp: tp.id, taj: tp.taj } : {}) }); ok++; if (r.kech) kech++; } catch (e) { if (!e.status) console.error('[HR] topshiriq:', e.message); xato.push({ n: a.candidateId, m: e.status ? e.message : 'Boshlanmadi' }); }
+  res.json({ ok, xato, kech });
 }));
-router.post('/topshiriq/:id', lim(60), asyncHandler(async (req, res) => { const a = await rekAriza(req, res); if (!a) return; const b = req.body || {}; if (b.h === 'ball') { try { return res.json(await topshiriq.qoyBall(a, Math.trunc(+b.i), b.b)); } catch (e) { if (!e.status) throw e; return bad(res, e.message, e.status); } } res.json(await topshiriq.holat(a, (req.body || {}).h === 'kor' ? 'kor' : 'toxta')); }));
+router.post('/topshiriq/:id', lim(60), asyncHandler(async (req, res) => { const a = await rekAriza(req, res); if (!a) return; const b = req.body || {}; if (['ball', 'baho', 'hozir'].includes(b.h)) { try { return res.json(await (b.h === 'hozir' ? topshiriq.hoziroq(a) : b.h === 'baho' ? topshiriq.qaytaBaho(a) : topshiriq.qoyBall(a, Math.trunc(+b.i), b.b))); } catch (e) { if (!e.status) throw e; return bad(res, e.message, e.status); } } res.json(await topshiriq.holat(a, (req.body || {}).h === 'kor' ? 'kor' : 'toxta')); }));
 
 // HR xabari: matnni AI tayyorlagan, odam ko'rib tasdiqlagan. AI suhbati ketayotgan bo'lsa, xabar o'sha suhbatga tushadi (AI jim turadi),
 // aks holda oddiy yozishmaga: nomzod «Javob berish» bilan qaytaradi. Birida bo'lmasa, qolganiga baribir boradi

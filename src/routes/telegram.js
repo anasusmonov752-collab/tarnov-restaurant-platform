@@ -174,6 +174,16 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     if (msg.video_note || msg.video) {
       const vi = require('../services/videoIntro');
       const asked = await vi.askedRecently(chatId);
+      // Laylo savoliga video bilan javob berdi: tanishuv videosi o'rniga yozilmaydi, ovozi javob bo'ladi (services/topshiriq)
+      if (!asked) {
+        const kim = await Candidate.findOne({ tgChatId: chatId }), r = kim && await require('../services/topshiriq').ovozJ({ cand: kim, voice: msg.video_note || msg.video, video: true, sana: msg.date ? new Date(msg.date * 1000) : null }).catch(e => { console.error('[TG] topshiriq videosi:', e.message); return null; });
+        if (r) {
+          const q = { restaurantId: kim.restaurantId, candidateId: kim.id, kind: 'text' };
+          await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: '[video xabar — Telegramda ko\'ring]', tgMessageId: msg.message_id }).catch(() => {});
+          if (r.text) await relay.logMsg({ ...q, direction: 'out', sentBy: 'bot', text: r.text }).catch(() => {});
+          return;
+        }
+      }
       const isClient = !asked && await Client.exists({ ...Client.chatQ(chatId), status: 'active' });
       const isAdmin = !asked && !isClient && await Restaurant.exists({ 'telegram.adminChatId': chatId, active: true })
         && (await testMode.modeOf(chatId)) === 'admin';
@@ -659,7 +669,7 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     // Boshqa savolga aniq «javob berish» bilan yozgan yoki undan keyin HR o'zi savol bergan bo'lsa — odatdagi yo'l
     if (said && !tuzatSoradi(said) && !await require('../services/ask').kutadi({ cand, replyTo: replyId }).catch(() => false)) {
       const top = require('../services/topshiriq');
-      const r = await top.xabar({ cand, text: said }).catch(e => { console.error('[TG] topshiriq:', e.message); return null; });
+      const r = await top.xabar({ cand, text: said, sana: msg.date ? new Date(msg.date * 1000) : null }).catch(e => { console.error('[TG] topshiriq:', e.message); return null; });
       if (r) {
         const q = { restaurantId: rest.id, candidateId: cand.id, kind: 'text' };
         await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});

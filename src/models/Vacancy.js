@@ -148,6 +148,7 @@ const VacancySchema = new mongoose.Schema({
     aiLim:  { type: Number, default: 0 },          // shuncha mos odam topilsa, AI yangi suhbat ochmaydi (0 — cheksiz)
     vaqt:   { days: { type: [Number], default: undefined }, from: String, to: String },      // shu ish uchun suhbat kunlari va soatlari; yo'q bo'lsa kompaniyaniki (ivPrefs)
     zaxira: { type: Boolean, default: false },      // tasdiqlamagan odam o'rniga keyingi mos odamga shu vaqt taklif qilinadi
+    baho:   { type: Object, default: undefined },   // 100 ballik baho savollari: hammaga bir xil. { id, Q, taj, at, kim } (services/topshiriq.toplam)
     aiAt:   { type: Date, default: null },         // vazifa AI'ga topshirilgan payt
     aiTek:  { at: { type: Date, default: null }, ok: Number, n: Number },      // oxirgi tekshiruv (rekKonsol.tekshir)
     hidden: { type: [String], default: [] },       // bazadan taklif qilingan, «mos emas» deyilgan nomzodlar

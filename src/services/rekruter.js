@@ -96,6 +96,13 @@ const GAP = {
   esla:    ['Javobingizni kutyapmiz.', 'Ждём вашего ответа.'],
   topB:    ['Sizga {n} ta qisqa savolim bor.', 'У меня к вам несколько коротких вопросов: {n}.'],
   topB1:   ['Sizga bitta savolim bor.', 'У меня к вам один вопрос.'],
+  // Nomzod javobini kim o'qishini oldindan biladi (2026-12-29)
+  topAI:   ['Javoblaringizni sun\'iy intellekt o\'qib, baholaydi. Qarorni HR xodimi qabul qiladi.', 'Ваши ответы прочитает и оценит искусственный интеллект. Решение принимает сотрудник HR.'],
+  topAO:   ['Ovozli javobingiz matnga aylantiriladi, uni HR xodimi ham eshitadi.', 'Голосовой ответ переводится в текст, его услышит и сотрудник HR.'],
+  topSal:  ['Vaalaykum assalom!', 'Здравствуйте!'],
+  topKut:  ['Yaxshi, kutaman.', 'Хорошо, подожду.'],
+  topQo:   ['Rahmat, javobingizga qo\'shib qo\'ydim.', 'Спасибо, добавил к вашему ответу.'],
+  topRah:  ['Sizga ham rahmat. HR xodimi javoblaringizni ko\'rib chiqib, shu yerga yozadi.', 'И вам спасибо. HR посмотрит ваши ответы и напишет сюда.'],
   topT:    ['Bu savolga {x} tilida javob yozing:', 'На этот вопрос ответьте на языке вопроса:'],
   topO:    ['Bu savolga ovozli xabar yuborib javob bering:', 'На этот вопрос ответьте голосовым сообщением:'],
   topOT:   ['Bu savolga {x} tilida, ovozli xabar yuborib javob bering:', 'На этот вопрос ответьте голосовым сообщением на языке вопроса:'],
@@ -565,6 +572,7 @@ async function xabarnoma(now) {
 async function tick(now = new Date()) {
   const h = (now.getUTCHours() + 5) % 24; let n = 0;
   await Application.updateMany({ 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.vaz.h': { $ne: 'gap' }, 'rek.lastAt': { $lte: new Date(now - 2 * KUN) } }, { $set: { 'rek.state': 'hr', 'rek.why': 'Javob bermadi' } });
+  await require('./topshiriq').qolgan(now).catch(e => console.error('[TOP] qolgan:', e.message));
   if (h < 9 || h >= 21) return { n };
   const zx = await zaxira(now).catch(e => { console.error('[REK] zaxira:', e.message); return 0; }), xb = await xabarnoma(now).catch(e => { console.error('[REK] xabarnoma:', e.message); return 0; });
   const Q1 = { state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.vaz.h': { $ne: 'gap' } }, tp = await require('./topshiriq').tick(now).catch(e => { console.error('[TOP] tick:', e.message); return 0; });
@@ -584,7 +592,7 @@ async function tick(now = new Date()) {
 function korin(a, ochiq, yashir = yop) {
   const r = a && a.rek; if (!r || !r.state) return null;
   const s = x => ochiq ? x : yashir(x);
-  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, vaz: require('./topshiriq').korin(r.vaz, s, a), ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
+  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, ...(r.bal ? { bal: { b: r.bal.b, tp: r.bal.tp } } : {}), mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, vaz: require('./topshiriq').korin(r.vaz, s, a), ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
     turns: (r.turns || []).map(x => ({ t: +new Date(x.at), kim: x.k === 'n' ? 'u' : 'biz', ...(x.k === 'b' ? { ai: 1 } : {}), m: s(x.t) })) };
 }
 

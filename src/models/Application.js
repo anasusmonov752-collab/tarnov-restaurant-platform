@@ -83,6 +83,7 @@ const ApplicationSchema = new mongoose.Schema({
     zax:    { type: Date, default: null },        // zaxiradan taklif qilingan band vaqt (services/rekruter.zaxira)
     odam:   { type: Date, default: null },        // suhbatni HR o'z qo'liga olgan: AI jim turadi
     vaz:    { type: Object, default: undefined }, // HR topshirig'i: savollari, javoblari va xulosasi (services/topshiriq)
+    bal:    { type: Object, default: undefined }, // 100 ballik baho: { b, r, tp, t } — tp bir xil bo'lgandagina solishtiriladi (services/baho)
     mos:    { type: Date, default: null }         // HR «mos» deb qaror qilgan: talab qayta to'siq bo'lmaydi
   },
 

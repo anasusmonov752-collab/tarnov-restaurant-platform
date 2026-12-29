@@ -138,7 +138,7 @@ function reqOfVacancy(client, v) {
     rek: ownerOf(client, v), muddat: ms(h.due), tas: ms(h.at) || ms(v.createdAt), tox: ms(h.pausedAt), yopildi: v.status === 'closed' ? ms(v.closedAt) || ms(v.updatedAt) : null,
     iz: (h.log || []).map(x => ({ t: ms(x.t), kim: x.by, nima: x.m })),
     // AI rekruter shu ish uchun nimani biladi va qanday qoidada ishlaydi (panel: ai.js)
-    ...(v.status === 'open' ? { ai: { fakt: require('./rekruter').faktlar(v, client), qa: (h.qa || []).map(x => ({ q: x.q, a: x.a })), nice: h.nice || [], savol: (h.savol || []).map(x => ({ id: x.id, q: x.q })), lim: h.aiLim || 0, at: ms(h.aiAt), zaxira: h.zaxira ? 1 : 0, vaqt: (p => ({ kun: p.days, dan: p.from, gacha: p.to, oz: h.vaqt && (h.vaqt.days || []).length ? 1 : 0 }))(require('./rekruter').prefsV(client, v)), tek: h.aiTek && h.aiTek.at ? { t: ms(h.aiTek.at), ok: h.aiTek.ok, n: h.aiTek.n } : null } } : {})
+    ...(v.status === 'open' ? { ai: { fakt: require('./rekruter').faktlar(v, client), qa: (h.qa || []).map(x => ({ q: x.q, a: x.a })), nice: h.nice || [], savol: (h.savol || []).map(x => ({ id: x.id, q: x.q })), ...(h.baho ? { baho: { id: h.baho.id, Q: h.baho.Q, taj: h.baho.taj ? 1 : 0 } } : {}), lim: h.aiLim || 0, at: ms(h.aiAt), zaxira: h.zaxira ? 1 : 0, vaqt: (p => ({ kun: p.days, dan: p.from, gacha: p.to, oz: h.vaqt && (h.vaqt.days || []).length ? 1 : 0 }))(require('./rekruter').prefsV(client, v)), tek: h.aiTek && h.aiTek.at ? { t: ms(h.aiTek.at), ok: h.aiTek.ok, n: h.aiTek.n } : null } } : {})
   };
 }
 function reqOfRequest(client, r) {

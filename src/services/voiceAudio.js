@@ -11,7 +11,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const tg = require('./telegram');
 
-const MAX_BYTES = 5 * 1024 * 1024;       // ovozli tanishuv odatda < 300 KB
+const MAX_BYTES = 20 * 1024 * 1024;      // ovoz odatda < 300 KB, dumaloq video 10 MB gacha (Telegram chegarasi 20 MB)
 const KEEP = 40;                          // xotirada nechta fayl
 const cache = new Map();                  // fileId -> Buffer (Map tartibi — eng eskisi birinchi)
 const inflight = new Map();               // bir vaqtda ikki so'rov bir faylni ikki marta o'girmasin
@@ -24,7 +24,7 @@ function remember(id, buf) {
 function transcode(inp, out) {
   const ffmpeg = require('ffmpeg-static');
   return new Promise((resolve, reject) => {
-    execFile(ffmpeg, ['-y', '-v', 'error', '-i', inp, '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', out],
+    execFile(ffmpeg, ['-y', '-v', 'error', '-i', inp, '-vn', '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', out],
       { timeout: 30000 }, err => err ? reject(err) : resolve());
   });
 }

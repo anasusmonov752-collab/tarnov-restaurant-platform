@@ -224,6 +224,7 @@ async function startServer() {
     ['PS', () => require('./src/services/prescreen').tick()],    // arizadan keyingi tekshiruv eslatmasi
     ['TZ', () => require('./src/services/tuzat').tick()],         // anketasini tuzatib, "Tayyor"ni bosmay yopganlar
     ['REK', () => require('./src/services/rekruter').tick()],     // AI rekruter: javobsizga bitta eslatma
+    ['LAY', () => require('./src/services/laylo').tick()],        // Laylo eslatmalari: vaqti yoki kutilgan javobi kelganda o'zi yozadi
     ['JP', () => require('./src/services/jobPost').tick()],      // kanalga e'lon / "Yopildi"
     ['FIL', () => require('./src/services/hrBranch').tick()],      // TalentHub HR: filial rahbariga suhbatlar va ishga chiqqanlar
     ['PL', () => require('./src/services/placements').tick()],   // ishga olingandan keyin 1/7/30-kun

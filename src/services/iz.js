@@ -4,7 +4,7 @@
 // Belgi — holatlar soni va oxirgi vaqtlardan xesh: ichida nomzod haqida hech narsa yo'q.
 const crypto = require('crypto');
 const Application = require('../models/Application'), Interview = require('../models/Interview'), Shortlist = require('../models/Shortlist'), Vacancy = require('../models/Vacancy');
-const Ask = require('../models/Ask'), HrRequest = require('../models/HrRequest'), Placement = require('../models/Placement');
+const Ask = require('../models/Ask'), HrRequest = require('../models/HrRequest'), Placement = require('../models/Placement'), LayloGap = require('../models/LayloGap');
 
 const ESKI = 1500, xotira = new Map();      // bir nechta oyna birdan so'rasa ham baza bir marta sanaydi
 
@@ -14,7 +14,8 @@ async function sana(client) {
     guruh(Application, '$state', ['createdAt', 'updatedAt', 'decidedAt', 'rek.lastAt', 'rek.vaz.o']),
     guruh(Interview, '$status', ['at', 'createdAt', 'updatedAt', 'confirmedAt', 'seenAt', 'onWayAt', 'arrivedAt', 'reaskAt']),
     Shortlist.aggregate([{ $match: q }, { $unwind: '$items' }, { $group: { _id: '$items.state', n: { $sum: 1 }, a: { $max: '$items.revealedAt' }, b: { $max: '$items.interviewAt' }, c: { $max: '$items.decidedAt' } } }, { $sort: { _id: 1 } }]),
-    guruh(Vacancy, '$status', ['updatedAt', 'createdAt']), guruh(Ask, '$status', ['createdAt', 'answeredAt']), guruh(HrRequest, '$status', ['createdAt']), guruh(Placement, '$status', ['updatedAt', 'hiredAt'])
+    guruh(Vacancy, '$status', ['updatedAt', 'createdAt']), guruh(Ask, '$status', ['createdAt', 'answeredAt']), guruh(HrRequest, '$status', ['createdAt']), guruh(Placement, '$status', ['updatedAt', 'hiredAt']),
+    LayloGap.countDocuments({ clientId: client.id, k: 'l', ozi: true })      // Laylo o'zi yozgani (eslatma) ochiq panelda darrov ko'rinsin
   ]);
   return crypto.createHash('sha1').update(JSON.stringify([R, client.credits || 0, (client.hr && client.hr.ai) || '', (client.hr && client.hr.aiZ) || 0])).digest('base64url').slice(0, 12);
 }

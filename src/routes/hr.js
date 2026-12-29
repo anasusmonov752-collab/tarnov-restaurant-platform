@@ -296,6 +296,17 @@ router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
   res.json(await konsol.buyruq({ text, ochiq: !!b.ochiq, oldin: String(b.oldin || '').slice(0, 900), vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), savol: ((v.hr || {}).savol || []).map(s => s.q), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
 }));
 
+// ── Laylo bilan suhbat (services/laylo): HR oddiy gap yozadi, Laylo javob beradi yoki reja tuzadi. Rejani panel shu fayldagi oddiy yo'llar bilan bajaradi ──
+const laylo = require('../services/laylo'), layK = req => ({ client: req.client, m: hr.memberOf(req.client, req.tgUid) }), layQ = f => asyncHandler(async (req, res) => { if (!layK(req).m) return bad(res, 'Qaytadan kiring', 403); try { res.json(await f(req, req.body || {})); } catch (e) { if (!e.status) throw e; bad(res, e.message, e.status); } });
+router.get('/laylo', layQ(req => laylo.ol({ ...layK(req), n: Math.trunc(+req.query.n) || 40 })));
+router.get('/laylo/ish', layQ(async req => ({ ish: laylo.ishi(req.client, req.men.id) })));
+router.post('/laylo', lim(20), layQ((req, b) => laylo.yoz({ ...layK(req), text: b.text, ek: String(b.ek || '').slice(0, 120) })));
+router.post('/laylo/toxta', layQ(async req => laylo.toxta(req.client, req.men.id)));
+router.post('/laylo/korildi', layQ(req => laylo.korildi(layK(req))));
+router.post('/laylo/:id/bosh', lim(30), layQ(req => laylo.bosh({ ...layK(req), id: req.params.id })));
+router.post('/laylo/:id/natija', lim(30), layQ((req, b) => laylo.natija({ ...layK(req), id: req.params.id, nat: b.nat })));
+router.post('/laylo/:id/bekor', lim(30), layQ(req => laylo.bekor({ ...layK(req), id: req.params.id })));
+
 // ── Topshiriq: Laylo nomzoddan bilib oladi (services/topshiriq). Avval savollar tuziladi, HR tasdiqlagach suhbat boshlanadi ──
 const topAr = async (req, res, max) => {
   const ids = [...new Set((Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(String))]; if (!ids.length || ids.length > max) { bad(res, ids.length ? `Bir martada ${max} kishigacha` : 'Nomzodni tanlang'); return null; }

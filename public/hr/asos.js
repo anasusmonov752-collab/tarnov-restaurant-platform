@@ -59,7 +59,7 @@ function chiz(yangi) { if (!S) return; yangiVaqt(); const y = decodeURIComponent
 addEventListener('hashchange', () => { if (!S) return; yopP(); yopO(1); st.tan = ''; st.jav = null; scrollTo(0, 0); chiz(true); });
 // ── Surat bosilsa, katta ochiladi (Anas, 2026-12-27: surat ko'ringan har joyda). Suratsiz siluet va xaritadagi filial belgisi (u filialni ochadi) bundan mustasno.
 // Surat qatorning yoki kartaning ichida bo'lsa, o'sha qator qiladigan ish katta suratning tagidagi tugmada turadi
-const suratMi = i => i?.tagName === 'IMG' && /candidates\/[^/]+\/photo/.test(i.getAttribute('src')) && !i.closest('.lv,#kat,.uch,.pin,.a-yz,.l-yz');
+const suratMi = i => i?.tagName === 'IMG' && /candidates\/[^/]+\/photo/.test(i.getAttribute('src')) && !i.closest('.lv,#kat,.uch,.pin,.a-yz,.l-yz,.o-od');
 function suratOch(i) {
   const id = decodeURIComponent(/candidates\/([^/]+)\/photo/.exec(i.getAttribute('src'))[1]), o = i.closest('[data-o]'), [k, ...q] = (o?.dataset.o || '').split(':'), a = arz(q.join(':')) && String(odm(arz(q.join(':'))).id) === id ? arz(q.join(':')) : (st.tartib || []).map(arz).find(x => x && String(odm(x).id) === id) || L(S.ariza).find(x => String(odm(x).id) === id), n = a && odm(a), eski = document.activeElement;
   const och = a && ['och', 'tan', 'topA'].includes(k) && !st.jq && st.tan !== a.id && st.ochiq !== a.id, sh = a && !och && i.closest('a[href^="#/ai/suhbat/"]:not(.on)'); suratYop(); const e = document.createElement('div'); e.id = 'kat'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Surat'); e._t = performance.now(); e._f = eski;

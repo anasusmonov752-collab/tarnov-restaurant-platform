@@ -187,6 +187,20 @@ async function completeSuhbat({ system, asos, messages, schema, maxTokens }) {
 }
 
 /**
+ * Laylo suhbati (services/laylo): bitta qadam — model yo vositani chaqiradi, yo javobini beradi. Aylanani chaqiruvchi yuritadi.
+ * Xabarlar faqat oxiriga qo'shiladi: javob bo'laklari (o'ylash ham) keyingi qadamda o'zgarmasdan qaytishi shart.
+ */
+async function qadam({ system, tools, messages, schema, maxTokens = 6000, restaurantId }) {
+  if (providerFor('suhbat') !== 'anthropic') throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
+  const m = MODELS.anthropic.suhbat, sorov = () => raceTimeout(suhbatClient().messages.create({ model: m.id, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], cache_control: { type: 'ephemeral' }, tools, messages,
+    output_config: { effort: process.env.CLAUDE_EFFORT_LAYLO || 'low', format: { type: 'json_schema', schema } } }), 'Claude');
+  let r = await sorov(); if (r.stop_reason === 'schema_enforcement_failed') r = await sorov();      // kamdan-kam: javob shaklga tushmasa, tashlab yuboriladi
+  aiQuota.record(m.id, restaurantId).catch(() => {});
+  if (!['end_turn', 'tool_use'].includes(r.stop_reason)) throw Object.assign(new Error('Claude javobi yaroqsiz: ' + r.stop_reason), { code: r.stop_reason === 'refusal' ? 'AI_REFUSAL' : 'AI_STOP' });
+  return r;
+}
+
+/**
  * Yagona AI chaqiruvi.
  *
  * @param {object}   opts
@@ -274,4 +288,4 @@ function isBusy(err) {
   return /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|quota|rate limit/i.test(String(err.message || ''));
 }
 
-module.exports = { complete, jsonSchema, isConfigured, activeProvider, isBusy, MODELS };
+module.exports = { complete, qadam, jsonSchema, isConfigured, activeProvider, isBusy, MODELS };

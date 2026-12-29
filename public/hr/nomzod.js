@@ -26,6 +26,9 @@ const ovQ = (k, dur, nom) => `<div class="ov ${OV.k === k && OV.au && !OV.au.pau
 // Ovozli xabar arizaga yozilgan: odam boshqa ishga chaqirilsa ham eshitiladi
 const ovA = a => a.ov ? a : L(S.ariza).find(x => x.n === a.n && x.ov);
 // Laylo topshirig'iga ovozli javoblar (services/topshiriq): bir savolga bir nechta bo'lishi mumkin
+const HUJ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg>';
+// Ovozli javobning yozuvi: dastur yozib olgan, xatosi bo'lishi mumkin
+const ovM_ = q => { const m = (q.ovz || []).map(o => o.m).filter(Boolean).join(' '); return m ? `<p class="ovm">«${esc(m)}»</p>` : ''; };
 const ovT_ = q => (q.ovz || []).map((o, i, Q) => ovQ(o.k, o.d, esc(q.nom) + (Q.length > 1 ? `, ${i + 1}-ovoz` : ''))).join('');
 // TalentHub nomzodining ovozi chaqirilgandan keyin eshitiladi: gapida telefonini aytgan bo'lishi mumkin
 const ovOch = a => a.ochiq || a.manba !== 'th', ovBor = a => !!(ovA(a) || odm(a).ovoz || a.chat?.some(c => c.dur)), ovQul = d => `<div class="ovl"><i>${IC.qulf}</i><p><b>Ovozli xabari bor</b><span>Suhbatga chaqirsangiz, ochiladi</span></p><time>${ovT(d)}</time></div>`;
@@ -42,7 +45,7 @@ function ovSor(a) {
   return `<div class="ovs ${k ? 'och' : ''}"><button type="button" class="ovb" data-o="ovSo:${a.id}" aria-expanded="${k}"><i>${IC.mik}</i><p><b>Ovozini so‘rash</b><span>Bitta savolga 10–15 soniya gapirib beradi</span></p>${IC.ong}</button>${k ? `<div class="ovv" role="radiogroup" aria-label="Savol">${Q.map((q, j) => `<button type="button" role="radio" data-o="ovSq:${j}" aria-checked="${(st.ovSq || 0) === j}"><i>${IC.ok}</i>${esc(q)}</button>`).join('')}</div><footer><span>Telegramiga boradi</span>${tug('Savolni yuborish', `ovSy:${a.id}`, 'o')}</footer>` : ''}</div>`;
 }
 function ovChiz() { for (const e of $$('.ov')) { const k = e.dataset.ov, c = e.querySelector('canvas'), x = c.getContext('2d'), W = OV.w[k] || Array(56).fill(.12), ich = OV.k === k && OV.au?.duration ? OV.au.currentTime / OV.au.duration : 0, q = c.width / W.length, s = getComputedStyle(e); x.clearRect(0, 0, c.width, c.height); W.forEach((v, i) => { const h = Math.max(5, v * c.height); x.fillStyle = (i + .5) / W.length <= ich ? s.getPropertyValue('--ovt') : s.getPropertyValue('--ovx'); x.beginPath(); x.roundRect(i * q + q * .22, (c.height - h) / 2, q * .56, h, q * .28); x.fill(); }); e.querySelector('time').textContent = OV.k === k && OV.au?.currentTime ? ovT(OV.au.currentTime) : ovT(+e.dataset.d); } }
-const ovHol = () => { for (const e of $$('.ov')) { const y = OV.k === e.dataset.ov && OV.au && !OV.au.paused; e.classList.toggle('yur', !!y); e.querySelector('button').innerHTML = y ? IC.tox : IC.oyn; } ovChiz(); };
+const ovHol = () => { for (const e of $$('.ov')) { const y = OV.k === e.dataset.ov && OV.au && !OV.au.paused; e.classList.toggle('yur', !!y); e.querySelector('button').innerHTML = y ? IC.tox : IC.oyn; } for (const e of $$('.b-o')) e.innerHTML = OV.k === e.dataset.o.slice(3) && OV.au && !OV.au.paused ? IC.tox : IC.oyn; ovChiz(); };
 const ovQad = () => { ovChiz(); if (OV.au && !OV.au.paused) requestAnimationFrame(ovQad); }, ovToxta = () => { if (OV.au) { OV.au.pause(); URL.revokeObjectURL(OV.au.src); } OV.au = null; OV.k = ''; };
 // Fayl bir marta olinadi; chiziqlar shu ovozning balandligidan hisoblanadi
 OV.b = {};

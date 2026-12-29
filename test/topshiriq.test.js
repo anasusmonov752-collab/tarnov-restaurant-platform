@@ -73,7 +73,7 @@ test('ovozli javob: ovozning o\'zi saqlanadi, model chaqirilmaydi, HR eshitadi',
   await ber({ Q: QO }); assert.match(oxirgi(), /Bu savolga ovozli xabar yuborib javob bering:\nMehmonni/);
   await ovoz(14, undefined, 'F1'); assert.match(oxirgi(), /^Rahmat\.\n\nBu savolga rus tilida, ovozli xabar/);
   await ovoz(1); assert.match(oxirgi(), /juda qisqa/); await ovoz(9); await ovoz(21); const a = await app(), z = a.rek.vaz;
-  assert.equal(z.h, 'tayyor'); assert.equal(SOROV.length, 0); assert.match(z.x, /Hamma savolga ovozli/); assert.deepEqual(z.Q.map(q => q.ovz[0].d), [14, 9, 21]);
+  assert.equal(z.h, 'tayyor'); assert.equal(SOROV.length, 0); assert.match(z.x, /3 ta ovozli javobini o'zingiz eshitib/); assert.equal(rk.korin(a, true).vaz.J.b, null, 'kalit yo\'q: jami ball yo\'q, HR o\'zi baholaydi'); assert.deepEqual(z.Q.map(q => q.ovz[0].d), [14, 9, 21]);
   assert.equal(tp.ovozF(a, z.Q[0].ovz[0].id), 'F1'); assert.equal(tp.ovozF(a, 'yoq'), '');
   const k = rk.korin(a, true).vaz; assert.equal(k.Q[0].ovz[0].k, `topshiriq/a1/${z.Q[0].ovz[0].id}`); assert.ok(!JSON.stringify(k).includes('F1')); assert.equal(rk.korin(a, false).vaz.Q[0].ovz[0].k, k.Q[0].ovz[0].k, 'chaqirmasdan oldin ham eshitiladi');
   await ber({ Q: Q.slice(2) }); assert.equal(tp.ovozF(await app(), z.Q[0].ovz[0].id), 'F1', 'oldingi ovoz ham eshitiladi');
@@ -93,7 +93,7 @@ test('ovoz o\'rniga yozsa: bir marta ovozi so\'raladi, bo\'lmasa yozgani olinadi
 
 test('yozma savolga ovoz yuborsa ham javob yo\'qolmaydi, xulosa ovozni o\'ylab topmaydi', async () => {
   await ber(); await ovoz(10); await yoz('Вот меню', j([{ n: 2, javob: 'Ruscha yozdi' }])); await yoz('uzr', j([{ n: 3, javob: 'Uzr so\'raydi' }]));
-  const z = await vaz(); assert.equal(z.Q[0].a, 'Ovozli javob berdi'); assert.match(z.x, /kutib oladi\. 1 ta savolga ovozli/); assert.match(SOROV.at(-1).messages[0].content, /OVOZLI JAVOB, sen eshitmagansan/);
+  const z = await vaz(); assert.equal(z.Q[0].a, 'Ovozli javob berdi'); assert.match(z.x, /kutib oladi\. 1 ta ovozli javobini o'zingiz/); assert.match(SOROV.at(-1).messages[0].content, /Javobi: OVOZI ANIQ EMAS/);
   assert.equal(await ovoz(10), null, 'tugagach odatdagi yo\'l');
 });
 
@@ -108,4 +108,42 @@ test('HR alohida savol bergan bo\'lsa, javob o\'sha savolga ketadi', async () =>
   await ber(); const cand = await M.Candidate.findOne({ id: 'k1' }), sav = x => M.Ask.create({ id: 's' + mid++, agencyId: A, clientId: 'cl1', candidateId: 'k1', vacancyId: 'v1', key: 'own', status: 'sent', ...x });
   await sav({ createdAt: new Date(Date.now() - 10 * 60e3), tgMessageId: 555 }); assert.equal(await ask.kutadi({ cand }), false, 'eskirog\'i Layloga xalaqit bermaydi'); assert.equal(await ask.kutadi({ cand, replyTo: 555 }), true);
   await sav({ createdAt: new Date(Date.now() + 1000) }); assert.equal(await ask.kutadi({ cand }), true);
+});
+
+// ── 100 ballik baho (services/baho) ──
+const baho = require('../src/services/baho'), bal = (...B) => ({ javoblar: B.map((b, i) => ({ n: i + 1, javob: 'j' + i, ball: b, sabab: 's' + i, noaniq: false })), xulosa: 'Yaxshi.' });
+async function bahoBilan(X, matn, f) { const e = { c: ai.complete, m: baho.matn, b: baho.bor }; ai.complete = async o => { if (o.schema !== tp.XS) return e.c(o); SOROV.push(o); if (typeof X === 'function') return X(); return X; }; baho.matn = matn || (async () => ({ m: 'Uzr so\'rayman', past: 0 })); baho.bor = () => true; try { await f(); } finally { ai.complete = e.c; baho.matn = e.m; baho.bor = e.b; } }
+const golos = async fid => tp.ovozJ({ cand: await M.Candidate.findOne({ id: 'k1' }), voice: { file_id: fid, duration: 12 } });
+const kor = async () => { const a = await app(); return tp.korin(a.rek.vaz, s => s, a); };
+
+test('baho: rezyume 40, suhbat 60, jami kodda qo\'shiladi; ovoz matni bilan baholanadi', async () => {
+  await M.Candidate.updateOne({ id: 'k1' }, { $set: { workRaw: [{ role: 'xostess', place: 'X', mo: 14 }] } });
+  await bahoBilan(bal(8, 6), null, async () => {
+    await ber({ Q: [{ ...Q[0], ov: 1, mz: 'Salom berib joy ko\'rsatadi' }, Q[2]] }); await golos('f1'); await yoz('Uzr', j([{ n: 2, javob: 'Uzr' }]));
+    const k = await kor(), so = SOROV.at(-1).messages[0].content; assert.equal(k.h, 'tayyor'); assert.equal(k.J.max, 30); assert.deepEqual(k.Q.map(q => q.b), [24, 18]); assert.equal(k.J.b, k.J.r + 42); assert.ok(k.J.r > 25 && k.J.r <= 40);
+    assert.match(so, /OVOZDAN YOZILGAN: Uzr so'rayman/); assert.match(so, /Yaxshi javob: Salom berib/); assert.doesNotMatch(so, /Karimova|22|Yunusobod/); assert.equal(k.Q[0].ovz[0].m, 'Uzr so\'rayman'); assert.equal((await app()).state, 'new', 'ball rad etmaydi');
+  });
+});
+
+test('baho: aniq eshitilmagan ovozga past ball yo\'q, HR o\'zi qo\'yadi va jami chiqadi', async () => {
+  await bahoBilan(bal(0, 7), async () => ({ m: 'zzz', past: 1 }), async () => {
+    await ber({ Q: [{ ...Q[0], ov: 1 }, Q[2]] }); await golos('f1'); await yoz('Uzr', j([{ n: 2, javob: 'Uzr' }]));
+    let k = await kor(); assert.equal(k.J.b, null); assert.equal(k.Q[0].ns, 1); assert.equal(k.Q[0].b, undefined); assert.match(k.x, /1 ta ovozli javobini o'zingiz/);
+    await tp.qoyBall(await app(), 0, 9); k = await kor(); assert.equal(k.Q[0].b, 27); assert.equal(k.J.b, k.J.r + 27 + 21); assert.doesNotMatch(k.x, /o'zingiz/); await assert.rejects(tp.qoyBall(await app(), 0, 11), /bo'lmaydi/);
+  });
+});
+
+test('baho: xizmat yiqilsa javoblar saqlanadi, tick qayta baholaydi; javobsiz savolga ball yo\'q', async () => {
+  let yiq = 1; await bahoBilan(() => { if (yiq) throw Error('yiqildi'); return bal(9); }, async () => { if (yiq) throw Error('503'); return { m: 'Salom', past: 0 }; }, async () => {
+    await ber({ Q: [{ ...Q[0], ov: 1 }] }); await golos('f1'); let z = await vaz(); assert.equal(z.h, 'tayyor'); assert.equal(z.bk, 1); assert.equal(z.Q[0].b, undefined);
+    yiq = 0; await M.Application.updateOne({ id: 'a1' }, { $set: { 'rek.vaz.t': new Date(Date.now() - 2 * 60e3) } }); await tp.tick(); z = await vaz(); assert.equal(z.bk, 0); assert.equal(z.Q[0].b, 9); assert.ok(!z.Q[0].ns); assert.equal((await kor()).Q[0].b, 54);
+  });
+  assert.equal(baho.jami({ h: 'jim', R: { b: 30 }, Q: [{ nom: 'a', b: 8 }, { nom: 'b' }] }).b, null);
+  assert.equal(baho.jami({ h: 'tayyor', R: { b: 30 }, Q: [{ nom: 'a', b: 10 }], eski: [{ nom: 'b', b: 5 }, { nom: 'c' }] }).b, 75, 'oldingi topshiriq bahosi ham qo\'shiladi');
+});
+
+test('rezyume bali: noma\'lum narsa yarim ball, yoshi va joyi ta\'sir qilmaydi', () => {
+  const v = { title: 'Xostess', role: 'xostess', minExp: 1, shift: 'kunduzgi', requirements: ['Rus tilini bilish'] }, R = (c, f) => baho.rezyume(c, v, {}, f).b;
+  assert.equal(R({}), 20); assert.equal(R({ workNone: true }), 10); const t = { role: 'xostess', workRaw: [{ role: 'xostess', mo: 14 }], shift: 'kunduzgi', languages: ['Rus tili — erkin'] };
+  assert.equal(R(t), 40); assert.equal(R({ ...t, age: 58, gender: 'male', location: 'Sirdaryo viloyati', salaryExpectation: '20 mln' }), 40);
 });

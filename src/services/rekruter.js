@@ -589,4 +589,4 @@ function korin(a, ochiq, yashir = yop) {
 }
 
 const yoqKalit = () => !ai.isConfigured('suhbat');
-module.exports = { tozala, TIL_NOMI, tilC: c => langOf(c) === 'ru' ? 'ru' : 'uz', davom, ovozli, zaxira, xabarnoma, prefsV, yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };
+module.exports = { qosh, tozala, TIL_NOMI, tilC: c => langOf(c) === 'ru' ? 'ru' : 'uz', davom, ovozli, zaxira, xabarnoma, prefsV, yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };

@@ -315,7 +315,7 @@ router.post('/topshiriq', lim(12), asyncHandler(async (req, res) => {
   for (const a of as) try { await topshiriq.ber({ client: req.client, appId: a.id, kim: req.men.id, matn: one(b.text, 800), nom: b.nom, Q }); ok++; } catch (e) { if (!e.status) console.error('[HR] topshiriq:', e.message); xato.push({ n: a.candidateId, m: e.status ? e.message : 'Boshlanmadi' }); }
   res.json({ ok, xato });
 }));
-router.post('/topshiriq/:id', lim(60), asyncHandler(async (req, res) => { const a = await rekAriza(req, res); if (!a) return; res.json(await topshiriq.holat(a, (req.body || {}).h === 'kor' ? 'kor' : 'toxta')); }));
+router.post('/topshiriq/:id', lim(60), asyncHandler(async (req, res) => { const a = await rekAriza(req, res); if (!a) return; const b = req.body || {}; if (b.h === 'ball') { try { return res.json(await topshiriq.qoyBall(a, Math.trunc(+b.i), b.b)); } catch (e) { if (!e.status) throw e; return bad(res, e.message, e.status); } } res.json(await topshiriq.holat(a, (req.body || {}).h === 'kor' ? 'kor' : 'toxta')); }));
 
 // HR xabari: matnni AI tayyorlagan, odam ko'rib tasdiqlagan. AI suhbati ketayotgan bo'lsa, xabar o'sha suhbatga tushadi (AI jim turadi),
 // aks holda oddiy yozishmaga: nomzod «Javob berish» bilan qaytaradi. Birida bo'lmasa, qolganiga baribir boradi

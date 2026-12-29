@@ -196,6 +196,9 @@ test('buyruq: nomzod ustidagi ish — sana, soat va guruh tozalanadi, matnsiz xa
   const y = await B({ amal: 'chaqir', kim: { ...kim, guruh: 'hammasi', kun: 'ertaga' }, sana: '2031-01-01', soat: '25:70' }); assert.deepEqual([y.sana, y.soat, y.kim.guruh, y.kim.kun], ['', '', '', '']);
   assert.equal((await B({ amal: 'xabar', kim, xabar_uz: null })).amal, 'tushunmadim'); assert.deepEqual((await B({ amal: 'xabar', kim, xabar_uz: 'Salom, {ism}! 14:00 da 3 ta rasm olib keling' })).shubha, [3]);
   await B({ amal: 'xabar', kim, xabar_uz: 'Salom' }, { oldin: 'Eski matn', ochiq: true }); assert.match(SOROV.at(-1).messages[0].content, /EKRANDA NOMZOD OCHIQ\nOLDINGI XABAR/); assert.equal((await B({ amal: 'rad', kim })).sabab, 'other');
+  // «Hostessga ariza topshirganlarni 100 ballda bahola»: guruh — hamma, umumiy baho; bitta narsani tekshirish 100 ballik baho emas
+  const h = await B({ amal: 'topshiriq', vakansiya: [1], kim: { ...kim, ism: [], guruh: 'hamma' }, ball: null }, { text: 'Hostessga ariza topshirganlarni 100 ball shkala bo\'yicha baholab chiq' }); assert.deepEqual([h.kim.guruh, h.z, h.ball], ['hamma', ['v1'], true]);
+  assert.equal((await B({ amal: 'topshiriq', kim, ball: false }, { text: 'Rus tilini baholab ber' })).ball, false); assert.equal((await B({ amal: 'topshiriq', kim, ball: true })).ball, true);
 });
 test('lavozimi noma\'lum («boshqa», nomi yozilmagan) odam «boshqa lavozim qidiryapti» deb chetga chiqmaydi', async () => {
   const v = await M.Vacancy.findOne({ id: 'v1' }).lean(), c = await k1(), W = (r, d) => JSON.stringify(rk.qaror({ ...c, role: r, desiredPosition: d, workRaw: [], workHistory: [] }, v, {}).no);

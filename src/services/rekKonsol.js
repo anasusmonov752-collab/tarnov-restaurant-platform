@@ -76,19 +76,19 @@ const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish'
 const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. HR xodimi nima qilishni o'zbekcha yoki ruscha, erkin aytadi. Uni bitta amalga aylantir.
 - bilim: nomzodlar so'raganda nima deb javob berishni o'rgatyapti. "savol" — nomzod savoli (qisqa), "javob" — HR aytgan javob. Javobni o'zingdan to'ldirma.
 - shart: talab shartmi yoki bo'lsa yaxshimi. "tur": exp (tajriba) | lang (til) | time (ish vaqti). "qattiq": true — shart, false — bo'lsa yaxshi.
-- savol: shu vakansiyaga yozgan HAMMA nomzoddan doim bitta qo'shimcha savol so'rash (aniq bir odam haqida bo'lsa — topshiriq). "savol" — nomzodga beriladigan tayyor savol, "siz" bilan. Vakansiya yonidagi "so'raydi" ro'yxatida ma'nosi shunday savol bo'lsa, yangisini yozma: o'sha matnni harfma-harf qaytar.
+- savol: BUNDAN KEYIN yozadigan har bir nomzodga beriladigan doimiy savolni sozlash («doim so'ra», «har bir nomzoddan so'raladigan bo'lsin»). Hozirgi arizachilardan, bir kishidan yoki hammasidan, nimanidir so'rash yoki bilib olish — topshiriq. "savol" — nomzodga beriladigan tayyor savol, "siz" bilan. Vakansiya yonidagi "so'raydi" ro'yxatida ma'nosi shunday savol bo'lsa, yangisini yozma: o'sha matnni harfma-harf qaytar.
 - limit: nechta mos odam topilganda to'xtash. "son".
 - yoqish / ochirish: AI shu vakansiyada ishlasin yoki to'xtasin.
-- topish: suhbatlashgan nomzodlar ichidan qidirish. "filtr" ni to'ldir, aytilmaganini null qoldir.
+- topish: suhbatlashgan nomzodlar ichidan qidirib, ro'yxatini ko'rsatish («top», «ko'rsat», «kimlar bor»). Baholash topish emas. "filtr" ni to'ldir, aytilmaganini null qoldir.
 - yozish: hali gaplashilmagan eski arizachilarga yozish. "son" — nechta (aytilmagan bo'lsa null).
 - tushunmadim: boshqa narsa, noaniq gap yoki bu amallar bilan bajarib bo'lmaydigan ish.
 "vakansiya" — ro'yxatdagi raqamlar. Hammasi deyilsa hammasi. Aytilmagan bo'lsa bo'sh ro'yxat.`;
 // Bitta odam (yoki bir guruh) ustidagi ishlar: kimligini server emas, PANEL topadi — nomzodlar ro'yxati modelga yuborilmaydi
 const ISH = ['topshiriq', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam'];
-const GURUH = ['kunlik', 'javobsiz', 'kelmagan', 'yangi', 'mos', 'tajribasiz', 'tilsiz', 'yoshi', 'vaqti'];
+const GURUH = ['hamma', 'kunlik', 'javobsiz', 'kelmagan', 'yangi', 'mos', 'tajribasiz', 'tilsiz', 'yoshi', 'vaqti'];
 const BUYRUQ2 = `
 Bitta yoki bir necha NOMZOD ustidagi ishlar ("kim" ni to'ldir):
-- topshiriq: nomzod bilan GAPLASHIB nimanidir bilib olish, aniqlashtirish, tekshirish yoki unga savollar berish ("rus tili darajasini aniqla", "3-4 ta savol berib bilib ol", "nega ishdan ketganini so'ra", "tajribasini aniqlashtir", "100 ballda baholab chiq"). Nomzodning JAVOBI kerak bo'lsa — topshiriq, unga faqat gap yetkazilsa — xabar. Savollarni yozma, ularni boshqa qadam tuzadi: xabar_uz va xabar_ru null.
+- topshiriq: nomzod bilan GAPLASHIB nimanidir bilib olish, aniqlashtirish, tekshirish yoki unga savollar berish ("rus tili darajasini aniqla", "3-4 ta savol berib bilib ol", "nega ishdan ketganini so'ra", "tajribasini aniqlashtir", "100 ballda baholab chiq"). Nomzodni yoki nomzodlarni baholash, ball qo'yish, bahosini bilish ham doim topshiriq (baholash, баҳолаш, оценить). "ball": true — nomzodga umumiy baho yoki 100 ballik baho kerak; false — bitta aniq narsasi tekshiriladi (faqat rus tili kabi) yoki baho so'ralmagan. Nomzodning JAVOBI kerak bo'lsa — topshiriq, unga faqat gap yetkazilsa — xabar. Savollarni yozma, ularni boshqa qadam tuzadi: xabar_uz va xabar_ru null.
 - xabar: nomzodga xabar yozish yoki nimanidir yetkazish. "xabar_uz" va "xabar_ru" ni yoz.
 - chaqir: suhbatga chaqirish, vaqtini belgilash yoki boshqa vaqtga ko'chirish. "sana" va "soat" — faqat HR aytgan bo'lsa, aks holda null. Vaqtni o'zing tanlama. "Yarim" — 30 daqiqa; 1 dan 7 gacha soat, tong deyilmagan bo'lsa, kunduzgi (ikkida — 14:00).
 - bekor: belgilangan suhbatni bekor qilish.
@@ -96,7 +96,7 @@ Bitta yoki bir necha NOMZOD ustidagi ishlar ("kim" ni to'ldir):
 - rad: nomzodga rad javobi berish. "sabab": exp (tajriba) | req (til yoki talab) | sched (ish vaqti) | salary (maosh) | other (boshqa yoki aytilmagan).
 - keldi / kelmadi: suhbatga kelgani yoki kelmaganini belgilash.
 - odam: nomzodning rezyumesini ochish yoki ismi bo'yicha topish.
-"kim": "ism" — aytilgan ismlar, qo'shimchasiz (Jasurni -> Jasur, Нилуфаре -> Нилуфар); "ochiq": true — ism aytilmagan, gap ekranda ochiq turgan nomzod haqida (EKRANDA NOMZOD OCHIQ bo'lsagina); "guruh" — ism o'rniga guruh aytilsa: kunlik (shu kuni suhbati borlar) | javobsiz (kelishini tasdiqlamaganlar) | kelmagan (suhbatga kelmaganlar) | yangi (javob kutayotgan yangi arizalar) | mos (AI mos degan) | tajribasiz | tilsiz | yoshi | vaqti (shu talabga to'g'ri kelmaganlar). "kun" — guruh qaysi kunniki.
+"kim": "ism" — aytilgan ismlar, qo'shimchasiz (Jasurni -> Jasur, Нилуфаре -> Нилуфар); "ochiq": true — ism aytilmagan, gap ekranda ochiq turgan nomzod haqida (EKRANDA NOMZOD OCHIQ bo'lsagina); "guruh" — ism o'rniga guruh aytilsa: hamma (vakansiyaga ariza topshirganlarning hammasi; «hostessga ariza berganlar», «ofitsiantlarni», «hamma nomzodlar», «kelgan rezyumelar» — boshqa belgisi aytilmagan har qanday ko'plik) | kunlik (shu kuni suhbati borlar) | javobsiz (kelishini tasdiqlamaganlar) | kelmagan (suhbatga kelmaganlar) | yangi (faqat «yangi» deb aytilsa: javob kutayotgan yangi arizalar) | mos (AI mos degan) | tajribasiz | tilsiz | yoshi | vaqti (shu talabga to'g'ri kelmaganlar). Ism ham, ochiq ham bo'lmasa, guruh albatta to'ldiriladi. "kun" — guruh qaysi kunniki.
 XABAR qoidalari: rasmiy, hurmat bilan, "siz" deb, sodda va qisqa (2-4 gap). Boshida salomlash: "Assalomu alaykum, {ism}!" / "Здравствуйте, {ism}!". HR aytgan fikrni to'liq yetkaz, lekin hech narsa qo'shma: yangi va'da, sana, narsa, telefon yoki sabab o'ylab topma. Ayblama va tanbeh berma: suhbatga kelmagan odamga "kela olmadingiz" deb yoz. Kerak joyga shu belgilarni yoz, o'rnini dastur to'ldiradi: {ism} — nomzod ismi, {ish} — lavozimi, {vaqt} — belgilangan suhbat vaqti, {manzil} — suhbat manzili. {vaqt} va {manzil} — faqat HR suhbat vaqti yoki manzilini eslatishni so'rasa. Kompaniya nomini va imzoni yozma: ular o'zi qo'shiladi. Smaylik ishlatma. "xabar_ru" — xuddi shu mazmun, tabiiy ruscha.
 OLDINGI XABAR berilgan bo'lsa va HR uni o'zgartirishni so'rasa (qisqaroq, muloyimroq, falon narsani qo'sh) — amal xabar, "kim" bo'sh, matn o'zgartirilgan holda to'liq.
 Bitta buyruqda ikki ish bo'lsa, birinchisini ol, ikkinchisini "qoldi" ga qisqa yoz. Xabar va vaqt birga kelsa ("chaqir va hujjat olib kelsin de"): amal chaqir, qolgani "qoldi" da.
@@ -105,8 +105,8 @@ const s_ = () => n_({ type: 'string' });
 const BSX = { type: 'object', properties: { amal: { type: 'string', enum: AMAL }, vakansiya: { type: 'array', items: { type: 'integer' } }, savol: n_({ type: 'string' }), javob: n_({ type: 'string' }), tur: n_({ type: 'string', enum: ['exp', 'lang', 'time'] }), qattiq: n_({ type: 'boolean' }), son: n_({ type: 'integer' }),
   filtr: n_({ type: 'object', properties: { holat: n_({ type: 'string', enum: ['mos', 'qaror', 'gaplashyapti', 'jim', 'voz_kechgan'] }), rus: n_({ type: 'string', enum: ['erkin', 'gapiradi', 'ozgina', 'yoq'] }), tajriba_oy: n_({ type: 'integer' }), yosh_dan: n_({ type: 'integer' }), yosh_gacha: n_({ type: 'integer' }), chiqadi: n_({ type: 'string', enum: ['hozir', 'hafta', 'keyin'] }) }, required: ['holat', 'rus', 'tajriba_oy', 'yosh_dan', 'yosh_gacha', 'chiqadi'] }),
   kim: n_({ type: 'object', properties: { ism: { type: 'array', items: { type: 'string' } }, ochiq: { type: 'boolean' }, guruh: n_({ type: 'string', enum: GURUH }), kun: s_() }, required: ['ism', 'ochiq', 'guruh', 'kun'] }),
-  sana: s_(), soat: s_(), sabab: n_({ type: 'string', enum: ['exp', 'req', 'sched', 'salary', 'other'] }), xabar_uz: s_(), xabar_ru: s_(), qoldi: s_() },
-required: ['amal', 'vakansiya', 'savol', 'javob', 'tur', 'qattiq', 'son', 'filtr', 'kim', 'sana', 'soat', 'sabab', 'xabar_uz', 'xabar_ru', 'qoldi'] };
+  ball: n_({ type: 'boolean' }), sana: s_(), soat: s_(), sabab: n_({ type: 'string', enum: ['exp', 'req', 'sched', 'salary', 'other'] }), xabar_uz: s_(), xabar_ru: s_(), qoldi: s_() },
+required: ['amal', 'vakansiya', 'savol', 'javob', 'tur', 'qattiq', 'son', 'filtr', 'kim', 'ball', 'sana', 'soat', 'sabab', 'xabar_uz', 'xabar_ru', 'qoldi'] };
 const KUNI = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
 const kunlar = now => Array.from({ length: 22 }, (_, i) => { const d = new Date(+now + 5 * 3600e3 + (i - 7) * KUN); return `${d.toISOString().slice(0, 10)} ${KUNI[d.getUTCDay()]}${{ 6: ' (kecha)', 7: ' (bugun)', 8: ' (ertaga)' }[i] || ''}`; }).join(', ');
 const matn = s => String(s || '').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 900);
@@ -115,6 +115,7 @@ const raqam = s => (String(s || '').match(/\d+/g) || []).map(Number);
 function odamIsh(r, { text, oldin, now }) {
   const k = r.kim || {}, kun = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && Math.abs(new Date(s + 'T00:00:00Z') - now) < 60 * KUN ? s : '', soat = /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.soat || '') ? r.soat.padStart(5, '0') : '';
   const x = { kim: { ism: (k.ism || []).map(s => kesik(s, 60)).filter(Boolean).slice(0, 10), ochiq: !!k.ochiq, guruh: GURUH.includes(k.guruh) ? k.guruh : '', kun: kun(k.kun) }, sana: kun(r.sana), soat, sabab: r.sabab || 'other', uz: matn(r.xabar_uz), ru: matn(r.xabar_ru), qoldi: kesik(r.qoldi, 160) };
+  if (r.amal === 'topshiriq') x.ball = r.ball === true || /100\s*-?\s*(bal|бал)/i.test(text);
   // HR aytmagan raqam xabarda bo'lsa, panel uni ko'rsatib ogohlantiradi
   const bor = new Set([...raqam(text), ...raqam(oldin), ...raqam(x.sana), ...raqam(x.soat)]); x.shubha = [...new Set(raqam(x.uz))].filter(n => !bor.has(n)).slice(0, 5);
   return x;

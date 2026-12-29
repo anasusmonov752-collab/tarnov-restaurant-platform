@@ -28,17 +28,17 @@ const BUY = (() => {
   const eng = (n, m, Z) => { const Q = (S.nAr[n] || []).filter(a => oz(zk(a)) && (!Z.length || Z.includes(a.z))).sort(tart); return Q.find(a => !ne(a, m)) || Q[0]; };
   const kunT_ = (a, k) => a.iv?.at && M.kunB(a.iv.at) === k, kunK = s => s ? M.kunB(Date.parse(s + 'T12:00:00+05:00')) : 0;
   function guruh(g, kun, Z) {
-    const k = kunK(kun), H = L(S.ariza).filter(a => oz(zk(a)) && (!Z.length || Z.includes(a.z))), YT = { tajribasiz: 'exp', tilsiz: 'lang', yoshi: 'yosh', vaqti: 'time' };
-    const F = { kunlik: a => ivB(a) && a.iv.h === 'belgilandi' && (k ? kunT_(a, k) : a.iv.at > S.hozir), javobsiz: a => M.javobsiz(S, a) && (!k || kunT_(a, k)), kelmagan: a => a.b === 'qayta' && a.iv?.h === 'kelmadi' && (k ? kunT_(a, k) : S.hozir - a.iv.at < 7 * M.KUN), yangi: a => a.b === 'yangi' && !M.bandQ(S, a) && !a.chq, mos: a => a.b === 'yangi' && !!a.rek && AI.holat(a) === 'mos' }[g] || (a => AI.yetm(a) === YT[g]);
+    const k = kunK(kun), H = L(S.ariza).filter(a => oz(zk(a)) && (!Z.length || Z.includes(a.z))), JAR = ['yangi', 'tanlov', 'qayta', 'suhbat'], YT = { tajribasiz: 'exp', tilsiz: 'lang', yoshi: 'yosh', vaqti: 'time' };
+    const F = { hamma: a => a.ap && JAR.includes(a.b) && !(a.b === 'suhbat' && a.iv.h === 'keldi'), kunlik: a => ivB(a) && a.iv.h === 'belgilandi' && (k ? kunT_(a, k) : a.iv.at > S.hozir), javobsiz: a => M.javobsiz(S, a) && (!k || kunT_(a, k)), kelmagan: a => a.b === 'qayta' && a.iv?.h === 'kelmadi' && (k ? kunT_(a, k) : S.hozir - a.iv.at < 7 * M.KUN), yangi: a => a.b === 'yangi' && !M.bandQ(S, a) && !a.chq, mos: a => a.b === 'yangi' && !!a.rek && AI.holat(a) === 'mos' }[g] || (a => AI.yetm(a) === YT[g]);
     const K = new Set(); return H.filter(F).sort((p, q) => (p.iv?.at || 0) - (q.iv?.at || 0) || q.t.ariza - p.t.ariza).filter(a => !K.has(a.n) && K.add(a.n));
   }
-  const GN = { kunlik: 'suhbati bor odam', javobsiz: 'javob bermagan odam', kelmagan: 'kelmagan odam', yangi: 'yangi ariza', mos: 'mos deb topilgan odam', tajribasiz: 'tajribasi yetmagan odam', tilsiz: 'tili yetmagan odam', yoshi: 'yoshi to‘g‘ri kelmagan odam', vaqti: 'ish vaqti to‘g‘ri kelmagan odam' };
+  const GN = { hamma: 'ariza topshirgan odam', kunlik: 'suhbati bor odam', javobsiz: 'javob bermagan odam', kelmagan: 'kelmagan odam', yangi: 'yangi ariza', mos: 'mos deb topilgan odam', tajribasiz: 'tajribasi yetmagan odam', tilsiz: 'tili yetmagan odam', yoshi: 'yoshi to‘g‘ri kelmagan odam', vaqti: 'ish vaqti to‘g‘ri kelmagan odam' };
 
   /** AI javobidan odamlarni topish. Bitta ismga ikki kishi to'g'ri kelsa — o'zi tanlamaydi, so'raydi */
   function top_(x, eski) {
     const Z = x.z.length && x.z.length < L(S.zakaz).filter(z => z.holat === 'ochiq').length ? x.z : [], k = x.kim; B.K = []; B.Q = []; B.yoq = []; B.chiq = []; B.kim = 1;
     const qosh = a => { const s = ne(a, x.amal) || (x.amal === 'xabar' ? kamT(a, x) : ''); s ? B.chiq.push([a.id, s]) : B.K.includes(a.id) || B.K.push(a.id); };
-    if (k.guruh) { const G = guruh(k.guruh, k.kun, Z); if (!G.length) B.yoq.push(`Hozir ${GN[k.guruh]} yo‘q`); G.forEach(qosh); }
+    if (k.guruh) { const G = guruh(k.guruh, k.kun, Z); if (!G.length) B.yoq.push(`Hozir ${GN[k.guruh]} yo‘q`); G.forEach(a => k.guruh === 'hamma' && ['old', 'not_looking'].includes(a.chq) ? B.chiq.push([a.id, M.CHQ[a.chq]]) : qosh(a)); }
     for (const nom of k.ism) {
       const P = new Map(); for (const a of L(S.ariza)) { if (P.has(a.n) || !oz(zk(a)) || M.yopiqN(S, a)) continue; const b = oxsh(nom, odm(a).ism); if (b) P.set(a.n, b); }
       const u = Math.max(0, ...P.values()), Q = [...P].filter(([, b]) => b === u || u < 3).map(([n]) => eng(n, x.amal, Z)).filter(Boolean).sort((p, q) => !!ne(p, x.amal) - !!ne(q, x.amal) || tart(p, q)), mos = Q.filter(a => !ne(a, x.amal));
@@ -46,8 +46,12 @@ const BUY = (() => {
       const o = B.ctx && Q.find(a => a.n === arz(B.ctx)?.n);
       if (!Q.length) B.yoq.push(`«${nom}» ismli nomzod topilmadi`); else if (o) qosh(o); else if (Q.length === 1) qosh(Q[0]); else if (['sora', 'bekor', 'keldi', 'kelmadi'].includes(x.amal) && mos.length === 1) qosh(mos[0]); else B.Q.push({ nom, ids: Q.map(a => a.id) });
     }
-    if (!k.ism.length && !k.guruh) { const c = arz(B.ctx || ''); if (c && (k.ochiq || !eski.length)) { const a = E_(c.id) || c; Z.length && !Z.includes(a.z) ? qosh(eng(a.n, x.amal, Z) || a) : qosh(ne(a, x.amal) && eng(a.n, x.amal, []) || a); } else if (eski.length) eski.filter(E_).forEach(id => qosh(E_(id))); else B.kim = 0; }
+    if (!k.ism.length && !k.guruh) { const c = arz(B.ctx || ''); if (c && (k.ochiq || !eski.length)) { const a = E_(c.id) || c; Z.length && !Z.includes(a.z) ? qosh(eng(a.n, x.amal, Z) || a) : qosh(ne(a, x.amal) && eng(a.n, x.amal, []) || a); } else if (eski.length) eski.filter(E_).forEach(id => qosh(E_(id))); else if (x.amal === 'topshiriq' && Z.length) { k.guruh = 'hamma'; return top_(x, eski); } else B.kim = 0; }
   }
+  // Kim haqida ekani aytilmagan bo'lsa, gap rad etilmaydi: shu ishni qilsa bo'ladigan guruhlar soni bilan chiqadi
+  const GT = { yangi: 'Yangi arizalar', mos: 'Laylo mos deganlar', hamma: 'Hamma arizachilar', kunlik: 'Suhbati belgilanganlar', javobsiz: 'Kelishini aytmaganlar', kelmagan: 'Suhbatga kelmaganlar' };
+  const zT = x => x.z.length && x.z.length < L(S.zakaz).filter(z => z.holat === 'ochiq').length ? x.z : [];
+  const guruhQ = () => { const x = B.x, G = (['bekor', 'sora', 'keldi', 'kelmadi'].includes(x.amal) ? ['kunlik', 'javobsiz'] : ['yangi', 'mos', 'hamma', 'kunlik', 'kelmagan']).filter(g => g !== x.kim.guruh).map(g => [g, guruh(g, '', zT(x)).filter(a => !ne(a, x.amal)).length]).filter(q => q[1]); return `${B.yoq?.length ? '' : `<h3>${G.length ? 'Kimlar bilan?' : 'Bu ishni qiladigan nomzod hozir yo‘q'}</h3>`}${G.length ? `<div class="by-g">${G.map(([g, n]) => `<button type="button" data-o="byGr:${g}"><b>${GT[g]}</b><span>${n}</span></button>`).join('')}</div>${B.yoq?.length ? '' : '<p class="by-i">Bitta odam bo‘lsa, ismini yozing</p>'}` : ''}`; };
 
   // ── Xabar matni: belgilar o'rniga haqiqiy ism, lavozim, vaqt va manzil ──
   const OYR = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' '), RUL = { ofitsiant: 'официант', oshpaz: 'повар', salatchi: 'повар холодного цеха', kassir: 'кассир', barmen: 'бармен', xostess: 'хостес', yuvuvchi: 'мойщик посуды', menejer: 'менеджер', administrator: 'администратор', operator: 'оператор', sotuvchi: 'продавец' };
@@ -120,8 +124,8 @@ const BUY = (() => {
   function ich() {
     if (B.ish) return '<div class="by-w" role="status"><i></i>' + (B.ish === 2 ? 'Laylo savollarni tuzyapti' : 'AI tayyorlayapti') + '</div>'; const x = B.x; if (!x) return '';
     const yoqN = B.yoq?.length ? `<p class="by-s">${B.yoq.map(esc).join('. ')}</p>` : ''; if (x.amal === 'tushunmadim') return namQ('Tushunmadim. Boshqacha yozib ko‘ring, masalan:');
-    if (B.Q.length) return yoqN + tanQ(); if (!B.kim) return '<p class="by-i">Kimga? Gapga nomzodning ismini qo‘shib yozing</p>';
-    if (!B.K.length) return `${yoqN || (B.chiq.length ? '' : '<p class="by-s">Mos odam topilmadi</p>')}${chiqN()}`;
+    if (B.Q.length) return yoqN + tanQ(); if (!B.kim) return guruhQ();
+    if (!B.K.length) return `${yoqN || (B.chiq.length ? '' : '<p class="by-s">Mos odam topilmadi</p>')}${chiqN()}${x.kim?.guruh ? guruhQ() : ''}`;
     return yoqN + (x.amal === 'topshiriq' ? B.top ? topQ_() : '' : x.amal === 'xabar' ? xabarQ_() : x.amal === 'chaqir' ? chaqirQ_() : ishQ_());
   }
   const fokus = () => { const e = $('#qkI'); e?.focus({ preventScroll: true }); };
@@ -155,7 +159,7 @@ const BUY = (() => {
     const x = B.x; if (!B.Q.length && B.K.length) {
       if (x.amal === 'odam') { if (B.K.length === 1) return O_.topA(B.K[0]); B.Q = [{ nom: 'nomzod', ids: B.K }]; B.K = []; }
       if (x.amal === 'xabar') { B.K = B.K.slice(0, 30); matnQ(); }
-      if (x.amal === 'topshiriq') { if (/100\s*bal|ballda|bal+ qo|baholab (chiq|ber)/i.test(B.buyT || '')) return bahoY(); kes20(); return void rejaY(B.buyT || $('#qkI').value.trim()); }
+      if (x.amal === 'topshiriq') { if (x.ball) return bahoY(); kes20(); return void rejaY(B.buyT || $('#qkI').value.trim()); }
       if (x.amal === 'chaqir') { const a = arz(B.K[0]), e = ivV(a); if (!x.sana && x.soat && e) B.vaqt = M.kunB(e) + (+x.soat.slice(0, 2) * 60 + +x.soat.slice(3)) * M.MIN; }
     }
     chizB(); fokus();
@@ -176,7 +180,7 @@ const BUY = (() => {
   const qkN0 = qkN; qkN = () => royxatQ(); qidir = och;
   Object.assign(O_, {
     qidir: () => och(), buyA: id => och('', id), byY: yubor, byH: bajar, byN: m => { const e = $('#qkI'); e.value = m; if (B.x?.amal === 'tushunmadim') B.x = null; chizB(); yubor(); },
-    byX: id => { B.K = B.K.filter(x => x !== id); if (B.x.amal === 'xabar' && B.K.length === 1) matnQ(); chizB(); },
+    byGr: g => { B.x.kim = { ism: [], ochiq: false, guruh: g, kun: '' }; $('#qkI').value = ''; top_(B.x, []); tayyor(); }, byX: id => { B.K = B.K.filter(x => x !== id); if (B.x.amal === 'xabar' && B.K.length === 1) matnQ(); chizB(); },
     byTj: () => { B.top.taj = B.top.taj ? 0 : 1; chizB(); }, byTb: k => { k = +k; if (!!B.top.baho === !!k) return; B.tl = { ...(B.tl || {}), [k ? 0 : 1]: [B.top, B.K, B.chiq] }; const e = B.tl[k]; if (e) { [B.top, B.K, B.chiq] = e; return chizB(); } if (k) return bahoY(); if (B.K0) [B.K, B.chiq] = [B.K0[0].slice(), B.K0[1].slice()], kes20(); B.top = { nom: 'Savollar', matn: 'Savollar', Q: [{ nom: '', q: '', ru: '', til: '', ov: 0 }] }; chizB(); $('.by-q textarea')?.focus(); },
     byQx: i => { B.top.Q.splice(+i, 1); chizB(); }, byQo: i => { const x = B.top.Q[+i]; x.ov = x.ov ? 0 : 1; chizB(); }, byQq: () => { B.top.Q.push({ nom: '', q: '', ru: '', til: '', ov: B.top.Q.length && B.top.Q.every(x => x.ov) ? 1 : 0 }); chizB(); $$('.by-q textarea').pop()?.focus(); }, byKop: () => { B.kop = 1; chizB(); }, byTk: () => { B.tanK = 1; chizB(); }, byCx: () => { B.ctx = ''; chizB(); fokus(); },
     byT: id => { if (B.x.amal === 'odam') return O_.topA(id); B.Q.shift(); const a = E_(id), s = ne(a, B.x.amal) || (B.x.amal === 'xabar' ? kamT(a, B.x) : ''); s ? B.chiq.push([id, s]) : B.K.includes(id) || B.K.push(id); B.tanK = 0; tayyor(); },

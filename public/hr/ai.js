@@ -105,7 +105,7 @@ const AI = (() => {
     return `<h2>${esc(ismi(a))}</h2><p>${esc(zNom(zk(a)))}<br>${esc(bosh1(kimQ(r)))}${L1 ? `<br>${esc(L1)}` : ''}</p>${yom.length && holat(a) !== 'siz' ? `<p class="yom">${yom.map(esc).join('<br>')}</p>` : ''}${oz_.filter(q => q.qiy).slice(0, 2).map(q => `<p class="oz">${esc(q.nom.replace(/\??\s*$/, '?'))} <b>${esc(q.qiy)}</b></p>`).join('')}${kor ? `<div class="l-gap"><p>«${bir(u.m)}»</p>${ox !== u && ox?.kim !== 'u' ? `<p class="a">${bir(ox.m)}</p>` : ''}</div>` : ''}`;
   }
   // Topshiriq: har savolga nomzodning javobi. Hozir so'ralayotgani va navbatdagisi ham ko'rinadi
-  const topR = V => { const Q = V.h === 'gap' ? V.Q.filter((q, i) => q.a || i === V.i) : V.Q.some(q => q.a) ? V.Q : [], K = V.Q.filter(q => !Q.includes(q)); return `<div class="l-tj">${Q.map(q => `<div class="${q.a ? 'bor' : ''}"><div class="q" title="${esc(q.q)}">${esc(q.nom)}</div><div class="j">${esc(q.a || (V.h === 'gap' ? 'Javobini kutyapman' : 'Javob bermadi'))}</div></div>`).join('')}${V.h === 'gap' && K.length ? `<div><div class="q">Keyin so‘rayman</div><div class="j">${esc(K.map(q => q.nom).join(', '))}</div></div>` : ''}</div>`; };
+  const topR = V => { const Q = V.h === 'gap' ? V.Q.filter((q, i) => q.a || i === V.i) : V.Q.some(q => q.a) ? V.Q : [], K = V.Q.filter(q => !Q.includes(q)); return `<div class="l-tj">${Q.map(q => q.ovz ? `<div class="bor">${ovT_(q)}${q.a === 'Ovozli javob berdi' ? '' : `<div class="j">${esc(q.a)}</div>`}</div>` : `<div class="${q.a ? 'bor' : ''}"><div class="q" title="${esc(q.q)}">${esc(q.nom)}</div><div class="j">${esc(q.a || (V.h === 'gap' ? q.ov ? 'Ovozli javobini kutyapman' : 'Javobini kutyapman' : 'Javob bermadi'))}</div></div>`).join('')}${V.h === 'gap' && K.length ? `<div><div class="q">Keyin so‘rayman</div><div class="j">${esc(K.map(q => q.nom).join(', '))}</div></div>` : ''}</div>`; };
   const hvQ = a => `<button type="button" class="z-l" data-o="bor:ai/suhbat/${esc(a.id)}" ${a.rek?.turns.length ? '' : 'hidden'}>Yozishmani o‘qish</button><button type="button" class="z-l" data-o="och:${esc(a.id)}">Rezyumesi</button>`;
   // Kun ko'rinishi: kim qachon keladi. Suratlar butun turadi (eni o'ziniki)
   function kunQ(N, K, J, H, yon, KT, W, HH) {
@@ -361,5 +361,7 @@ const AI = (() => {
   // Buyruq oynasi (buyruq.js) tushungan sozlama yoki qidiruv shu bo'limda tasdiqlanadi
   const qabul = r => { if (r.amal === 'topish') { X.ff = r.filtr; X.fz = r.z.length && r.z.length < Z().length ? r.z : null; X.J.buy = ''; } else X.buy = r; st.yol[0] === 'ai' && st.yol[1] === 'suhbat' && !st.yol[2] ? qay() : bor('ai/suhbat'); };
   const kor = id => { if (sahna() && S.ariza[id]) { X.h = id; X.qk = ''; X.kk = 0; X.yz = ''; } };
+  // Ovoz: chizig'i har chizishdan keyin tiklanadi, ekrandan chiqib ketgan ovoz to'xtaydi
+  const chizO = chiz; chiz = y => { chizO(y); if (st.yol[0] !== 'ai' && !OV.k.startsWith('topshiriq/')) return; if (OV.k && !$$('.ov').some(e => e.dataset.ov === OV.k)) ovToxta(); ovHol(); ovKel(); };
   return { kor, topR, topT, son: son1, holat, guruh, savollar, navbat, yetm, qabul };
 })();

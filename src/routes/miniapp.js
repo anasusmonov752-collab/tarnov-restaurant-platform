@@ -2248,6 +2248,13 @@ router.get('/ask/:id/voice.m4a', asyncHandler(async (req, res) => {
   await sendVoiceFile(req, res, a && a.voiceFileId);
 }));
 
+// Laylo topshirig'iga ovozli javob (services/topshiriq): faqat topshiriq bergan kompaniya, darhol
+router.get('/topshiriq/:id/:ov/voice.m4a', asyncHandler(async (req, res) => {
+  const client = await voiceClient(req, res); if (!client) return;
+  const a = await Application.findOne({ agencyId: client.agencyId, clientId: client.id, id: req.params.id }, 'rek.vaz').lean();
+  await sendVoiceFile(req, res, require('../services/topshiriq').ovozF(a, req.params.ov));
+}));
+
 // ── O'qilmaganlar soni — pastki paneldagi qizil nuqta uchun ──
 // Yengil: inbox'ni (backfill, nomzodlar) yuklamaydi, faqat sanaydi.
 // Mini App'ning o'z push'i yo'q — kirganda darhol ko'rinadigan nuqta

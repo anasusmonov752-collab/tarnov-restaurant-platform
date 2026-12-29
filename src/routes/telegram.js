@@ -625,6 +625,16 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     const replyId = msg.reply_to_message && msg.reply_to_message.message_id;
     const ovozJavob = t => tg.sendMessage(token, chatId, t.text, t.keyboard.length ? { reply_markup: { inline_keyboard: t.keyboard } } : {}).catch(() => {});
     if (voice && !text) {
+      // Laylo topshirig'i ketayotgan bo'lsa, ovoz uning savoliga javob: matnga aylantirilmaydi, HR o'zi eshitadi (services/topshiriq.ovozJ)
+      if (!await require('../services/ask').kutadi({ cand, replyTo: replyId }).catch(() => false)) {
+        const r = await require('../services/topshiriq').ovozJ({ cand, voice, sana: msg.date ? new Date(msg.date * 1000) : null }).catch(e => { console.error('[TG] topshiriq ovozi:', e.message); return null; });
+        if (r) {
+          const q = { restaurantId: rest.id, candidateId: cand.id, kind: 'text' };
+          await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: '[ovozli xabar — Telegramda tinglang]', tgMessageId: msg.message_id }).catch(() => {});
+          if (r.text) await relay.logMsg({ ...q, direction: 'out', sentBy: 'bot', text: r.text }).catch(() => {});
+          return;
+        }
+      }
       const t = await require('../services/ovoz').onVoice({ cand, voice, replyTo: replyId, appBase: publicBase(req) }).catch(e => { console.error('[TG] ovoz:', e.message); return null; });
       if (t) return void await ovozJavob(t);
     }
@@ -647,9 +657,9 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
 
     // ── Laylo topshiriq bo'yicha savol bergan (services/topshiriq): javobi boshqa yozishmaga ketib qolmaydi ──
     // Boshqa savolga aniq «javob berish» bilan yozgan yoki undan keyin HR o'zi savol bergan bo'lsa — odatdagi yo'l
-    if (!(said && tuzatSoradi(said)) && !await require('../services/ask').kutadi({ cand, replyTo: replyId }).catch(() => false)) {
+    if (said && !tuzatSoradi(said) && !await require('../services/ask').kutadi({ cand, replyTo: replyId }).catch(() => false)) {
       const top = require('../services/topshiriq');
-      const r = await (said ? top.xabar({ cand, text: said }) : top.ovozli(cand)).catch(e => { console.error('[TG] topshiriq:', e.message); return null; });
+      const r = await top.xabar({ cand, text: said }).catch(e => { console.error('[TG] topshiriq:', e.message); return null; });
       if (r) {
         const q = { restaurantId: rest.id, candidateId: cand.id, kind: 'text' };
         await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});

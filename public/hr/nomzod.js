@@ -25,6 +25,8 @@ const OV = { au: null, k: '', w: {}, xato: {} }, ovT = s => `${Math.floor(s / 60
 const ovQ = (k, dur, nom) => `<div class="ov ${OV.k === k && OV.au && !OV.au.paused ? 'yur' : ''}" data-ov="${esc(k)}" data-d="${dur}"><button type="button" data-o="ov:${esc(k)}" aria-label="${nom || 'Ovozli xabarni eshitish'}">${OV.k === k && OV.au && !OV.au.paused ? IC.tox : IC.oyn}</button><div><b>${OV.xato[k] ? 'Ovoz ochilmadi, yana bosing' : nom || ''}</b><canvas data-o="ovS:${esc(k)}" width="560" height="56" aria-hidden="true"></canvas></div><time>${ovT(dur)}</time></div>`;
 // Ovozli xabar arizaga yozilgan: odam boshqa ishga chaqirilsa ham eshitiladi
 const ovA = a => a.ov ? a : L(S.ariza).find(x => x.n === a.n && x.ov);
+// Laylo topshirig'iga ovozli javoblar (services/topshiriq): bir savolga bir nechta bo'lishi mumkin
+const ovT_ = q => (q.ovz || []).map((o, i, Q) => ovQ(o.k, o.d, esc(q.nom) + (Q.length > 1 ? `, ${i + 1}-ovoz` : ''))).join('');
 // TalentHub nomzodining ovozi chaqirilgandan keyin eshitiladi: gapida telefonini aytgan bo'lishi mumkin
 const ovOch = a => a.ochiq || a.manba !== 'th', ovBor = a => !!(ovA(a) || odm(a).ovoz || a.chat?.some(c => c.dur)), ovQul = d => `<div class="ovl"><i>${IC.qulf}</i><p><b>Ovozli xabari bor</b><span>Suhbatga chaqirsangiz, ochiladi</span></p><time>${ovT(d)}</time></div>`;
 function ovozi(a) {

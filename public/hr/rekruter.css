@@ -5,3 +5,4 @@
 @media (max-height:700px){ .rk{ margin-bottom:12px; } .rkb{ padding:8px 12px 8px 8px; } .rkb>i{ width:38px; height:38px; } }
 /* Laylo topshiriq bo'yicha bilib olganlari */
 .rkvz{ padding:0 16px 14px 68px; font-size:16px; line-height:1.4; } .rkvz>b{ display:block; font-weight:650; } .rkvz>p{ margin:2px 0 0; } .rkvz>div{ margin-top:8px; overflow-wrap:anywhere; } .rkvz small{ display:block; color:var(--kul); font-size:15px; line-height:1.3; }
+.rkvz .ov{ margin:0; } .rkvz .ov+.ov{ margin-top:6px; }

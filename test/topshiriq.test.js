@@ -67,6 +67,36 @@ test('eslatma ikki marta, keyin bori HR\'ga; to\'xtatilsa hech narsa ketmaydi', 
   await ber(); await tp.holat(await app(), 'toxta'); assert.equal((await vaz()).h, 'toxta'); assert.equal(await yoz('salom'), null);
 });
 
+const QO = Q.map(x => ({ ...x, ov: 1 })), ovoz = async (duration = 14, sana = new Date(Date.now() + 5000), fid = 'f' + mid++) => tp.ovozJ({ cand: await M.Candidate.findOne({ id: 'k1' }), voice: { file_id: fid, duration }, sana });
+
+test('ovozli javob: ovozning o\'zi saqlanadi, model chaqirilmaydi, HR eshitadi', async () => {
+  await ber({ Q: QO }); assert.match(oxirgi(), /Bu savolga ovozli xabar yuborib javob bering:\nMehmonni/);
+  await ovoz(14, undefined, 'F1'); assert.match(oxirgi(), /^Rahmat\.\n\nBu savolga rus tilida, ovozli xabar/);
+  await ovoz(1); assert.match(oxirgi(), /juda qisqa/); await ovoz(9); await ovoz(21); const a = await app(), z = a.rek.vaz;
+  assert.equal(z.h, 'tayyor'); assert.equal(SOROV.length, 0); assert.match(z.x, /Hamma savolga ovozli/); assert.deepEqual(z.Q.map(q => q.ovz[0].d), [14, 9, 21]);
+  assert.equal(tp.ovozF(a, z.Q[0].ovz[0].id), 'F1'); assert.equal(tp.ovozF(a, 'yoq'), '');
+  const k = rk.korin(a, true).vaz; assert.equal(k.Q[0].ovz[0].k, `topshiriq/a1/${z.Q[0].ovz[0].id}`); assert.ok(!JSON.stringify(k).includes('F1')); assert.equal(rk.korin(a, false).vaz.Q[0].ovz[0].k, k.Q[0].ovz[0].k, 'chaqirmasdan oldin ham eshitiladi');
+  await ber({ Q: Q.slice(2) }); assert.equal(tp.ovozF(await app(), z.Q[0].ovz[0].id), 'F1', 'oldingi ovoz ham eshitiladi');
+});
+
+test('kontakti yopiq nomzoddan telefoni ovoz bilan so\'ralmaydi', async () => {
+  await M.Application.updateOne({ id: 'a1' }, { $set: { src: '' } }); const q = [{ nom: 'Tel', q: 'Telefon raqamingizni ayting', ru: 'Скажите ваш номер', ov: 1 }];
+  await assert.rejects(ber({ Q: q }), /ovozli javob olib bo'lmaydi/); assert.equal(sent.length, 0); await ber({ Q: [{ nom: 'Rus tili', q: 'Гость звонит по телефону. Что вы скажете?', til: 'rus', ov: 1 }] }); assert.equal(sent.length, 1);
+});
+
+test('ovoz o\'rniga yozsa: bir marta ovozi so\'raladi, bo\'lmasa yozgani olinadi', async () => {
+  await ber({ Q: QO }); await yoz('Salom beraman', j([{ n: 1, javob: 'Salom beradi' }])); assert.match(oxirgi(), /ovozli xabar qilib yuboring/); assert.equal((await vaz()).i, 0);
+  await yoz('yo\'q, iloji yo\'q'); let z = await vaz(); assert.equal(z.Q[0].a, 'Salom beradi'); assert.equal(z.i, 1); assert.equal(z.h, 'gap', 'voz kechish emas');
+  await yoz('Вот меню', j([{ n: 2, javob: 'Ruscha yozdi' }])); await ovoz(12); z = await vaz(); assert.equal(z.Q[1].a, 'Ruscha yozdi'); assert.equal(z.Q[1].ovz.length, 1); assert.equal(z.i, 2);
+  await ovoz(8, new Date(Date.now() - 20e3)); z = await vaz(); assert.equal(z.Q[1].ovz.length, 2, 'ketma-ket ikkinchi ovoz oldingi javobga qo\'shiladi'); assert.equal(z.i, 2);
+});
+
+test('yozma savolga ovoz yuborsa ham javob yo\'qolmaydi, xulosa ovozni o\'ylab topmaydi', async () => {
+  await ber(); await ovoz(10); await yoz('Вот меню', j([{ n: 2, javob: 'Ruscha yozdi' }])); await yoz('uzr', j([{ n: 3, javob: 'Uzr so\'raydi' }]));
+  const z = await vaz(); assert.equal(z.Q[0].a, 'Ovozli javob berdi'); assert.match(z.x, /kutib oladi\. 1 ta savolga ovozli/); assert.match(SOROV.at(-1).messages[0].content, /OVOZLI JAVOB, sen eshitmagansan/);
+  assert.equal(await ovoz(10), null, 'tugagach odatdagi yo\'l');
+});
+
 test('Telegramsiz, rad etilgan va band nomzodga boshlanmaydi', async () => {
   await M.Application.create({ id: 'a2', agencyId: A, clientId: 'cl1', vacancyId: 'v2', candidateId: 'k1', state: 'new', rek: { state: 'ask', lastAt: new Date() } }); await assert.rejects(ber(), /boshqa ish/); await M.Application.deleteOne({ id: 'a2' });
   await M.Candidate.updateOne({ id: 'k1' }, { $set: { tgChatId: 'yopiq' } }); await assert.rejects(ber(), /yetib bormadi/); assert.ok(!(await app()).rek?.vaz);

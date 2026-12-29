@@ -97,6 +97,11 @@ const GAP = {
   topB:    ['Sizga {n} ta qisqa savolim bor.', 'У меня к вам несколько коротких вопросов: {n}.'],
   topB1:   ['Sizga bitta savolim bor.', 'У меня к вам один вопрос.'],
   topT:    ['Bu savolga {x} tilida javob yozing:', 'На этот вопрос ответьте на языке вопроса:'],
+  topO:    ['Bu savolga ovozli xabar yuborib javob bering:', 'На этот вопрос ответьте голосовым сообщением:'],
+  topOT:   ['Bu savolga {x} tilida, ovozli xabar yuborib javob bering:', 'На этот вопрос ответьте голосовым сообщением на языке вопроса:'],
+  topOS:   ['Iloji bo\'lsa, shu javobingizni ovozli xabar qilib yuboring. Iloji bo\'lmasa, «yo\'q» deb yozing.', 'Если можете, отправьте этот ответ голосовым сообщением. Если не получается, напишите «нет».'],
+  topQis:  ['Ovozli xabaringiz juda qisqa chiqibdi. Iltimos, yana bir marta yuboring.', 'Голосовое сообщение получилось слишком коротким. Пожалуйста, отправьте ещё раз.'],
+  rahmat:  ['Rahmat.', 'Спасибо.'],
   topS:    ['Assalomu alaykum! Bu {k} kompaniyasining avtomatik yordamchisi, «{v}» ishi bo\'yicha yozyapman.', 'Здравствуйте! Это автоматический помощник компании {k}, пишу по вакансии «{v}».'],
   javobi:  ['Savolingizga HR javobi:', 'Ответ HR на ваш вопрос:']
 };
@@ -516,7 +521,7 @@ async function davom(appId, { mos = false, now = new Date() } = {}) {
 /** Nomzod ovozli xabar yubordi: AI faqat yozishadi */
 async function ovozli(chatId, now = new Date()) {
   const cand = await Candidate.findOne({ tgChatId: String(chatId) }).lean(); if (!cand) return false;
-  if (await require('./topshiriq').borMi(cand)) return false;      // topshiriqda ovozi matnga aylantirilib o'qiladi (routes/telegram)
+  if (await require('./topshiriq').borMi(cand)) return false;      // topshiriqda ovozning o'zi javob (routes/telegram -> topshiriq.ovozJ)
   const a = await top(cand, now); if (!a || !['ask', 'time'].includes(a.rek.state) || a.rek.odam) return false;
   const s = gap('yozing', a.rek.til || 'uz'); await yubor(cand, s); await saqla(a, {}, [['n', '(ovozli xabar)'], ['b', s]]); return true;
 }
@@ -579,7 +584,7 @@ async function tick(now = new Date()) {
 function korin(a, ochiq, yashir = yop) {
   const r = a && a.rek; if (!r || !r.state) return null;
   const s = x => ochiq ? x : yashir(x);
-  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, vaz: require('./topshiriq').korin(r.vaz, s), ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
+  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, vaz: require('./topshiriq').korin(r.vaz, s, a), ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
     turns: (r.turns || []).map(x => ({ t: +new Date(x.at), kim: x.k === 'n' ? 'u' : 'biz', ...(x.k === 'b' ? { ai: 1 } : {}), m: s(x.t) })) };
 }
 

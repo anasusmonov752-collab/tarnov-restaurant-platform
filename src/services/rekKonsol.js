@@ -72,11 +72,11 @@ async function tekshir({ client, v, now = new Date() }) {
 
 // ── Buyruq: HR oddiy gap bilan aytadi, model faqat TARJIMA qiladi. Hech narsa bajarilmaydi — panelda ko'rsatiladi, odam tasdiqlaydi ──
 const n_ = o => ({ ...o, nullable: true });
-const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish', 'yozish', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam', 'tushunmadim'];
+const AMAL = ['bilim', 'shart', 'savol', 'limit', 'yoqish', 'ochirish', 'topish', 'yozish', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam', 'topshiriq', 'tushunmadim'];
 const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. HR xodimi nima qilishni o'zbekcha yoki ruscha, erkin aytadi. Uni bitta amalga aylantir.
 - bilim: nomzodlar so'raganda nima deb javob berishni o'rgatyapti. "savol" — nomzod savoli (qisqa), "javob" — HR aytgan javob. Javobni o'zingdan to'ldirma.
 - shart: talab shartmi yoki bo'lsa yaxshimi. "tur": exp (tajriba) | lang (til) | time (ish vaqti). "qattiq": true — shart, false — bo'lsa yaxshi.
-- savol: hamma nomzoddan bitta qo'shimcha savol so'rash. "savol" — nomzodga beriladigan tayyor savol, "siz" bilan. Vakansiya yonidagi "so'raydi" ro'yxatida ma'nosi shunday savol bo'lsa, yangisini yozma: o'sha matnni harfma-harf qaytar.
+- savol: shu vakansiyaga yozgan HAMMA nomzoddan doim bitta qo'shimcha savol so'rash (aniq bir odam haqida bo'lsa — topshiriq). "savol" — nomzodga beriladigan tayyor savol, "siz" bilan. Vakansiya yonidagi "so'raydi" ro'yxatida ma'nosi shunday savol bo'lsa, yangisini yozma: o'sha matnni harfma-harf qaytar.
 - limit: nechta mos odam topilganda to'xtash. "son".
 - yoqish / ochirish: AI shu vakansiyada ishlasin yoki to'xtasin.
 - topish: suhbatlashgan nomzodlar ichidan qidirish. "filtr" ni to'ldir, aytilmaganini null qoldir.
@@ -84,10 +84,11 @@ const BUYRUQ = `Sen restoran HR panelidagi AI rekruterning buyruq tarjimonisan. 
 - tushunmadim: boshqa narsa, noaniq gap yoki bu amallar bilan bajarib bo'lmaydigan ish.
 "vakansiya" — ro'yxatdagi raqamlar. Hammasi deyilsa hammasi. Aytilmagan bo'lsa bo'sh ro'yxat.`;
 // Bitta odam (yoki bir guruh) ustidagi ishlar: kimligini server emas, PANEL topadi — nomzodlar ro'yxati modelga yuborilmaydi
-const ISH = ['xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam'];
+const ISH = ['topshiriq', 'xabar', 'chaqir', 'bekor', 'sora', 'rad', 'keldi', 'kelmadi', 'odam'];
 const GURUH = ['kunlik', 'javobsiz', 'kelmagan', 'yangi', 'mos', 'tajribasiz', 'tilsiz', 'yoshi', 'vaqti'];
 const BUYRUQ2 = `
 Bitta yoki bir necha NOMZOD ustidagi ishlar ("kim" ni to'ldir):
+- topshiriq: nomzod bilan GAPLASHIB nimanidir bilib olish, aniqlashtirish, tekshirish yoki unga savollar berish ("rus tili darajasini aniqla", "3-4 ta savol berib bilib ol", "nega ishdan ketganini so'ra", "tajribasini aniqlashtir"). Nomzodning JAVOBI kerak bo'lsa — topshiriq, unga faqat gap yetkazilsa — xabar. Savollarni yozma, ularni boshqa qadam tuzadi: xabar_uz va xabar_ru null.
 - xabar: nomzodga xabar yozish yoki nimanidir yetkazish. "xabar_uz" va "xabar_ru" ni yoz.
 - chaqir: suhbatga chaqirish, vaqtini belgilash yoki boshqa vaqtga ko'chirish. "sana" va "soat" — faqat HR aytgan bo'lsa, aks holda null. Vaqtni o'zing tanlama. "Yarim" — 30 daqiqa; 1 dan 7 gacha soat, tong deyilmagan bo'lsa, kunduzgi (ikkida — 14:00).
 - bekor: belgilangan suhbatni bekor qilish.

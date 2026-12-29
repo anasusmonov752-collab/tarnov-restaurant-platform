@@ -31,6 +31,7 @@ const relay = require('../services/botRelay');
 const br = require('../services/hrBranch');
 const rekruter = require('../services/rekruter');
 const konsol = require('../services/rekKonsol');
+const topshiriq = require('../services/topshiriq');
 const askSvc = require('../services/ask');
 const { publicBase } = require('../utils/publicBase');
 const I18N = require('../../public/js/th-i18n');
@@ -216,7 +217,7 @@ const rekYoz = async (client, a, text) => {
   await rekruter.navbat(a.candidateId, async () => {
     const { c } = await rekruter.yukla(a); if (!interviews.reachable(c)) throw xatoK('Nomzod Telegramda emas', 400);
     const m = await rekruter.yubor(c, client.name + ' HR:\n\n' + text).catch(() => null); if (!m) throw xatoK('Xabar yetib bormadi', 502);
-    await rekruter.saqla(a, { state: 'hr', why: 'Siz yozishyapsiz', odam: new Date(), need: '', prop: null }, [['h', text]]);
+    await rekruter.saqla(a, { state: 'hr', why: 'Siz yozishyapsiz', odam: new Date(), need: '', prop: null, ...(topshiriq.faol(await Application.findOne({ _id: a._id }, 'rek.vaz').lean()) ? { 'vaz.h': 'toxta', 'vaz.t': new Date() } : {}) }, [['h', text]]);
   });
 };
 // HR o'zi yozadi: suhbat uning qo'liga o'tadi, AI jim turadi. Kontakt yopiq nomzodga telefon va havola ketmaydi
@@ -228,7 +229,7 @@ router.post('/rek/:id/yoz', lim(30), asyncHandler(async (req, res) => {
 // on: true — men yozaman; false — AI davom ettirsin (yetishmagan narsa qolgan bo'lsa, o'shani so'raydi)
 router.post('/rek/:id/odam', lim(30), asyncHandler(async (req, res) => {
   const a0 = await rekAriza(req, res); if (!a0) return;
-  if ((req.body || {}).on) { await Application.updateOne({ _id: a0._id }, { $set: { 'rek.odam': new Date(), 'rek.state': 'hr', 'rek.why': 'Siz yozishyapsiz' } }); return res.json({ ok: true }); }
+  if ((req.body || {}).on) { await Application.updateOne({ _id: a0._id }, { $set: { 'rek.odam': new Date(), 'rek.state': 'hr', 'rek.why': 'Siz yozishyapsiz', ...(topshiriq.faol(a0) ? { 'rek.vaz.h': 'toxta', 'rek.vaz.t': new Date() } : {}) } }); return res.json({ ok: true }); }
   if (rekruter.yoq(req.client, a0.vacancyId)) return bad(res, 'AI bu vakansiyada yoqilmagan');
   res.json(await rekruter.davom(a0.id));
 }));
@@ -290,10 +291,31 @@ router.post('/rek/tekshir', boss, lim(2), asyncHandler(async (req, res) => {
   const R = await konsol.tekshir({ client: req.client, v: v.toObject() }); await Vacancy.updateOne({ _id: v._id }, { $set: { 'hr.aiTek': { at: new Date(), ok: R.filter(x => x.ok).length, n: R.length } } }); res.json({ ok: true, natija: R });
 }));
 router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
-  const b = req.body || {}, text = one(b.text, 400); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
+  const b = req.body || {}, text = one(b.text, 800); if (text.length < 4) return bad(res, 'Buyruqni yozing'); if (rekYoq(res)) return;
   const V = (await Vacancy.find({ agencyId: req.client.agencyId, clientId: req.client.id, status: 'open' }).sort({ createdAt: -1 }).limit(60).lean()).filter(v => req.men.rol !== 'rek' || hr.ownerOf(req.client, v) === req.men.id);
   res.json(await konsol.buyruq({ text, ochiq: !!b.ochiq, oldin: String(b.oldin || '').slice(0, 900), vaks: V.map(v => ({ id: v.id, nom: vac.titleFor(v, 'uz'), savol: ((v.hr || {}).savol || []).map(s => s.q), joy: ((req.client.places || []).find(p => p.id === hr.placeOf(req.client, v)) || {}).name || '' })), agencyId: req.client.agencyId }));
 }));
+
+// ── Topshiriq: Laylo nomzoddan bilib oladi (services/topshiriq). Avval savollar tuziladi, HR tasdiqlagach suhbat boshlanadi ──
+const topAr = async (req, res, max) => {
+  const ids = [...new Set((Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(String))]; if (!ids.length || ids.length > max) { bad(res, ids.length ? `Bir martada ${max} kishigacha` : 'Nomzodni tanlang'); return null; }
+  const as = await Application.find({ agencyId: req.client.agencyId, clientId: req.client.id, $and: [ma.visibleApps(req.client), { $or: ids.map(x => x.split('~')).map(([vacancyId, candidateId]) => ({ vacancyId, candidateId: candidateId || '' })) }] }).lean();
+  if (!as.length) { bad(res, 'Nomzod topilmadi', 404); return null; }
+  for (const z of new Set(as.map(a => a.vacancyId))) if (!await mine(req, res, z)) return null; return as;
+};
+router.post('/topshiriq/reja', lim(12), asyncHandler(async (req, res) => {
+  const b = req.body || {}, text = one(b.text, 800); if (text.length < 4) return bad(res, 'Topshiriqni yozing'); if (rekYoq(res)) return;
+  const as = await topAr(req, res, 20); if (!as) return; const { c, v } = await rekruter.yukla(as[0]); if (!v) return bad(res, 'Vakansiya topilmadi', 404);
+  const r = await topshiriq.reja({ client: req.client, v, text, oldin: topshiriq.tozaQ(b.oldin), ...(as.length === 1 ? { a: as[0], c } : {}) });
+  if (!r.Q.length) return bad(res, r.izoh || 'Savol tuzib bo\'lmadi. Nimani bilish kerakligini aniqroq yozing'); res.json(r);
+}));
+router.post('/topshiriq', lim(12), asyncHandler(async (req, res) => {
+  const b = req.body || {}, Q = topshiriq.tozaQ(b.Q); if (!Q.length) return bad(res, 'Savollarni yozing'); if (rekYoq(res)) return;
+  const as = await topAr(req, res, 20); if (!as) return; const xato = []; let ok = 0;
+  for (const a of as) try { await topshiriq.ber({ client: req.client, appId: a.id, kim: req.men.id, matn: one(b.text, 800), nom: b.nom, Q }); ok++; } catch (e) { if (!e.status) console.error('[HR] topshiriq:', e.message); xato.push({ n: a.candidateId, m: e.status ? e.message : 'Boshlanmadi' }); }
+  res.json({ ok, xato });
+}));
+router.post('/topshiriq/:id', lim(60), asyncHandler(async (req, res) => { const a = await rekAriza(req, res); if (!a) return; res.json(await topshiriq.holat(a, (req.body || {}).h === 'kor' ? 'kor' : 'toxta')); }));
 
 // HR xabari: matnni AI tayyorlagan, odam ko'rib tasdiqlagan. AI suhbati ketayotgan bo'lsa, xabar o'sha suhbatga tushadi (AI jim turadi),
 // aks holda oddiy yozishmaga: nomzod «Javob berish» bilan qaytaradi. Birida bo'lmasa, qolganiga baribir boradi

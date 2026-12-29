@@ -4,7 +4,7 @@
 const BUY = (() => {
   let B = null;                                                     // { ctx, x, K: [ariza id], Q: [{nom, ids}], yoq, chiq, matn, til, tab, vaqt, sabab, ish }
   const bor = () => !!S.rekruter?.bor, E_ = id => S.ariza[id], KUTKN = n => n > 5 ? KUTK : 7000;
-  const NOM = { xabar: 'Xabar', chaqir: 'Suhbatga chaqirish', bekor: 'Suhbatni bekor qilish', sora: 'Kelishini so‘rash', rad: 'Rad javobi', keldi: 'Suhbatga keldi', kelmadi: 'Suhbatga kelmadi' };
+  const NOM = { topshiriq: 'Bilib olish', xabar: 'Xabar', chaqir: 'Suhbatga chaqirish', bekor: 'Suhbatni bekor qilish', sora: 'Kelishini so‘rash', rad: 'Rad javobi', keldi: 'Suhbatga keldi', kelmadi: 'Suhbatga kelmadi' };
 
   // ── Ism: «Нилуфар», «Nilufar», «Niluphar» emas, lekin bitta harfi boshqa yozilgani ham topiladi ──
   const KR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h' }, tvX = new Map();
@@ -17,6 +17,7 @@ const BUY = (() => {
   function ne(a, m) {
     if (m === 'xabar') return odm(a).tg ? '' : 'Telegramda emas, xabar yetmaydi';
     if (m === 'chaqir') return YOP.includes(a.b) ? 'Ishga olingan' : a.b === 'rad' ? 'Rad etilgan' : a.b === 'suhbat' && a.iv.h === 'keldi' ? 'Suhbatga kelgan' : zk(a).holat !== 'ochiq' ? 'Vakansiya yopilgan' : a.b === 'yangi' && a.chq && !a.qol ? M.CHQ[a.chq] : !M.sanoq(S, zk(a)).qoldi ? 'Bo‘sh o‘rin qolmagan' : '';
+    if (m === 'topshiriq') return !odm(a).tg ? 'Botga ulanmagan, Laylo yoza olmaydi' : YOP.includes(a.b) ? 'Ishga olingan' : a.b === 'rad' ? 'Rad etilgan' : !a.ap ? 'Ariza bermagan, Laylo faqat arizachilar bilan yozishadi' : a.rek?.vaz?.h === 'gap' ? 'Hozir Laylo bilan gaplashyapti' : '';
     if (m === 'rad') return YOP.includes(a.b) ? 'Ishga olingan' : a.b === 'rad' ? 'Rad javobi berilgan' : '';
     if (m === 'odam') return ''; if (!ivB(a)) return 'Belgilangan suhbati yo‘q';
     if (m === 'sora') return a.iv.ha || a.iv.yol ? 'Kelishini aytgan' : M.sorasa(S, a) ? '' : new Date(S.hozir + M.TZ).getUTCHours() < 9 || new Date(S.hozir + M.TZ).getUTCHours() >= 21 ? 'Soat 9:00 dan 21:00 gacha so‘raladi' : 'Yaqinda so‘ralgan, javobi kutilyapti';
@@ -74,6 +75,18 @@ const BUY = (() => {
     const bl = n > 1 && /\[(ismi|ishi|vaqti|manzili)\]/.test(B.matn[t]), sh = B.x.shubha || [], qisq = n > 1 && a ? tol(asl(B.matn[tilA(a)]), a, tilA(a)) : '';
     return `<h3>${n > 1 ? `${n} kishiga xabar` : `${esc(ismK(a))}ga xabar`}</h3>${royx()}${tb}<textarea id="byM" maxlength="900" rows="4" aria-label="Xabar matni">${esc(B.matn[t])}</textarea>${bl ? `<p class="by-i">[ismi] kabi joylarga har kimning o‘ziniki yoziladi. ${esc(ismK(a))}ga shunday boradi: «${esc(qisq.replace(/\s+/g, ' ').slice(0, 90))}${qisq.length > 90 ? '…' : ''}»</p>` : ''}${sh.length ? `<p class="by-s">Matnda siz aytmagan son bor: ${sh.join(', ')}. Tekshirib yuboring</p>` : ''}${chiqN()}${oyoq(n > 1 ? `${n} kishiga yuborish` : 'Yuborish', 'byH', `Boshiga «${S.nom} HR xodimidan xabar» deb yoziladi`, B.matn[t].trim().length < 3)}`;
   }
+  // Topshiriq: Laylo nima so'rashi oldindan ko'rinadi, har savolni o'zgartirsa bo'ladi. Bir marta tasdiqlanadi, qolganini o'zi qiladi
+  const IX_ = I('<path d="M12 6v12M6 12h12"/>', 2);
+  function topQ_() {
+    const T = B.top, n = B.K.length, a = E_(B.K[0]), R = B.K.filter(id => tilA(E_(id)) === 'ru').length, toza = T.Q.filter(x => x.q.trim().length > 4).length;
+    return `<h3>${n > 1 ? `Laylo ${n} kishidan bilib oladi` : `Laylo ${esc(ismK(a))}dan bilib oladi`}</h3>${royx()}<ol class="by-q">${T.Q.map((x, i) => `<li><div><b>${esc(x.nom || 'Savol')}</b>${x.til ? `<small>${esc(TILN[x.til.toLowerCase()] || `${x.til} tilida`)} beriladi</small>` : ''}</div><textarea data-tq="${i}" rows="1" maxlength="400" aria-label="${i + 1}-savol" placeholder="Savolingiz">${esc(x.q)}</textarea>${T.Q.length > 1 ? `<button type="button" class="ib" data-o="byQx:${i}" aria-label="${i + 1}-savolni olib tashlash" title="Olib tashlash">${IC.x}</button>` : ''}</li>`).join('')}</ol>${T.Q.length < 6 ? `<button type="button" class="by-y by-qq" data-o="byQq">${IX_}Savol qo‘shish</button>` : ''}${T.izoh ? `<p class="by-s">${esc(T.izoh)}</p>` : ''}${R ? `<p class="by-i">${n > 1 ? `${R} kishiga` : 'Unga'} savollar ruscha boradi</p>` : ''}${chiqN()}${oyoq(n > 1 ? `${n} kishida topshirish` : 'Topshirish', 'byH', 'Laylo savollarni bittadan beradi, mavhum javobni aniqlashtiradi va natijasini sizga yozadi', !toza)}`;
+  }
+  const TILN = { rus: 'rus tilida', ingliz: 'ingliz tilida', ozbek: 'o‘zbek tilida' };
+  /** Savollarni Laylo tuzadi. oldin — ekrandagi savollar: HR ularni o'zgartirishni so'radi */
+  async function rejaY(text, oldin = []) {
+    const b = B, e = $('#qkI'); b.ish = 2; if (e) e.disabled = true; chizB();
+    try { const r = await sorov('POST', '/api/hr/topshiriq/reja', { ids: b.K, text, oldin }); if (B !== b || !$('#byN')) return; b.top = { ...r, matn: oldin.length ? `${b.top.matn}. ${text}`.slice(0, 800) : text }; if (e) e.value = ''; } catch (er) { if (!er.chiq) ayt(er.message, false, true); if (B === b && !b.top) b.x = null; } finally { b.ish = 0; if (e) e.disabled = false; if (B === b) { chizB(); fokus(); } }
+  }
   // Chaqirish: vaqt aytilgan bo'lsa tekshiriladi; band yoki aytilmagan bo'lsa bo'sh vaqtlar chiqadi, hech biri oldindan tanlanmaydi
   const kunB_ = (z, a, k) => { const Q = vSuh(z, a); const V = vKun(k).filter(t => !vXato(Q, t)), h = s => +s.slice(0, 2) * M.SOAT + +s.slice(3, 5) * M.MIN, P = S.ish, I_ = P?.dan && P.gacha ? V.filter(t => t - k >= h(P.dan) && t - k < h(P.gacha)) : V; return I_.length ? I_ : V; };
   const kunlar3 = () => { const P = S.ish?.kun, B0 = M.kunB(S.hozir), V = []; for (let i = 0; i < 14 && V.length < 2; i++) { const k = B0 + i * M.KUN, h = M.hk(k); if (P ? P.includes(h) || P.includes(h || 7) : h) V.push(k); } return V; };
@@ -90,19 +103,19 @@ const BUY = (() => {
     return `<h3>${h}</h3>${royx()}${m === 'rad' ? `<div class="by-tb sb" role="radiogroup" aria-label="Sababi">${['exp', 'req', 'sched', 'salary', 'other'].map(k => `<button type="button" role="radio" aria-checked="${B.sabab === k}" data-o="bySb:${k}">${M.RAD[k]}</button>`).join('')}</div>` : ''}${chiqN()}${oyoq(SRL[m](n), 'byH', IZ[m])}`;
   }
   const nomA = () => { const T_ = L(S.ariza).filter(a => a.b === 'suhbat' && a.iv.at > S.hozir && oz(zk(a)) && !yopT(a)).sort((p, q) => p.iv.at - q.iv.at)[0] || L(S.ariza).filter(a => a.b === 'yangi' && oz(zk(a)) && !yopT(a) && !a.chq).sort((p, q) => q.t.ariza - p.t.ariza)[0]; return T_ ? ismQ(T_) : ''; };
-  const namuna = () => { const i = nomA(); return B.ctx && arz(B.ctx) ? ['Hujjatlarini olib kelsin deb rasmiy yoz', 'Ertaga 14:00 ga suhbatga chaqir', 'Suhbat vaqti va manzilini eslat'] : ['Ertaga keladiganlarga vaqti va manzilini eslat', 'Ertaga kelishini aytmaganlardan so‘ra', ...(i ? [`${i}ga hujjatlarini olib kelsin deb rasmiy yoz`] : []), 'Kecha kelmaganlarga boshqa kun taklif qilib yoz']; };
+  const namuna = () => { const i = nomA(); return B.ctx && arz(B.ctx) ? ['Rus tili darajasini savol berib bilib ol', 'Hujjatlarini olib kelsin deb rasmiy yoz', 'Ertaga 14:00 ga suhbatga chaqir', 'Suhbat vaqti va manzilini eslat'] : ['Ertaga keladiganlarga vaqti va manzilini eslat', 'Ertaga kelishini aytmaganlardan so‘ra', ...(i ? [`${i}ga hujjatlarini olib kelsin deb rasmiy yoz`] : []), 'Kecha kelmaganlarga boshqa kun taklif qilib yoz']; };
   const namQ = s => `<div class="by-n">${s ? `<p>${s}</p>` : ''}${namuna().map(m => `<button type="button" data-o="byN:${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
 
   function ich() {
-    if (B.ish) return '<div class="by-w" role="status"><i></i>AI tayyorlayapti</div>'; const x = B.x; if (!x) return '';
+    if (B.ish) return '<div class="by-w" role="status"><i></i>' + (B.ish === 2 ? 'Laylo savollarni tuzyapti' : 'AI tayyorlayapti') + '</div>'; const x = B.x; if (!x) return '';
     const yoqN = B.yoq?.length ? `<p class="by-s">${B.yoq.map(esc).join('. ')}</p>` : ''; if (x.amal === 'tushunmadim') return namQ('Tushunmadim. Boshqacha yozib ko‘ring, masalan:');
     if (B.Q.length) return yoqN + tanQ(); if (!B.kim) return '<p class="by-i">Kimga? Gapga nomzodning ismini qo‘shib yozing</p>';
     if (!B.K.length) return `${yoqN || (B.chiq.length ? '' : '<p class="by-s">Mos odam topilmadi</p>')}${chiqN()}`;
-    return yoqN + (x.amal === 'xabar' ? xabarQ_() : x.amal === 'chaqir' ? chaqirQ_() : ishQ_());
+    return yoqN + (x.amal === 'topshiriq' ? B.top ? topQ_() : '' : x.amal === 'xabar' ? xabarQ_() : x.amal === 'chaqir' ? chaqirQ_() : ishQ_());
   }
   const fokus = () => { const e = $('#qkI'); e?.focus({ preventScroll: true }); };
-  function chizB() { const e = $('#byN'); if (!e || !B) return; const y = e.scrollTop; e.innerHTML = ich(); e.scrollTop = y; const c = $('#byC'), a = !(B.x && B.x.amal !== 'tushunmadim' && (B.K.length || B.Q.length)) && B.ctx && arz(B.ctx); c.innerHTML = a ? `<span>${yuz(a)}${esc(ismK(a))} haqida</span><button type="button" class="ib" data-o="byCx" aria-label="Bu nomzoddan boshqa haqida">${IC.x}</button>` : ''; c.hidden = !a; const i = $('#qkI'); i.placeholder = !bor() ? 'Ism, telefon yoki filial' : B.x?.amal === 'xabar' && B.K.length && !B.Q.length ? 'Matnni o‘zgartirish: masalan, qisqaroq qil' : a ? `${ismK(a)}ga nima qilamiz?` : 'Ism yoki AI’ga buyruq yozing'; olch(); royxatQ(); }
-  const olch = () => { const e = $('#byM'); if (e) { e.style.height = 'auto'; e.style.height = Math.min(230, e.scrollHeight + 2) + 'px'; } };
+  function chizB() { const e = $('#byN'); if (!e || !B) return; const y = e.scrollTop; e.innerHTML = ich(); e.scrollTop = y; const c = $('#byC'), a = !(B.x && B.x.amal !== 'tushunmadim' && (B.K.length || B.Q.length)) && B.ctx && arz(B.ctx); c.innerHTML = a ? `<span>${yuz(a)}${esc(ismK(a))} haqida</span><button type="button" class="ib" data-o="byCx" aria-label="Bu nomzoddan boshqa haqida">${IC.x}</button>` : ''; c.hidden = !a; const i = $('#qkI'); i.placeholder = !bor() ? 'Ism, telefon yoki filial' : B.top && B.x?.amal === 'topshiriq' ? 'Savollarni o‘zgartirish: masalan, soddaroq qil' : B.x?.amal === 'xabar' && B.K.length && !B.Q.length ? 'Matnni o‘zgartirish: masalan, qisqaroq qil' : a ? `${ismK(a)}ga nima qilamiz?` : 'Ism yoki AI’ga buyruq yozing'; olch(); royxatQ(); }
+  const olch = () => { const e = $('#byM'); if (e) { e.style.height = 'auto'; e.style.height = Math.min(230, e.scrollHeight + 2) + 'px'; } for (const t of $$('.by-q textarea')) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } };
   // Yozilayotganda: ism bo'lsa odamlar chiqadi, gap bo'lsa birinchi qatorda AI turadi (Enter birinchisini bosadi)
   function royxatQ() {
     const e = $('#qkQ'), q = $('#qkI')?.value.trim() || ''; if (!e || !B) return; if (B.ish) { e.innerHTML = ''; return; } const A = q.length > 3 && bor() ? `<button type="button" class="pk by-a" data-o="byY"><i class="ro">${AIB}</i><span><b>${B.x && B.K?.length ? 'Shunday o‘zgartirish' : 'AI’ga topshirish'}</b><small>${esc(q)}</small></span></button>` : '';
@@ -112,11 +125,11 @@ const BUY = (() => {
 
   function och(matn = '', ctx = '') {
     const c = ctx || st.ochiq || st.tan || ''; if (st.ochiq) st.ochiq = ''; B = { ctx: c && arz(c) && !(st.yol[0] === 'ai' && !ctx && !c) ? c : '', x: null, K: [], Q: [], yoq: [], chiq: [], ish: 0 };
-    oyna(`<label class="qk">${IC.qid}<input id="qkI" autocomplete="off" maxlength="400" aria-label="Qidirish yoki AI’ga buyruq" autofocus></label><div id="byC" hidden></div><div id="byN" aria-live="polite"></div><div id="qkQ"></div>`, 'qo byr');
-    st.qay = () => { if (!B || !$('#byN')) return; for (const k of ['K']) B[k] = B[k].filter(id => arz(id)); if (document.activeElement?.id === 'byM' || B.ish) return; chizB(); }; $('#qkI').value = matn; chizB(); fokus();
+    oyna(`<label class="qk">${IC.qid}<input id="qkI" autocomplete="off" maxlength="800" aria-label="Qidirish yoki AI’ga buyruq" autofocus></label><div id="byC" hidden></div><div id="byN" aria-live="polite"></div><div id="qkQ"></div>`, 'qo byr');
+    st.qay = () => { if (!B || !$('#byN')) return; for (const k of ['K']) B[k] = B[k].filter(id => arz(id)); if (document.activeElement?.id === 'byM' || document.activeElement?.dataset?.tq || B.ish) return; chizB(); }; $('#qkI').value = matn; chizB(); fokus();
   }
   async function yubor() {
-    const e = $('#qkI'), text = e.value.trim(), b = B; if (text.length < 4 || b.ish) return; const eski = b.x?.amal === 'xabar' ? b.K.slice() : [], oldin = eski.length ? asl(b.matn[b.tab]) : ''; b.ish = 1; e.disabled = true; chizB();
+    const e = $('#qkI'), text = e.value.trim(), b = B; if (text.length < 4 || b.ish) return; if (b.top && b.x?.amal === 'topshiriq' && b.K.length) return rejaY(text, b.top.Q.filter(x => x.q.trim())); b.buyT = text; const eski = b.x?.amal === 'xabar' ? b.K.slice() : [], oldin = eski.length ? asl(b.matn[b.tab]) : ''; b.ish = 1; e.disabled = true; chizB();
     try {
       const x = await sorov('POST', '/api/hr/rek/buyruq', { text, ochiq: !!(b.ctx && arz(b.ctx)) || eski.length === 1, oldin }); if (B !== b || !$('#byN')) return; b.ish = 0; e.disabled = false; e.value = ''; qabul(x, eski, text);
     } catch (er) { b.ish = 0; e.disabled = false; if (B === b) { chizB(); fokus(); } if (!er.chiq) ayt(er.message, false, true); }
@@ -124,13 +137,14 @@ const BUY = (() => {
   /** AI tushungan ish: sozlama bo'lsa AI bo'limiga, odam haqida bo'lsa shu oynada kartasi chiqadi */
   function qabul(x, eski = [], text = '') {
     if (!x.kim && x.amal !== 'tushunmadim') { yopO(1); $('#ov').hidden || yopO(); return AI.qabul(x); }
-    Object.assign(B, { x, kop: 0, tanK: 0, boshqa: 0, kunX: 0, sabab: x.sabab || 'other', vaqt: x.kim && x.sana && x.soat ? Date.parse(`${x.sana}T${x.soat}:00+05:00`) : 0, matn: null }); if (x.amal === 'tushunmadim') { $('#qkI').value = text; chizB(); return fokus(); }
+    Object.assign(B, { x, kop: 0, tanK: 0, boshqa: 0, kunX: 0, sabab: x.sabab || 'other', top: null, vaqt: x.kim && x.sana && x.soat ? Date.parse(`${x.sana}T${x.soat}:00+05:00`) : 0, matn: null }); if (x.amal === 'tushunmadim') { $('#qkI').value = text; chizB(); return fokus(); }
     top_(x, eski); tayyor();
   }
   function tayyor() {
     const x = B.x; if (!B.Q.length && B.K.length) {
       if (x.amal === 'odam') { if (B.K.length === 1) return O_.topA(B.K[0]); B.Q = [{ nom: 'nomzod', ids: B.K }]; B.K = []; }
       if (x.amal === 'xabar') { B.K = B.K.slice(0, 30); matnQ(); }
+      if (x.amal === 'topshiriq') { B.K = B.K.slice(0, 20); return void rejaY(B.buyT || $('#qkI').value.trim()); }
       if (x.amal === 'chaqir') { const a = arz(B.K[0]), e = ivV(a); if (!x.sana && x.soat && e) B.vaqt = M.kunB(e) + (+x.soat.slice(0, 2) * 60 + +x.soat.slice(3)) * M.MIN; }
     }
     chizB(); fokus();
@@ -140,6 +154,7 @@ const BUY = (() => {
   function bajar() {
     const m = B.x.amal, Q = B.K.map(id => arz(id)).filter(Boolean), n = Q.length, a = Q[0]; if (!n) return;
     if (m === 'xabar') { const items = Q.map(a => ({ z: a.z, n: a.n, m: matnA(a) })), nom = Object.fromEntries(Q.map(a => [a.n, ismK(a)])); if (items.some(x => x.m.length < 3)) return ayt('Xabar matnini yozing', false, true); if (!qilKop([], `${nK(n, ismK(a))} xabar yuboriladi`, async () => { const r = await sorov('POST', '/api/hr/xabar', { items }); if (r.xato.length) throw Error(n === 1 ? r.xato[0].m : `${r.xato.length} kishiga xabar ketmadi. ${nom[r.xato[0].n] || ''}: ${r.xato[0].m}`); }, KUTKN(n))) return; return keyin(); }
+    if (m === 'topshiriq') { const T = B.top, Q_ = T.Q.map(x => ({ ...x, q: x.q.trim() })).filter(x => x.q.length > 4), ids = Q.map(a => a.id), nom = Object.fromEntries(Q.map(a => [a.n, ismK(a)])); if (!Q_.length) return ayt('Savollarni yozing', false, true); if (!qilKop([], n > 1 ? `Laylo ${n} kishiga yozadi` : `Laylo ${ismK(a)}ga yozadi`, async () => { const r = await sorov('POST', '/api/hr/topshiriq', { ids, text: T.matn, nom: T.nom, Q: Q_ }); if (r.ok && n === 1) AI.kor(ids[0]); if (r.xato.length) throw Error(n === 1 ? r.xato[0].m : `${r.xato.length} kishi bilan boshlanmadi. ${nom[r.xato[0].n] || ''}: ${r.xato[0].m}`); }, KUTKN(n))) return; return keyin(); }
     if (m === 'chaqir') { const t = B.vaqt; if (!t || t === ivV(a) || vXato(vSuh(zk(a), a), t)) return chizB(); if (M.tolov(S, a) && S.kredit < 1) { yopO(1); if (!$('#ov').hidden) yopO(); return O_.kredit('yoq'); } O_.chaqirT(`${a.id}:${t}`); return keyin(); }
     if (m === 'rad') { const k = B.sabab, items = Q.map(a => [a.z, a.n]); if (n === 1) { qil('rad', { a: a.id, sabab: k }, `${ismK(a)}ga javob yuboriladi${krQ(a)}`, Y.rad(a.z, a.n, k)); return keyin(); } qilKop(Q.map(a => ['rad', { a: a.id, sabab: k }]), `${n} kishiga javob yuboriladi`, async () => { const r = await sorov('POST', '/api/hr/bulk', { act: 'rad', items, reason: k }); if (r.xato.length) throw Error(`${r.xato.length} kishida bajarilmadi. ${r.xato[0].m}`); }, KUTKN(n)); return keyin(); }
     if (m === 'sora') { qilKop(Q.map(a => ['sora', { a: a.id }]), n > 1 ? `${n} kishidan so‘raladi` : `${ismK(a)}dan so‘raladi`, Y.sora(Q.map(a => [a.z, a.n])), KUTKN(n)); return keyin(); }
@@ -150,10 +165,11 @@ const BUY = (() => {
   const qkN0 = qkN; qkN = () => royxatQ(); qidir = och;
   Object.assign(O_, {
     qidir: () => och(), buyA: id => och('', id), byY: yubor, byH: bajar, byN: m => { const e = $('#qkI'); e.value = m; if (B.x?.amal === 'tushunmadim') B.x = null; chizB(); yubor(); },
-    byX: id => { B.K = B.K.filter(x => x !== id); if (B.x.amal === 'xabar' && B.K.length === 1) matnQ(); chizB(); }, byKop: () => { B.kop = 1; chizB(); }, byTk: () => { B.tanK = 1; chizB(); }, byCx: () => { B.ctx = ''; chizB(); fokus(); },
+    byX: id => { B.K = B.K.filter(x => x !== id); if (B.x.amal === 'xabar' && B.K.length === 1) matnQ(); chizB(); },
+    byQx: i => { B.top.Q.splice(+i, 1); chizB(); }, byQq: () => { B.top.Q.push({ nom: '', q: '', ru: '', til: '' }); chizB(); $$('.by-q textarea').pop()?.focus(); }, byKop: () => { B.kop = 1; chizB(); }, byTk: () => { B.tanK = 1; chizB(); }, byCx: () => { B.ctx = ''; chizB(); fokus(); },
     byT: id => { if (B.x.amal === 'odam') return O_.topA(id); B.Q.shift(); const a = E_(id), s = ne(a, B.x.amal) || (B.x.amal === 'xabar' ? kamT(a, B.x) : ''); s ? B.chiq.push([id, s]) : B.K.includes(id) || B.K.push(id); B.tanK = 0; tayyor(); },
     byTil: t => { B.tab = t; chizB(); }, bySb: k => { B.sabab = k; chizB(); }, byV: t => { B.vaqt = +t; B.boshqa = 1; chizB(); }, byBv: () => { B.boshqa = 1; chizB(); }, byKx: () => { B.kunX = 1; chizB(); }, byPl: id => { yopO(1); if (!$('#ov').hidden) yopO(); O_.chaqir(id); }
   });
-  addEventListener('input', e => { if (e.target.id === 'byM') { B.matn[B.tab] = e.target.value; olch(); const b = $('.byr .by-b'); if (b) b.disabled = e.target.value.trim().length < 3; } });
+  addEventListener('input', e => { const tq = e.target.dataset?.tq; if (tq && B?.top) { const x = B.top.Q[+tq]; x.q = e.target.value; x.ru = ''; olch(); const b = $('.byr .by-b'); if (b) b.disabled = !B.top.Q.some(x => x.q.trim().length > 4); return; } if (e.target.id === 'byM') { B.matn[B.tab] = e.target.value; olch(); const b = $('.byr .by-b'); if (b) b.disabled = e.target.value.trim().length < 3; } });
   return { och, qabul: (x, text) => { och('', ''); qabul(x, [], text); }, oxsh, tov };
 })();

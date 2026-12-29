@@ -645,6 +645,19 @@ router.post('/webhook/:secret', webhookLimiter, asyncHandler(async (req, res) =>
     }
     const body = said ? (voice && !text ? '🎤 ' + said : said) : '[ovozli xabar — Telegramda tinglang]';
 
+    // ── Laylo topshiriq bo'yicha savol bergan (services/topshiriq): javobi boshqa yozishmaga ketib qolmaydi ──
+    // Boshqa savolga aniq «javob berish» bilan yozgan yoki undan keyin HR o'zi savol bergan bo'lsa — odatdagi yo'l
+    if (!(said && tuzatSoradi(said)) && !await require('../services/ask').kutadi({ cand, replyTo: replyId }).catch(() => false)) {
+      const top = require('../services/topshiriq');
+      const r = await (said ? top.xabar({ cand, text: said }) : top.ovozli(cand)).catch(e => { console.error('[TG] topshiriq:', e.message); return null; });
+      if (r) {
+        const q = { restaurantId: rest.id, candidateId: cand.id, kind: 'text' };
+        await relay.logMsg({ ...q, direction: 'in', sentBy: 'telegram', text: body, tgMessageId: msg.message_id }).catch(() => {});
+        if (r.text) await relay.logMsg({ ...q, direction: 'out', sentBy: 'bot', text: r.text }).catch(() => {});
+        return;
+      }
+    }
+
     // ── Ish beruvchining savoliga javob (services/ask, 2026-12-22) — kontakt hali yopiq ──
     if (said) {
       const ans = await require('../services/ask').takeAnswer({ cand, text: said, voice: text ? null : voice, replyTo: replyId })

@@ -94,6 +94,10 @@ const GAP = {
   belgi:   ['Suhbat vaqti: {x}.', 'Время собеседования: {x}.'],
   yopiq:   ['Bu o\'ringa odam topildi. Boshqa ishlar ilovada bor.', 'Это место уже занято. Другие вакансии есть в приложении.'],
   esla:    ['Javobingizni kutyapmiz.', 'Ждём вашего ответа.'],
+  topB:    ['Sizga {n} ta qisqa savolim bor.', 'У меня к вам несколько коротких вопросов: {n}.'],
+  topB1:   ['Sizga bitta savolim bor.', 'У меня к вам один вопрос.'],
+  topT:    ['Bu savolga {x} tilida javob yozing:', 'На этот вопрос ответьте на языке вопроса:'],
+  topS:    ['Assalomu alaykum! Bu {k} kompaniyasining avtomatik yordamchisi, «{v}» ishi bo\'yicha yozyapman.', 'Здравствуйте! Это автоматический помощник компании {k}, пишу по вакансии «{v}».'],
   javobi:  ['Savolingizga HR javobi:', 'Ответ HR на ваш вопрос:']
 };
 function gap(k, t, x = {}) {
@@ -327,6 +331,30 @@ function xabar({ cand, text, now = new Date() }) {
   });
 }
 
+const G = s => s.split(/(?<=[.!?…])\s+/);
+/** Modelning nomzodga javobi: manbasiz son, va'da, savol va «berilmaydi» olib tashlanadi, yozuvi to'g'rilanadi. quruq — «Rahmat.» qolsin */
+async function tozala({ javob, hrS, v, client, slots = [], text, t, agencyId, quruq = false }) {
+  if (javob && !togri(javob, v, client, slots, text)) { console.warn('[REK] javobda manbasiz son yoki va\'da, almashtirildi'); javob = ''; hrS = hrS || text; }
+  // Javob ichidagi savol: keyingi qadam bilan ustma-ust tushmasin
+  javob = javob.split(/(?<=[.!?…])\s+/).filter(s => !/\?$/.test(s)).join(' ');
+  // Vakansiyada yozilmagan narsani «berilmaydi» deyish ham to'qish: bunday gap ketmaydi, savol HR'ga o'tadi
+  const F = JSON.stringify(faktlar(v, client));
+  if (!INKOR.test(F) && G(javob).some(s => INKOR.test(s))) { javob = G(javob).filter(s => !INKOR.test(s)).join(' '); hrS = hrS || text; }
+  if (hrS) { const oz = (hrS.toLowerCase().match(/[a-zа-яёўқғҳ'‘’]{5,}/g) || []).map(w => w.slice(0, 5)).filter(w => !/^(beril|berad|beras|qanch|qacho|qanda|qaysi|bo.lad|kerak|mumki|nomzo|savol|берил|канча|скольк|когда|будет|можно)/.test(w)); javob = G(javob).filter(s => !oz.some(w => s.toLowerCase().includes(w))).join(' '); }
+  // Yozuv: ruscha savolga lotin harfida javob kelishi mumkin — qayta so'raladi; o'zbekcha bo'lsa kod o'zi o'giradi
+  const lot = s => (s.match(/[a-z]/gi) || []).length > (s.match(/[а-яёўқғҳ]/gi) || []).length;
+  if (t === 'kr' && lot(javob)) javob = kirill(javob);
+  if (!quruq && QURUQ.test(javob)) javob = '';                             // «Yaxshi.» — tayyor gap keyin, o'z yozuvida qo'shiladi
+  if (t === 'ru' && javob && lot(javob)) {
+    const y = await ai.complete({ system: 'Переведи сообщение на русский язык, кириллицей. Ничего не добавляй.', messages: [{ role: 'user', content: javob }], json: true, maxTokens: 1000, tier: 'suhbat', restaurantId: agencyId,
+      schema: { type: 'object', properties: { matn: { type: 'string' } }, required: ['matn'] } }).catch(() => null);
+    javob = y && y.matn && !lot(y.matn) && togri(y.matn, v, client, slots, text) ? String(y.matn).trim() : '';
+    if (!javob && !hrS) hrS = text;
+  }
+  if (hrS) javob = [javob.split(/(?<=[.!?…])\s+/).filter(s => !/ma'lumot (yo'q|mavjud emas)|aniqlashtir|xabar ber|so'rab ko'r|маълумот йўқ|аниқлаштир|хабар бер|нет информации|не указан|уточн|сообщ/i.test(s)).join(' '), gap('sorayman', t)].filter(Boolean).join(' ');
+  return { javob, hrS };
+}
+
 async function javobBer({ a, c, v, client, text, now, io }) {
   // io — sinov suhbati (rekKonsol): bazaga yozilmaydi, Telegramga ketmaydi
   const yubor = (io && io.yubor) || yuborT, saqla = (io && io.saqla) || saqlaB, belgila = (io && io.belgila) || belgilaB;
@@ -366,24 +394,7 @@ async function javobBer({ a, c, v, client, text, now, io }) {
   }
   if (ozN) { const j = String(r.oz_javob || '').trim() || (/\?\s*$/.test(text) ? '' : text); if (j) f.oz = { ...(f.oz || {}), [ozN.id]: yop(j).slice(0, 160) }; }
   let javob = String(r.javob || '').trim(), hrS = String(r.hr_savol || '').trim();
-  if (javob && !togri(javob, v, client, slots, text)) { console.warn('[REK] javobda manbasiz son yoki va\'da, almashtirildi'); javob = ''; hrS = hrS || text; }
-  // Javob ichidagi savol: keyingi qadam bilan ustma-ust tushmasin
-  javob = javob.split(/(?<=[.!?…])\s+/).filter(s => !/\?$/.test(s)).join(' ');
-  // Vakansiyada yozilmagan narsani «berilmaydi» deyish ham to'qish: bunday gap ketmaydi, savol HR'ga o'tadi
-  const G = s => s.split(/(?<=[.!?…])\s+/), F = JSON.stringify(faktlar(v, client));
-  if (!INKOR.test(F) && G(javob).some(s => INKOR.test(s))) { javob = G(javob).filter(s => !INKOR.test(s)).join(' '); hrS = hrS || text; }
-  if (hrS) { const oz = (hrS.toLowerCase().match(/[a-zа-яёўқғҳ'‘’]{5,}/g) || []).map(w => w.slice(0, 5)).filter(w => !/^(beril|berad|beras|qanch|qacho|qanda|qaysi|bo.lad|kerak|mumki|nomzo|savol|берил|канча|скольк|когда|будет|можно)/.test(w)); javob = G(javob).filter(s => !oz.some(w => s.toLowerCase().includes(w))).join(' '); }
-  // Yozuv: ruscha savolga lotin harfida javob kelishi mumkin — qayta so'raladi; o'zbekcha bo'lsa kod o'zi o'giradi
-  const lot = s => (s.match(/[a-z]/gi) || []).length > (s.match(/[а-яёўқғҳ]/gi) || []).length;
-  if (t === 'kr' && lot(javob)) javob = kirill(javob);
-  if (QURUQ.test(javob)) javob = '';                             // «Yaxshi.» — tayyor gap keyin, o'z yozuvida qo'shiladi
-  if (t === 'ru' && javob && lot(javob)) {
-    const y = await ai.complete({ system: 'Переведи сообщение на русский язык, кириллицей. Ничего не добавляй.', messages: [{ role: 'user', content: javob }], json: true, maxTokens: 1000, tier: 'suhbat', restaurantId: a.agencyId,
-      schema: { type: 'object', properties: { matn: { type: 'string' } }, required: ['matn'] } }).catch(() => null);
-    javob = y && y.matn && !lot(y.matn) && togri(y.matn, v, client, slots, text) ? String(y.matn).trim() : '';
-    if (!javob && !hrS) hrS = text;
-  }
-  if (hrS) javob = [javob.split(/(?<=[.!?…])\s+/).filter(s => !/ma'lumot (yo'q|mavjud emas)|aniqlashtir|xabar ber|so'rab ko'r|маълумот йўқ|аниқлаштир|хабар бер|нет информации|не указан|уточн|сообщ/i.test(s)).join(' '), gap('sorayman', t)].filter(Boolean).join(' ');
+  ({ javob, hrS } = await tozala({ javob, hrS, v, client, slots, text, t, agencyId: a.agencyId }));
   const set = { til: t, facts: f, prop: null };
   const tugat = async (state, why, qism, kb, extra = {}) => {
     const s = [javob, ...qism].filter(Boolean).join('\n\n');
@@ -497,7 +508,7 @@ async function davom(appId, { mos = false, now = new Date() } = {}) {
     const k = await qadam({ a, c, v, client, f: a.rek.facts || {}, t, now }), yoz = ['ask', 'time'].includes(k.state) && interviews.reachable(c) && !yoqKalit();
     const s = (a.rek.turns || []).length ? k.text : [gap('salom', t, { k: client.name, v: vac.titleFor(v, t) }), k.text].join('\n\n'), m = yoz ? await yubor(c, s, k.kb).catch(() => null) : null;
     const tur = yoz && !m ? ['ready', 'Xabar yetib bormadi'] : [k.state, k.why || (mos && k.state === 'ready' ? 'Siz mos deb belgiladingiz' : '')];
-    await saqla(a, { odam: null, ...(mos ? { mos: now } : {}), state: tur[0], why: tur[1], need: k.need || '', reAt: null, re2At: null, til: t }, m ? [['b', s]] : []);
+    await saqla(a, { odam: null, ...(mos ? { mos: now } : {}), ...(a.rek.vaz && a.rek.vaz.h === 'gap' ? { 'vaz.h': 'toxta', 'vaz.t': now } : {}), state: tur[0], why: tur[1], need: k.need || '', reAt: null, re2At: null, til: t }, m ? [['b', s]] : []);
     return { ok: true, h: tur[0], yozdi: !!m };
   });
 }
@@ -505,6 +516,7 @@ async function davom(appId, { mos = false, now = new Date() } = {}) {
 /** Nomzod ovozli xabar yubordi: AI faqat yozishadi */
 async function ovozli(chatId, now = new Date()) {
   const cand = await Candidate.findOne({ tgChatId: String(chatId) }).lean(); if (!cand) return false;
+  if (await require('./topshiriq').borMi(cand)) return false;      // topshiriqda ovozi matnga aylantirilib o'qiladi (routes/telegram)
   const a = await top(cand, now); if (!a || !['ask', 'time'].includes(a.rek.state) || a.rek.odam) return false;
   const s = gap('yozing', a.rek.til || 'uz'); await yubor(cand, s); await saqla(a, {}, [['n', '(ovozli xabar)'], ['b', s]]); return true;
 }
@@ -514,7 +526,7 @@ async function zaxira(now) {
   let n = 0;
   for (const i of await Interview.find({ status: 'scheduled', confirmedAt: null, zaxAt: null, offeredAt: { $lte: new Date(now - 3 * H) }, at: { $gt: new Date(+now + 4 * H), $lte: new Date(+now + 20 * H) } }).limit(50).lean()) {
     const v = await Vacancy.findOne({ agencyId: i.agencyId, id: i.vacancyId, status: 'open', 'hr.zaxira': true }).lean(), client = v && await Client.findOne({ agencyId: i.agencyId, id: i.clientId }); if (!v || yoq(client, v.id) || client.hr.ai !== 'auto') continue;
-    const Q = await Application.find({ agencyId: i.agencyId, vacancyId: v.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['time', 'ready'] }, 'rek.wish': null, 'rek.odam': null, 'rek.zax': null }).sort({ 'rek.lastAt': -1 }).limit(10).lean();
+    const Q = await Application.find({ agencyId: i.agencyId, vacancyId: v.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['time', 'ready'] }, 'rek.wish': null, 'rek.odam': null, 'rek.zax': null, 'rek.vaz.h': { $ne: 'gap' } }).sort({ 'rek.lastAt': -1 }).limit(10).lean();
     for (const a of Q) {
       const { c } = await yukla(a); if (!c || !interviews.reachable(c) || !qaror(c, v, a, a.rek.facts || {}, now).ok) continue;
       if (!(await Interview.updateOne({ _id: i._id, zaxAt: null }, { $set: { zaxAt: now } })).modifiedCount) break;
@@ -531,7 +543,7 @@ async function xabarnoma(now) {
   const d0 = new Date(Math.floor((+now + 5 * H) / KUN) * KUN - 5 * H), belgi = new Date(+now + 5 * H).toISOString().slice(0, 10).replace(/-/g, '') + '-' + k, dan = k === 't' ? d0 : new Date(+d0 + KUN), hr = require('./hr'); let n = 0;
   for (const c0 of await Client.find({ 'hr.on': true, 'hr.ai': { $in: ['ask', 'auto'] }, 'hr.aiXab': { $ne: belgi } }).limit(200)) {
     const c = await Client.findOneAndUpdate({ _id: c0._id, 'hr.aiXab': { $ne: belgi } }, { $set: { 'hr.aiXab': belgi } }); if (!c) continue;
-    const I = await Interview.find({ clientId: c.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: dan, $lt: new Date(+dan + KUN) } }).sort({ at: 1 }).lean(), W = (await Application.find({ clientId: c.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ready', 'hr'] }, 'rek.why': { $ne: 'Javob bermadi' }, 'rek.lastAt': { $gte: new Date(now - OYNA) } }, 'vacancyId').lean()).filter(a => !yoq(c, a.vacancyId));
+    const I = await Interview.find({ clientId: c.id, status: { $in: ['scheduled', 'confirmed'] }, at: { $gte: dan, $lt: new Date(+dan + KUN) } }).sort({ at: 1 }).lean(), W = (await Application.find({ clientId: c.id, state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ready', 'hr'] }, 'rek.why': { $ne: 'Javob bermadi' }, 'rek.vaz.h': { $ne: 'gap' }, 'rek.lastAt': { $gte: new Date(now - OYNA) } }, 'vacancyId').lean()).filter(a => !yoq(c, a.vacancyId));
     if (!I.length && !W.length) continue;
     const N = new Map((await Candidate.find({ id: { $in: I.map(i => i.candidateId) } }, 'id fullName').lean()).map(x => [x.id, String(x.fullName || '').split(' ')[0]])), V = new Map((await Vacancy.find({ id: { $in: [...I, ...W].map(x => x.vacancyId) } }, 'id hr').lean()).map(v => [v.id, v]));
     for (const m of hr.members(c)) {
@@ -547,10 +559,10 @@ async function xabarnoma(now) {
 /** Javob bermaganga 3 soatdan keyin bitta eslatma (kunduzi), ertasi kuni ikkinchisi, 2 kundan keyin — «javob bermadi» */
 async function tick(now = new Date()) {
   const h = (now.getUTCHours() + 5) % 24; let n = 0;
-  await Application.updateMany({ 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.lastAt': { $lte: new Date(now - 2 * KUN) } }, { $set: { 'rek.state': 'hr', 'rek.why': 'Javob bermadi' } });
+  await Application.updateMany({ 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.vaz.h': { $ne: 'gap' }, 'rek.lastAt': { $lte: new Date(now - 2 * KUN) } }, { $set: { 'rek.state': 'hr', 'rek.why': 'Javob bermadi' } });
   if (h < 9 || h >= 21) return { n };
   const zx = await zaxira(now).catch(e => { console.error('[REK] zaxira:', e.message); return 0; }), xb = await xabarnoma(now).catch(e => { console.error('[REK] xabarnoma:', e.message); return 0; });
-  const Q1 = { state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null };
+  const Q1 = { state: { $in: ['new', 'seen'] }, 'rek.state': { $in: ['ask', 'time'] }, 'rek.odam': null, 'rek.vaz.h': { $ne: 'gap' } }, tp = await require('./topshiriq').tick(now).catch(e => { console.error('[TOP] tick:', e.message); return 0; });
   for (const x of await Application.find({ ...Q1, $or: [{ 'rek.reAt': null, 'rek.lastAt': { $lte: new Date(now - 3 * H) } }, { 'rek.reAt': { $lte: new Date(now - 8 * H) }, 'rek.re2At': null, 'rek.lastAt': { $lte: new Date(now - 22 * H) } }] }, '_id rek.reAt').limit(50).lean()) {
     const bir = !(x.rek && x.rek.reAt), kl = bir ? 'rek.reAt' : 'rek.re2At';
     const a = await Application.findOneAndUpdate({ _id: x._id, [kl]: null }, { $set: { [kl]: now } }, { new: true }).lean(); if (!a) continue;
@@ -560,16 +572,16 @@ async function tick(now = new Date()) {
     // lastAt o'zgarmaydi: 2 kunlik hisob nomzodning oxirgi javobidan
     if (await yubor(c, s, k.kb).catch(() => null)) { await Application.updateOne({ _id: a._id }, { $push: { 'rek.turns': { k: 'b', t: s, at: now } } }); n++; }
   }
-  return { n, zaxira: zx, xabar: xb };
+  return { n, zaxira: zx, xabar: xb, topshiriq: tp };
 }
 
 /** Panel uchun ko'rinish (hr.snapshot). ochiq emas — aloqa ma'lumoti yashiriladi */
 function korin(a, ochiq, yashir = yop) {
   const r = a && a.rek; if (!r || !r.state) return null;
   const s = x => ochiq ? x : yashir(x);
-  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
+  return { h: r.state, why: r.why || '', need: r.need || '', bosh: r.startedAt ? +new Date(r.startedAt) : 0, odam: r.odam ? 1 : 0, mos: r.mos ? 1 : 0, wish: r.wish ? +new Date(r.wish) : 0, f: r.facts || {}, vaz: require('./topshiriq').korin(r.vaz, s), ask: (r.ask || []).map((x, i) => ({ i, q: s(x.q), a: x.a || '' })), t: r.lastAt ? +new Date(r.lastAt) : 0,
     turns: (r.turns || []).map(x => ({ t: +new Date(x.at), kim: x.k === 'n' ? 'u' : 'biz', ...(x.k === 'b' ? { ai: 1 } : {}), m: s(x.t) })) };
 }
 
 const yoqKalit = () => !ai.isConfigured('suhbat');
-module.exports = { davom, ovozli, zaxira, xabarnoma, prefsV, yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };
+module.exports = { tozala, TIL_NOMI, tilC: c => langOf(c) === 'ru' ? 'ru' : 'uz', davom, ovozli, zaxira, xabarnoma, prefsV, yoqKalit, javobBer, qadam, yukla, saqla, yubor, faktlar, navbat, tolgan, topildi, savolMatni, QOIDA, yop, boshla, xabar, handleCallback, hrJavob, tick, korin, qaror, til, kirill, gap, togri, sonlar, yoq, CB_RE, GAP, SXEMA };

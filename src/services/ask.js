@@ -122,6 +122,14 @@ async function handleCallback({ data, chatId, appBase = '', now = new Date() }) 
   return { ok: true, text: T(L, a.voice ? 'ov.yoz' : 'aq.write'), alert: true };
 }
 
+/** Nomzodning yozgani shu yerdagi savolga javobmi: savolning o'ziga «javob berish» qilgan, «Javob yozish»ni bosgan yoki savol Layloning oxirgi gapidan keyin kelgan */
+async function kutadi({ cand, replyTo = null, now = new Date() }) {
+  const base = { agencyId: cand.restaurantId, candidateId: cand.id, status: 'sent' };
+  if (await Ask.exists({ ...base, $or: [{ replyAt: { $gte: new Date(now - 30 * MIN) } }, ...(replyTo ? [{ tgMessageId: replyTo }] : [])] })) return true;
+  const a = await require('../models/Application').findOne({ agencyId: cand.restaurantId, candidateId: cand.id, 'rek.vaz.h': 'gap' }, 'rek.lastAt').lean();
+  return !!(a && await Ask.exists({ ...base, createdAt: { $gt: new Date(Math.max(+new Date(a.rek.lastAt), now - 60 * MIN)) } }));
+}
+
 /** Nomzod botga yozdi (yoki ovozi matnga o'girildi). @returns {null | {text}} — null: savolga javob emas */
 async function takeAnswer({ cand, text, voice = null, replyTo = null, now = new Date() }) {
   const said = String(text || '').trim();
@@ -180,4 +188,4 @@ async function forCandidates(agencyId, clientId, ids, lang) {
   return out;
 }
 
-module.exports = { KEYS, MAX_OPEN, MAX_WEEK, MAX_IN, create, langCa, reachable, handleCallback, takeAnswer, takeVoice, textOf, forCandidates, clean, CB_RE };
+module.exports = { KEYS, MAX_OPEN, MAX_WEEK, MAX_IN, create, langCa, reachable, handleCallback, kutadi, takeAnswer, takeVoice, textOf, forCandidates, clean, CB_RE };

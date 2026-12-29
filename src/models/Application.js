@@ -82,6 +82,7 @@ const ApplicationSchema = new mongoose.Schema({
     wish:   { type: Date, default: null },        // TalentHub nomzodi tanlagan vaqt: chaqirishni HR tasdiqlaydi
     zax:    { type: Date, default: null },        // zaxiradan taklif qilingan band vaqt (services/rekruter.zaxira)
     odam:   { type: Date, default: null },        // suhbatni HR o'z qo'liga olgan: AI jim turadi
+    vaz:    { type: Object, default: undefined }, // HR topshirig'i: savollari, javoblari va xulosasi (services/topshiriq)
     mos:    { type: Date, default: null }         // HR «mos» deb qaror qilgan: talab qayta to'siq bo'lmaydi
   },
 
@@ -132,6 +133,7 @@ ApplicationSchema.index({ agencyId: 1, candidateId: 1, createdAt: -1 });
 ApplicationSchema.index({ state: 1, contactedAt: 1, createdAt: 1 });
 ApplicationSchema.index({ 'screen.step': 1, 'screen.startedAt': 1 });
 ApplicationSchema.index({ 'rek.state': 1, 'rek.lastAt': 1 });
+ApplicationSchema.index({ 'rek.vaz.h': 1, 'rek.lastAt': 1 }, { partialFilterExpression: { 'rek.vaz.h': 'gap' } });
 // AI saralash taymeri: baholanmagan qaror kutayotgan arizalar
 ApplicationSchema.index({ agencyId: 1, state: 1, 'ai.at': 1, createdAt: 1 });
 

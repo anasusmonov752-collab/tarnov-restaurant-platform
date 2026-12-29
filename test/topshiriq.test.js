@@ -147,3 +147,13 @@ test('rezyume bali: noma\'lum narsa yarim ball, yoshi va joyi ta\'sir qilmaydi',
   assert.equal(R({}), 20); assert.equal(R({ workNone: true }), 10); const t = { role: 'xostess', workRaw: [{ role: 'xostess', mo: 14 }], shift: 'kunduzgi', languages: ['Rus tili — erkin'] };
   assert.equal(R(t), 40); assert.equal(R({ ...t, age: 58, gender: 'male', location: 'Sirdaryo viloyati', salaryExpectation: '20 mln' }), 40);
 });
+
+test('ovoz matni: shovqinda o\'ylab topilgan gap ishonchsiz deb belgilanadi', async () => {
+  const tg = require('../src/services/telegram'), eG = tg.getFileBase64, eF = global.fetch, so = []; tg.getFileBase64 = async () => ({ base64: 'AAAA' });
+  const bir = async (lps, lang = 'uz', ok = true) => { global.fetch = async (u, o) => { so.push(o.body.get('language_code')); return ok ? Response.json({ language_code: lang, text: lps.map((_, i) => 'so\'z' + i).join(' '), words: lps.map(logprob => ({ type: 'word', logprob })) }) : new Response('x', { status: 500 }); }; return baho.matn('f'); };
+  try {
+    assert.equal((await bir([-.01, -.02, -.2])).past, 0); assert.equal((await bir([-.5, -.4, -.3])).past, 1); assert.equal((await bir([])).past, 1, 'bo\'sh ovoz');
+    assert.equal((await bir([...Array(18).fill(0), -.8, -.9])).past, 1, 'ikki so\'zi shubhali'); assert.equal((await bir([...Array(18).fill(0), -.8])).past, 0, 'bitta nom chalkashsa mayli');
+    so.length = 0; await bir([0], 'tr'); assert.deepEqual(so, [null, 'uz']); await assert.rejects(bir([0], 'uz', false), /500/);
+  } finally { tg.getFileBase64 = eG; global.fetch = eF; }
+});

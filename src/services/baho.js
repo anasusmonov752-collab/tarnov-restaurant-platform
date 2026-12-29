@@ -11,7 +11,9 @@ const REZ = 40, SUH = 60, MAXS = 6;
 const kalit = () => process.env.ELEVENLABS_STT_KEY || '';
 const bor = () => !!kalit();
 const TILLAR = new Set(['uz', 'uzb', 'ru', 'rus', 'en', 'eng']);
-const LP = +(process.env.STT_MIN_LOGPROB || -0.9);
+// Shovqinda xizmat ravon, lekin aytilmagan gapni o'ylab topadi. O'lchov (2026-12-29, 17 ta uydirma golos): to'g'ri matnda o'rtacha ishonch
+// -0.07 dan yuqori, buzilganida -0.12 dan past. Shubhali bo'lsa baho qo'yilmaydi, HR o'zi eshitadi
+const LP = +(process.env.STT_MIN_LOGPROB || -0.1);
 
 async function sorov(buf, til) {
   const b = new FormData(); b.set('model_id', process.env.STT_MODEL || 'scribe_v3'); b.set('tag_audio_events', 'false'); if (til) b.set('language_code', til);
@@ -27,7 +29,8 @@ async function matn(fid) {
   // O'zbekchani turkcha yoki qozoqcha deb o'ylasa, o'zbekcha deb qayta o'qitiladi
   if (!TILLAR.has(String(j.language_code || '').toLowerCase())) j = await sorov(buf, 'uz');
   const W = (j.words || []).filter(w => w.type === 'word' && Number.isFinite(w.logprob)), lp = W.length ? W.reduce((s, w) => s + w.logprob, 0) / W.length : 0, m = String(j.text || '').replace(/\s+/g, ' ').trim().slice(0, 2500);
-  return { m, past: !m || lp < LP ? 1 : 0 };
+  const yom = W.filter(w => w.logprob < -0.5).length;
+  return { m, past: !m || lp < LP || yom > 1 && yom >= W.length * .1 ? 1 : 0 };
 }
 
 const oyT = n => [Math.floor(n / 12) ? `${Math.floor(n / 12)} yil` : '', n % 12 ? `${n % 12} oy` : ''].filter(Boolean).join(' ');

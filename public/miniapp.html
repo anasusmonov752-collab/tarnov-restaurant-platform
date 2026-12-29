@@ -1031,6 +1031,7 @@ body.vp-lock{overflow:hidden}
 .vf-o{display:flex;align-items:center;gap:10px;padding:14px 2px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
 .vf-o:last-child{border-bottom:0}
 .vf-o span{flex:1;min-width:0}
+.vf-o span small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--muted)}
 .vf-o b{flex:none;font-weight:600;color:var(--muted)}
 .vf-o i{flex:none;width:20px;height:20px;color:var(--blue)}
 .vf-o i svg{width:20px;height:20px}
@@ -2977,6 +2978,12 @@ function rejSheet(id, vac, refresh){
   };
 }
 
+// Bazadagi nomzodni qaysi vakansiyaga chaqirish mumkin: avval qidirilgan lavozim, keyin nomzodniki, bo'lmasa hamma ochiq vakansiya
+function vacsFor(all, roles){
+  const op = (all || []).filter(v => v.status === 'open');
+  for (const k of roles) { const m = k ? op.filter(v => v.role === k) : []; if (m.length) return Object.assign(m, { same: true }); }
+  return Object.assign(op, { same: false });
+}
 // ── Boshqa vakansiyaga o'tkazish (2026-12-03, Anas: "ofitsiantlikka yozgan, call-operatorlikka mos — o'tkazay") ──
 const MV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>';
 async function mvSheet(it, curVac, refresh){
@@ -5109,10 +5116,26 @@ async function showCand(key){
     const lbl = () => t(SX && SX.base ? 'bs.hr' : SX_SEL.has(r.cid) ? 'sx.unsel' : 'sx.sel');
     // Vakansiyadan "Mos nomzodlar", nomzod botda, o'zi tanlaydigan mijoz — to'g'ridan-to'g'ri suhbatga chaqirish (2026-12-15):
     // kontakt ochilmaydi, kredit nomzod qabul qilganda. HR orqali tanlash — ikkinchi darajali
-    // Umumiy bazadan (vakansiyasiz): shu lavozimdagi ochiq vakansiyaga chaqiriladi; yo'q bo'lsa — avval vakansiya (nomzod shartni ko'radi)
-    const free = SX && !SX.vacancyId, vs = free ? VACS.filter(v => v.status === 'open' && v.role && v.role === c.role) : [];
+    // Umumiy bazadan (vakansiyasiz): shu lavozimdagi ochiq vakansiyaga chaqiriladi, bo'lmasa boshqa ochiq vakansiya tanlanadi;
+    // yangi vakansiya faqat mijozda birorta ochiq vakansiya bo'lmaganda so'raladi (nomzod shartni ko'radi)
+    const free = !!SX && !SX.vacancyId;
+    let vacHol = '';                                       // mos vakansiya ko'rinmasa: '' -> 'kut' -> 'ok' | xato matni
+    const chiz = () => {
+    const vs = free ? vacsFor(VACS, [SX.criteria && SX.criteria.role, c.role]) : [];
+    // Ro'yxat hali yuklanmagan yoki eskirgan bo'lishi mumkin — "vakansiya yo'q" deyishdan oldin serverdan so'raladi (2026-12-29)
+    if (free && !MANAGED && c.tg && !vs.same && vacHol !== 'ok') {
+      const yukla = () => { vacHol = 'kut'; chiz();
+        api('/api/ma/vacancies').then(x => { VACS = x; vacHol = 'ok'; }, e => { vacHol = e.message || t('bs.again'); }).then(() => { if (CX_KEY === key) chiz(); }); };
+      if (!vacHol) { yukla(); return; }
+      foot.innerHTML = vacHol === 'kut' ? `<button class="btn" disabled>${esc(t('common.loading'))}</button>`
+        : `<button class="btn" id="cxVq">${esc(t('bs.again'))}</button><div class="cx-g">${esc(vacHol)}</div>`;
+      foot.classList.remove('hide');
+      if ($('cxVq')) $('cxVq').onclick = () => { haptic(); yukla(); };
+      return;
+    }
     const canIv = !MANAGED && c.tg && SX && SX.key && (SX.vacancyId || vs.length);
     const needVac = !MANAGED && c.tg && free && !vs.length;
+    const yangiVac = () => { haptic(); closeSheet(); closeCand(); vacForm(null, { role: c.role, title: c.roleText || c.roleLabel || '' }); };
     foot.innerHTML = canIv
       ? `<div class="row3">${aqBtn}<button class="btn cx-iv" id="cxSxIv">${NX_IC.cal}${esc(t('nx.iv'))}</button></div>
          <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${CX_IC.shield}${esc(t('cx.guarDef'))}</div>`
@@ -5120,16 +5143,22 @@ async function showCand(key){
          <button class="btn ghost" id="cxSel" style="margin-top:8px">${esc(lbl())}</button><div class="cx-g">${esc(t('bs.newVacHint'))}</div>`
       : `<button class="btn" id="cxSel">${esc(lbl())}</button><div class="cx-g">${esc(t(SX && SX.base ? 'bs.hrHint' : 'sx.agencyNote'))}</div>`;
     foot.classList.remove('hide');
-    $('cxSel').onclick = SX && SX.base ? () => bsPick(r, vs[0]) : () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
-    if ($('cxNv')) $('cxNv').onclick = () => { haptic(); closeCand(); vacForm(null, { role: c.role, title: c.roleText || c.roleLabel || '' }); };
+    foot.querySelectorAll('[data-aq]').forEach(b => b.onclick = () => { haptic(); askSheet(r); });
+    $('cxSel').onclick = SX && SX.base ? () => bsPick(r, vs.same ? vs[0] : null) : () => { sxToggle(r.cid); $('cxSel').textContent = lbl(); };
+    if ($('cxNv')) $('cxNv').onclick = yangiVac;
     if ($('cxSxIv')) $('cxSxIv').onclick = () => {
       if (CREDITS != null && CREDITS < 1 && !(VIP && VIP.free)) { showMsg(t('open.noCredit')); showPlans(); return; }
       const go = v => ivSheet({ shortlistId: 'sx:' + r.cid, candidateId: r.cid, tg: true, _sxKey: SX.key, _vacId: v ? v.id : '',
         roleText: c.roleText || c.roleLabel || '', publicCode: c.publicCode || '' }, () => { c.picked = true; loadShortlists(); });
-      if (vs.length < 2) { go(vs[0]); return; }
-      openSheet(t('bs.whichVac'), `<div class="vf-l">${vs.map((v, i) => `<button type="button" class="vf-o" data-bv="${i}"><span>${esc(v.title)}</span></button>`).join('')}</div>`);
+      // Lavozimi boshqa vakansiya bitta bo'lsa ham so'raladi: nomzod aynan o'sha ish shartini oladi
+      if (!vs.length || (vs.same && vs.length < 2)) { go(vs[0]); return; }
+      openSheet(t('bs.whichVac'), `<div class="vf-l">${vs.map((v, i) => `<button type="button" class="vf-o" data-bv="${i}"><span>${esc(v.title)}${[v.locationText || v.location, v.salaryText].filter(Boolean).length ? `<small>${esc([v.locationText || v.location, v.salaryText].filter(Boolean).join(', '))}</small>` : ''}</span></button>`).join('')}</div>${
+        vs.same ? '' : `<button type="button" class="btn ghost" id="bvNew" style="width:100%;margin-top:14px">${esc(t('bs.newVac', { r: c.roleText || c.roleLabel || '' }))}</button>`}`);
       $('shB').querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { haptic('sel'); go(vs[+b.dataset.bv]); });
+      if ($('bvNew')) $('bvNew').onclick = yangiVac;
     };
+    };
+    chiz();
   } else if (r.k === 'sl' && it.iv && it.iv.canAnswer && r.seg !== 'arch' && r.seg !== 'hired') {
     // Suhbat vaqti o'tdi, natija belgilanmagan — bitta savol: keldimi?
     foot.innerHTML = `<div class="cx-ask">${esc(t('ivc.ask'))}</div><div class="row3"><button class="btn s no" data-ivo="${esc(it.iv.id)}" data-came="">${esc(t('ivm.noShowBtn'))}</button>

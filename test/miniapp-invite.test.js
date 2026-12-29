@@ -129,3 +129,17 @@ test('"open" amali yopilgan', async () => {
   assert.equal(await bal(), before);
   assert.equal((await M.Application.findOne({ id: 'a3' }).lean()).state, 'new');
 });
+
+// 2026-12-29 (Anas): bazadan topilgan xostessga "Vakansiya ochish: Xostess" chiqdi, vakansiyasi esa ochiq edi —
+// qidiruvdan ochilganda ilova vakansiyalar ro'yxatini umuman yuklamagan edi
+test('bazadan chaqirish: vakansiya tanlash va ro\'yxat yuklanmaguncha "vakansiya oching" deyilmasligi', () => {
+  const h = require('fs').readFileSync(require('path').join(__dirname, '../public/miniapp.html'), 'utf8').replace(/\r\n/g, '\n');
+  const vacsFor = new Function(h.match(/function vacsFor\(all, roles\)\{[\s\S]*?\n\}/)[0] + ' return vacsFor;')();
+  const V = [{ id: 1, role: 'ofitsiant', status: 'open' }, { id: 2, role: 'xostess', status: 'open' }, { id: 3, role: 'xostess', status: 'closed' }, { id: 4, role: 'boshqa', status: 'open' }];
+  const ids = r => r.map(v => v.id);
+  assert.deepEqual([ids(vacsFor(V, [null, 'xostess'])), vacsFor(V, [null, 'xostess']).same], [[2], true]);
+  assert.deepEqual(ids(vacsFor(V, ['xostess', 'ofitsiant'])), [2], 'qidirilgan lavozim nomzodnikidan ustun');
+  assert.deepEqual([ids(vacsFor(V, [null, 'barista'])), vacsFor(V, [null, 'barista']).same], [[1, 2, 4], false], 'mosi yo\'q — boshqa ochiqlari tanlanadi');
+  assert.deepEqual(ids(vacsFor([], ['xostess'])), []);
+  assert.match(h, /free && !MANAGED && c\.tg && !vs\.same && vacHol !== 'ok'/, 'avval serverdan so\'raladi');
+});

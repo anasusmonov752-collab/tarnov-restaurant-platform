@@ -83,3 +83,8 @@ test('o\'zi davom etadigan eslatma tunda yurmaydi; javob kelgan bo\'lsa kerak em
   N.push(gap('Aziza hali javob bermadi.')); assert.equal(await ly.tick(new Date(b + 10 * 36e5)), 1); assert.match(JSON.stringify(SOROV.at(-1)), /Hali javob bermagani/);
   await M.LayloGap.create({ id: 'e2', ...x, shart: 'javob_kelmasa', vaqt: new Date(b) }); await M.Application.updateOne({ id: 'a0' }, { $set: { state: 'rejected' } }); await ly.tick(new Date(b + 10 * 36e5)); assert.equal((await M.LayloGap.findOne({ id: 'e2' })).h, 'kerakmas');
 });
+
+test('HR oldingi rejadan qaytsa, u bekor bo\'ladi: keyingi «ha» eskisini bajarmaydi', () => {
+  const s = require('fs').readFileSync(require('path').join(__dirname, '../public/hr/laylo.js'), 'utf8'), v = require('fs').readFileSync(require('path').join(__dirname, '../src/services/laylo.js'), 'utf8');
+  assert.match(s, /HA\.test\(m\) && kutR\(\) && kutR\(\) === oxL\(\)/); assert.match(v, /j\.reja_bekor === true\) await LayloGap\.updateMany/);
+});

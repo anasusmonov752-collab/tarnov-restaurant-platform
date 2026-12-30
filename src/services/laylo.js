@@ -108,7 +108,7 @@ const VOS = [
     keyin: ob({ matn: s_('shu ish tugagach nima qilish kerak, masalan «javob berganlardan rus tilini yaxshi biladiganlarini ertaga chaqirishga reja tuz»'), vaqt: s_('ko\'pi bilan qachongacha kutish, YYYY-MM-DD HH:MM'), shart: { type: 'string', enum: ['javob_kelsa', 'javob_kelmasa', 'vaqtida'], description: 'javob_kelsa — rejadagi hamma nomzod javob bergach (yoki vaqti yetgach); javob_kelmasa — vaqtigacha javob bermagani bo\'lsa; vaqtida — aytilgan vaqtda' } }, ['matn', 'vaqt', 'shart'])
   }, ['gap', 'ishlar']) }
 ];
-const JAVOB = ob({ javob: s_('HR\'ga aytadigan gaping'), nomzodlar: { type: 'array', items: { type: 'string' }, description: 'Javobda gapirilgan nomzodlar belgisi, ko\'pi 4 ta: ekranda surati bilan oldinga chiqadi. Gap odam haqida bo\'lmasa, bo\'sh' }, kayf: { type: 'string', enum: ['tinch', 'xursand', 'xavotir'], description: 'xursand — yaxshi xabar yoki ish bajarildi; xavotir — muammo bor: odam kelmadi, muddat o\'tdi, ish bajarilmadi' } }, ['javob', 'nomzodlar', 'kayf']);
+const JAVOB = ob({ javob: s_('HR\'ga aytadigan gaping'), nomzodlar: { type: 'array', items: { type: 'string' }, description: 'Javobda gapirilgan nomzodlar belgisi, ko\'pi 4 ta: ekranda surati bilan oldinga chiqadi. Gap odam haqida bo\'lmasa, bo\'sh' }, kayf: { type: 'string', enum: ['tinch', 'xursand', 'xavotir'], description: 'xursand — yaxshi xabar yoki ish bajarildi; xavotir — muammo bor: odam kelmadi, muddat o\'tdi, ish bajarilmadi' }, reja_bekor: { type: 'boolean', description: 'true — HR tasdiq kutayotgan oldingi rejani o\'zgartirdi yoki undan qaytdi: u reja bekor bo\'ladi. Shunchaki boshqa savol bersa — false' } }, ['javob', 'nomzodlar', 'kayf', 'reja_bekor']);
 
 const TIZIM = `Sen Laylo, TalentHub HR panelidagi yordamchisan. Kompaniyaning HR xodimi bilan hamkasbdek gaplashasan: oddiy, samimiy, qisqa. U qaysi til va yozuvda yozsa (o'zbekcha lotin, kirill, ruscha), shunda javob ber. Sun'iy intellekt ekaningni yashirma.
 
@@ -123,7 +123,7 @@ ISHLASH TARTIBI
 - Son, ism, vaqt va faktlar faqat vositalardan. Bilmasang, bilmasligingni ayt. Oldingi gaplardagi holat eskirgan bo'lishi mumkin: ish qilishdan oldin vositadan qayta tekshir.
 
 QOIDALAR
-- Rad javobini faqat HR aniq so'rasa rejaga qo'sh. O'zingcha rad etishni taklif qilma. Yashash joyi rad sababi emas. Ma'lumoti yo'q odam «bilmaydi» degani emas: «aytmagan» de, kerak bo'lsa savol berib bilib olishni taklif qil.
+- Rad javobini faqat HR aniq so'rasa rejaga qo'sh. O'zingcha rad etishni taklif qilma. Kim rad etilishi ikki xil tushunilsa («faqat qizlarni qoldir»: ularni rad etishmi yoki ularni saqlab, boshqalarni rad etishmi), reja tuzma, bitta savol bilan aniqlashtir. Yashash joyi rad sababi emas; jins va yosh ham, vakansiya shartida yozilmagan bo'lsa. Ma'lumoti yo'q odam «bilmaydi» degani emas: «aytmagan» de, kerak bo'lsa savol berib bilib olishni taklif qil.
 - Suhbat vaqtini «vakansiya» vositasidagi bo'sh vaqtlardan ol. HR boshqa vaqt aytsa, o'sha vaqt (7:00–22:00, orasi 30 daqiqa).
 - «Eng yaxshisi» deganda shu vakansiya talabi, shu ishdagi tajriba, til va ballga qara. Tanlagan odamingni nega tanlaganingni bir necha so'z bilan ayt.
 - «Ertaga», «ikkinchisi», «o'sha qiz» kabi gaplarni oldingi suhbat va EKRANDA turgan odamdan tushun.
@@ -295,18 +295,18 @@ async function tarix(S, q) {
 async function bazaEsla(S, client, q) { const K = new Set((await LayloGap.find({ ...q, k: 'l' }, 'kim reja').sort({ at: -1 }).limit(6).lean()).flatMap(g => [...(g.kim || []), ...((g.reja && g.reja.ish) || []).flatMap(o => o.k || [])])); for (const z of new Set([...K].filter(k => !S.ariza[k]).map(k => k.split('~')[0]))) if (S.zakaz[z]?.holat === 'ochiq') await bazaOl(S, client, z).catch(() => {}); }
 
 /** Bitta gap: modelni oxirigacha yuritadi va Laylo javobini yozib qo'yadi. ich — HR gapi emas, tizim turtkisi (natija, eslatma) */
-async function ayt({ client, m, ek = '', ich = '', ozi = false }) {
+async function ayt({ client, m, ek = '', ich = '', ozi = false, ovoz = false }) {
   const by = m.id, q = { agencyId: client.agencyId, clientId: client.id, by }, H = { id: uuidv4(), at: Date.now(), q: 'O‘ylayapman', kim: [], toxta: false }; if (HOZIR.has(kal(client, by))) throw xatoK('Laylo oldingi gapingiz ustida ishlayapti', 409); HOZIR.set(kal(client, by), H);
   try {
     let S = await holatOl(client, m.chatId); await bazaEsla(S, client, q); const T = await tarix(S, q), e = ek && (S.ariza[ek] || S.baza[ek]), K = Array.from({ length: 9 }, (_, k) => { const t = M.kunB(S.hozir) + k * KUN; return `${vaqtY(t).slice(0, 10)} ${k === 0 ? 'bugun, ' : k === 1 ? 'ertaga, ' : ''}${HK[M.hk(t)]}`; });
-    const kir = `${T.izoh.length ? T.izoh.join('\n') + '\n' : ''}[Hozir ${vaqtY(S.hozir)}. Kunlar: ${K.join('; ')}. Kompaniya: ${client.name}. Yozayotgan: ${m.rol === 'hr' ? 'HR rahbari' : 'rekruter'}. Hisobda ${S.bepul ? 'chaqirish bepul' : S.kredit + ' kredit'}.${e ? ` Ekranda: ${qator(S, e)}.` : ''}]\n<hozirgi_holat>\n${await vosita('umumiy', {}, { S })}\n</hozirgi_holat>`, X_ = T.X, ox = X_[X_.length - 1];
+    const kir = `${T.izoh.length ? T.izoh.join('\n') + '\n' : ''}[Hozir ${vaqtY(S.hozir)}. Kunlar: ${K.join('; ')}. Kompaniya: ${client.name}. Yozayotgan: ${m.rol === 'hr' ? 'HR rahbari' : 'rekruter'}. Hisobda ${S.bepul ? 'chaqirish bepul' : S.kredit + ' kredit'}.${e ? ` Ekranda: ${qator(S, e)}.` : ''}${ovoz ? ' HR gapirib so\'radi, javobing OVOZDA o\'qiladi: og\'zaki gapdek, 1–2 qisqa gap, eng ko\'pi 25 so\'z. Ro\'yxat va qavs yo\'q. Son va soatni raqam bilan yoz (8 ta, 15:00), so\'zga o\'zi aylanadi.' : ''}]\n<hozirgi_holat>\n${await vosita('umumiy', {}, { S })}\n</hozirgi_holat>`, X_ = T.X, ox = X_[X_.length - 1];
     if (ich) X_.push({ role: 'user', content: `${kir}\n${ich}` }); else if (ox && ox.role === 'user') ox.content = `${kir}\n\n${ox.content}`;
     // Ketma-ket ikki user xabari bitta bo'lsin
     for (let i = X_.length - 1; i > 0; i--) if (X_[i].role === X_[i - 1].role) { X_[i - 1].content += '\n\n' + X_[i].content; X_.splice(i, 1); }
     const C = { S, client, by, boss: m.rol === 'hr', kor: ids => { H.kim = ids.slice(0, 12); } }; let g = null, urin = 0;
     for (let k = 0; k < QADAM && !g; k++) {
       if (H.toxta) return null; const r = await ai.qadam({ system: TIZIM, tools: VOS, messages: X_, schema: JAVOB, restaurantId: client.agencyId }); if (H.toxta) return null;
-      if (r.stop_reason === 'end_turn') { const b = r.content.filter(x => x.type === 'text').map(x => x.text).join(''); let j; try { j = JSON.parse(b); } catch (e_) { j = { javob: b, nomzodlar: [], kayf: 'tinch' }; } if (!kesik(j.javob, 10)) throw new Error('bo\'sh javob'); g = { t: toza(j.javob), kim: (j.nomzodlar || []).map(b_ => topN(S, b_)).filter(Boolean).map(a => a.id).slice(0, 4), kayf: j.kayf }; break; }
+      if (r.stop_reason === 'end_turn') { const b = r.content.filter(x => x.type === 'text').map(x => x.text).join(''); let j; try { j = JSON.parse(b); } catch (e_) { j = { javob: b, nomzodlar: [], kayf: 'tinch' }; } if (!kesik(j.javob, 10)) throw new Error('bo\'sh javob'); g = { t: toza(j.javob), kim: (j.nomzodlar || []).map(b_ => topN(S, b_)).filter(Boolean).map(a => a.id).slice(0, 4), kayf: j.kayf }; if (j.reja_bekor === true) await LayloGap.updateMany({ ...q, k: 'l', h: 'kut' }, { $set: { h: 'eski' } }); break; }
       X_.push({ role: 'assistant', content: r.content }); const O = [];
       for (const b of r.content.filter(x => x.type === 'tool_use')) {
         H.q = QILYAPTI[b.name] || ''; let o;
@@ -331,10 +331,10 @@ const toza = s => String(s || '').replace(/\*\*|__|^#+\s*/gm, '').replace(/\s*\(
 const xatoGap = async (client, by, e) => { console.error('[LAYLO]', e.message); const t = e.code === 'AI_REFUSAL' ? 'Bunga javob bera olmayman. Ishga qabul bo\'yicha boshqa savolingiz bo\'lsa, yozing.' : 'Hozir javob bera olmadim, aloqa uzildi. Birozdan keyin qayta yozing, hech narsa o\'zgarmadi.'; await LayloGap.create({ id: uuidv4(), agencyId: client.agencyId, clientId: client.id, by, k: 'l', t, kayf: 'xavotir', h: '' }).catch(() => {}); };
 
 /** HR yozdi. Javobni kutmaydi: panel holatini so'rab turadi, sahifa yopilsa ham javob yoziladi */
-async function yoz({ client, m, text, ek }) {
+async function yoz({ client, m, text, ek, ovoz }) {
   text = String(text || '').trim().slice(0, 2000); if (text.length < 1) throw xatoK('Gapingizni yozing'); if (!ai.isConfigured('suhbat')) throw xatoK('AI hozir ulanmagan', 503); if (HOZIR.has(kal(client, m.id))) throw xatoK('Laylo oldingi gapingiz ustida ishlayapti', 409);
   if (await LayloGap.countDocuments({ clientId: client.id, k: 'u', at: { $gte: new Date(Date.now() - KUN) } }) >= KUNLIK) throw xatoK('Bugungi suhbat chegarasi tugadi, ertaga davom etamiz', 429);
-  await LayloGap.create({ id: uuidv4(), agencyId: client.agencyId, clientId: client.id, by: m.id, k: 'u', t: text }); ayt({ client, m, ek }).catch(e => xatoGap(client, m.id, e)); return { ok: true };
+  await LayloGap.create({ id: uuidv4(), agencyId: client.agencyId, clientId: client.id, by: m.id, k: 'u', t: text }); ayt({ client, m, ek, ovoz: !!ovoz }).catch(e => xatoGap(client, m.id, e)); return { ok: true };
 }
 const chiq = g => ({ id: g.id, k: g.k, t: g.t, at: +g.at, kim: g.kim || [], kayf: g.kayf || '', ozi: g.ozi ? 1 : 0, kor: g.kor === false ? 0 : 1, h: g.h || '', reja: g.reja || null, nat: g.nat || null });
 const ishi = (client, by) => { const H = HOZIR.get(kal(client, by)); return H ? { q: H.q, kim: H.kim, s: Math.round((Date.now() - H.at) / 1000) } : null; };

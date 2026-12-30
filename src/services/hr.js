@@ -299,7 +299,7 @@ async function snapshot(client, chatId, { appFilter = {}, now = new Date() } = {
   const M = members(client);
   return {
     nom: client.name, hozir: now.getTime(), kim: rek ? me.id : 'hr', men: me ? { id: me.id, nom: me.nom } : { id: '', nom: '' }, kredit: client.credits || 0, bepul: !!vip.free, manzil: interviews.prefsOf(client.toObject ? client.toObject() : client).address, tugaydi: +new Date(require('./billing').planView(client, now).endsAt || 0),
-    ovSav: ovoz.list('uz'), rekruter: { h: (client.hr && client.hr.ai) || '', z: (client.hr && client.hr.aiZ) || null, bor: require('./ai').isConfigured('suhbat') }, kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
+    ovSav: ovoz.list('uz'), rekruter: { h: (client.hr && client.hr.ai) || '', z: (client.hr && client.hr.aiZ) || null, bor: require('./ai').isConfigured('suhbat'), eshit: require('./baho').bor() }, kelish, bot: '', saq: saqlangan, ish: client.ivPrefs && (client.ivPrefs.days || []).length ? (p => ({ kun: [...p.days], dan: p.from, gacha: p.to }))(interviews.prefsOf(client.toObject ? client.toObject() : client)) : null, zakaz, filial, nomzod: S.nomzod, ariza: S.ariza, maqsad: { ...GOALS, ...((client.hr && client.hr.goals) || {}) },
     rek: Object.fromEntries(M.map(m => [m.id, { id: m.id, nom: m.nom, rol: m.rol, bosh: !!m.bosh }])),
     fil: rek ? {} : Object.fromEntries(branch(client).map(m => [m.id, { id: m.id, nom: m.nom, joy: m.joy }]))
   };

@@ -300,7 +300,13 @@ router.post('/rek/buyruq', lim(12), asyncHandler(async (req, res) => {
 const laylo = require('../services/laylo'), layK = req => ({ client: req.client, m: hr.memberOf(req.client, req.tgUid) }), layQ = f => asyncHandler(async (req, res) => { if (!layK(req).m) return bad(res, 'Qaytadan kiring', 403); try { res.json(await f(req, req.body || {})); } catch (e) { if (!e.status) throw e; bad(res, e.message, e.status); } });
 router.get('/laylo', layQ(req => laylo.ol({ ...layK(req), n: Math.trunc(+req.query.n) || 40 })));
 router.get('/laylo/ish', layQ(async req => ({ ish: laylo.ishi(req.client, req.men.id) })));
-router.post('/laylo', lim(20), layQ((req, b) => laylo.yoz({ ...layK(req), text: b.text, ek: String(b.ek || '').slice(0, 120) })));
+router.post('/laylo', lim(20), layQ((req, b) => laylo.yoz({ ...layK(req), text: b.text, ek: String(b.ek || '').slice(0, 120), ovoz: b.ovoz === true })));
+const lOvoz = require('../services/layloOvoz');      // HR gapiradi, Laylo ovozda javob beradi
+router.post('/laylo/eshit', lim(20), express.raw({ type: ['audio/*', 'video/*'], limit: '4mb' }), layQ(req => lOvoz.eshit(req.body, req.headers['content-type'])));
+router.post('/laylo/ayt', lim(20), asyncHandler(async (req, res) => {
+  if (!layK(req).m) return bad(res, 'Qaytadan kiring', 403); let o; try { o = await lOvoz.ayt({ client: req.client, text: (req.body || {}).t }); } catch (e) { if (!e.status) throw e; return bad(res, e.message, e.status); }
+  res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }); const s = require('stream').Readable.fromWeb(o); s.on('error', () => res.destroy()); res.on('close', () => s.destroy()); s.pipe(res);
+}));
 router.post('/laylo/toxta', layQ(async req => laylo.toxta(req.client, req.men.id)));
 router.post('/laylo/korildi', layQ(req => laylo.korildi(layK(req))));
 router.post('/laylo/:id/bosh', lim(30), layQ(req => laylo.bosh({ ...layK(req), id: req.params.id })));

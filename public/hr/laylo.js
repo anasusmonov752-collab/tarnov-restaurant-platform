@@ -4,7 +4,7 @@
 const LAYLO = (() => {
   const Z_ = { G: null, esl: [], ish: null, och: false, tar: false, bj: null, kim: '', iz: '', kutK: 0 };
   const P = k => { const i = k.indexOf('~'); return [k.slice(0, i), k.slice(i + 1)]; }, bor_ = () => !!S?.rekruter?.bor, chizL = () => { if (S && st.yol[0] === 'ai') chiz(); else if (S) tepa(); };
-  const HA = /^\s*(ha+|xa+|hop|xo[‘'ʻ`’]?p|mayli|bo[‘'ʻ`’]?ldi|boladi|bo[‘'ʻ`’]?ladi|ok(ey)?|albatta|tasdiqlayman|tasdiq|bajar(ing|aver)?|qil(aver|ing)?|yubor(aver|ing)?|chaqir(aver|ing)?|ха+|ҳа+|хоп|хўп|майли|бўлди|бўлади|бажар|да|давай|окей|ок)([\s,]+(bajar|qil|yubor|chaqir|bo[‘'ʻ`’]?ladi|mayli|shunday qil|бажар|қил|юбор|чақир|давай))?\s*[.!]*\s*$/i;
+  const HA = /^\s*(ha+|xa+|hop|xo[‘'ʻ`’]?p|mayli|bo[‘'ʻ`’]?ldi|boladi|bo[‘'ʻ`’]?ladi|ok(ey)?|albatta|tasdiqlayman|tasdiq|bajar(ing|aver)?|qil(aver|ing)?|yubor(aver|ing)?|chaqir(aver|ing)?|ха+|ҳа+|хоп|хўп|майли|бўлди|бўлади|бажар|да|давай|окей|ок)([\s,]+(bajar|qil|yubor|chaqir|bo[‘'ʻ`’]?ladi|mayli|shunday qil|бажар|қил|юбор|чақир|давай|chaqiraver|bajaraver|qilaver|yuboraver)){0,3}\s*[.!]*\s*$/i;
 
   /** Suhbat bilan bog'liq odam: arizasi yo'q bo'lsa (bazadan), bazadagi yozuvi olinadi */
   function odam(k) { if (S.ariza[k]) return S.ariza[k]; const [z, n] = P(k), Q = S.zakaz[z]; if (!Q) return null; if (!S.nomzod[n]) { if (Q.holat === 'ochiq' && !POOL[z]?.nomzod?.[n]) poolOl(Q); return null; } const id = `n${z}~${n}`; virt[id] ||= { id, n, z, manba: POOL[z]?.th?.includes(n) ? 'th' : 'baza', b: 'yangi', t: { ariza: 0 }, bot: {}, chat: [], savol: 0, kr: 0, kor: true }; return virt[id]; }
@@ -17,15 +17,15 @@ const LAYLO = (() => {
   setInterval(() => { if (!S || !bor_() || document.hidden || Z_.kutK) return; if (Z_.iz !== izS) { Z_.iz = izS; ol(true); } }, 1500);
   async function kut() {
     if (Z_.kutK) return; Z_.kutK = 1; let xato = 0; try { for (;;) { await new Promise(r => setTimeout(r, document.hidden ? 2500 : 700)); if (!S) return; let r; try { r = await sorov('GET', '/api/hr/laylo/ish'); xato = 0; } catch (e) { if (e.chiq || ++xato > 20) return; continue; } if (!r.ish) break; if (!Z_.ish || r.ish.q !== Z_.ish.q || String(r.ish.kim) !== String(Z_.ish.kim)) { Z_.ish = r.ish; chizL(); } } } finally { Z_.kutK = 0; }
-    Z_.ish = null; await ol(true); const g = Z_.G?.at(-1); if (g?.k === 'l') { korildi(); if (g.kayf === 'xursand') OPAL.sakra(); }
+    Z_.ish = null; await ol(true); const g = Z_.G?.at(-1); if (g?.k === 'l') { OVOZ.javob(g.t + (g.h === 'kut' && g.reja ? ' Tasdiqlaysizmi?' : ''), { id: g.id, savol: /\?\s*$/.test(g.t) }); korildi(); if (g.kayf === 'xursand') OPAL.sakra(); } OVOZ.bekorJ();
   }
   const oxL = () => Z_.G?.findLast(g => g.k === 'l') || null, kutR = () => { const g = Z_.G?.findLast(x => x.k === 'l' && x.reja); return g && g.h === 'kut' && S.hozir - g.at < 12 * M.SOAT ? g : null; };
   const korildi = () => { if (Z_.och && Z_.G?.some(g => g.ozi && !g.kor) && sahnaL()) { Z_.G.forEach(g => { g.kor = 1; }); sorov('POST', '/api/hr/laylo/korildi').catch(() => {}); } }, sahnaL = () => st.yol[0] === 'ai' && (!st.yol[1] || st.yol[1] === 'odam') && !document.hidden;
 
-  async function yoz(m, ek = '') {
-    m = m.trim(); if (!m || Z_.ish || Z_.bj) return false; if (HA.test(m) && kutR()) { bajar(kutR().id); return true; }      // «ha» — tugmani bosgandek: modelga bormaydi
+  async function yoz(m, ek = '', ovoz = false) {
+    m = m.trim(); if (!m || Z_.ish || Z_.bj) return false; if (HA.test(m) && kutR() && kutR() === oxL()) { bajar(kutR().id); return true; }      // «ha» — tugmani bosgandek: modelga bormaydi
     if (T.kut) topshir(); Z_.G ||= []; Z_.G.push({ id: 'y' + Date.now(), k: 'u', t: m, at: S.hozir, kim: [], kor: 1 }); Z_.ish = { q: 'O‘ylayapman', kim: [], s: 0 }; Z_.och = true; Z_.tar = false; chizL();
-    try { await sorov('POST', '/api/hr/laylo', { text: m, ek }); } catch (e) { Z_.G = Z_.G.filter(g => String(g.id)[0] !== 'y' || g.t !== m); Z_.ish = null; if (!e.chiq) { ayt(e.message, false, true); chizL(); } return false; } kut(); return true;
+    try { await sorov('POST', '/api/hr/laylo', { text: m, ek, ovoz }); } catch (e) { Z_.G = Z_.G.filter(g => String(g.id)[0] !== 'y' || g.t !== m); Z_.ish = null; if (!e.chiq) { ayt(e.message, false, true); chizL(); } return false; } kut(); return true;
   }
 
   // ── Rejani bajarish ──
@@ -62,7 +62,7 @@ const LAYLO = (() => {
     } catch (e) { if (!boshl) { Z_.bj = null; if (!e.chiq) { ayt(e.message, false, true); await ol(true); } return; } if (!e.chiq) nat.at(-1)?.xato.push({ k: '', m: e.message }); }
     finally { if (boshl) { T.ish = false; T.toza = false; if (T.q.length) await yur(); } }      // shu orada bosilgan boshqa amal navbatda kutgan bo'lsa, u ham ketadi
     let d = null; for (let i = 0; i < 4 && !d; i++) d = await post(`/api/hr/laylo/${id}/natija`, { nat }).catch(e => (e.chiq || /topilmadi/.test(e.message) ? {} : new Promise(r => setTimeout(() => r(null), 1500))));
-    T.iz = ''; g.h = 'tamom'; g.nat = nat; await yangila(true); Z_.bj = null; if (d?.davom) { Z_.ish = { q: 'Natijani ko‘ryapman', kim: [] }; chizL(); return kut(); } await ol(true); if (nat.length && !nat.some(x => x.xato.length)) OPAL.sakra(); chizL();
+    T.iz = ''; g.h = 'tamom'; g.nat = nat; await yangila(true); Z_.bj = null; if (d?.davom) { Z_.ish = { q: 'Natijani ko‘ryapman', kim: [] }; chizL(); return kut(); } await ol(true); const toza = nat.length && !nat.some(x => x.xato.length); if (toza) OPAL.sakra(); OVOZ.javob(toza ? g.reja.ish.length > 1 ? 'Hammasini bajardim' : bajN(g.reja.ish[0]) : 'Hammasi bajarilmadi, sababi ekranda'); chizL();
   }
   const bekor = async id => { const g = Z_.G?.find(x => x.id === id); if (g) g.h = 'bekor'; chizL(); await sorov('POST', `/api/hr/laylo/${id}/bekor`).catch(() => {}); if (!g) { Z_.esl = Z_.esl.filter(e => e.id !== id); chizL(); } };
 
@@ -109,9 +109,9 @@ const LAYLO = (() => {
   const eslH = () => (Z_.esl.length ? `<ul class="l-es">${Z_.esl.map(e => `<li><div><b>${esc(e.shart.startsWith('javob') ? 'Javob kelgach' : bos(qachon(e.vaqt)))}</b><span>${esc(e.t)}</span></div><button type="button" class="z-d" data-o="lyYoq:${e.id}" aria-label="Eslatmani o‘chirish">${IC.x}</button></li>`).join('')}</ul>` : '');
 
   Object.assign(O_, {
-    lyHa: id => { const g = Z_.G?.find(x => x.id === id); if (g?.reja?.kr > S.kredit && !S.bepul) return O_.kredit('yoq'); bajar(id); }, lyYoq: id => bekor(id), lyUz: () => yoz('Oldingi reja oxirigacha bajarildimi? Tekshirib, qolganini davom ettir'), lyTox: async () => { await sorov('POST', '/api/hr/laylo/toxta').catch(() => {}); Z_.ish = null; const g = Z_.G.at(-1); Z_.och = false; chizL(); const i = $('.l-qt input'); if (g?.k === 'u' && i && !i.value) { i.value = g.t; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } },
+    lyMik: () => OVOZ.tugma(), lyHa: id => { const g = Z_.G?.find(x => x.id === id); if (g?.reja?.kr > S.kredit && !S.bepul) return O_.kredit('yoq'); bajar(id); }, lyYoq: id => bekor(id), lyUz: () => yoz('Oldingi reja oxirigacha bajarildimi? Tekshirib, qolganini davom ettir'), lyTox: async () => { OVOZ.toxta(); await sorov('POST', '/api/hr/laylo/toxta').catch(() => {}); Z_.ish = null; const g = Z_.G.at(-1); Z_.och = false; chizL(); const i = $('.l-qt input'); if (g?.k === 'u' && i && !i.value) { i.value = g.t; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } },
     lyTq: id => { const g = Z_.G?.find(x => x.id === id); if (g) oyna(tolaH(g), 'ly-oy'); }, lyTar: () => { Z_.tar = !Z_.tar; if (Z_.tar) Z_.och = true; chizL(); const e = $('.l-tar'); if (e) e.scrollTop = e.scrollHeight; }, lyNav: () => { yop(); chizL(); }, lyQay: () => { Z_.och = true; Z_.tar = false; chizL(); }
   });
   const yop = () => { Z_.och = false; Z_.tar = false; };
-  return { ol, yoz, bajar, korinish, odam, tarixH, eslH, yop, korildi, HA, get ish() { return Z_.ish; }, get band() { return !!(Z_.ish || Z_.bj); }, get tarix() { return Z_.och && Z_.tar; }, get och() { return Z_.och; }, get bor() { return !!Z_.G?.length; }, get esl() { return Z_.esl.length; }, yangi: () => (Z_.G || []).filter(g => g.ozi && !g.kor).length };
+  return { ol, yoz, bajar, korinish, odam, tarixH, eslH, yop, korildi, HA, get ish() { return Z_.ish; }, get band() { return !!(Z_.ish || Z_.bj); }, get tarix() { return Z_.och && Z_.tar; }, get och() { return Z_.och; }, get bor() { return !!Z_.G?.length; }, get oxId() { return Z_.G?.at(-1)?.id || ''; }, get kutadi() { return !!kutR(); }, get esl() { return Z_.esl.length; }, yangi: () => (Z_.G || []).filter(g => g.ozi && !g.kor).length };
 })();

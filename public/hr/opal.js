@@ -66,7 +66,7 @@ const OPAL = (() => {
   }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); holati = 3; }); cv.addEventListener('webglcontextrestored', () => { holati = 0; tayyorla(); });
 
-  let sec = null, H1 = null, H2 = null, Q_ = null, IL = null, R0 = 100, sift = 1, sek = 0, sekin = 0, rf = 0, oxR = 0, oxC = 0, faol = 0, yozK = 0, sich = null;
+  let sec = null, H1 = null, H2 = null, Q_ = null, IL = null, R0 = 100, sift = 1, sek = 0, sekin = 0, rf = 0, oxR = 0, oxC = 0, faol = 0, yozK = 0, sich = null, ovD = 0, ovM = 0;
   const M_ = { cx: 0, cy: 0, r: 100, kayf: 'tingla', nr: 1, hal: null }, H_ = { cx: 0, cy: 0, r: 0, hx: 0, hy: 0, rx: 0, ry: 0, hon: 0, nr: 1, yoy: 0, ...KAYF.tingla }, OD = new Map(); let kT = -9e9, sT = -9e9, ypT = 0, ypN = 2600, birinchi = true, burch = 0, tezB = 0, qar = [0, 0], halK = '';
   const uyg = ms => { faol = Math.max(faol, performance.now() + (ms || 1600)); if (!rf && sec?.isConnected) { oxR = 0; rf = requestAnimationFrame(kadr); } };
   /** Sahnani bo'limga o'rnatadi. Tuval bitta: bo'lim qayta chizilsa ham o'sha */
@@ -101,7 +101,7 @@ const OPAL = (() => {
       if (M_.kayf === 'oqi') K.gx += .28 + .5 * Math.sin(t * 3.1); else { const nx = yozK ? -.16 : sich ? Math.max(-.2, Math.min(.42, (sich[0] - H_.cx) / innerWidth * .7 + .18)) : 0, ny = yozK ? -.34 : sich ? Math.max(-.26, Math.min(.2, (H_.cy - sich[1]) / innerHeight * .5)) : 0; qar[0] += (nx - qar[0]) * q * .7; qar[1] += (ny - qar[1]) * q * .7; K.gx += qar[0]; K.gy += qar[1]; }
       if (T > ypT + ypN) { ypT = T; ypN = 2200 + Math.random() * 3600; } const y = Math.abs(T - ypT - 110) / 110; if (y < 1) K.oc *= 1 - .93 * (1 - y);
     }
-    K.nr *= H_.nr; const s = H_.r / R0, yarim = R0 * 1.62, y = H_.cy + (tin ? 0 : Math.sin(t * 1.25) * 5 * s) - hop * s + (K.sq > 0 ? K.sq * 60 * s : 0); (ras || cv).style.transform = `translate(${H_.cx - yarim}px,${y - yarim}px) scale(${s})`; (ras || cv).style.opacity = H_.r < 3 ? 0 : 1; IL.style.opacity = (K.is * .95 * Math.min(1, H_.r / 40)).toFixed(2);
+    ovD += (ovM - ovD) * (tin ? 0 : 1 - Math.exp(-dt / 70)); K.sq += -.055 * ovD; K.kt *= 1 + .06 * ovD; K.nr *= H_.nr * (1 + .16 * ovD); const s = H_.r / R0 * (1 + .055 * ovD), yarim = R0 * 1.62, y = H_.cy + (tin ? 0 : Math.sin(t * 1.25) * 5 * s) - hop * s + (K.sq > 0 ? K.sq * 60 * s : 0); (ras || cv).style.transform = `translate(${H_.cx - yarim}px,${y - yarim}px) scale(${s})`; (ras || cv).style.opacity = H_.r < 3 ? 0 : 1; IL.style.opacity = (K.is * .95 * Math.min(1, H_.r / 40)).toFixed(2);
     if (holati === 1 && H_.r > 3) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(L.R, cv.width, cv.height); gl.uniform1f(L.T, t); for (const n of KQ) gl.uniform1f(L[n], K[n]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     halqa(K.is); tezB += ((M_.kayf === 'oqi' ? 1 : 0) - tezB) * q; burch += dt / 1000 * (tin ? 0 : .085 + .75 * tezB); odamlar(dt, q);
   }
@@ -118,5 +118,5 @@ const OPAL = (() => {
     }
   }
   addEventListener('visibilitychange', () => { oxR = 0; if (!document.hidden) uyg(600); }); kam.addEventListener?.('change', () => uyg());
-  return { yarat, qoy, joyi, sakra: () => { sT = performance.now(); uyg(2600); }, yozyapti: x => { yozK = x ? 1 : 0; uyg(900); }, uyg, tinch: () => kam.matches, KAYF, get sift() { return sekin ? 0 : sift; }, get holati() { return holati; } };
+  return { yarat, qoy, joyi, sakra: () => { sT = performance.now(); uyg(2600); }, yozyapti: x => { yozK = x ? 1 : 0; uyg(900); }, uyg, ovoz: x => { ovM = x; if (x) uyg(500); }, tinch: () => kam.matches, KAYF, get sift() { return sekin ? 0 : sift; }, get holati() { return holati; } };
 })();

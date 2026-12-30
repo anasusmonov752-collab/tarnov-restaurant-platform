@@ -346,7 +346,7 @@ test('AI rekruter: rahbar yoqadi, panel arizasi bilan suhbat boshlanadi, savolga
     assert.equal((await http(rek, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 403, 'rekruter yoqolmaydi');
     assert.equal((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid] })).code, 400, 'o\'chiq');
     assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'x' })).code, 400); assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto' })).code, 200);
-    assert.deepEqual((await st()).rekruter, { h: 'auto', z: null, bor: true });
+    assert.deepEqual((await st()).rekruter, { h: 'auto', z: null, bor: true, eshit: false });
     // Bitta vakansiyada yoqish: boshqasida AI jim
     assert.equal((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto', z: ['begona'] })).code, 400); const bv = await M.Vacancy.findOne({ clientId: C, id: { $ne: 'vrk' } }).lean();
     assert.deepEqual((await http(bosh, 'POST', '/api/hr/rek/mode', { mode: 'auto', z: [bv.id, 'begona'] })).j.z, [bv.id]); assert.equal((await http(bosh, 'POST', '/api/hr/rek/start', { ids: [pid] })).j.ok, 0);

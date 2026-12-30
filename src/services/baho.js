@@ -17,22 +17,22 @@ const TILLAR = new Set(['uz', 'uzb', 'ru', 'rus', 'en', 'eng']);
 // -0.07 dan yuqori, buzilganida -0.12 dan past. Shubhali bo'lsa baho qo'yilmaydi, HR o'zi eshitadi
 const LP = +(process.env.STT_MIN_LOGPROB || -0.1);
 
-async function sorov(buf, til, video, tur) {
+async function sorov(buf, til, video, tur, kim) {
   const b = new FormData(); b.set('model_id', process.env.STT_MODEL || 'scribe_v3'); b.set('tag_audio_events', 'false'); if (til) b.set('language_code', til);
   b.set('file', new Blob([buf], { type: tur || (video ? 'video/mp4' : 'audio/ogg') }), tur ? 'gap.' + (/mp4/.test(tur) ? 'm4a' : /ogg/.test(tur) ? 'ogg' : 'webm') : video ? 'video.mp4' : 'ovoz.ogg');
   const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': kalit() }, body: b, signal: AbortSignal.timeout(45000) });
   if (!r.ok) throw Object.assign(new Error('ElevenLabs ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160)), { status: r.status });
-  return r.json();
+  const j = await r.json(); require('./aiSarf').eshitish(+(j.words || []).at(-1)?.end || 0, kim); return j;
 }
 /** Telegram ovozi yoki dumaloq videosi -> { m: matn, past: aniq eshitilmadi }. @throws — xizmat ishlamadi (keyin qayta uriniladi) */
-async function matn(fid, video) {
-  const tg = require('./telegram'), f = await tg.getFileBase64(tg.platformToken(), fid, { maxBytes: 20 * 1024 * 1024 }); return eshit(Buffer.from(f.base64, 'base64'), '', video);
+async function matn(fid, video, kim) {
+  const tg = require('./telegram'), f = await tg.getFileBase64(tg.platformToken(), fid, { maxBytes: 20 * 1024 * 1024 }); return eshit(Buffer.from(f.base64, 'base64'), '', video, '', kim);
 }
 /** Ovoz (bayt) -> { m, past }. tur — fayl turi, brauzerdan kelganda */
-async function eshit(buf, tur, video, til = '') {
-  let j = await sorov(buf, til, video, tur);
+async function eshit(buf, tur, video, til = '', kim) {
+  let j = await sorov(buf, til, video, tur, kim);
   // O'zbekchani turkcha yoki qozoqcha deb o'ylasa, o'zbekcha deb qayta o'qitiladi
-  if (!TILLAR.has(String(j.language_code || '').toLowerCase())) j = await sorov(buf, 'uz', video, tur);
+  if (!TILLAR.has(String(j.language_code || '').toLowerCase())) j = await sorov(buf, 'uz', video, tur, kim);
   const W = (j.words || []).filter(w => w.type === 'word' && Number.isFinite(w.logprob)), lp = W.length ? W.reduce((s, w) => s + w.logprob, 0) / W.length : 0, m = String(j.text || '').replace(/\s+/g, ' ').trim().slice(0, 2500);
   const yom = W.filter(w => w.logprob < -0.5).length;
   return { m, past: !m || lp < LP || yom > 1 && yom >= W.length * .1 ? 1 : 0 };

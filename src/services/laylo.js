@@ -296,16 +296,16 @@ async function bazaEsla(S, client, q) { const K = new Set((await LayloGap.find({
 
 /** Bitta gap: modelni oxirigacha yuritadi va Laylo javobini yozib qo'yadi. ich — HR gapi emas, tizim turtkisi (natija, eslatma) */
 async function ayt({ client, m, ek = '', ich = '', ozi = false, ovoz = false }) {
-  const by = m.id, q = { agencyId: client.agencyId, clientId: client.id, by }, H = { id: uuidv4(), at: Date.now(), q: 'O‘ylayapman', kim: [], toxta: false }; if (HOZIR.has(kal(client, by))) throw xatoK('Laylo oldingi gapingiz ustida ishlayapti', 409); HOZIR.set(kal(client, by), H);
+  const by = m.id, q = { agencyId: client.agencyId, clientId: client.id, by }, H = { id: uuidv4(), at: Date.now(), q: 'O‘ylayapman', kim: [], toxta: false }; H.gap = new Promise(f => { H.ayt = f; }); if (HOZIR.has(kal(client, by))) throw xatoK('Laylo oldingi gapingiz ustida ishlayapti', 409); HOZIR.set(kal(client, by), H);
   try {
-    let S = await holatOl(client, m.chatId); await bazaEsla(S, client, q); const T = await tarix(S, q), e = ek && (S.ariza[ek] || S.baza[ek]), K = Array.from({ length: 9 }, (_, k) => { const t = M.kunB(S.hozir) + k * KUN; return `${vaqtY(t).slice(0, 10)} ${k === 0 ? 'bugun, ' : k === 1 ? 'ertaga, ' : ''}${HK[M.hk(t)]}`; });
+    const old = ovoz && OLD.get(kal(client, by)); OLD.delete(kal(client, by)); let S = old && Date.now() - old.at < 8000 && await old.p || await holatOl(client, m.chatId); await bazaEsla(S, client, q); const T = await tarix(S, q), e = ek && (S.ariza[ek] || S.baza[ek]), K = Array.from({ length: 9 }, (_, k) => { const t = M.kunB(S.hozir) + k * KUN; return `${vaqtY(t).slice(0, 10)} ${k === 0 ? 'bugun, ' : k === 1 ? 'ertaga, ' : ''}${HK[M.hk(t)]}`; });
     const kir = `${T.izoh.length ? T.izoh.join('\n') + '\n' : ''}[Hozir ${vaqtY(S.hozir)}. Kunlar: ${K.join('; ')}. Kompaniya: ${client.name}. Yozayotgan: ${m.rol === 'hr' ? 'HR rahbari' : 'rekruter'}. Hisobda ${S.bepul ? 'chaqirish bepul' : S.kredit + ' kredit'}.${e ? ` Ekranda: ${qator(S, e)}.` : ''}${ovoz ? ' HR gapirib so\'radi, javobing OVOZDA o\'qiladi: og\'zaki gapdek, 1–2 qisqa gap, eng ko\'pi 25 so\'z. Ro\'yxat va qavs yo\'q. Son va soatni raqam bilan yoz (8 ta, 15:00), so\'zga o\'zi aylanadi.' : ''}]\n<hozirgi_holat>\n${await vosita('umumiy', {}, { S })}\n</hozirgi_holat>`, X_ = T.X, ox = X_[X_.length - 1];
     if (ich) X_.push({ role: 'user', content: `${kir}\n${ich}` }); else if (ox && ox.role === 'user') ox.content = `${kir}\n\n${ox.content}`;
     // Ketma-ket ikki user xabari bitta bo'lsin
     for (let i = X_.length - 1; i > 0; i--) if (X_[i].role === X_[i - 1].role) { X_[i - 1].content += '\n\n' + X_[i].content; X_.splice(i, 1); }
     const C = { S, client, by, boss: m.rol === 'hr', kor: ids => { H.kim = ids.slice(0, 12); } }; let g = null, urin = 0;
     for (let k = 0; k < QADAM && !g; k++) {
-      if (H.toxta) return null; const r = await ai.qadam({ system: TIZIM, tools: VOS, messages: X_, schema: JAVOB, restaurantId: client.agencyId }); if (H.toxta) return null;
+      if (H.toxta) return null; const r = await ai.qadam({ system: TIZIM, tools: VOS, messages: X_, schema: JAVOB, restaurantId: client.agencyId, sarf: { clientId: client.id, ish: 'laylo' }, oqim: ovoz ? t => { const x = !H.toxta && /^\s*\{\s*"javob"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(t); if (x) { let g_ = ''; try { g_ = toza(JSON.parse(x[1])); } catch (e_) { return; } if (kesik(g_, 10)) H.ayt(g_); } } : null }); if (H.toxta) return null;
       if (r.stop_reason === 'end_turn') { const b = r.content.filter(x => x.type === 'text').map(x => x.text).join(''); let j; try { j = JSON.parse(b); } catch (e_) { j = { javob: b, nomzodlar: [], kayf: 'tinch' }; } if (!kesik(j.javob, 10)) throw new Error('bo\'sh javob'); g = { t: toza(j.javob), kim: (j.nomzodlar || []).map(b_ => topN(S, b_)).filter(Boolean).map(a => a.id).slice(0, 4), kayf: j.kayf }; if (j.reja_bekor === true) await LayloGap.updateMany({ ...q, k: 'l', h: 'kut' }, { $set: { h: 'eski' } }); break; }
       X_.push({ role: 'assistant', content: r.content }); const O = [];
       for (const b of r.content.filter(x => x.type === 'tool_use')) {
@@ -323,8 +323,8 @@ async function ayt({ client, m, ek = '', ich = '', ozi = false, ovoz = false }) 
     }
     if (H.toxta) return null; g ||= { t: 'Buni bir urinishda oxiriga yetkaza olmadim. Bitta ishga bo\'lib yozib ko\'ring.', kim: [], kayf: 'xavotir' };
     if (g.reja) await LayloGap.updateMany({ ...q, k: 'l', h: 'kut' }, { $set: { h: 'eski' } });
-    return await LayloGap.create({ id: uuidv4(), ...q, k: 'l', at: new Date(), ozi, kor: !ozi, ...g });
-  } finally { if (HOZIR.get(kal(client, by)) === H) HOZIR.delete(kal(client, by)); }
+    const yozuv = await LayloGap.create({ id: uuidv4(), ...q, k: 'l', at: new Date(), ozi, kor: !ozi, ...g }); H.ayt(g.t + (g.reja ? M.sora(g.t, g.reja) : '')); return yozuv;
+  } finally { H.ayt(''); if (HOZIR.get(kal(client, by)) === H) HOZIR.delete(kal(client, by)); }
 }
 // Model qoidani unutib qo'ysa ham ekranga belgi va yulduzcha chiqmaydi
 const toza = s => String(s || '').replace(/\*\*|__|^#+\s*/gm, '').replace(/\s*\(?\b[nvf][a-z0-9]{6}\b\)?/g, m => /\d/.test(m) ? '' : m).trim().slice(0, 1500);
@@ -342,9 +342,20 @@ async function ol({ client, m, n = 40 }) {
   const q = { agencyId: client.agencyId, clientId: client.id, by: m.id }, [G, E] = await Promise.all([LayloGap.find({ ...q, k: { $in: ['u', 'l'] } }).sort({ at: -1 }).limit(Math.min(200, n)).lean(), LayloGap.find({ ...q, k: 'e', h: 'kut' }).sort({ vaqt: 1 }).limit(20).lean()]);
   return { gap: G.reverse().map(chiq), esl: E.map(e => ({ id: e.id, t: e.t, vaqt: +e.vaqt, shart: e.shart })), ish: ishi(client, m.id) };
 }
-const toxta = (client, by) => { const H = HOZIR.get(kal(client, by)); if (H) { H.toxta = true; HOZIR.delete(kal(client, by)); } return { ok: true }; };
+/** Panel kutib turadi: Laylo boshqa ishga o'tsa yoki tugatsa, shu zahoti javob ketadi (har safar qayta so'ramaydi) */
+async function kutIsh(client, by, { q, k } = {}) {
+  const t = Date.now(), kut = ms => new Promise(f => setTimeout(f, ms)); let i = ishi(client, by); if (q === undefined) return { ish: i };
+  while (i && i.q === q && String(i.kim) === String(k || '') && Date.now() - t < 15000) { await kut(60); i = ishi(client, by); } if (i) return { ish: i };
+  let r; for (let n = 0; n < 6; n++) { r = await ol({ client, m: { id: by }, n: 60 }); if (r.ish || !r.gap.length || r.gap[r.gap.length - 1].k !== 'u') break; await kut(120); } return r;      // xato javobi bir lahza keyin yoziladi
+}
+/** Ovoz uchun: javob matni tayyor bo'lgan zahoti qaytadi, ekranga chiqishini kutmaydi. Bo'sh — aytadigan gap yo'q */
+const gapi = async (client, by) => { const H = HOZIR.get(kal(client, by)); return H ? H.gap : ''; };
+/** HR hali gapirayotganda holat oldindan o'qib qo'yiladi. Faqat shu ovozli savolga, 8 soniya ichida ishlatiladi */
+const OLD = new Map(), tayyorla = (client, m) => { const k = kal(client, m.id), o = OLD.get(k); if (o && Date.now() - o.at < 6000) return; if (OLD.size > 200) OLD.clear(); OLD.set(k, { at: Date.now(), p: holatOl(client, m.chatId).catch(() => null) }); };
+const toxta = (client, by) => { const H = HOZIR.get(kal(client, by)); if (H) { H.toxta = true; H.ayt(''); HOZIR.delete(kal(client, by)); } return { ok: true }; };
 /** HR «bajar» dedi. Reja shu lahzadagi holat bilan qayta tekshiriladi; ikki oynada bosilsa ham bir marta boshlanadi */
 async function bosh({ client, m, id }) {
+  OLD.delete(kal(client, m.id));
   const q = { agencyId: client.agencyId, clientId: client.id, by: m.id, id }, g = await LayloGap.findOne(q).lean(); if (!g || !g.reja) throw xatoK('Reja topilmadi', 404); if (g.h !== 'kut') throw xatoK(g.h === 'eski' ? 'Bu reja eskirgan' : 'Bu reja allaqachon bajarilgan', 409);
   const S = await holatOl(client, m.chatId); for (const o of g.reja.ish) if (o.baza) for (const z of new Set(o.k.map(k => k.split('~')[0]))) await bazaOl(S, client, z).catch(() => {});
   const X_ = eskirdi(S, g.reja.ish); if (X_.length) { await LayloGap.updateOne({ ...q, h: 'kut' }, { $set: { h: 'eski' } }); turt(client, m, `[Rejani HR tasdiqladi, lekin u eskirib qolgan ekan, hech narsa bajarilmadi: ${X_.slice(0, 8).join('; ')}. Yangi holatga qarab rejani qayta tuz va nima o'zgarganini ayt.]`); return { eski: true, m: X_[0] }; }
@@ -390,4 +401,4 @@ async function tick(now = new Date()) {
   return n;
 }
 
-module.exports = { yoz, ol, toxta, bosh, natija, bekor, korildi, tick, ishi, ayt, holatOl, vosita, rejaTekshir, VOS, JAVOB, TIZIM, nB, zB, fB, vaqtY, vaqtO, M };
+module.exports = { yoz, ol, kutIsh, gapi, tayyorla, toxta, bosh, natija, bekor, korildi, tick, ishi, ayt, holatOl, vosita, rejaTekshir, VOS, JAVOB, TIZIM, nB, zB, fB, vaqtY, vaqtO, M };

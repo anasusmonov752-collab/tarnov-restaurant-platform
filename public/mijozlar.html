@@ -141,6 +141,7 @@ details.more > summary::-webkit-details-marker{ display:none; }
   </div>
   <div class="tb-spacer"></div>
   <span class="view-sw" id="aiChip" title="AI kunlik kvotasi" style="cursor:default">AI …</span>
+  <button type="button" class="view-sw" id="aiPul" title="Kim va nimaga ketgani" hidden></button>
   <button class="view-sw on" id="tabC">Mijozlar</button>
   <button class="view-sw" id="tabS">Tanlovlar</button>
   <a class="view-sw" href="/recruitment.html">Nomzodlar bazasi</a>
@@ -840,6 +841,9 @@ async function loadAi(){
     // statusAll() massiv qaytaradi: [{model, used, limit, remaining, exhausted}]
     const q = (a.ai && a.ai.quota) || [];
     const rows = q.filter(x => x && x.limit);
+    // Shu oydagi AI xarajati, dollarda: ustiga bosilsa, kim va nimaga ketgani
+    const s = a.ai && a.ai.sarf, pul = x => (x > 0 && x < .005 ? '$0.01 dan kam' : '$' + (x < 1 ? x.toFixed(2) : x.toFixed(1))), ISH = { laylo: 'HR bilan suhbat', nomzod: 'Nomzodlar bilan suhbat', ovoz: 'Laylo ovozi', eshitish: 'Ovozni matnga aylantirish' };
+    if (s && s.oy.n) { const p = $('aiPul'); p.hidden = false; p.textContent = 'AI xarajati: ' + pul(s.oy.usd) + ' shu oy'; p.onclick = () => alert([`Bugun ${pul(s.bugun.usd)}, shu oyda ${pul(s.oy.usd)}`, '', ...Object.entries(s.ish).map(([k, x]) => `${ISH[k] || k}: ${pul(x.usd)}${x.kr ? `, ${x.kr} kredit` : ''}`), '', ...s.mijoz.map(x => `${x.nom}: ${pul(x.usd)}`)].join('\n')); }
     if (!rows.length) { el.textContent = a.ai && a.ai.configured ? 'AI ✓' : 'AI ✕'; return; }
 
     // Eng tang ahvoldagisini ko'rsatamiz — birinchi tugaydigani muhim

@@ -36,13 +36,13 @@ async function ayt({ client, text }) {
     body: JSON.stringify({ text: t, model_id: process.env.LAYLO_TTS_MODEL || 'eleven_v4_turbo', language_code: /[а-яё]/i.test(t) ? 'ru' : 'uz', voice_settings: { stability: .5, similarity_boost: .8 } }) }).catch(e => { throw Object.assign(xatoK('Ovoz hozir ishlamayapti', 503), { sabab: e.message }); });
   let r = await sorov(); for (let i = 0; i < 3 && r.status === 429; i++) { await new Promise(f => setTimeout(f, 900)); r = await sorov(); }      // tarifda bir vaqtda uchta so'rov: band bo'lsa, navbat kutiladi
   if (!r.ok) { const x = (await r.text().catch(() => '')).slice(0, 200); sarf.set(k, s); if ([401, 402, 403].includes(r.status) || /quota/i.test(x)) yopiq = Date.now() + 10 * 6e4; console.error('[LAYLO OVOZ]', r.status, x); throw xatoK('Ovoz hozir ishlamayapti', 503); }
-  return r.body;
+  require('./aiSarf').ovoz(+r.headers.get('character-cost') || Math.ceil(t.length * .2), { agencyId: client.agencyId, clientId: client.id }); return r.body;
 }
 /** HR gapi -> { m, past }. past — aniq eshitilmadi: yuborilmaydi, HR ko'rib tuzatadi */
-async function eshit(buf, tur) {
+async function eshit(buf, tur, client) {
   const baho = require('./baho'); if (!baho.bor()) throw xatoK('Ovozni tushunish hali ulanmagan. Yozib yuboring', 503); if (!Buffer.isBuffer(buf) || buf.length < 900) return { m: '', past: 1 };
-  const T = String(tur || '').split(';')[0] || 'audio/webm';
-  try { const a = await baho.eshit(buf, T); if (!a.past) return a; const b = await baho.eshit(buf, T, false, 'uz'); return b.past ? a : b; }      // qisqa «ha»ni boshqa tilda deb o'ylasa, o'zbekcha deb qayta eshitadi
+  const T = String(tur || '').split(';')[0] || 'audio/webm', kim = client && { agencyId: client.agencyId, clientId: client.id };
+  try { const a = await baho.eshit(buf, T, false, '', kim); if (!a.past) return a; const b = await baho.eshit(buf, T, false, 'uz', kim); return b.past ? a : b; }      // qisqa «ha»ni boshqa tilda deb o'ylasa, o'zbekcha deb qayta eshitadi
  catch (e) { console.error('[LAYLO ESHITISH]', e.message); throw xatoK('Eshita olmadim. Yana bir marta ayting yoki yozib yuboring', 503); }
 }
 module.exports = { ayt, eshit, aytiladi, son, bor };

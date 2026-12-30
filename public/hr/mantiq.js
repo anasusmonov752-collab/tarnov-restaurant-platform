@@ -115,5 +115,12 @@ const M = (() => {
     zJoy(S, d) { const z = S.zakaz[d.z]; z.f = d.f; ziz(S, z, `Filial: ${S.filial[d.f].nom}`); },
     zSoni(S, d) { const z = S.zakaz[d.z], n = sanoq(S, z); if (d.soni < Math.max(1, n.band)) X(`${n.band} kishi allaqachon olingan, bundan kam bo‘lmaydi.`); ziz(S, z, `O‘rin soni ${z.soni} edi, ${d.soni} bo‘ldi`); z.soni = d.soni; },
   };
-  return { SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajZ, ishN, yaqT, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, javobsiz, sorasa, BOSQ, QAYTA, nega, bosqich, keladi, kpi, maqsadda, yol, A };
+  /** Reja og'irmi: rad javobi, vakansiyani yopish yoki besh va undan ko'p odam. Unda ovozda bitta «ha» yetmaydi, «tasdiqlayman» kerak: birov aytgan «ha» ni mikrofon eshitib qolishi mumkin */
+  const kishi = r => new Set(r.ish.flatMap(o => o.k || [])).size, ogir = r => !!r && (r.ish.some(o => ['rad', 'vakansiya_yop', 'ishdan_ketdi'].includes(o.tur)) || kishi(r) >= 5);
+  /** Rejani ovozda aytgach qo'shiladigan savol, HR tilida */
+  const yozuv = t => { const kr = (t.match(/[а-яё]/gi) || []).length > t.length * .3; return [kr, !kr || /[ўқғҳ]/i.test(t)]; };
+  const sora = (t, r) => { const [kr, uz] = yozuv(t); return ogir(r) ? !kr ? ' Rozi bo‘lsangiz, «tasdiqlayman» deng.' : uz ? ' Рози бўлсангиз, «тасдиқлайман» денг.' : ' Если согласны, скажите «подтверждаю».' : !kr ? ' Tasdiqlaysizmi?' : uz ? ' Тасдиқлайсизми?' : ' Подтверждаете?'; };
+  /** Og'ir rejaga ovozda «ha» deyilganda: necha kishiga ta'sir qilishi va qaysi so'z kerakligi */
+  const qayta = (t, r) => { const [kr, uz] = yozuv(t), n = kishi(r); return (n > 1 ? !kr ? `Bu ish ${n} kishiga ta’sir qiladi.` : uz ? `Бу иш ${n} кишига таъсир қилади.` : `Это коснётся ${n} кандидатов.` : !kr ? 'Buni ortga qaytarish qiyin.' : uz ? 'Буни ортга қайтариш қийин.' : 'Это трудно отменить.') + sora(t, r); };
+  return { ogir, kishi, sora, qayta, SOAT, KUN, MIN, TZ, L, kunB, hk, sana, soatT, LAV, SMENA, SMZ, mlnT, maoshZ, RAD, RADA, SAVOL, KP, zA, olingan, sanoq, kech, qolKun, zHolat, mdt, oraliq, yuk, boshRek, oyT, tajZ, ishN, yaqT, tajJ, yopiqN, tolov, ball, CHQ, boshqa, bandQ, kutar, kutish, band, javobsiz, sorasa, BOSQ, QAYTA, nega, bosqich, keladi, kpi, maqsadda, yol, A };
 })();

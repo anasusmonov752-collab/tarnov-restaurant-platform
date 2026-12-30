@@ -6,24 +6,28 @@ const LAYLO = (() => {
   const P = k => { const i = k.indexOf('~'); return [k.slice(0, i), k.slice(i + 1)]; }, bor_ = () => !!S?.rekruter?.bor, chizL = () => { if (S && st.yol[0] === 'ai') chiz(); else if (S) tepa(); };
   const HA = /^\s*(ha+|xa+|hop|xo[‘'ʻ`’]?p|mayli|bo[‘'ʻ`’]?ldi|boladi|bo[‘'ʻ`’]?ladi|ok(ey)?|albatta|tasdiqlayman|tasdiq|bajar(ing|aver)?|qil(aver|ing)?|yubor(aver|ing)?|chaqir(aver|ing)?|ха+|ҳа+|хоп|хўп|майли|бўлди|бўлади|бажар|да|давай|окей|ок)([\s,]+(bajar|qil|yubor|chaqir|bo[‘'ʻ`’]?ladi|mayli|shunday qil|бажар|қил|юбор|чақир|давай|chaqiraver|bajaraver|qilaver|yuboraver)){0,3}\s*[.!]*\s*$/i;
 
+  const TAS = /^\s*(ha+|xa+|ҳа|да)?[\s,.]*(tasdiq\S*|тасдиқ\S*|тасдик\S*|подтвержда\S*|подтверд\S*)[\s.!]*$/i;      // og'ir rejaga ovozda shu so'z kerak
+
   /** Suhbat bilan bog'liq odam: arizasi yo'q bo'lsa (bazadan), bazadagi yozuvi olinadi */
   function odam(k) { if (S.ariza[k]) return S.ariza[k]; const [z, n] = P(k), Q = S.zakaz[z]; if (!Q) return null; if (!S.nomzod[n]) { if (Q.holat === 'ochiq' && !POOL[z]?.nomzod?.[n]) poolOl(Q); return null; } const id = `n${z}~${n}`; virt[id] ||= { id, n, z, manba: POOL[z]?.th?.includes(n) ? 'th' : 'baza', b: 'yangi', t: { ariza: 0 }, bot: {}, chat: [], savol: 0, kr: 0, kor: true }; return virt[id]; }
 
-  async function ol(jim) {
-    const kim = S.kim + '|' + S.nom, birinchi = Z_.kim !== kim; if (birinchi) Object.assign(Z_, { G: null, esl: [], ish: null, och: false, tar: false, bj: null, kim }); let r; try { r = await sorov('GET', '/api/hr/laylo?n=60'); } catch (e) { if (!jim && !e.chiq) ayt(e.message, false, true); if (!Z_.G) Z_.G = []; return; }
+  async function ol(jim, tayyor) {
+    const kim = S.kim + '|' + S.nom, birinchi = Z_.kim !== kim; if (birinchi) Object.assign(Z_, { G: null, esl: [], ish: null, och: false, tar: false, bj: null, kim }); let r; try { r = tayyor || await sorov('GET', '/api/hr/laylo?n=60'); } catch (e) { if (!jim && !e.chiq) ayt(e.message, false, true); if (!Z_.G) Z_.G = []; return; }
     const ox0 = Z_.G?.at(-1)?.id; Z_.G = r.gap; Z_.esl = r.esl; Z_.ish = r.ish; const ox = Z_.G.at(-1); if (Z_.ish) kut(); if (birinchi ? Z_.ish || ox && (ox.h === 'kut' && S.hozir - ox.at < 12 * M.SOAT || !ox.kor) : ox && ox.id !== ox0 && ox.ozi) Z_.och = true; chizL();
   }
   // Laylo o'zi yozgani (eslatma) sahifa yangilanmasdan ko'rinadi: panelning umumiy belgisi o'zgarsa, suhbat qayta olinadi
   setInterval(() => { if (!S || !bor_() || document.hidden || Z_.kutK) return; if (Z_.iz !== izS) { Z_.iz = izS; ol(true); } }, 1500);
   async function kut() {
-    if (Z_.kutK) return; Z_.kutK = 1; let xato = 0; try { for (;;) { await new Promise(r => setTimeout(r, document.hidden ? 2500 : 700)); if (!S) return; let r; try { r = await sorov('GET', '/api/hr/laylo/ish'); xato = 0; } catch (e) { if (e.chiq || ++xato > 20) return; continue; } if (!r.ish) break; if (!Z_.ish || r.ish.q !== Z_.ish.q || String(r.ish.kim) !== String(Z_.ish.kim)) { Z_.ish = r.ish; chizL(); } } } finally { Z_.kutK = 0; }
-    Z_.ish = null; await ol(true); const g = Z_.G?.at(-1); if (g?.k === 'l') { OVOZ.javob(g.t + (g.h === 'kut' && g.reja ? ' Tasdiqlaysizmi?' : ''), { id: g.id, savol: /\?\s*$/.test(g.t) }); korildi(); if (g.kayf === 'xursand') OPAL.sakra(); } OVOZ.bekorJ();
+    if (Z_.kutK) return; Z_.kutK = 1; let xato = 0, son = null; try { for (;;) { if (!S) return; let r; try { r = await sorov('GET', `/api/hr/laylo/ish?q=${encodeURIComponent(Z_.ish?.q || '')}&k=${encodeURIComponent(String(Z_.ish?.kim || ''))}`); xato = 0; } catch (e) { if (e.chiq || ++xato > 20) return; await new Promise(r => setTimeout(r, 900)); continue; } if (!r.ish) { son = r.gap ? r : null; break; } if (!Z_.ish || r.ish.q !== Z_.ish.q || String(r.ish.kim) !== String(Z_.ish.kim)) { Z_.ish = r.ish; chizL(); } } } finally { Z_.kutK = 0; }
+    Z_.ish = null; await ol(true, son); const g = Z_.G?.at(-1); if (g?.k === 'l') { OVOZ.javob(g.t + (g.h === 'kut' && g.reja ? M.sora(g.t, g.reja) : ''), { id: g.id, savol: /\?\s*$/.test(g.t) }); korildi(); if (g.kayf === 'xursand') OPAL.sakra(); } OVOZ.bekorJ();
   }
   const oxL = () => Z_.G?.findLast(g => g.k === 'l') || null, kutR = () => { const g = Z_.G?.findLast(x => x.k === 'l' && x.reja); return g && g.h === 'kut' && S.hozir - g.at < 12 * M.SOAT ? g : null; };
   const korildi = () => { if (Z_.och && Z_.G?.some(g => g.ozi && !g.kor) && sahnaL()) { Z_.G.forEach(g => { g.kor = 1; }); sorov('POST', '/api/hr/laylo/korildi').catch(() => {}); } }, sahnaL = () => st.yol[0] === 'ai' && (!st.yol[1] || st.yol[1] === 'odam') && !document.hidden;
 
   async function yoz(m, ek = '', ovoz = false) {
-    m = m.trim(); if (!m || Z_.ish || Z_.bj) return false; if (HA.test(m) && kutR() && kutR() === oxL()) { bajar(kutR().id); return true; }      // «ha» — tugmani bosgandek: modelga bormaydi
+    m = m.trim(); if (!m || Z_.ish || Z_.bj) return false;
+    // «ha» — tugmani bosgandek: modelga bormaydi. Ovozda og'ir rejaga «ha» yetmaydi: birov aytgan «ha» ni mikrofon eshitib qolishi mumkin
+    if ((HA.test(m) || TAS.test(m)) && kutR() && kutR() === oxL()) { const R = kutR(); if (ovoz && M.ogir(R.reja) && !TAS.test(m)) { OVOZ.sora(M.qayta(R.t, R.reja)); return 'reja'; } O_.lyHa(R.id); if (!Z_.bj) OVOZ.bekorJ(); return 'reja'; }
     if (T.kut) topshir(); Z_.G ||= []; Z_.G.push({ id: 'y' + Date.now(), k: 'u', t: m, at: S.hozir, kim: [], kor: 1 }); Z_.ish = { q: 'O‘ylayapman', kim: [], s: 0 }; Z_.och = true; Z_.tar = false; chizL();
     try { await sorov('POST', '/api/hr/laylo', { text: m, ek, ovoz }); } catch (e) { Z_.G = Z_.G.filter(g => String(g.id)[0] !== 'y' || g.t !== m); Z_.ish = null; if (!e.chiq) { ayt(e.message, false, true); chizL(); } return false; } kut(); return true;
   }
@@ -59,7 +63,7 @@ const LAYLO = (() => {
     const nat = []; let boshl = false; try {
       const r = await post(`/api/hr/laylo/${id}/bosh`); if (r.eski) { g.h = 'eski'; Z_.bj = null; Z_.ish = { q: 'Holat o‘zgargan ekan, rejani yangilayapman', kim: [] }; chizL(); return kut(); } boshl = true; T.v++; T.ish = true; T.toza = false;      // T.ish — bajarilayotganda ekran yarim holatga almashmaydi
       for (const o of r.ish) { const x = { ok: 0, kech: 0, xato: [] }; nat.push(x); await bitta(o, x); }
-    } catch (e) { if (!boshl) { Z_.bj = null; if (!e.chiq) { ayt(e.message, false, true); await ol(true); } return; } if (!e.chiq) nat.at(-1)?.xato.push({ k: '', m: e.message }); }
+    } catch (e) { if (!boshl) { Z_.bj = null; OVOZ.bekorJ(); if (!e.chiq) { ayt(e.message, false, true); await ol(true); } return; } if (!e.chiq) nat.at(-1)?.xato.push({ k: '', m: e.message }); }
     finally { if (boshl) { T.ish = false; T.toza = false; if (T.q.length) await yur(); } }      // shu orada bosilgan boshqa amal navbatda kutgan bo'lsa, u ham ketadi
     let d = null; for (let i = 0; i < 4 && !d; i++) d = await post(`/api/hr/laylo/${id}/natija`, { nat }).catch(e => (e.chiq || /topilmadi/.test(e.message) ? {} : new Promise(r => setTimeout(() => r(null), 1500))));
     T.iz = ''; g.h = 'tamom'; g.nat = nat; await yangila(true); Z_.bj = null; if (d?.davom) { Z_.ish = { q: 'Natijani ko‘ryapman', kim: [] }; chizL(); return kut(); } await ol(true); const toza = nat.length && !nat.some(x => x.xato.length); if (toza) OPAL.sakra(); OVOZ.javob(toza ? g.reja.ish.length > 1 ? 'Hammasini bajardim' : bajN(g.reja.ish[0]) : 'Hammasi bajarilmadi, sababi ekranda'); chizL();
@@ -87,7 +91,7 @@ const LAYLO = (() => {
       vakansiya_soni: `${z}: endi ${o.son} kishi kerak`, vakansiya_muddati: `${z}: muddati o‘zgardi`, vakansiya_toxtat: `${z}: qidiruv to‘xtatildi`, vakansiya_davom: `${z}: qidiruv davom etyapti`, vakansiya_yop: `${z}: vakansiya yopildi`, yangi_sorov: 'So‘rov yuborildi', sorovni_tasdiqla: `${z}: vakansiya ochildi`, sorovni_qaytar: `${z}: so‘rov qaytarildi`, laylo_ishlasin: `${z}: arizachilar bilan gaplashishni boshladim`, laylo_toxtasin: `${z}: gaplashishni to‘xtatdim`, laylo_bilsin: 'Eslab qoldim, nomzodlarga shunday deyman', laylo_sorasin: 'Endi buni hamma arizachidan so‘rayman', laylo_talabi: `${z}: talab o‘zgardi` };
     return B[o.tur] || 'Bajarildi';
   }
-  const tasT = g => { const R = g.reja, T_ = new Set(R.ish.map(o => o.tur)); return `<button type="button" class="z-b as" data-o="lyHa:${g.id}">${T_.size === 1 && TG[[...T_][0]] || 'Ha, bajar'}${R.kr ? `<small>${R.kr} kredit</small>` : ''}</button><button type="button" class="z-b" data-o="lyYoq:${g.id}">Kerak emas</button>`; };
+  const tasT = g => { const R = g.reja, T_ = new Set(R.ish.map(o => o.tur)); return `<button type="button" class="z-b as" data-o="lyHa:${g.id}">${T_.size === 1 && (T_.has('rad') && M.kishi(R) > 1 ? `Ha, ${M.kishi(R)} kishiga rad javobi` : TG[[...T_][0]]) || 'Ha, bajar'}${R.kr ? `<small>${R.kr} kredit</small>` : ''}</button><button type="button" class="z-b" data-o="lyYoq:${g.id}">Kerak emas</button>`; };
   const TG = { chaqir: 'Ha, chaqir', chaqir_tanlasin: 'Ha, yubor', xabar: 'Ha, yubor', savol_ber: 'Ha, so‘ra', kelishini_sora: 'Ha, so‘ra', rad: 'Ha, rad javobi ber', suhbat_bekor: 'Ha, bekor qil', savoliga_javob: 'Ha, yubor', ishga_ol: 'Ha, ishga ol' }, kcY = k => (k.shart === 'javob_kelsa' ? 'Javob kelgach o‘zim davom etaman' : k.shart === 'javob_kelmasa' ? `${bos(qachon(k.vaqt))} gacha javob bo‘lmasa, o‘zim yozaman` : `${bos(qachon(k.vaqt))} da o‘zim davom etaman`);
   function rejaH(g, tola) {
     const R = g.reja, tm = g.h === 'tamom' && g.nat, Q = R.ish.map((o, i) => { const [a, b] = ishN(o, tola), r = tm ? g.nat[i] : null, uz = b.length > 130; return `<li class="${r ? r.xato.length ? 'yq' : 'ok' : ''}">${r ? `<i>${r.xato.length ? IC.x : IC.ok}</i>` : ''}<div><b>${esc(a)}</b>${b ? `<span>${esc(uz ? b.slice(0, 120).replace(/\s+\S*$/, '') + '…' : b)}</span>` : ''}${r?.xato.length ? `<span class="xt">${esc(r.xato.slice(0, 3).map(e => { const p = e.k && odam(e.k); return `${p ? ismK(p) + ': ' : ''}${e.m}`; }).join('. '))}</span>` : r?.kech ? '<span>Ertalab 9:00 da yozaman</span>' : ''}</div></li>`; }).join('');

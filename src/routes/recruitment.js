@@ -347,6 +347,7 @@ router.get('/analytics', guard, asyncHandler(async (req, res) => {
   // AI diagnostikasi — nega tahlil ishlamayotganini ko'rish uchun
   let aiInfo = { configured: ai.isConfigured(), provider: ai.activeProvider() };
   try { aiInfo.quota = await aiQuota.statusAll(); } catch (e) { aiInfo.quotaError = e.message; }
+  try { aiInfo.sarf = await require('../services/aiSarf').holat(rid); const N = await require('../models/Client').find({ agencyId: rid, id: { $in: Object.keys(aiInfo.sarf.mijoz) } }, 'id name').lean(); aiInfo.sarf.mijoz = Object.entries(aiInfo.sarf.mijoz).map(([k, x]) => ({ nom: (N.find(c => c.id === k) || {}).name || 'Boshqa', ...x })).sort((a, b) => b.usd - a.usd); } catch (e) { console.warn('[SARF]', e.message); }
   const unparsed = await Candidate.countDocuments({ restaurantId: rid, aiParsed: false });
 
   // Ma'lumot sifati — qidiruv nega natija bermayotganini ko'rsatadi.

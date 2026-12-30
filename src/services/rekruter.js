@@ -387,7 +387,7 @@ async function javobBer({ a, c, v, client, text, now, io }) {
   messages.push({ role: 'user', content: `${yop(text)}\n\n${server}` });
 
   let r;
-  try { r = await ai.complete({ system: tizim(v, client), asos: QOIDA, messages, json: true, schema: SXEMA, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId }); }
+  try { r = await ai.complete({ system: tizim(v, client), asos: QOIDA, messages, json: true, schema: SXEMA, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId, sarf: { clientId: a.clientId } }); }
   catch (e) {
     // Model ishlamadi: nomzod javobsiz qolmaydi, xabari HR'da ko'rinadi
     console.error('[REK] model:', e.message);

@@ -20,6 +20,7 @@
 // (400 INVALID_ARGUMENT), shuning uchun har model uchun alohida belgilanadi.
 
 const aiQuota = require('./aiQuota');
+const aiSarf = require('./aiSarf');
 
 const MODELS = {
   gemini: {
@@ -173,13 +174,14 @@ function jsonSchema(s) {
 }
 
 // Yangi Claude modellari: prefill yo'q, javob shakli output_config bilan. Boshqa provayderga O'TMAYDI — yiqilsa, nomzodning xabari HR'ga boradi
-async function completeSuhbat({ system, asos, messages, schema, maxTokens }) {
+async function completeSuhbat({ system, asos, messages, schema, maxTokens, sarf }) {
   const m = MODELS.anthropic.suhbat;
   // Qoidalar hamma suhbatda, vakansiya o'z suhbatlarida bir xil: keshdan o'qiladi (20 baravar arzon)
   const kesh = text => ({ type: 'text', text, cache_control: { type: 'ephemeral' } });
   if (asos && system.startsWith(asos) && system.length > asos.length) system = [kesh(asos), kesh(system.slice(asos.length))];
   const r = await raceTimeout(suhbatClient().messages.create({ model: m.id, max_tokens: maxTokens, system, messages,
     output_config: { effort: m.effort, ...(schema ? { format: { type: 'json_schema', schema: jsonSchema(schema) } } : {}) } }), 'Claude');
+  aiSarf.claude(m.id, r.usage, sarf);
   if (r.stop_reason !== 'end_turn') throw new Error('Claude javobi yaroqsiz: ' + r.stop_reason);
   const b = r.content.find(x => x.type === 'text');           // birinchi bo'lak o'ylash bo'lishi mumkin
   if (!b || !b.text) throw new Error('Claude bo\'sh javob qaytardi');
@@ -188,12 +190,18 @@ async function completeSuhbat({ system, asos, messages, schema, maxTokens }) {
 
 /**
  * Laylo suhbati (services/laylo): bitta qadam — model yo vositani chaqiradi, yo javobini beradi. Aylanani chaqiruvchi yuritadi.
+ * oqim — berilsa, javob yozilayotgan paytdayoq uzatiladi (ovozli javob tezroq boshlanishi uchun).
  * Xabarlar faqat oxiriga qo'shiladi: javob bo'laklari (o'ylash ham) keyingi qadamda o'zgarmasdan qaytishi shart.
  */
-async function qadam({ system, tools, messages, schema, maxTokens = 6000, restaurantId }) {
+async function qadam({ system, tools, messages, schema, maxTokens = 6000, restaurantId, sarf, oqim }) {
   if (providerFor('suhbat') !== 'anthropic') throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
-  const m = MODELS.anthropic.suhbat, sorov = () => raceTimeout(suhbatClient().messages.create({ model: m.id, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], cache_control: { type: 'ephemeral' }, tools, messages,
-    output_config: { effort: process.env.CLAUDE_EFFORT_LAYLO || 'low', format: { type: 'json_schema', schema } } }), 'Claude');
+  const m = MODELS.anthropic.suhbat, soz = { model: m.id, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], cache_control: { type: 'ephemeral' }, tools, messages,
+    output_config: { effort: process.env.CLAUDE_EFFORT_LAYLO || 'low', format: { type: 'json_schema', schema } } };
+  const sorov = async () => {
+    let r; if (!oqim) r = await raceTimeout(suhbatClient().messages.create(soz), 'Claude');
+    else { const s = suhbatClient().messages.stream(soz); s.on('text', (_, t) => oqim(t)); r = await raceTimeout(s.finalMessage(), 'Claude').catch(e => { s.abort(); throw e; }); }
+    aiSarf.claude(m.id, r.usage, { agencyId: restaurantId, ...sarf }); return r;
+  };
   let r = await sorov(); if (r.stop_reason === 'schema_enforcement_failed') r = await sorov();      // kamdan-kam: javob shaklga tushmasa, tashlab yuboriladi
   aiQuota.record(m.id, restaurantId).catch(() => {});
   if (!['end_turn', 'tool_use'].includes(r.stop_reason)) throw Object.assign(new Error('Claude javobi yaroqsiz: ' + r.stop_reason), { code: r.stop_reason === 'refusal' ? 'AI_REFUSAL' : 'AI_STOP' });
@@ -214,13 +222,13 @@ async function qadam({ system, tools, messages, schema, maxTokens = 6000, restau
  * @param {string}  [opts.restaurantId] — kvota sarfini restoran kesimida yozish uchun
  * @returns {Promise<string|object>}  — json:true bo'lsa parse qilingan obyekt
  */
-async function complete({ system, asos, messages, json = false, schema, maxTokens = 1024, tier = 'fast', restaurantId }) {
+async function complete({ system, asos, messages, json = false, schema, maxTokens = 1024, tier = 'fast', restaurantId, sarf }) {
   const provider = providerFor(tier);
   if (!provider) throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
   if (!Array.isArray(messages) || !messages.length) throw new Error('messages bo\'sh');
   if (!MODELS[provider][tier]) throw new Error(`Noma'lum tier: ${tier}`);
 
-  const args = { system, asos, messages, json, schema, maxTokens, tier };
+  const args = { system, asos, messages, json, schema, maxTokens, tier, sarf: { agencyId: restaurantId, ...sarf } };
   let text;
 
   // Suhbatlar bir-birini kutmaydi: aiQuota navbati so'rovlarni bittalab o'tkazadi, bu yerda esa bir vaqtda ko'p nomzod yozadi

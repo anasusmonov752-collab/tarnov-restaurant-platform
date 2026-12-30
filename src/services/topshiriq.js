@@ -72,7 +72,7 @@ async function reja({ client, v, a, c, text, oldin = [], baho: tp = false }) {
   const B = []; for (const x of await Application.find({ agencyId: client.agencyId, clientId: client.id, vacancyId: v.id, 'rek.vaz.at': { $gt: new Date(0) } }, 'rek.vaz.Q').sort({ 'rek.vaz.at': -1 }).limit(5).lean()) for (const q of x.rek.vaz.Q) if (B.length < 8 && !B.some(y => y.q === q.q)) B.push(q);
   const f = (a && a.rek && a.rek.facts) || {}, bil = a ? { ...f, ...(c && c.age && !f.yosh ? { yosh: c.age } : {}), oldingi_topshiriq: natijalar(a).map(x => ({ nom: x.nom, a: x.a })) } : {};
   const r = await ai.complete({ system: REJA, messages: [{ role: 'user', content: `VAKANSIYA:\n${JSON.stringify(rk.faktlar(v, client), null, 1)}\n\n${a ? `BILGANIMIZ: ${rk.yop(JSON.stringify(bil))}\n\n` : ''}${oldin.length ? `OLDINGI SAVOLLAR:\n${oldin.map((x, i) => `${i + 1}) [${x.nom}${x.til ? ', tilda: ' + x.til : ''}, ovozli: ${!!x.ov}] ${x.q}`).join('\n')}\n\n` : ''}${B.length ? `SHU VAKANSIYADA BERILGAN SAVOLLAR:\n${B.map(x => `- [${x.nom}${x.til ? ', tilda: ' + x.til : ''}] ${x.q}`).join('\n')}\n\n` : ''}HR TOPSHIRIG'I: ${tp && oldin.length ? 'BAHOLASH UCHUN savollar. ' : ''}${rk.yop(text)}` }],
-    json: true, schema: REJA_S, maxTokens: 3000, tier: 'suhbat', restaurantId: client.agencyId });
+    json: true, schema: REJA_S, maxTokens: 3000, tier: 'suhbat', restaurantId: client.agencyId, sarf: { clientId: client.id } });
   const Q = tozaQ((r.savollar || []).map(x => ({ nom: x.nom, q: x.savol, ru: x.tilda ? '' : x.ru, til: x.tilda, ov: x.ovozli, mz: x.mezon }))).map(x => { const y = B.find(y => y.q === x.q && y.mz); return y ? { ...x, mz: y.mz } : x; });
   return { nom: kesik(r.maqsad, 90), Q, izoh: kesik(r.izoh, 200) };
 }
@@ -201,7 +201,7 @@ async function modelga({ a, c, v, client, z, cur, text, t, now, saq = 0 }) {
   const iv = a.state === 'shortlisted' ? await interviews.currentOf(a.agencyId, c.id, now) : null, slots = iv && iv.at && iv.clientId === a.clientId ? [iv.at] : [];
   const server = `[SERVER] "javob" va "aniqlashtir" tili: ${rk.TIL_NOMI[t]}${tilT ? ` ("aniqlashtir" — ${cur.til} tilida)` : ''}.\nTOPSHIRIQ: ${rk.yop(z.matn || z.nom)}\n${z.Q.map((x, i) => `${i + 1}) ${x.nom}${x.til ? ` (til tekshiruvi: ${x.til})` : ''}: «${x.q}» — ${x === cur ? 'HOZIR SO\'RALGAN' + (cur.ov ? ' (ovozli javob so\'ralgan, yozib javob bersa ham bo\'ladi)' : '') : x.a ? `javob olingan: «${rk.yop(x.a)}»` : 'hali so\'ralmagan'}`).join('\n')}${cur ? '' : '\nHAMMA SAVOLGA JAVOB OLINGAN. Oxirgi xabari oldingi javobiga qo\'shimcha bo\'lsa, "javoblar" ga shuni yoz, bo\'lmasa bo\'sh qoldir.'}${slots.length ? `\nBelgilangan suhbati: ${interviews.whenOf(slots[0], 'uz')}` : ''}`;
   messages.push({ role: 'user', content: `${rk.yop(text)}\n\n${server}` });
-  const r = await ai.complete({ system: `${QOIDA}\n\nVAKANSIYA:\n${JSON.stringify(rk.faktlar(v, client), null, 1)}`, asos: QOIDA, messages, json: true, schema: SX, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId });
+  const r = await ai.complete({ system: `${QOIDA}\n\nVAKANSIYA:\n${JSON.stringify(rk.faktlar(v, client), null, 1)}`, asos: QOIDA, messages, json: true, schema: SX, maxTokens: 2000, tier: 'suhbat', restaurantId: a.agencyId, sarf: { clientId: a.clientId } });
   return Object.assign(r, { slots });
 }
 
@@ -327,12 +327,12 @@ async function bahola({ a, c, v, client, z }) {
   const J = z.Q.map((q, i) => ({ q, i })).filter(({ q }) => q.a); let kut = 0; z.bt = new Date();
   await Promise.all(J.flatMap(({ q }) => q.ovz || []).filter(o => o.m == null).map(async o => {
     if (!baho.bor()) return;
-    try { const r = await baho.matn(o.fid, !!o.v); o.m = kesik(rk.yop(r.m), 2500); if (r.past) o.past = 1; } catch (e) { kut = 1; console.error('[TOP] ovoz matni:', e.message); }
+    try { const r = await baho.matn(o.fid, !!o.v, { agencyId: a.agencyId, clientId: a.clientId }); o.m = kesik(rk.yop(r.m), 2500); if (r.past) o.past = 1; } catch (e) { kut = 1; console.error('[TOP] ovoz matni:', e.message); }
   }));
   const eshit = q => q.ovz && !q.yz && q.ovz.every(o => !o.m || o.past), javobM = q => q.ovz && q.ovz.some(o => o.m) ? `OVOZDAN YOZILGAN: ${q.ovz.map(o => o.m).filter(Boolean).join(' ')}${q.yz ? ` / YOZGANI: ${q.yz}` : ''}` : q.yz || q.a, B = J.filter(({ q }) => !eshit(q));
   if (B.length) {
     const T = (a.rek.turns || []).filter(x => x.k === 'n' && +new Date(x.at) >= +new Date(z.at) && !/^\(ovozli xabar\)/.test(x.t));
-    const r = await ai.complete({ system: XULOSA, messages: [{ role: 'user', content: `LAVOZIM: ${vac.titleFor(v, 'uz')}\nVAZIFALARI: ${(v.duties || []).join('; ') || 'yozilmagan'}\nHR TOPSHIRIG'I: ${rk.yop(z.matn || z.nom)}\n\n${z.Q.map((x, i) => `${i + 1}) ${x.nom}${x.til ? ` (til tekshiruvi: ${x.til})` : ''}\nSavol: ${x.q}${x.mz ? `\nYaxshi javob: ${x.mz}` : ''}\nJavobi: ${!x.a ? 'savolga yetib bormagan' : eshit(x) ? 'OVOZI ANIQ EMAS' : rk.yop(javobM(x))}`).join('\n\n')}${T.length ? `\n\nYOZGAN HAMMA XABARLARI (tartib bilan):\n${T.map(x => rk.yop(x.t)).join('\n')}` : ''}` }], json: true, schema: XS, maxTokens: 3500, tier: 'suhbat', restaurantId: a.agencyId });
+    const r = await ai.complete({ system: XULOSA, messages: [{ role: 'user', content: `LAVOZIM: ${vac.titleFor(v, 'uz')}\nVAZIFALARI: ${(v.duties || []).join('; ') || 'yozilmagan'}\nHR TOPSHIRIG'I: ${rk.yop(z.matn || z.nom)}\n\n${z.Q.map((x, i) => `${i + 1}) ${x.nom}${x.til ? ` (til tekshiruvi: ${x.til})` : ''}\nSavol: ${x.q}${x.mz ? `\nYaxshi javob: ${x.mz}` : ''}\nJavobi: ${!x.a ? 'savolga yetib bormagan' : eshit(x) ? 'OVOZI ANIQ EMAS' : rk.yop(javobM(x))}`).join('\n\n')}${T.length ? `\n\nYOZGAN HAMMA XABARLARI (tartib bilan):\n${T.map(x => rk.yop(x.t)).join('\n')}` : ''}` }], json: true, schema: XS, maxTokens: 3500, tier: 'suhbat', restaurantId: a.agencyId, sarf: { clientId: a.clientId } });
     for (const x of r.javoblar || []) {      // javob olinmagan savolga model javob ham, ball ham yozib qo'ymaydi
       const q = z.Q[Math.trunc(+x.n) - 1], s = kesik(rk.yop(x.javob), 260), b = Math.round(+x.ball); if (!q || !q.a || eshit(q)) continue;
       if (q.qo) continue;                      // bahosini HR qo'ygan

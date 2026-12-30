@@ -86,5 +86,24 @@ test('o\'zi davom etadigan eslatma tunda yurmaydi; javob kelgan bo\'lsa kerak em
 
 test('HR oldingi rejadan qaytsa, u bekor bo\'ladi: keyingi «ha» eskisini bajarmaydi', () => {
   const s = require('fs').readFileSync(require('path').join(__dirname, '../public/hr/laylo.js'), 'utf8'), v = require('fs').readFileSync(require('path').join(__dirname, '../src/services/laylo.js'), 'utf8');
-  assert.match(s, /HA\.test\(m\) && kutR\(\) && kutR\(\) === oxL\(\)/); assert.match(v, /j\.reja_bekor === true\) await LayloGap\.updateMany/);
+  assert.match(s, /HA\.test\(m\) \|\| TAS\.test\(m\)\) && kutR\(\) && kutR\(\) === oxL\(\)/); assert.match(v, /j\.reja_bekor === true\) await LayloGap\.updateMany/);
+});
+
+test('panel kutib turadi: Laylo tugatgan zahoti gaplar bilan qaytadi', async () => {
+  let och; N.push(() => new Promise(f => { och = () => f(gap('Tayyor.')); })); await ish('yoz', { text: 'Kim yozdi?' }); const c = await client(), id = (await men()).id; while (!och) await new Promise(r => setTimeout(r, 10));
+  const h = ly.ishi(c, id); assert.deepEqual(Object.keys(await ly.kutIsh(c, id, {})), ['ish'], 'eski panel uchun darrov javob'); let tugadi = 0; const p = ly.kutIsh(c, id, { q: h.q, k: String(h.kim) }).then(r => { tugadi = 1; return r; });
+  await new Promise(r => setTimeout(r, 200)); assert.equal(tugadi, 0); och(); const r = await p; assert.equal(r.ish, null); assert.equal(r.gap.at(-1).t, 'Tayyor.');
+});
+
+test('ovoz matni javob yozilib tugamasdan tayyor; to\'xtatilsa bo\'sh; og\'ir rejada «tasdiqlayman» so\'raladi', async () => {
+  const asl = ai.qadam; let och; ai.qadam = async o => { assert.equal(typeof o.oqim, 'function'); o.oqim('{"javob":"Bugun ik'); o.oqim('{"javob":"Bugun ikki suhbat bor.","nomz'); await new Promise(f => { och = f; }); return gap('Bugun ikki suhbat bor.'); };
+  try { await ish('yoz', { text: 'Nechta suhbat bor?', ovoz: true }); const c = await client(), id = (await men()).id; assert.equal(await ly.gapi(c, id), 'Bugun ikki suhbat bor.'); assert.ok(ly.ishi(c, id), 'hali yozyapti'); och(); await tinch();
+    och = null; ai.qadam = async () => { await new Promise(f => { och = f; }); return gap('Kech'); }; await ish('yoz', { text: 'Yana?', ovoz: true }); while (!och) await new Promise(r => setTimeout(r, 10)); const p = ly.gapi(c, id); ly.toxta(c, id); assert.equal(await p, ''); och(); await new Promise(r => setTimeout(r, 100)); } finally { ai.qadam = asl; }
+  N.push(reja([{ tur: 'rad', nomzodlar: [nb(0)], sabab: 'exp' }])); await ish('yoz', { text: 'Azizaga rad javobi', ovoz: true }); assert.match(await ly.gapi(await client(), (await men()).id), /«tasdiqlayman» deng\.$/); await tinch(); assert.equal((await oxl()).h, 'kut');
+});
+
+test('og\'ir ish: rad, yopish yoki besh kishidan ko\'p; so\'rash HR tilida', () => {
+  const M_ = ly.M, k = n => Array.from({ length: n }, (_, i) => 'v~' + i); assert.equal(M_.ogir({ ish: [{ tur: 'chaqir', k: k(4) }] }), false); assert.equal(M_.ogir({ ish: [{ tur: 'xabar', k: k(5) }] }), true); assert.equal(M_.ogir({ ish: [{ tur: 'rad', k: k(1) }] }), true); assert.equal(M_.ogir({ ish: [{ tur: 'vakansiya_yop', z: 'v' }] }), true); assert.equal(M_.ogir(null), false);
+  assert.equal(M_.sora('Azizani chaqiraman.', { ish: [{ tur: 'chaqir', k: k(1) }] }), ' Tasdiqlaysizmi?'); assert.equal(M_.sora('Приглашу Азизу.', { ish: [{ tur: 'chaqir', k: k(1) }] }), ' Подтверждаете?');
+  assert.equal(M_.qayta('Rad javobi ketadi.', { ish: [{ tur: 'rad', k: k(7) }] }), 'Bu ish 7 kishiga ta’sir qiladi. Rozi bo‘lsangiz, «tasdiqlayman» deng.'); assert.match(M_.qayta('Откажу семи кандидатам.', { ish: [{ tur: 'rad', k: k(7) }] }), /7 кандидатов\. Если согласны, скажите «подтверждаю»\.$/);
 });
